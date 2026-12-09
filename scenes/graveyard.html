@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Graveyard Battle</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const W = innerWidth, H = innerHeight, FPS = 30;
+const KK = '../kk/';
+const HAL = KK + 'hal/addons/kaykit_halloween_bits/Assets/gltf/';
+const ADV = KK + 'adv/addons/kaykit_character_pack_adventures/Characters/gltf/';
+const SKL = KK + 'skel/addons/kaykit_character_pack_skeletons/Characters/gltf/';
+
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const R = rng(11);
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const FOG = new THREE.Color(0x2b2547);
+scene.fog = new THREE.Fog(FOG, 34, 95);
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.3, 400);
+
+// ---------- sky dome + moon
+const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, depthWrite: false,
+  vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'varying vec3 p; void main(){ float h = clamp(p.y*1.6+0.15,0.,1.); vec3 c = mix(vec3(.17,.14,.30), vec3(.03,.03,.10), h); gl_FragColor = vec4(c,1.); }' }));
+scene.add(sky);
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.6), fog: false }));
+moon.position.set(40, 38, -150); moon.lookAt(0, 0, 0); scene.add(moon);
+const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.6, 0.6, 1.1), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true }));
+moonHalo.position.copy(moon.position); moonHalo.scale.setScalar(70); scene.add(moonHalo);
+
+// ---------- loading
+const gl = new GLTFLoader();
+const cache = {};
+async function load(path) { if (!cache[path]) cache[path] = gl.loadAsync(path); return cache[path]; }
+const halNames = ['arch_gate', 'bench', 'bone_A', 'bone_B', 'bone_C', 'candle_triple', 'coffin_decorated', 'crypt', 'fence', 'fence_broken', 'fence_pillar', 'floor_dirt', 'floor_dirt_grave',
+  'grave_A', 'grave_A_destroyed', 'grave_B', 'gravemarker_A', 'gravemarker_B', 'gravestone', 'lantern_standing', 'path_A', 'path_B', 'post_lantern', 'post_skull', 'pumpkin_orange',
+  'pumpkin_orange_jackolantern', 'pumpkin_yellow_jackolantern', 'pumpkin_orange_small', 'ribcage', 'shrine_candles', 'skull', 'skull_candle', 'tree_dead_large', 'tree_dead_large_decorated',
+  'tree_dead_medium', 'tree_pine_orange_large', 'tree_pine_orange_medium', 'tree_pine_yellow_large', 'tree_pine_yellow_medium', 'plaque_candles'];
+const HM = {}; await Promise.all(halNames.map(async n => { HM[n] = (await load(HAL + n + '.gltf')).scene; }));
+const charFiles = { knight: ADV + 'Knight.glb', barb: ADV + 'Barbarian.glb', mage: ADV + 'Mage.glb', rogue: ADV + 'Rogue_Hooded.glb',
+  sWar: SKL + 'Skeleton_Warrior.glb', sMin: SKL + 'Skeleton_Minion.glb', sMag: SKL + 'Skeleton_Mage.glb', sRog: SKL + 'Skeleton_Rogue.glb' };
+const CG = {}; await Promise.all(Object.entries(charFiles).map(async ([k, f]) => { CG[k] = await load(f); }));
+
+function put(name, x, z, ry = 0, s = 1, y = 0) { const o = HM[name].clone(); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(s);
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); scene.add(o); return o; }
+
+// ---------- ground
+const groundTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#34502a'; x.fillRect(0, 0, 512, 512);
+  const r = rng(3); for (let i = 0; i < 2600; i++) { const g = 70 + r() * 40; x.fillStyle = `rgba(${g * 0.75 | 0},${g | 0},${g * 0.55 | 0},${0.25 + r() * 0.3})`; const s = 2 + r() * 9; x.fillRect(r() * 512, r() * 512, s, s); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: groundTex, color: new THREE.Color(0.5, 0.55, 0.45), roughness: 1 }));
+ground.receiveShadow = true; scene.add(ground);
+// dirt tiles of the graveyard plot
+for (let ix = -3; ix <= 2; ix++) for (let iz = -4; iz <= -1; iz++) put(R() < 0.5 ? 'floor_dirt' : 'floor_dirt_grave', ix * 4 + 2, iz * 4 + 2, Math.floor(R() * 4) * Math.PI / 2, 1, -0.45);
+// path from party to crypt
+for (let i = 0; i < 7; i++) put(i % 2 ? 'path_A' : 'path_B', -1.2 + Math.sin(i) * 0.3, 8 - i * 3.2, 0, 1, 0.01);
+
+// ---------- graveyard dressing
+const graves = ['grave_A', 'grave_B', 'gravestone', 'gravemarker_A', 'gravemarker_B', 'grave_A_destroyed'];
+const gravePos = [];
+for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) { const x = -10 + i * 3.6 + (row % 2) * 1.6 + (R() - 0.5) * 0.6, z = -4.5 - row * 4.2 + (R() - 0.5) * 0.6;
+  if (Math.abs(x + 1.2) < 1.6) continue; put(graves[Math.floor(R() * graves.length)], x, z, (R() - 0.5) * 0.25); gravePos.push([x, z]); }
+put('crypt', -1.2, -22, 0, 1.2);
+put('arch_gate', -1.2, -16.5, 0, 1.3);
+for (let i = 0; i < 9; i++) { const x = -15 + i * 3.6; if (Math.abs(x + 1.2) < 3) continue; put(R() < 0.25 ? 'fence_broken' : 'fence', x, -16.5, 0); }
+for (let i = 0; i < 5; i++) { put('fence', -16.8, -3.4 - i * 3.6, Math.PI / 2); put('fence', 14.6, -3.4 - i * 3.6, Math.PI / 2); }
+put('shrine_candles', 9, -15, -0.6); put('plaque_candles', -10, -15, 0.5); put('coffin_decorated', 7, -3.2, 0.3); put('bench', -12.5, 3.2, 0.4);
+const lampPos = [[-4.5, -16], [2.3, -16], [-13, -9], [11, -9], [-5, 6], [6, 4]];
+lampPos.forEach(([x, z], i) => put(i < 2 ? 'post_lantern' : 'lantern_standing', x, z, R() * 6));
+for (let i = 0; i < 46; i++) { const a = R() * 6.28, d = 19 + R() * 26; const k = R();
+  put(k < 0.35 ? 'tree_pine_orange_large' : k < 0.55 ? 'tree_pine_yellow_large' : k < 0.7 ? 'tree_pine_orange_medium' : k < 0.85 ? 'tree_dead_large_decorated' : 'tree_dead_large',
+    Math.cos(a) * d, Math.sin(a) * d - 6, R() * 6.28, 1 + R() * 0.6); }
+for (const [x, z] of [[-14, 6], [12, 7], [-8, -12], [8, -12], [15, -2]]) put(R() < 0.5 ? 'tree_dead_medium' : 'tree_dead_large', x, z, R() * 6, 1.1);
+const pumpkinPos = [];
+for (let i = 0; i < 16; i++) { const a = R() * 6.28, d = 6 + R() * 12; const x = Math.cos(a) * d, z = Math.sin(a) * d - 3; if (Math.abs(x + 1.2) < 2.5 && z > -3) continue;
+  const jack = R() < 0.7; put(jack ? (R() < 0.5 ? 'pumpkin_orange_jackolantern' : 'pumpkin_yellow_jackolantern') : 'pumpkin_orange_small', x, z, R() * 6, 0.8 + R() * 0.5); if (jack) pumpkinPos.push([x, z]); }
+for (let i = 0; i < 26; i++) put(['bone_A', 'bone_B', 'bone_C', 'skull', 'ribcage', 'skull_candle'][Math.floor(R() * 6)], -12 + R() * 24, -14 + R() * 13, R() * 6, 0.9);
+
+// ---------- lights
+scene.add(new THREE.HemisphereLight(0x8d86d8, 0x2a2a20, 0.85));
+const moonLight = new THREE.DirectionalLight(0xaab8ff, 2.2); moonLight.position.set(18, 30, -22); moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(4096, 4096); Object.assign(moonLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 }); moonLight.shadow.bias = -0.0005; moonLight.shadow.normalBias = 0.02;
+scene.add(moonLight);
+const warm = [];
+for (const [x, z] of pumpkinPos.slice(0, 8)) { const L = new THREE.PointLight(0xff7a1a, 14, 7, 2); L.position.set(x, 0.8, z); scene.add(L); warm.push(L); }
+for (const [x, z] of lampPos) { const L = new THREE.PointLight(0xffb050, 24, 10, 2); L.position.set(x, 2.6, z); scene.add(L); warm.push(L); }
+const warmBase = warm.map(L => L.intensity);
+
+// ---------- characters & choreography
+const actors = [];
+function actor(key, x, z, face, timeline, scale = 1) {
+  const g = CG[key]; const o = SkeletonUtils.clone(g.scene); o.position.set(x, 0, z); o.rotation.y = face; o.scale.setScalar(scale);
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } }); scene.add(o);
+  const mx = new THREE.AnimationMixer(o); const acts = {};
+  for (const seg of timeline) if (!acts[seg[1]]) { const a = mx.clipAction(g.animations.find(c => c.name === seg[1])); a.play(); a.setEffectiveWeight(0); acts[seg[1]] = a; }
+  const A = { o, mx, acts, timeline, x, z }; actors.push(A); return A;
+}
+function poseActor(A, t) {
+  // timeline: [start, clip, loop?, offset]
+  let cur = 0; for (let i = 0; i < A.timeline.length; i++) if (t >= A.timeline[i][0]) cur = i;
+  for (const a of Object.values(A.acts)) a.setEffectiveWeight(0);
+  const seg = A.timeline[cur], e = t - seg[0]; const blend = cur > 0 ? sm(0, 0.18, e) : 1;
+  const set = (s, w, el) => { const a = A.acts[s[1]]; const d = a.getClip().duration; const v = el * (s[4] || 1) + (s[3] || 0); a.time = s[2] ? (v % d) : Math.min(v, d - 0.001); a.setEffectiveWeight(a.getEffectiveWeight() + w); };
+  set(seg, blend, e);
+  if (blend < 1) { const p = A.timeline[cur - 1]; set(p, 1 - blend, t - p[0]); }
+  A.mx.update(0);
+}
+const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
+const C = [-1.2, -4.5]; // battle centre
+const knight = actor('knight', -2.6, 2.4, face(-2.6, 2.4, -2.5, -3), [[0, 'Idle', true, 0.3], [1.5, 'Running_A', true], [2.25, '1H_Melee_Attack_Slice_Diagonal', false]]);
+const barb = actor('barb', 1.6, 2.8, face(1.6, 2.8, 1.5, -3), [[0, '2H_Melee_Idle', true, 0.7], [2.3, '2H_Melee_Attack_Spin', false]]);
+const mage = actor('mage', -0.6, 6.4, face(-0.6, 6.4, -1, -5), [[0, 'Idle', true, 1.1], [1.0, 'Spellcast_Raise', false], [1.95, 'Spellcast_Shoot', false], [2.9, 'Spellcasting', true]]);
+const rogue = actor('rogue', -5.6, 5.0, face(-5.6, 5.0, -6, -4), [[0, 'Idle', true, 0.2], [1.6, '2H_Ranged_Shoot', false], [2.6, '2H_Ranged_Reload', false]]);
+// knight / barbarian dash forward a little while running
+const skSpots = [[-6.5, -3.6], [-3.2, -4.4], [0.6, -3.4], [3.8, -4.6], [-1.6, -7.8]];
+const skKeys = ['sWar', 'sMin', 'sMag', 'sRog', 'sWar'];
+const hitTimes = [2.05, 2.17, 2.29];
+const skel = skSpots.map(([x, z], i) => {
+  const st = 0.1 + i * 0.18; const hitIdx = [2, 0, 1][i];
+  const tl = [[0, 'Skeletons_Inactive_Floor_Pose', true], [st, 'Spawn_Ground_Skeletons', false, 0, 2.7], [st + 1.25, i === 2 ? 'Spellcasting' : 'Taunt', true]];
+  if (i < 3) tl.push([hitTimes[hitIdx], 'Hit_B', false], [hitTimes[hitIdx] + 0.45, 'Death_C_Skeletons', false]);
+  else tl.push([2.6, 'Running_C', true]);
+  return actor(skKeys[i], x, z, face(x, z, -1, 4), tl);
+});
+
+// ---------- FX: spawn circles + green smoke + dirt
+function runeTex() { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.translate(256, 256); x.strokeStyle = '#fff'; x.fillStyle = '#fff';
+  x.lineWidth = 8; for (const r of [240, 200]) { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } x.lineWidth = 5;
+  for (let k = 0; k < 2; k++) { x.beginPath(); for (let i = 0; i <= 3; i++) { const a = i * Math.PI * 2 / 3 + k * Math.PI; i ? x.lineTo(Math.cos(a) * 200, Math.sin(a) * 200) : x.moveTo(Math.cos(a) * 200, Math.sin(a) * 200); } x.stroke(); }
+  x.font = 'bold 30px serif'; const g = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ'; for (let i = 0; i < 16; i++) { x.save(); x.rotate(i / 16 * 6.283); x.fillText(g[i], -10, -210); x.restore(); }
+  return new THREE.CanvasTexture(c); }
+const RT = runeTex();
+const spawnFX = skSpots.map(([x, z], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: RT, color: new THREE.Color(0.4, 2.0, 0.7), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(x, 0.06, z); m.renderOrder = 5; scene.add(m);
+  const L = new THREE.PointLight(0x55ff88, 0, 7, 2); L.position.set(x, 1, z); scene.add(L); return { m, L, st: 0.1 + i * 0.18 }; });
+
+function points(n, size, color, extra = {}) { const pos = new Float32Array(n * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: glowTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...extra })); scene.add(p); return { p, pos, g }; }
+const smoke = points(900, 0.32, new THREE.Color(0.3, 1.3, 0.55)); const smokeSeed = Array.from({ length: 900 }, () => [Math.floor(R() * 5), R() * 6.28, R() * 1.3, R(), 0.6 + R() * 1.6]);
+const dirtSeed = Array.from({ length: 300 }, () => [Math.floor(R() * 5), R() * 6.28, 1 + R() * 3, 2 + R() * 4, R() * 0.3]);
+const dirtGeo = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.09, 0), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }), 300); dirtGeo.castShadow = true; scene.add(dirtGeo);
+
+// wisps
+const wisps = points(60, 0.55, new THREE.Color(0.6, 2.4, 2.0)); const wispSeed = Array.from({ length: 60 }, () => [-16 + R() * 32, 0.6 + R() * 2.5, -18 + R() * 24, R() * 6.28]);
+// ground mist sheets
+const mistTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const r = rng(5);
+  for (let i = 0; i < 60; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const cx = r() * 256, cy = r() * 256, rad = 30 + r() * 60;
+    const gg = x.createRadialGradient(cx, cy, 0, cx, cy, rad); gg.addColorStop(0, 'rgba(255,255,255,.18)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(0, 0, 256, 256); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const mists = [];
+for (let i = 0; i < 3; i++) { const t = mistTex.clone(); t.needsUpdate = true; t.repeat.set(3, 3);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.45, 0.4, 0.8), transparent: true, opacity: 0.16, depthWrite: false }));
+  m.position.y = 0.25 + i * 0.35; m.position.z = -6; m.renderOrder = 3; scene.add(m); mists.push(m); }
+
+// ---------- FX: mage charge + chain lightning
+const staffOrb = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.6, 0.6, 3.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+scene.add(staffOrb); const orbL = new THREE.PointLight(0xb070ff, 0, 9, 2); scene.add(orbL);
+const chargeP = points(250, 0.16, new THREE.Color(1.5, 0.7, 3.2)); const chargeSeed = Array.from({ length: 250 }, () => [R() * 6.28, R() * 3.14, 1 + R() * 2.5, R()]);
+const mageCircle = new THREE.Mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: RT, color: new THREE.Color(1.8, 0.7, 3.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+mageCircle.position.set(-0.6, 0.07, 6.4); mageCircle.renderOrder = 5; scene.add(mageCircle);
+
+const boltCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.0, 4.5), fog: false });
+const boltGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.3, 1.4), transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const bolts = new THREE.Group(); scene.add(bolts);
+function jag(a, b, rnd, disp, depth) { let pts = [a, b]; for (let d = 0; d < depth; d++) { const np = [pts[0]]; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i];
+  const m = p.clone().lerp(q, 0.5), len = p.distanceTo(q); m.x += (rnd() - 0.5) * len * disp; m.y += (rnd() - 0.5) * len * disp * 0.5; m.z += (rnd() - 0.5) * len * disp; np.push(m, q); } pts = np; } return pts; }
+function tube(pts, r, mat) { const path = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) path.add(new THREE.LineCurve3(pts[i - 1], pts[i])); return new THREE.Mesh(new THREE.TubeGeometry(path, pts.length * 2, r, 5, false), mat); }
+function addBolt(a, b, rnd, r, depth = 6, disp = 0.7, branches = 0) { const pts = jag(a, b, rnd, disp, depth); bolts.add(tube(pts, r, boltCore), tube(pts, r * 4, boltGlow));
+  for (let k = 0; k < branches; k++) { const s = pts[4 + Math.floor(rnd() * (pts.length - 8))]; const e = s.clone().add(new THREE.Vector3((rnd() - 0.5) * 5, -1 - rnd() * 4, (rnd() - 0.5) * 5));
+    const bp = jag(s, e, rnd, 0.6, 4); bolts.add(tube(bp, r * 0.5, boltCore), tube(bp, r * 2, boltGlow)); } }
+const hitTargets = [1, 2, 0].map(i => skSpots[i]); // order of strikes: skel1, skel2, skel0
+const flashes = hitTargets.map(([x, z]) => { const L = new THREE.PointLight(0xb9a0ff, 0, 18, 1.8); L.position.set(x, 3, z); scene.add(L); return L; });
+const shocks = hitTargets.map(([x, z]) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.7, 2.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(x, 0.1, z); m.renderOrder = 6; scene.add(m); return m; });
+const sparks = points(600, 0.13, new THREE.Color(2.2, 1.8, 4)); const sparkSeed = Array.from({ length: 600 }, (_, i) => [i % 3, R() * 6.28, 2 + R() * 7, 1.5 + R() * 6, 0.4 + R() * 0.7]);
+
+// ---------- barbarian spin trail + knight slash
+function arcMesh(color, r0, r1, len) { return new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64, 1, 0, len), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })); }
+const spin = arcMesh(new THREE.Color(2.6, 0.9, 0.2), 1.6, 2.4, Math.PI * 1.3); spin.rotation.x = -Math.PI / 2; spin.position.set(1.6, 1.1, 2.8); scene.add(spin);
+const slash = arcMesh(new THREE.Color(2.4, 2.6, 3.2), 1.0, 1.8, Math.PI * 0.9); slash.position.set(-2.6, 1.6, 0.6); scene.add(slash);
+// rogue bolt projectile
+const arrowTrail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 1.2) }));
+scene.add(arrowTrail);
+
+// ---------- damage numbers
+function numSprite(txt, col) { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.font = '900 160px Georgia, serif'; x.textAlign = 'center'; x.lineWidth = 18; x.strokeStyle = '#1a0b24'; x.strokeText(txt, 256, 185); x.fillStyle = col; x.fillText(txt, 256, 185);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, fog: false })); s.renderOrder = 20; scene.add(s); return s; }
+const dmg = [['248', '#e9c7ff'], ['312', '#e9c7ff'], ['571!', '#ffe066'], ['96', '#ffd27a'], ['133', '#ffffff']].map(([t, c]) => numSprite(t, c));
+
+// ---------- post
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.25, 1.1); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, flash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float flash; varying vec2 vUv;
+    void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; float l = dot(c, vec3(.299,.587,.114));
+      c = mix(vec3(l), c, 1.18); c += flash * vec3(.30,.22,.45);
+      float v = smoothstep(1.1, .35, length(vUv - .5) * 1.3); c *= mix(.5, 1., v); gl_FragColor = vec4(c, 1.); }` });
+composer.addPass(grade);
+
+// ---------- timeline
+const tmp = new THREE.Object3D(), staffP = new THREE.Vector3();
+function renderAt(t) {
+  // camera
+  const a = -0.38 + t * 0.045, rad = 27 - sm(0, 4, t) * 3.5;
+  let shake = 0; for (const h of hitTimes) if (t > h) shake += Math.exp(-(t - h) * 7) * 0.6;
+  const sr = rng(Math.floor(t * 60) + 9);
+  camera.position.set(C[0] + Math.sin(a) * rad, 17 - sm(0, 4, t) * 2, C[1] + Math.cos(a) * rad + 2);
+  camera.lookAt(C[0] + (sr() - .5) * shake, 0.5 + (sr() - .5) * shake, C[1] + 0.6);
+
+  for (const A of actors) poseActor(A, t);
+  // knight dash during run
+  knight.o.position.z = 2.4 - sm(1.5, 2.25, t) * 2.6;
+
+  // warm lights flicker
+  warm.forEach((L, i) => L.intensity = warmBase[i] * (0.85 + 0.15 * Math.sin(t * 17 + i * 3.1) * Math.sin(t * 7.7 + i)));
+
+  // spawn FX
+  spawnFX.forEach(({ m, L, st }, i) => { const k = sm(st - 0.1, st + 0.2, t) * (1 - sm(st + 1.1, st + 1.7, t)); m.material.opacity = k; m.rotation.y = t * 1.2 + i; m.scale.setScalar(0.8 + k * 0.3); L.intensity = k * 12; });
+  for (let i = 0; i < 900; i++) { const [s, ang, rr, ph, sp] = smokeSeed[i]; const st = 0.1 + s * 0.18; const e = t - st; const life = 1.6;
+    if (e < 0 || e > life + ph) { smoke.pos.set([0, -20, 0], i * 3); continue; } const u = ((e * sp + ph) % 1); const fade = 1 - sm(1.2, 1.8, e);
+    smoke.pos.set([skSpots[s][0] + Math.cos(ang + u * 3) * rr * (0.4 + u), fade > 0.02 ? u * 3.2 : -20, skSpots[s][1] + Math.sin(ang + u * 3) * rr * (0.4 + u)], i * 3); }
+  smoke.g.attributes.position.needsUpdate = true;
+  for (let i = 0; i < 300; i++) { const [s, ang, out, up, dl] = dirtSeed[i]; const e = t - (0.1 + s * 0.18 + 0.15 + dl);
+    if (e < 0 || e > 1.4) tmp.position.set(0, -20, 0); else { const y = Math.max(0.05, up * e - 4.9 * e * e); tmp.position.set(skSpots[s][0] + Math.cos(ang) * out * e * 0.6, y, skSpots[s][1] + Math.sin(ang) * out * e * 0.6); }
+    tmp.rotation.set(i, i * 2, t * 5 + i); tmp.updateMatrix(); dirtGeo.setMatrixAt(i, tmp.matrix); }
+  dirtGeo.instanceMatrix.needsUpdate = true;
+
+  // wisps + mist
+  for (let i = 0; i < 60; i++) { const [x, y, z, p] = wispSeed[i]; wisps.pos.set([x + Math.sin(t * 0.8 + p) * 0.8, y + Math.sin(t * 1.7 + p * 2) * 0.4, z + Math.cos(t * 0.6 + p) * 0.8], i * 3); }
+  wisps.g.attributes.position.needsUpdate = true;
+  mists.forEach((m, i) => { m.material.map.offset.set(t * 0.012 * (i + 1), t * 0.006 * (i % 2 ? -1 : 1)); });
+
+  // mage charge (staff hand ~ above head)
+  mage.o.updateMatrixWorld(true); staffP.set(-0.6 + 0.3, 3.1, 6.4 - 0.4);
+  const charge = sm(1.0, 1.9, t) * (1 - sm(2.0, 2.3, t)) + 0.35 * sm(2.9, 3.4, t);
+  staffOrb.position.copy(staffP); staffOrb.scale.setScalar(0.2 + charge * 2.4 + Math.sin(t * 40) * 0.06 * charge); staffOrb.material.opacity = Math.min(1, charge * 1.4);
+  orbL.position.copy(staffP); orbL.intensity = charge * 40; mageCircle.material.opacity = charge; mageCircle.rotation.y = -t * 1.5;
+  for (let i = 0; i < 250; i++) { const [th, ph, r0, o] = chargeSeed[i]; const u = (t * 1.3 + o) % 1; const r = r0 * (1 - u);
+    chargeP.pos.set(charge > 0.03 ? [staffP.x + Math.sin(ph) * Math.cos(th + t) * r, staffP.y + Math.cos(ph) * r, staffP.z + Math.sin(ph) * Math.sin(th + t) * r] : [0, -20, 0], i * 3); }
+  chargeP.g.attributes.position.needsUpdate = true;
+
+  // chain lightning
+  bolts.clear(); let fl = 0;
+  hitTimes.forEach((h, k) => { const e = t - h; const [x, z] = hitTargets[k]; const f = Math.floor(e * FPS);
+    if (e >= 0 && e < 0.4 && (f < 3 || f % 3 !== 2)) { const rnd = rng(k * 100 + Math.floor(f / 2));
+      const from = k === 0 ? staffP.clone() : new THREE.Vector3(hitTargets[k - 1][0], 1.4, hitTargets[k - 1][1]);
+      addBolt(from, new THREE.Vector3(x, 1.3, z), rnd, 0.045, 5, 0.6, 1);
+      addBolt(new THREE.Vector3(x + 4 + rnd() * 3, 26, z - 9 - rnd() * 4), new THREE.Vector3(x, 1.3, z), rnd, 0.06, 7, 0.75, 4);
+      for (let g2 = 0; g2 < 4; g2++) { const an = rnd() * 6.28; addBolt(new THREE.Vector3(x, 0.3, z), new THREE.Vector3(x + Math.cos(an) * 2.4, 0.08, z + Math.sin(an) * 2.4), rnd, 0.022, 3, 0.7); } }
+    const fk = e >= 0 ? Math.exp(-e * 8) : 0; fl = Math.max(fl, fk); flashes[k].intensity = fk * 70;
+    shocks[k].visible = e >= 0 && e < 0.9; if (shocks[k].visible) { shocks[k].scale.setScalar(1 + Math.sqrt(e) * 5); shocks[k].material.opacity = (1 - e / 0.9) * 0.85; } });
+  for (let i = 0; i < 600; i++) { const [k, an, out, up, life] = sparkSeed[i]; const e = t - hitTimes[k]; const [x, z] = hitTargets[k];
+    sparks.pos.set(e < 0 || e > life ? [0, -20, 0] : [x + Math.cos(an) * out * e, 1.2 + up * e - 7 * e * e, z + Math.sin(an) * out * e], i * 3); }
+  sparks.g.attributes.position.needsUpdate = true;
+  grade.uniforms.flash.value = fl * 0.18; bloom.strength = 0.55 + fl * 0.2; renderer.toneMappingExposure = 1.0 + fl * 0.25;
+
+  // barbarian spin & knight slash trails
+  const se = t - 2.42; spin.material.opacity = se > 0 && se < 0.55 ? Math.sin(se / 0.55 * Math.PI) * 0.6 : 0; spin.rotation.z = -se * 14;
+  const ke = t - 2.5; slash.material.opacity = ke > 0 && ke < 0.3 ? Math.sin(ke / 0.3 * Math.PI) * 0.9 : 0; slash.position.z = knight.o.position.z - 1.3; slash.rotation.set(-0.6, 0, -0.6 + ke * 8);
+  // rogue crossbow bolt
+  const re = t - 1.85, rt = [-5.6, 1.6, 5.0], rd = [skSpots[0][0], 1.4, skSpots[0][1]];
+  arrowTrail.visible = re > 0 && re < 0.28; if (arrowTrail.visible) { const u = re / 0.28; arrowTrail.position.set(rt[0] + (rd[0] - rt[0]) * u, rt[1] + (rd[1] - rt[1]) * u, rt[2] + (rd[2] - rt[2]) * u); arrowTrail.lookAt(...rd); arrowTrail.scale.z = 2.2; }
+
+  // damage numbers: [target spot, time]
+  const dn = [[hitTargets[0], hitTimes[0]], [hitTargets[1], hitTimes[1]], [hitTargets[2], hitTimes[2]], [skSpots[4], 2.13], [skSpots[3], 2.65]];
+  dn.forEach(([[x, z], s0], i) => { const sp = dmg[i], e = t - s0 - 0.03; sp.visible = e > 0 && e < 1.4; if (!sp.visible) return;
+    const pop = e < 0.12 ? 1 + (0.12 - e) * 9 : 1; const big = i === 2 ? 1.5 : 1; sp.position.set(x + (i % 2 ? 0.8 : -0.6), 3.3 + e * 1.4, z); sp.scale.set(3 * pop * big, 1.5 * pop * big, 1); sp.material.opacity = 1 - sm(0.9, 1.4, e); });
+
+  composer.render();
+}
+window.renderAt = renderAt; window.FPS = FPS;
+renderAt(Number(new URLSearchParams(location.search).get('t') || 2.1));
+window.__ready = true;
+</script></body></html>
