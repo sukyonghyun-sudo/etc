@@ -178,8 +178,16 @@ Wheel zoom ranges 0.62–1.3 and is saved.
 
 - Artifact "Ashen Vale" republished with the new roster, props, environment and audio (78 files, 67 MB, sent in two calls: replace then patch).
 
+## Mobile (2026-12-09)
+
+- Phones crashed while loading: the scene held about 676 MB of GPU textures (104 textures at 1024 px).
+- `tools/mobtex.mjs` builds a phone set in `game/assets/m/`: the same models, with every texture at 512 px or less (sharp, quality 82, meshopt kept).
+- `MOB = (touch && !HQ) || ?mob` loads that set. Measured with `tools/qa/gmob.js` (iPhone 13 landscape emulation): 269 MB of textures, 0 errors. The touch stick and skill buttons work.
+- Download on a phone: about 38 MB instead of 67 MB.
+
 ## Known issues and risks
 
 - Pine twig cards are the largest remaining cost. A card-aware LOD would be the next step if the frame rate is short on low-end GPUs.
 - The repo copy of `mkpub.sh` and `build_pub.py` assumes the working layout (`game/` with `assets/` next to `tpl.html`).
+- Phones still draw about 2.3M triangles (pine twig cards are most of it). A lighter tree set for phones is the next step if the frame rate is low.
 - Moon shaft cards are disabled. They washed out the top-down view.

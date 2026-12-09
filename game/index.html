@@ -556,6 +556,7 @@ const AUTO = Q.has('auto'), FIXED = Q.has('fixed');
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || Q.has('touch');
 const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch (e) { return null; } })();
 const HQ = Q.has('hq') || (!Q.has('low') && (QPREF ? QPREF === 'high' : !IS_TOUCH));
+const MOB = (IS_TOUCH && !HQ) || Q.has('mob');   // phones: same models with 512 px textures (assets/m/), about a quarter of the GPU memory
 if (IS_TOUCH) document.body.classList.add('touch');
 const A = './assets/';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -604,6 +605,7 @@ let nDone = 0, nAll = 0; const lb = document.getElementById('lb');
 const track = p => { nAll++; return p.then(v => { nDone++; lb.style.width = (nDone / nAll * 100).toFixed(0) + '%'; return v; }); };
 const loadG = f => gl.loadAsync(A + f);
 const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const GM = MOB ? 'm/' : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
@@ -612,7 +614,7 @@ const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
   ...['burned_ground_01', 'brown_mud_rocks_01', 'monastery_stone_floor'].flatMap(n => [track(loadT(n + (HQ ? '' : '_1k') + '_ch.webp', true)), track(loadT(n + (HQ ? '' : '_1k') + '_nra.webp'))]),
-  ...CHR.map(n => track(loadG(CHRDIR(n) + n + '.glb'))), ...PROPS.map(n => track(loadG('props/' + n + '.glb'))), ...ENV.map(n => track(loadG('env/' + n + '.glb')))]);
+  ...CHR.map(n => track(loadG(GM + CHRDIR(n) + n + '.glb'))), ...PROPS.map(n => track(loadG(GM + 'props/' + n + '.glb'))), ...ENV.map(n => track(loadG(GM + 'env/' + n + '.glb')))]);
 const [hdr, L0c, L0n, L1c, L1n, L2c, L2n] = all; let k0 = 7;
 const G = Object.fromEntries(CHR.map(n => [n, all[k0++]])), P = Object.fromEntries(PROPS.map(n => [n, all[k0++]])), E = Object.fromEntries(ENV.map(n => [n, all[k0++]]));
 hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = 0.22;
