@@ -1,0 +1,133 @@
+<div id="load"><div>A S H E N &nbsp; V A L E</div><div class="b"><div id="lb"></div></div><div class="q">“The bells of the ossuary toll for no one living.”</div></div>
+<div id="wl"></div>
+<div id="hud">
+  <div id="vign"></div>
+  <div id="lbt"></div><div id="lbb"></div>
+  <div id="cine"><div class="a">LORD OF THE OSSUARY</div><div class="b">BELPHAR THE HOLLOW</div></div>
+  <div id="banner"></div>
+  <div id="toast"></div>
+
+  <div id="boss" class="hudc"><div class="n" id="bn">BELPHAR THE HOLLOW</div><div class="t">Lord of the Ossuary</div>
+    <div class="bar"><div class="g" id="bg"></div><div class="f" id="bf"></div><div class="tick" style="left:50%"></div><div class="tick" style="left:25%"></div><div class="hpv" id="bv"></div></div></div>
+
+  <div id="mm" class="hudc"><div class="ring"><canvas id="mmc" width="320" height="320"></canvas>
+    <div class="cp" style="left:50%;top:5px">N</div></div>
+    <div class="zone"><b>ASHEN VALE</b><small id="zw">The vigil begins</small></div></div>
+  <div id="qt" class="hudc"></div>
+  <div id="feed" class="hudc"></div>
+  <div id="buffs" class="hudc"></div>
+  <div id="prompt" class="pn hudc"><span class="keycap">F</span><span id="ptx">Speak</span></div>
+
+  <div id="tmp" class="hudc"><div class="lv" id="tlv">LEVEL 1</div><div class="xp" id="txp"><i></i></div><div class="mpb"><i id="tmpf"></i></div></div>
+
+  <div id="ab" class="hudc">
+    <div class="globe hp" id="ghp"><canvas width="264" height="264"></canvas><div class="gf"></div><div class="gv num" id="ghv"></div></div>
+    <div class="plate">
+      <div class="lvl" id="lvl"><span>1</span></div>
+      <div class="xp" id="xp"><i></i><b id="xpt"></b></div>
+      <div class="slots">
+        <div class="sk atk big" data-a="atk" data-tip="atk"><div class="ic" data-icon="strike"></div><span class="kc keycap">LMB</span></div>
+        <div class="sk dash" data-a="dodge" data-tip="dodge"><div class="ic" data-icon="dash"></div><span class="kc keycap">SPC</span></div>
+        <div class="sep"></div>
+        <div class="sk s1" data-a="s1" data-tip="s1"><div class="ic" data-icon="thunder"></div><div class="cd"></div><div class="ct"></div><div class="mc"></div><span class="kc keycap">Q</span></div>
+        <div class="sk s2" data-a="s2" data-tip="s2"><div class="ic" data-icon="whirl"></div><div class="cd"></div><div class="ct"></div><div class="mc"></div><span class="kc keycap">E</span></div>
+        <div class="sk s3" data-a="s3" data-tip="s3"><div class="ic" data-icon="leap"></div><div class="cd"></div><div class="ct"></div><div class="mc"></div><span class="kc keycap">R</span></div>
+        <div class="sep"></div>
+        <div class="pslot" id="pot" data-tip="pot"><div class="ic" data-icon="potion"></div><div class="cd"></div><div class="pc" id="potc">3</div><span class="kc keycap">1</span></div>
+      </div>
+    </div>
+    <div class="globe mp" id="gmp"><canvas width="264" height="264"></canvas><div class="gf"></div><div class="gv num" id="gmv"></div></div>
+  </div>
+
+  <div id="mic" class="hudc">
+    <div class="mb char" data-p="char" data-icon="m-char" title="Character (C)"><span class="kc keycap">C</span></div>
+    <div class="mb inv" data-p="inv" data-icon="m-inv" title="Inventory (I)"><span class="dot"></span><span class="kc keycap">I</span></div>
+    <div class="mb skl" data-p="skill" data-icon="m-skill" title="Skills (K)"><span class="dot" id="spd"></span><span class="kc keycap">K</span></div>
+    <div class="mb qst" data-p="quest" data-icon="m-quest" title="Quests (L)"><span class="kc keycap">L</span></div>
+    <div class="mb map" data-p="map" data-icon="m-map" title="Map (M)"><span class="kc keycap">M</span></div>
+    <div class="mb menu" data-p="pause" data-icon="m-menu" title="Menu (Esc)"><span class="dot"></span><span class="kc keycap">ESC</span></div>
+  </div>
+  <div id="stick"><div id="knob"></div></div>
+</div>
+
+<div id="dim"></div>
+<div id="ov">
+  <!-- inventory -->
+  <div class="panel pn" id="p-inv"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Inventory</h2><div class="rule"></div>
+    <div class="body">
+      <div class="doll" id="doll"><canvas id="dollc" width="380" height="552"></canvas></div>
+      <div class="tabs" id="itabs"><span class="tab on" data-f="all">All</span><span class="tab" data-f="weapon">Weapons</span><span class="tab" data-f="armor">Armor</span><span class="tab" data-f="jewel">Jewelry</span><span class="tab" data-f="new">New</span></div>
+      <div class="grid" id="igrid"></div>
+      <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="isort">Sort</button></span></div>
+    </div></div>
+  <!-- character -->
+  <div class="panel pn" id="p-char"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Character</h2><div class="rule"></div>
+    <div class="body"><div class="who"><b>THE ASHEN KNIGHT</b><i id="cwho">Level 1 Greatsword Templar</i></div><div class="stats" id="cstats"></div></div></div>
+  <!-- skills -->
+  <div class="panel pn center" id="p-skill"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Skills</h2><div class="rule"></div>
+    <div class="body"><div class="pts">UNSPENT POINTS &nbsp;<b id="spts">0</b></div>
+      <div class="sk-wrap"><div class="tree" id="tree"></div><div class="sd pn" id="sdet"></div></div></div></div>
+  <!-- quests -->
+  <div class="panel pn center" id="p-quest"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Quest Log</h2><div class="rule"></div>
+    <div class="body"><div class="ql"><div id="qlist"></div><div class="qd" id="qdet"></div></div></div></div>
+  <!-- map -->
+  <div class="panel pn center" id="p-map"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Ashen Vale</h2><div class="rule"></div>
+    <div class="body"><canvas id="mapc" width="1600" height="1000"></canvas></div></div>
+  <!-- settings -->
+  <div class="panel pn center" id="p-set"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Settings</h2><div class="rule"></div>
+    <div class="body" id="setb"></div></div>
+  <!-- pause -->
+  <div class="panel pn center" id="p-pause"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
+    <h2 class="hd">Paused</h2><div class="rule"></div>
+    <div class="body">
+      <button class="btn" data-act="resume">Resume</button>
+      <button class="btn" data-open="char">Character</button>
+      <button class="btn" data-open="inv">Inventory</button>
+      <button class="btn" data-open="skill">Skills <span class="lbl" id="pskp"></span></button>
+      <button class="btn" data-open="quest">Quest Log</button>
+      <button class="btn" data-open="map">Map</button>
+      <button class="btn" data-open="set">Settings</button>
+      <button class="btn" data-act="save">Save Game</button>
+      <button class="btn red" data-act="quit">Quit to Title</button>
+    </div></div>
+  <!-- confirm -->
+  <div class="panel pn center" id="p-conf"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
+    <h2 class="hd" id="cft">Confirm</h2><div class="rule"></div>
+    <div class="body"><p id="cfp"></p><div class="bt"><button class="btn" id="cfn">Cancel</button><button class="btn red" id="cfy">Confirm</button></div></div></div>
+  <!-- dialog -->
+  <div class="panel pn" id="p-dlg"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <div class="dl"><div class="pt"><canvas id="dlgc" width="240" height="240"></canvas></div><div><h3>THE STONE KING</h3><div class="say" id="dsay"></div><div id="dopt"></div></div></div></div>
+  <!-- shop -->
+  <div class="panel pn center" id="p-shop"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Offerings of the Stone King</h2><div class="rule"></div>
+    <div class="body"><div class="shop"><div><div class="lbl" style="margin:0 0 8px">Wares</div><div id="wares"></div></div>
+      <div><div class="lbl" style="margin:0 0 8px">Your pack — click an item to sell it</div><div class="grid" id="sgrid"></div>
+        <div class="foot"><span><span class="coin"></span><span class="num" id="sgold">0</span></span><button class="btn sm" id="sjunk">Sell all common</button></div></div></div></div></div>
+  <!-- death -->
+  <div class="panel" id="p-dead"><h1>YOU HAVE FALLEN</h1><p id="dtx">The vale claims another soul.</p>
+    <div class="bt"><button class="btn" id="drev">Rise again</button><button class="btn red" id="dquit">Quit to title</button></div></div>
+  <!-- credits -->
+  <div class="panel pn center" id="p-cred"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
+    <h2 class="hd">Credits</h2><div class="rule"></div>
+    <div class="body"><p>Models (CC BY 4.0, via Sketchfab): “Animated Warrior” by Fikso · “Zombie (Rigged &amp; Animated)” by Aiden Studios · “Orc Warrior” by SamThePie · “HellDemon Reborn” by ArtistForge16 · “Soulkeeper” by Efarys · “Stelae knight” by Muru · “Armored King” by Calviking073 · “Grave Stone Collection” by Kigha · “Broken Medieval column set” by Sousinho · “Scanned Angel Statue Collection” by That's Cool Jack · “Celtic Cross” by Magicmix · “Old broken stone arch” by halkiridze · “Gothic iron Fence” by Tiia Tuulia · “Primitive Brazier (Free)” by wolfgar74 · “Wall_collumn_00014_” by denj666 · “Sawley Abbey Pillar Ruin” by looksfeels · “Pile of Skulls” by Abimael Gonzalez · “Stone Altar” by TheoClarke.</p>
+      <p>CC0: “Drumgoon Hill Headstone 537” by Cavan3D; textures, HDRI, trees and rocks by Poly Haven. Typefaces: Cinzel by Natanael Gama and Cormorant Garamond by Christian Thalmann (SIL Open Font License). Engine: three.js (MIT). Sound is synthesised in the browser.</p></div></div>
+</div>
+
+<div id="tip" class="pn"></div><div id="tip2" class="pn"></div><div id="drag"></div>
+
+<div id="title"><div>
+  <h1 class="logo">ASHEN<br>VALE</h1><div class="sub">A VIGIL IN THE HOLLOW</div>
+  <div class="tm">
+    <button class="btn" id="tcont">Continue <span class="lbl" id="tcinfo"></span></button>
+    <button class="btn" id="tnew">New Vigil</button>
+    <button class="btn" id="tset">Settings</button>
+    <button class="btn" id="tcred">Credits</button>
+  </div>
+  <div class="hint">WASD move · LMB / J strike · Space dash · Q E R skills · 1 potion<br>F interact · I inventory · C character · K skills · L quests · M map · Esc menu</div>
+</div><div class="ver">ASHEN VALE · ACT I · THE OSSUARY</div></div>
