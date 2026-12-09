@@ -67,6 +67,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 
 const Q = new URLSearchParams(location.search);
 const AUTO = Q.has('auto');            // autopilot (for previews / recording)
@@ -97,8 +98,9 @@ const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 const loadG = f => gl.loadAsync(A + f);
 const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const [hdr, L0c, L0n, L1c, L1n, L2c, L2n, knightG, sWar, sMin, sRog, sMag, pine, pineFar, rk1, rk2, boulder, sh2, sh3, sh4, fern, stump, trunk] = await Promise.all([
+const [hdr, DTm, DTl, DTc, DTb, L0c, L0n, L1c, L1n, L2c, L2n, knightG, sWar, sMin, sRog, sMag, pine, pineFar, rk1, rk2, boulder, sh2, sh3, sh4, fern, stump, trunk] = await Promise.all([
   new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'),
+  ...['rusty_metal_02', 'brown_leather', 'denim_fabric', 'leather_white'].map(n => loadT('chr_' + n + '.webp', true)),
   ...['forest_leaves_02', 'forrest_ground_01', 'brown_mud_leaves_01'].flatMap(n => [loadT(n + (HQ ? '' : '_1k') + '_ch.webp', true), loadT(n + (HQ ? '' : '_1k') + '_nra.webp')]),
   loadG('chr/knight.glb'), loadG('chr/skel_warrior.glb'), loadG('chr/skel_minion.glb'), loadG('chr/skel_rogue.glb'), loadG('chr/skel_mage.glb'),
   ...['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'tree_stump_01', 'dead_tree_trunk'].map(n => loadG('env/' + n + '.glb'))]);
@@ -314,8 +316,48 @@ const kick = (s, hs = 0) => { shake = Math.min(1.6, shake + s); hitstop = Math.m
 // ---------------------------------------------------------------- characters
 const CHAR_SCALE = 0.82;
 const PROP = { head: +(Q.get('ph') ?? 0.55), chest: 1.05, leg: +(Q.get('pl') ?? 1.4), arm: 1.12, lift: +(Q.get('lift') ?? 0.45) };
+// realistic surface detail for the stylised palette-textured characters: classify each texel by its colour
+// (steel / leather / cloth / bone / skin) and add tri-planar scanned PBR detail, roughness, metalness and micro-bump
+function detailMat(m, skel) {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { DTm: { value: DTm }, DTl: { value: DTl }, DTc: { value: DTc }, DTb: { value: DTb } });
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vOP; varying vec3 vON;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
+      varying vec3 vOP; varying vec3 vON; uniform sampler2D DTm, DTl, DTc, DTb;
+      float dH, dMetal, dRough, dBump;
+      vec4 tri(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+        return texture2D(t, p.zy) * w.x + texture2D(t, p.xz) * w.y + texture2D(t, p.xy) * w.z; }
+      float luma(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+      void main() {`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 c = diffuseColor.rgb; float l = luma(c); float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)); float sat = (mx - mn) / max(mx, 1e-3);
+        float grey = (1.0 - smoothstep(0.12, 0.3, sat));
+        float red = smoothstep(0.55, 0.7, sat) * step(c.g * 3.0, c.r);
+        float brown = smoothstep(0.3, 0.45, sat) * (1.0 - red) * step(c.b, c.g) * (1.0 - smoothstep(0.25, 0.45, l));
+        float skin = smoothstep(0.25, 0.4, sat) * (1.0 - red) * smoothstep(0.3, 0.45, l);
+        vec3 p = vOP * 1.1; vec3 n = normalize(vON);
+        vec4 tm = tri(${skel ? 'DTb' : 'DTm'}, p, n), tl = tri(DTl, p * 1.3, n), tc = tri(DTc, p * 2.2, n);
+        float wM = grey * (1.0 - skin), wL = brown * (1.0 - skin), wC = red + (1.0 - grey) * (1.0 - red) * (1.0 - brown) * (1.0 - skin) * 0.6;
+        float tot = max(1.0, wM + wL + wC); wM /= tot; wL /= tot; wC /= tot; float w0 = clamp(1.0 - wM - wL - wC, 0.0, 1.0);
+        float lm = luma(tm.rgb) / ${skel ? '0.291' : '0.304'}, ll = luma(tl.rgb) / 0.037, lc = luma(tc.rgb) / 0.151;
+        float det = w0 + wM * mix(1.0, clamp(lm, 0.6, 1.4), 0.3) + wL * mix(1.0, clamp(ll, 0.5, 1.6), 0.6) + wC * mix(1.0, clamp(lc, 0.6, 1.4), 0.6);
+        diffuseColor.rgb *= det;
+        ${skel ? 'diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.86, 0.72), wM * 0.8);' : 'diffuseColor.rgb = mix(diffuseColor.rgb, tm.rgb * l / 0.3 * vec3(1.0, 0.92, 0.85), wM * 0.12 * (1.0 - smoothstep(0.3, 0.6, luma(tm.rgb))));'}
+        dMetal = ${skel ? '0.0' : 'wM * 0.92'};
+        dRough = mix(0.8, 1.0, w0) * (w0 * 0.75 + wM * mix(${skel ? '0.6, 0.95' : '0.18, 0.5'}, (tm.a - 0.0627) / 0.937) + wL * mix(0.45, 0.9, (tl.a - 0.0627) / 0.937) + wC * 0.92);
+        dH = wM * luma(tm.rgb) * 1.6 + wL * luma(tl.rgb) * 6.0 + wC * luma(tc.rgb) * 2.5;
+        dBump = 0.035;
+      }`)
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = dMetal; roughnessFactor = dRough;')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+        vec3 gr = sign(det) * (dFdx(dH) * r1 + dFdy(dH) * r2) * dBump; normal = normalize(abs(det) * normal - gr); }`);
+  };
+  m.customProgramCacheKey = () => skel ? 'chrS' : 'chrK';
+}
 function prepChar(g, tint) { const o = SkeletonUtils.clone(g.scene); o.scale.setScalar(CHAR_SCALE);
-  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = g === knightG ? 0.45 : 0.75; m.material.metalness = g === knightG ? 0.55 : 0.05; m.material.emissive = new THREE.Color(0);
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = 1; m.material.metalness = 1; m.material.emissive = new THREE.Color(0); if (m.material.name !== 'Glow') detailMat(m.material, g !== knightG);
     if (tint) m.material.color.multiply(tint); } }); scene.add(o); return o; }
 class Actor {
   constructor(g, x, z, tint) { this.g = g; this.o = prepChar(g, tint); this.bn = {}; for (const n of ['head', 'upperleg.l', 'upperleg.r', 'lowerleg.l', 'lowerleg.r', 'chest', 'upperarm.l', 'upperarm.r', 'lowerarm.l', 'lowerarm.r']) this.bn[n] = this.o.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)); this.rest = Object.fromEntries(Object.entries(this.bn).filter(([, b]) => b).map(([k, b]) => [k, b.scale.clone()])); this.o.position.set(x, 0, z); this.mx = new THREE.AnimationMixer(this.o); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(1, 1, 1); this.alive = true; this.st = 'idle'; this.stT = 0; }
@@ -508,6 +550,7 @@ function updateWaves(dt) {
 // ---------------- post-processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.blendIntensity = 0.85; composer.addPass(ao); }
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.45, 0.35, 1.05); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 } },
