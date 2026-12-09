@@ -95,42 +95,82 @@ const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.3, 16
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 const loadG = f => gl.loadAsync(A + f);
-const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const [hdr, gD, gN, gR, dD, dN, knightG, sWar, sMin, sRog, sMag, pine, rk1, rk2, boulder, sh2, sh3, sh4, fern, gr1, gr2, stump, trunk] = await Promise.all([
+const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const [hdr, L0c, L0n, L1c, L1n, L2c, L2n, knightG, sWar, sMin, sRog, sMag, pine, rk1, rk2, boulder, sh2, sh3, sh4, fern, gr1, gr2, stump, trunk] = await Promise.all([
   new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'),
-  loadT('leafy_grass_Diffuse.webp', true), loadT('leafy_grass_nor_gl.webp'), loadT('leafy_grass_Rough.webp'),
-  loadT('forest_ground_04_Diffuse.webp', true), loadT('forest_ground_04_nor_gl.webp'),
+  loadT('forest_leaves_02_ch.webp', true), loadT('forest_leaves_02_nra.webp'), loadT('forrest_ground_01_ch.webp', true),
+  loadT('forrest_ground_01_nra.webp'), loadT('brown_mud_leaves_01_ch.webp', true), loadT('brown_mud_leaves_01_nra.webp'),
   loadG('chr/knight.glb'), loadG('chr/skel_warrior.glb'), loadG('chr/skel_minion.glb'), loadG('chr/skel_rogue.glb'), loadG('chr/skel_mage.glb'),
   ...['pine', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'grass_medium_01', 'grass_medium_02', 'tree_stump_01', 'dead_tree_trunk'].map(n => loadG('env/' + n + '.glb'))]);
 hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = 0.7;
 
-// ---------------------------------------------------------------- ground (grass / dirt splat)
-const MASK_N = 256, WORLD = 200;
+// ---------------------------------------------------------------- ground: 3 photoscanned layers, height-blended, anti-tiled, parallax
+const MASK_N = 512, WORLD = 200;
 const maskCanvas = document.createElement('canvas'); maskCanvas.width = maskCanvas.height = MASK_N;
-{ const x = maskCanvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, MASK_N, MASK_N); const r = rng(7);
-  const blob = (cx, cy, rad, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
-  blob(128, 128, 13, 0.8); for (let i = 0; i < 18; i++) blob(128 + (r() - .5) * 34, 128 + (r() - .5) * 34, 3 + r() * 6, 0.5);
-  // winding paths
-  for (const [a0, len] of [[0.3, 110], [2.6, 100], [4.4, 95]]) { let px = 128, py = 128, a = a0; for (let i = 0; i < len; i++) { a += (r() - 0.5) * 0.35; px += Math.cos(a); py += Math.sin(a); blob(px, py, 2.5 + r() * 2, 0.45); } }
-  for (let i = 0; i < 70; i++) blob(r() * MASK_N, r() * MASK_N, 3 + r() * 8, 0.35); }
-const maskData = maskCanvas.getContext('2d').getImageData(0, 0, MASK_N, MASK_N).data;
-const maskAt = (x, z) => { const u = clamp(Math.floor((x / WORLD + 0.5) * MASK_N), 0, MASK_N - 1), v = clamp(Math.floor((z / WORLD + 0.5) * MASK_N), 0, MASK_N - 1); return maskData[(v * MASK_N + u) * 4] / 255; };
-const maskTex = new THREE.CanvasTexture(maskCanvas);
-const REP = 110; for (const t of [gD, gN, gR, dD, dN]) t.repeat.set(REP, REP);
-const groundMat = new THREE.MeshStandardMaterial({ map: gD, normalMap: gN, roughnessMap: gR, normalScale: new THREE.Vector2(1.2, 1.2), color: new THREE.Color(0.62, 0.78, 0.55) });
+const mud = new Float32Array(MASK_N * MASK_N), grs = new Float32Array(MASK_N * MASK_N), nse = new Float32Array(MASK_N * MASK_N);
+{ const r = rng(7); const K = MASK_N / 256;
+  const blob = (arr, cx, cy, rad, a) => { cx *= K; cy *= K; rad *= K; for (let y = Math.max(0, cy - rad | 0); y < Math.min(MASK_N, cy + rad + 1); y++) for (let x = Math.max(0, cx - rad | 0); x < Math.min(MASK_N, cx + rad + 1); x++) {
+    const d = Math.hypot(x - cx, y - cy) / rad; if (d < 1) { const i = y * MASK_N + x; arr[i] = arr[i] + (1 - arr[i]) * a * (1 - d * d); } } };
+  blob(mud, 128, 128, 10, 0.75); for (let i = 0; i < 16; i++) blob(mud, 128 + (r() - .5) * 30, 128 + (r() - .5) * 30, 2 + r() * 5, 0.55);
+  for (const [a0, len] of [[0.3, 110], [2.6, 100], [4.4, 95]]) { let px = 128, py = 128, a = a0; for (let i = 0; i < len; i++) { a += (r() - 0.5) * 0.35; px += Math.cos(a); py += Math.sin(a); blob(mud, px, py, 2.2 + r() * 1.8, 0.4); } }
+  for (let i = 0; i < 40; i++) blob(mud, r() * 256, r() * 256, 2 + r() * 5, 0.35);
+  for (let i = 0; i < 160; i++) blob(grs, r() * 256, r() * 256, 4 + r() * 14, 0.45);
+  // value-noise fbm for macro variation / anti-tiling
+  const g = (n, sd) => { const rr = rng(sd); return Float32Array.from({ length: n * n }, rr); };
+  for (const [n, w, sd] of [[8, .5, 11], [16, .3, 12], [48, .2, 13]]) { const G = g(n, sd); for (let y = 0; y < MASK_N; y++) for (let x = 0; x < MASK_N; x++) {
+    const fx = x / MASK_N * n, fy = y / MASK_N * n, ix = fx | 0, iy = fy | 0, tx = sm(0, 1, fx - ix), ty = sm(0, 1, fy - iy), at = (u, v) => G[(v % n) * n + (u % n)];
+    nse[y * MASK_N + x] += w * (at(ix, iy) * (1 - tx) * (1 - ty) + at(ix + 1, iy) * tx * (1 - ty) + at(ix, iy + 1) * (1 - tx) * ty + at(ix + 1, iy + 1) * tx * ty); } } }
+const maskImg = new ImageData(MASK_N, MASK_N);
+for (let i = 0; i < MASK_N * MASK_N; i++) { maskImg.data[i * 4] = mud[i] * 255; maskImg.data[i * 4 + 1] = grs[i] * (1 - mud[i]) * 255; maskImg.data[i * 4 + 2] = nse[i] * 255; maskImg.data[i * 4 + 3] = 255; }
+maskCanvas.getContext('2d').putImageData(maskImg, 0, 0);
+const maskAt = (x, z) => { const u = clamp(Math.floor((x / WORLD + 0.5) * MASK_N), 0, MASK_N - 1), v = clamp(Math.floor((z / WORLD + 0.5) * MASK_N), 0, MASK_N - 1); return mud[v * MASK_N + u]; };
+const maskTex = new THREE.CanvasTexture(maskCanvas); maskTex.flipY = false; maskTex.minFilter = THREE.LinearFilter;
+const groundMat = new THREE.MeshStandardMaterial({ map: L0c, normalMap: L0n, roughness: 1, envMapIntensity: 0.6 });
 groundMat.onBeforeCompile = sh => {
-  sh.uniforms.dirtMap = { value: dD }; sh.uniforms.dirtNor = { value: dN }; sh.uniforms.maskMap = { value: maskTex };
-  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform sampler2D dirtMap; uniform sampler2D dirtNor; uniform sampler2D maskMap; float gMask;\nvoid main() {')
-    .replace('#include <map_fragment>', `
-      gMask = texture2D(maskMap, vMapUv / ${REP.toFixed(1)}).r;
-      float nz = texture2D(map, vMapUv * 0.13).g;
-      gMask = smoothstep(0.25, 0.75, gMask + (nz - 0.5) * 0.5);
-      vec4 gC = texture2D(map, vMapUv); vec4 dC = texture2D(dirtMap, vMapUv * 0.6);
-      diffuseColor *= mix(gC, dC * vec4(0.95, 0.9, 0.85, 1.0), gMask);`)
-    .replace('#include <normal_fragment_maps>', `
-      vec3 mapN = mix(texture2D(normalMap, vNormalMapUv).xyz, texture2D(dirtNor, vNormalMapUv * 0.8).xyz, gMask) * 2.0 - 1.0;
-      mapN.xy *= normalScale; normal = normalize(tbn * mapN);`);
+  Object.assign(sh.uniforms, { L0c: { value: L0c }, L0n: { value: L0n }, L1c: { value: L1c }, L1n: { value: L1n }, L2c: { value: L2c }, L2n: { value: L2n }, maskMap: { value: maskTex } });
+  sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
+    varying vec3 vW; uniform sampler2D L0c, L0n, L1c, L1n, L2c, L2n, maskMap;
+    vec3 gN; float gRough, gAO;
+    const float TILE = 3.2;
+    // sample one layer twice (offset + rescaled) and blend by noise -> kills visible tiling
+    void layer(sampler2D C, sampler2D N, vec2 t, vec2 t2, float k, out vec4 c, out vec4 n) {
+      c = mix(texture2D(C, t), texture2D(C, t2), k); n = mix(texture2D(N, t), texture2D(N, t2), k); c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
+    void main() {`)
+  .replace('#include <map_fragment>', `
+    vec2 muv = vW.xz / ${WORLD.toFixed(1)} + 0.5;
+    vec4 M = texture2D(maskMap, muv);
+    vec3 V = normalize(cameraPosition - vW);
+    vec2 t = vec2(vW.x, -vW.z) / TILE;
+    vec2 pv = vec2(V.x, -V.z) / max(V.y, 0.25);
+    float k = smoothstep(0.35, 0.65, M.b + (texture2D(maskMap, muv * 7.0).b - 0.5) * 0.6);
+    // parallax: two refinement steps against the base layer height
+    vec2 tt = t; vec2 t2 = t * 0.73 + vec2(0.37, 0.71);
+    for (int i = 0; i < 2; i++) { float h = mix(texture2D(L0c, tt).a, texture2D(L0c, tt * 0.73 + vec2(0.37, 0.71)).a, k); h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
+    vec2 dp = tt - t; t = tt; t2 += dp * 0.73;
+    vec4 c0, n0, c1, n1, c2, n2;
+    layer(L0c, L0n, t, t2, k, c0, n0); layer(L1c, L1n, t * 1.1, t2 * 1.1, k, c1, n1); layer(L2c, L2n, t * 0.9, t2 * 0.9, k, c2, n2);
+    // height-based blending
+    float w1 = M.g, w2 = M.r; float w0 = max(0.0, 1.0 - w1 - w2) + 0.02;
+    vec3 hs = vec3(c0.a + w0 * 1.6, c1.a + w1 * 1.6, c2.a * 0.7 + w2 * 1.9);
+    float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; vec3 bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);
+    vec3 alb = c0.rgb * bw.x + c1.rgb * bw.y + c2.rgb * bw.z;
+    vec4 nra = n0 * bw.x + n1 * bw.y + n2 * bw.z;
+    // macro variation: large-scale tone and saturation drift
+    float mac = M.b;
+    alb *= mix(0.62, 1.15, mac); alb = pow(alb, vec3(1.12)) * 1.12;
+    alb = mix(alb, alb * vec3(0.92, 1.03, 0.86), smoothstep(0.5, 0.8, mac) * 0.5);
+    // wet mud: darker, glossier in the low parts of the mud layer
+    float wet = bw.z * smoothstep(0.45, 0.1, c2.a) * 0.8;
+    alb *= 1.0 - wet * 0.35;
+    gAO = nra.a; gRough = mix(nra.b, 0.28, wet);
+    vec3 nn = vec3(nra.rg * 2.0 - 1.0, 0.0); nn.xy *= 1.6; nn.z = sqrt(max(0.0, 1.0 - dot(nn.xy, nn.xy)));
+    gN = normalize(nn);
+    diffuseColor.rgb *= alb * mix(1.0, gAO, 0.85);`)
+  .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+  .replace('#include <normal_fragment_maps>', 'normal = normalize(tbn * gN);');
 };
+L0c.repeat.set(1, 1);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD, 1, 1).rotateX(-Math.PI / 2), groundMat);
 ground.receiveShadow = true; scene.add(ground);
 
@@ -167,7 +207,7 @@ const bigs = ringPos(9, ARENA, 9, true, 8); scatter(V.boulder, bigs.map(p => ({ 
 scatter(V.stump, ringPos(8, 40, 14, true).map(p => ({ ...p, s: 1 + R() * 0.5 }))); scatter(V.trunk, ringPos(12, 45, 8, true).map(p => ({ ...p, s: 1.1 + R() * 0.4 })));
 scatter(V.shrub, ringPos(5, 50, 900, true).map(p => ({ ...p, s: 1.6 + R() * 1.8 })), { cast: false, chunk: 30 });
 scatter(V.fern, ringPos(3, 45, 900, true).map(p => ({ ...p, s: 1.6 + R() * 1.6 })), { cast: false, chunk: 30, tint: new THREE.Color(1.15, 1.2, 1.05) });
-scatter(V.grass, ringPos(1.5, 40, Q.has('lite') ? 1500 : 9000, true).map(p => ({ ...p, s: 2.6 + R() * 2.4 })), { cast: false, chunk: 30, tint: new THREE.Color(1.5, 1.6, 1.25) });
+scatter(V.grass, ringPos(4, 40, Q.has('lite') ? 600 : 2500, true).map(p => ({ ...p, s: 2.2 + R() * 2.0 })), { cast: false, chunk: 30, tint: new THREE.Color(1.5, 1.6, 1.25) });
 
 // ---------------------------------------------------------------- lighting
 scene.add(new THREE.HemisphereLight(0x9fb7c8, 0x2a2418, 0.55));
