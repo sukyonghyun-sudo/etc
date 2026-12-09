@@ -72,6 +72,7 @@ const Q = new URLSearchParams(location.search);
 const AUTO = Q.has('auto');            // autopilot (for previews / recording)
 const FIXED = Q.has('fixed');          // fixed-step time (for frame-exact capture)
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || Q.has('touch');
+const HQ = Q.has('hq') || (!IS_TOUCH && !Q.has('low'));
 const A = './assets/';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -96,12 +97,11 @@ const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 const loadG = f => gl.loadAsync(A + f);
 const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const [hdr, L0c, L0n, L1c, L1n, L2c, L2n, knightG, sWar, sMin, sRog, sMag, pine, rk1, rk2, boulder, sh2, sh3, sh4, fern, gr1, gr2, stump, trunk] = await Promise.all([
+const [hdr, L0c, L0n, L1c, L1n, L2c, L2n, knightG, sWar, sMin, sRog, sMag, pine, pineFar, rk1, rk2, boulder, sh2, sh3, sh4, fern, stump, trunk] = await Promise.all([
   new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'),
-  loadT('forest_leaves_02_ch.webp', true), loadT('forest_leaves_02_nra.webp'), loadT('forrest_ground_01_ch.webp', true),
-  loadT('forrest_ground_01_nra.webp'), loadT('brown_mud_leaves_01_ch.webp', true), loadT('brown_mud_leaves_01_nra.webp'),
+  ...['forest_leaves_02', 'forrest_ground_01', 'brown_mud_leaves_01'].flatMap(n => [loadT(n + (HQ ? '' : '_1k') + '_ch.webp', true), loadT(n + (HQ ? '' : '_1k') + '_nra.webp')]),
   loadG('chr/knight.glb'), loadG('chr/skel_warrior.glb'), loadG('chr/skel_minion.glb'), loadG('chr/skel_rogue.glb'), loadG('chr/skel_mage.glb'),
-  ...['pine', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'grass_medium_01', 'grass_medium_02', 'tree_stump_01', 'dead_tree_trunk'].map(n => loadG('env/' + n + '.glb'))]);
+  ...['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'tree_stump_01', 'dead_tree_trunk'].map(n => loadG('env/' + n + '.glb'))]);
 hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = hdr; scene.environmentIntensity = 0.7;
 
 // ---------------------------------------------------------------- ground: 3 photoscanned layers, height-blended, anti-tiled, parallax
@@ -130,12 +130,18 @@ groundMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, { L0c: { value: L0c }, L0n: { value: L0n }, L1c: { value: L1c }, L1n: { value: L1n }, L2c: { value: L2c }, L2n: { value: L2n }, maskMap: { value: maskTex } });
   sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
+    ${HQ ? '#define GHQ' : ''}
     varying vec3 vW; uniform sampler2D L0c, L0n, L1c, L1n, L2c, L2n, maskMap;
     vec3 gN; float gRough, gAO;
     const float TILE = 3.2;
     // sample one layer twice (offset + rescaled) and blend by noise -> kills visible tiling
     void layer(sampler2D C, sampler2D N, vec2 t, vec2 t2, float k, out vec4 c, out vec4 n) {
-      c = mix(texture2D(C, t), texture2D(C, t2), k); n = mix(texture2D(N, t), texture2D(N, t2), k); c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
+      #ifdef GHQ
+      c = mix(texture2D(C, t), texture2D(C, t2), k); n = mix(texture2D(N, t), texture2D(N, t2), k);
+      #else
+      bool b = k > 0.5; c = texture2D(C, b ? t2 : t); n = texture2D(N, b ? t2 : t);
+      #endif
+      c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
     void main() {`)
   .replace('#include <map_fragment>', `
     vec2 muv = vW.xz / ${WORLD.toFixed(1)} + 0.5;
@@ -146,7 +152,7 @@ groundMat.onBeforeCompile = sh => {
     float k = smoothstep(0.35, 0.65, M.b + (texture2D(maskMap, muv * 7.0).b - 0.5) * 0.6);
     // parallax: two refinement steps against the base layer height
     vec2 tt = t; vec2 t2 = t * 0.73 + vec2(0.37, 0.71);
-    for (int i = 0; i < 2; i++) { float h = mix(texture2D(L0c, tt).a, texture2D(L0c, tt * 0.73 + vec2(0.37, 0.71)).a, k); h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
+    for (int i = 0; i < ${HQ ? 2 : 1}; i++) { float h = mix(texture2D(L0c, tt).a, texture2D(L0c, tt * 0.73 + vec2(0.37, 0.71)).a, k); h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
     vec2 dp = tt - t; t = tt; t2 += dp * 0.73;
     vec4 c0, n0, c1, n1, c2, n2;
     layer(L0c, L0n, t, t2, k, c0, n0); layer(L1c, L1n, t * 1.1, t2 * 1.1, k, c1, n1); layer(L2c, L2n, t * 0.9, t2 * 0.9, k, c2, n2);
@@ -180,7 +186,7 @@ function variants(g) { return g.scene.children.map(c => { const p = c.clone(); p
   const parts = []; p.traverse(m => { if (m.isMesh) parts.push({ geo: m.geometry, mat: m.material, local: off.clone().multiply(m.matrixWorld) }); });
   return { parts, size: b.getSize(V3()) }; }); }
 const CHUNK = 24; const scatterBuckets = new Map();
-function scatter(vars, list, { cast = true, receive = true, tint, chunk = CHUNK } = {}) {
+function scatter(vars, list, { cast = true, receive = true, tint, chunk = CHUNK, fadeNear = false } = {}) {
   // list: [{x,z,s,ry,sink}] ; bucket by chunk + variant
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   const groups = new Map();
@@ -188,6 +194,10 @@ function scatter(vars, list, { cast = true, receive = true, tint, chunk = CHUNK 
     if (!groups.has(key)) groups.set(key, { vi, items: [] }); groups.get(key).items.push(it); }
   for (const { vi, items } of groups.values()) for (const part of vars[vi].parts) {
     const mat = tint ? (() => { const m = part.mat.clone(); m.color.multiply(tint); return m; })() : part.mat;
+    if (mat.transparent || mat.alphaMap || mat.map?.format === THREE.RGBAFormat) { mat.transparent = false; mat.alphaTest = 0.45; mat.depthWrite = true; mat.alphaToCoverage = HQ; }
+    if (fadeNear && !mat.userData.fade) { mat.userData.fade = true; mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      { float dz = -vViewPosition.z; float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+        if (dz < 13.0 && vViewPosition.y > -2.5 && th > smoothstep(8.0, 13.0, dz)) discard; }`); }; mat.customProgramCacheKey = () => 'fadeNear'; }
     const im = new THREE.InstancedMesh(part.geo, mat, items.length); im.castShadow = cast; im.receiveShadow = receive;
     items.forEach((it, i) => { q.setFromAxisAngle(V3(0, 1, 0), it.ry ?? R() * 6.28); m4.compose(V3(it.x, -(it.sink || 0), it.z), q, V3(it.s, it.s * (it.sy || 1), it.s)); im.setMatrixAt(i, m4.multiply(part.local)); });
     im.computeBoundingSphere(); scene.add(im); }
@@ -197,22 +207,24 @@ const ARENA = 22;
 function ringPos(rMin, rMax, n, avoidDirt = false, minGap = 0) { const out = []; let guard = 0;
   while (out.length < n && guard++ < n * 40) { const a = R() * 6.28, d = rMin + Math.sqrt(R()) * (rMax - rMin); const x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (avoidDirt && maskAt(x, z) > 0.45) continue; if (minGap && out.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < minGap * minGap)) continue; out.push({ x, z }); } return out; }
-const V = { pine: variants(pine), rk: [...variants(rk1), ...variants(rk2)], boulder: variants(boulder), shrub: [...variants(sh2), ...variants(sh3), ...variants(sh4)], fern: variants(fern), grass: [...variants(gr1), ...variants(gr2)], stump: variants(stump), trunk: variants(trunk) };
+const V = { pine: variants(pine), pineFar: variants(pineFar), rk: [...variants(rk1), ...variants(rk2)], boulder: variants(boulder), shrub: [...variants(sh2), ...variants(sh3), ...variants(sh4)], fern: variants(fern), stump: variants(stump), trunk: variants(trunk) };
 // forest wall + scattered trees
-const trees = [...ringPos(ARENA - 1, 62, 420, false, 2.6), ...ringPos(9, ARENA - 1, 22, true, 5)];
-scatter(V.pine, trees.map(p => ({ ...p, s: 0.6 + R() * 0.5 })));
+const trees = [...ringPos(ARENA - 1, HQ ? 62 : 50, HQ ? 420 : 280, false, 2.6), ...ringPos(12, ARENA - 3, 8, true, 7)].map(p => ({ ...p, s: 0.6 + R() * 0.5, v: Math.floor(R() * 3) }));
+const NEAR_T = ARENA + (HQ ? 12 : 6);
+scatter(V.pine, trees.filter(p => Math.hypot(p.x, p.z) < NEAR_T), { fadeNear: true });
+scatter(V.pineFar, trees.filter(p => Math.hypot(p.x, p.z) >= NEAR_T), { cast: Q.has('farshadow') });
 trees.forEach(p => { if (Math.hypot(p.x, p.z) < ARENA + 2) solids.push({ x: p.x, z: p.z, r: 0.6 }); });
 const rocks = ringPos(6, 60, 120, false, 1.5); scatter(V.rk, rocks.map(p => ({ ...p, s: 0.5 + R() * 0.9, sink: 0.1 })));
 const bigs = ringPos(9, ARENA, 9, true, 8); scatter(V.boulder, bigs.map(p => ({ ...p, s: 1.2 + R() * 1.1, sink: 0.3 }))); bigs.forEach(p => solids.push({ x: p.x, z: p.z, r: 1.6 }));
 scatter(V.stump, ringPos(8, 40, 14, true).map(p => ({ ...p, s: 1 + R() * 0.5 }))); scatter(V.trunk, ringPos(12, 45, 8, true).map(p => ({ ...p, s: 1.1 + R() * 0.4 })));
-scatter(V.shrub, ringPos(5, 50, 900, true).map(p => ({ ...p, s: 1.6 + R() * 1.8 })), { cast: false, chunk: 30 });
-scatter(V.fern, ringPos(3, 45, 900, true).map(p => ({ ...p, s: 1.6 + R() * 1.6 })), { cast: false, chunk: 30, tint: new THREE.Color(1.15, 1.2, 1.05) });
-scatter(V.grass, ringPos(4, 40, Q.has('lite') ? 600 : 2500, true).map(p => ({ ...p, s: 2.2 + R() * 2.0 })), { cast: false, chunk: 30, tint: new THREE.Color(1.5, 1.6, 1.25) });
+scatter(V.shrub, ringPos(5, 50, HQ ? 900 : 450, true).map(p => ({ ...p, s: 1.6 + R() * 1.8 })), { cast: false, chunk: 30 });
+scatter(V.fern, ringPos(3, 45, HQ ? 900 : 450, true).map(p => ({ ...p, s: 1.6 + R() * 1.6 })), { cast: false, chunk: 30, tint: new THREE.Color(1.15, 1.2, 1.05) });
+// (grass cards removed: they rendered as dark shards at gameplay distance)
 
 // ---------------------------------------------------------------- lighting
 scene.add(new THREE.HemisphereLight(0x9fb7c8, 0x2a2418, 0.55));
 const sun = new THREE.DirectionalLight(0xffd29a, 3.2); sun.castShadow = true;
-sun.shadow.mapSize.set(IS_TOUCH ? 2048 : 4096, IS_TOUCH ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
+sun.shadow.mapSize.set(HQ ? 4096 : 2048, HQ ? 4096 : 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
 const SUN_DIR = V3(-0.55, 0.62, -0.56).normalize();
 // god rays (additive light shafts)
@@ -301,11 +313,17 @@ const kick = (s, hs = 0) => { shake = Math.min(1.6, shake + s); hitstop = Math.m
 
 // ---------------------------------------------------------------- characters
 const CHAR_SCALE = 0.82;
+const PROP = { head: +(Q.get('ph') ?? 0.55), chest: 1.05, leg: +(Q.get('pl') ?? 1.4), arm: 1.12, lift: +(Q.get('lift') ?? 0.45) };
 function prepChar(g, tint) { const o = SkeletonUtils.clone(g.scene); o.scale.setScalar(CHAR_SCALE);
-  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = 0.82; m.material.metalness = 0.08; m.material.emissive = new THREE.Color(0);
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.material = m.material.clone(); m.material.roughness = g === knightG ? 0.45 : 0.75; m.material.metalness = g === knightG ? 0.55 : 0.05; m.material.emissive = new THREE.Color(0);
     if (tint) m.material.color.multiply(tint); } }); scene.add(o); return o; }
 class Actor {
-  constructor(g, x, z, tint) { this.g = g; this.o = prepChar(g, tint); this.o.position.set(x, 0, z); this.mx = new THREE.AnimationMixer(this.o); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(1, 1, 1); this.alive = true; this.st = 'idle'; this.stT = 0; }
+  constructor(g, x, z, tint) { this.g = g; this.o = prepChar(g, tint); this.bn = {}; for (const n of ['head', 'upperleg.l', 'upperleg.r', 'lowerleg.l', 'lowerleg.r', 'chest', 'upperarm.l', 'upperarm.r', 'lowerarm.l', 'lowerarm.r']) this.bn[n] = this.o.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)); this.rest = Object.fromEntries(Object.entries(this.bn).filter(([, b]) => b).map(([k, b]) => [k, b.scale.clone()])); this.o.position.set(x, 0, z); this.mx = new THREE.AnimationMixer(this.o); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(1, 1, 1); this.alive = true; this.st = 'idle'; this.stT = 0; }
+  // de-chibi: shrink the oversized head, lengthen legs and arms, after the animation pose is applied
+  reproportion() { const b = this.bn; if (!b.head) return; b.head.scale.multiplyScalar(PROP.head); b.chest.scale.multiplyScalar(PROP.chest);
+    for (const n of ['upperleg.l', 'upperleg.r', 'lowerleg.l', 'lowerleg.r']) b[n].scale.y *= PROP.leg;
+    for (const n of ['upperarm.l', 'upperarm.r', 'lowerarm.l', 'lowerarm.r']) b[n].scale.y *= PROP.arm;
+    this.o.children[0].position.y = PROP.lift; }
   clip(n) { return this.g.animations.find(a => a.name === n); }
   play(n, loop = true, fade = 0.12, speed = 1) { if (this.curName === n && loop) { this.cur.timeScale = speed; return; } const a = this.mx.clipAction(this.clip(n)); a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
     a.clampWhenFinished = !loop; a.timeScale = speed; a.setEffectiveWeight(1); if (this.cur && this.cur !== a) a.crossFadeFrom(this.cur, fade, false); a.play(); this.cur = a; this.curName = n; }
@@ -314,7 +332,7 @@ class Actor {
   faceTo(p, dt, rate = 14) { const w = Math.atan2(p.x - this.pos.x, p.z - this.pos.z); this.turn(w, dt, rate); }
   turn(w, dt, rate) { let d = w - this.o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.o.rotation.y += d * Math.min(1, rate * dt); }
   fwd() { return V3(Math.sin(this.o.rotation.y), 0, Math.cos(this.o.rotation.y)); }
-  tickBase(dt) { this.stT += dt; this.mx.update(dt);
+  tickBase(dt) { this.stT += dt; for (const k in this.rest) this.bn[k].scale.copy(this.rest[k]); this.mx.update(dt); this.reproportion();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.004, dt)); }
     collide(this.pos, 0.45);
     const k = clamp(1 - (now - this.flashT) / 0.13, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; this.o.traverse(m => { if (m.isMesh) m.material.emissive.copy(this.flashCol).multiplyScalar(k * 1.4); }); } }
@@ -522,7 +540,7 @@ function updateHUD(dt) { const p = (player.hp / player.maxHp * 100).toFixed(1) +
 // ---------------- camera
 const camPos = V3(), camLook = V3(); let camInit = false;
 function updateCamera(dt) { const P = player.pos; const lead = player.fwd().multiplyScalar(player.st === 'run' ? 1.2 : 0.4);
-  const tgtLook = P.clone().add(lead).add(V3(0, 1.3, -1.2)); const tgtPos = tgtLook.clone().add(V3(0, 7.2, 9.8));
+  const tgtLook = P.clone().add(lead).add(V3(0, 1.3, -1.2)); if (Q.has('closeup')) { tgtLook.copy(P).add(V3(0, 1.1, 0)); } const tgtPos = tgtLook.clone().add(Q.has('closeup') ? V3(1.6, 0.3, 4.4) : V3(0, 7.2, 9.8));
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * 5)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * 7));
   const s = shake * shake * 0.35; camera.position.copy(camPos).add(V3((RS() - .5) * s, (RS() - .5) * s, (RS() - .5) * s)); camera.lookAt(camLook);
@@ -551,9 +569,17 @@ function frame(dtReal) {
   updateCamera(dtReal); updateHUD(dtReal);
   if (Q.has('nopost')) renderer.render(scene, camera); else composer.render();
 }
-function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); requestAnimationFrame(loop); }
+// dynamic resolution: keep ~60fps (desktop) / ~45fps (mobile) by scaling the render resolution
+let pr = DPR, ftAvg = 16, drT = 0; const PR_MIN = Math.min(DPR, 0.7), FT_HI = HQ ? 19 : 25, FT_LO = HQ ? 13 : 17;
+function dynRes(dt) { ftAvg += (dt * 1000 - ftAvg) * 0.05; drT += dt; if (drT < 0.75) return; drT = 0;
+  let np = pr; if (ftAvg > FT_HI) np = Math.max(PR_MIN, pr - 0.12); else if (ftAvg < FT_LO) np = Math.min(DPR, pr + 0.06);
+  if (Math.abs(np - pr) > 0.01) { pr = np; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); } }
+function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25) dynRes(dt); requestAnimationFrame(loop); }
 window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); };
 window.__dbg = { renderer, scene, setPass(v){ composer.passes.forEach(p=>p.enabled=true); if(v==='nograde') grade.enabled=false; if(v==='nobloom') bloom.enabled=false; } };
+// warm up shaders (avoid first-hit stutter): one enemy of each type + every FX material
+{ const warm = ETYPES.map(T => new Actor(T.g, 0, -3)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1);
+  updateCamera(0.016); await renderer.compileAsync(scene, camera); composer.render(); warm.forEach(w => scene.remove(w.o)); now = 99; updTransients(); now = 0; }
 window.__ready = true; { let dc=0; scene.traverse(o=>{ if(o.isMesh) dc++; }); console.log('meshes', dc); }
 document.getElementById('load').remove();
 const startEl = document.getElementById('start');
