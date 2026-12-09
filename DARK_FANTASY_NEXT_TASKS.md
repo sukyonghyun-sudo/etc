@@ -28,13 +28,13 @@ Each item lists what "done" means.
   - telegraph, smear, sparks, Judgement and leap visuals confirmed in screenshots
   - fixes applied
 - [x] Walk-speed sync per type (no foot sliding). `tools/qa/gfoot.js` measures the planted-foot speed of each walk clip. Results: templar 1.05 (ideal 1.07), knight 1.05 (1.07), ghoul 0.78 (0.73), boss 0.75 (0.73).
-- [ ] Boss intro cinematic check:
+- [x] Boss intro cinematic check:
   - title card "THE FORGOTTEN KNIGHT / Oathbreaker of the Crusade"
   - boss light
   - leap and whirl
   - enrage ("HIS OATH BURNS")
   - phase-2 adds (templars and a ghoul)
-- [ ] Sync to the repo (`sync_repo.sh` with `chr3` and the new configs and tools), commit and push, then publish the artifact.
+- [x] Sync to the repo (`sync_repo.sh` with `chr3` and the new configs and tools), commit and push, then publish the artifact.
 
 ## Phase 3c — Environment (Stage 1 battlefield)
 
@@ -59,7 +59,7 @@ Each item lists what "done" means.
 
 ## Phase 3e — Camera and cinematics
 
-- [ ] Boss intro: camera move and letterbox. Wave banners.
+- [x] Boss intro: camera move and letterbox. Wave banners.
 - [ ] Kill slow motion only on heavy finishers and the boss kill.
 
 ## Phase 3f — UI reskin (HUD and every menu)
@@ -88,8 +88,8 @@ Each item lists what "done" means.
 ## Phase 3i — Performance and full QA
 
 - [ ] Run `__dbg.perf()` at high and low quality and record the numbers. Instance repeated props. Cull shadow casters. Check the texture budget.
-- [ ] Full playthrough: waves → boss → victory; every panel and button; settings persistence; 0 errors. Final screenshot set in `game/screens/`.
-- [ ] Publish the artifact and commit.
+- [x] Full playthrough: waves → boss → victory; every panel and button; settings persistence; 0 errors. Final screenshot set in `game/screens/`.
+- [x] Publish the artifact and commit.
 
 ## Phase 4/5
 

@@ -785,7 +785,8 @@ for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], [-
 
 // ---------------------------------------------------------------- battlefield set-dressing (crusade aftermath): chapel ruin, gate ruin, cliffs, dead wood,
 // crusader banners, torches, swords in the earth, fallen shields, broken coffins, chains, candles. Every prop is graded into the palette.
-function gradeProp(o, sat = 0.6, mul = 0.75, warm = 0, killRed = 0) {   // killRed: repaint flat red cap faces (cut sections) as dark stone o.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material];
+function gradeProp(o, sat = 0.6, mul = 0.75, warm = 0, killRed = 0) {   // killRed: repaint flat red cap faces (cut sections) as dark stone
+  o.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material];
   m.material = ms.map(q => { q = q.clone(); q.color.multiplyScalar(mul); if (warm) q.color.multiply(new THREE.Color(1 + warm, 1, 1 - warm));
     q.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { float gRed = smoothstep(0.08, 0.22, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * ${killRed.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.095, 0.09), gRed);
  float gLum = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = mix(vec3(gLum), diffuseColor.rgb, ${sat.toFixed(2)}); }`); };

@@ -153,6 +153,8 @@ Wheel zoom ranges 0.62–1.3 and is saved.
 | 2026-12-09 | build syntax check | OK |
 | 2026-12-09 | `tools/qa/groster.js` (line-up, attacks, Judgement, leap) | 0 errors. Heights: templar 1.84, ghoul 2.05, apostate 1.87, knight 2.09, boss 3.44 m. Judgement whiteout fixed (narrow fresnel pillars, flash 70→20) |
 | 2026-12-09 | `tools/qa/gview.js` (gate, centre, east, loot) | 0 errors. Fixes: flagstones scaled ×1.45; cliffs smaller and darker; shields darker; abbey glare; white headstones; spawn rings to blood red |
+| 2026-12-09 | `tools/qa/gflow2.js` (full playthrough) | 0 errors. Level-up and skill learn; boss intro cinematic (letterbox, title card "The Forgotten Knight"); boss bar; phase adds (14 enemies); boss kill; quest state; save at Lv 5 / 525 gold → Continue restores it |
+| 2026-12-09 | `tools/qa/gview2.js` abbey | 0 errors. `gradeProp(..., killRed=1)` repaints the red cut faces as dark stone; specular cut on the abbey |
 | 2026-12-09 | `tools/qa/gui3.js` (title, HUD, 7 panels, dialogue, button audit) | 0 errors. 23 buttons, all wired (6 pause buttons use delegated `data-open`). Two readability fixes |
 | 2026-12-09 | `tools/qa/atest` (offline audio levels) | 16 sounds; all peaks < 1.0 |
 
@@ -171,6 +173,10 @@ Wheel zoom ranges 0.62–1.3 and is saved.
 
 - Unused environment files (`fern_02`, `shrub_03`, `shrub_04`) are no longer shipped.
 - Expected scene total after the pass: about 3M triangles. The rest is mostly near pine twigs (1.06M, alpha cards; left as is for quality).
+
+## Publish (2026-12-09)
+
+- Artifact "Ashen Vale" republished with the new roster, props, environment and audio (78 files, 67 MB, sent in two calls: replace then patch).
 
 ## Known issues and risks
 
