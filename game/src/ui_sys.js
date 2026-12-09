@@ -12,7 +12,7 @@ const pick = a => a[Math.floor(RS() * a.length)];
 const lerpN = (a, b, t) => a + (b - a) * t;
 
 // ---------------- audio routing (master / effects / ambience) + UI sounds
-function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; }
+function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
 const uiSnd = {
   open: () => noise(0.16, 380, 900, 0.7, 0.22, 'lowpass'), close: () => noise(0.12, 900, 300, 0.7, 0.16, 'lowpass'),
   click: () => { tone(0.07, 1400, 900, 0.05, 'triangle'); noise(0.04, 3000, 1800, 1, 0.06); }, hover: () => tone(0.04, 2200, 2000, 0.012, 'sine'),
@@ -24,7 +24,7 @@ const uiSnd = {
   potion: () => { noise(0.3, 600, 1400, 2, 0.2); [0, 90, 180].forEach(d => setTimeout(() => tone(0.08, 500 + Math.random() * 300, 900, 0.05, 'sine'), d)); },
   level: () => { [262, 330, 392, 523, 659, 784].forEach((f, i) => setTimeout(() => { tone(1.2, f, f, 0.09, 'triangle'); tone(1.2, f * 2, f * 2, 0.03, 'sine'); }, i * 90)); },
   quest: () => { [[392, 494, 587], [523, 659, 784]].forEach((ch, i) => setTimeout(() => ch.forEach(f => tone(1.6, f, f, 0.07, 'triangle')), i * 260)); },
-  bell: () => { tone(4.0, 196, 194, 0.18, 'sine'); tone(3.0, 392 * 1.003, 390, 0.06, 'sine'); tone(2.2, 523, 520, 0.03, 'sine'); },
+  bell: () => toll(98, 0.2, 6, 0.55),
   page: () => noise(0.22, 2200, 600, 0.6, 0.12, 'bandpass') };
 
 // ---------------- player state
@@ -38,8 +38,8 @@ const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
 player.mana = 100;
 
 // ---------------- items
-const RAR = [{ n: 'Common', c: '#d3ccbd', c3: new THREE.Color(0.9, 0.85, 0.75) }, { n: 'Magic', c: '#7f9dff', c3: new THREE.Color(0.35, 0.55, 2.0) },
-  { n: 'Rare', c: '#f4d35e', c3: new THREE.Color(2.0, 1.55, 0.35) }, { n: 'Legendary', c: '#ff8d2b', c3: new THREE.Color(2.8, 1.0, 0.15) }];
+const RAR = [{ n: 'Common', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: 'Magic', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
+  { n: 'Rare', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: 'Legendary', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
 const BASES = {
   weapon: { cat: 'weapon', names: ['Greatsword', 'Flamberge', "Executioner's Blade", 'Claymore', 'Grave Cleaver'] },
   helm: { cat: 'armor', names: ['Great Helm', 'Bascinet', 'Horned Visage', 'Hollow Crown'], a: 0.8 },
@@ -63,7 +63,7 @@ const AFF = {
   move: { t: v => `+${v}% Movement Speed`, r: [4, 10], s: ['boots'] },
   gold: { t: v => `+${v}% Gold Found`, r: [10, 30], s: ['helm', 'ring', 'amulet', 'boots'] } };
 const LEG = {
-  storm: { base: 'weapon', name: 'Stormcaller', v: 1, t: 'Thunder Slash calls lightning on 4 additional foes, and its bolts deal 40% more damage.' },
+  storm: { base: 'weapon', name: 'Verdict of the Pyre', v: 1, t: 'Judgement calls holy fire down on 4 additional foes, and its pillars deal 40% more damage.' },
   dervish: { base: 'boots', name: 'Treads of the Dervish', v: 1, t: 'Whirlwind lasts 60% longer.' },
   quake: { base: 'gloves', name: 'Fists of the Earthbreaker', v: 2, t: 'Leap Slam strikes a 40% larger area and deals 35% more damage.' },
   leech: { base: 'ring', name: 'Bloodthirst Signet', v: 2, t: 'Your strikes heal you for 3% of the damage they deal.' },
@@ -127,7 +127,7 @@ const avgStrike = (o = ST) => Math.round(95 * o.dmgMul * rankMul('strike') * (1 
 const SK = {
   atk: { n: 'Cleave', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: 'Primary', d: () => `A three-strike greatsword chain. The third strike lands as a heavy cleave and grants <b>Bloodlust</b> (+15% attack speed). Each hit restores <b>${ST.manaHit.toFixed(1)}</b> Mana.`, dmg: () => `${Math.round(95 * rankMul('strike'))}% · ${Math.round(105 * rankMul('strike'))}% · ${Math.round(205 * rankMul('strike'))}% weapon damage` },
   dodge: { n: 'Dash', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: 'Movement', d: () => 'Lunge forward, passing through enemy blows unharmed. Cancels attacks and recovery.' },
-  s1: { n: 'Thunder Slash', icon: 'thunder', key: 'Q', node: 's1', cost: 30, cd: 6, type: 'Tempest', d: () => `Cleave the air and call lightning down upon up to <b>${ST.thunderN}</b> foes ahead. Each bolt deals <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b> weapon damage and splashes nearby enemies.` },
+  s1: { n: 'Judgement', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: 'Zeal', d: () => `Raise your blade and call pillars of holy fire down upon up to <b>${ST.thunderN}</b> foes ahead. Each pillar deals <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b> weapon damage and splashes nearby enemies.` },
   s2: { n: 'Whirlwind', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: 'Wrath', d: () => `Spin in a storm of steel for <b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}s</b>, striking everything around you for <b>${Math.round(70 * rankMul('s2'))}%</b> weapon damage four times per second. You can move while spinning.` },
   s3: { n: 'Leap Slam', icon: 'leap', key: 'R', node: 's3', cost: 25, cd: 8, type: 'Bulwark', d: () => `Leap onto the nearest foe and shatter the ground, dealing up to <b>${Math.round(320 * rankMul('s3') * ST.leapMul)}%</b> weapon damage in a <b>${(5.5 * ST.leapR).toFixed(1)}m</b> radius and hurling enemies away.` },
   pot: { n: 'Healing Draught', icon: 'potion', key: '1', type: 'Consumable', d: () => `Instantly restore <b>30%</b> of your Life, then a further <b>25%</b> over 5 seconds. Buy more from the Stone King.` } };
@@ -141,12 +141,12 @@ const TREE = [
   { id: 'strike', col: 0, row: 0, max: 5, act: 'atk' }, { id: 'trance', col: 0, row: 1, max: 3, n: 'Battle Trance', icon: 'trance', d: r => `+${r * 4}% attack speed.`, nx: r => `+${(r + 1) * 4}% attack speed` },
   { id: 'exec', col: 0, row: 2, max: 3, n: 'Executioner', icon: 'exec', d: r => `+${r * 2.5}% critical strike chance and +${r * 10}% critical strike damage.`, nx: r => `+${(r + 1) * 2.5}% crit chance, +${(r + 1) * 10}% crit damage` },
   { id: 's1', col: 1, row: 0, max: 5, act: 's1' }, { id: 'font', col: 1, row: 1, max: 3, n: 'Static Font', icon: 'font', d: r => `+${(r * 1.2).toFixed(1)} Mana per second and +${(r * 0.5).toFixed(1)} Mana per hit.`, nx: r => `+${((r + 1) * 1.2).toFixed(1)} Mana/s, +${((r + 1) * 0.5).toFixed(1)} Mana per hit` },
-  { id: 'storm2', col: 1, row: 2, max: 3, n: 'Stormbound', icon: 'storm2', d: r => `Thunder Slash strikes ${r} more ${r === 1 ? 'foe' : 'foes'} and deals +${r * 8}% damage.`, nx: r => `+${r + 1} targets, +${(r + 1) * 8}% damage` },
+  { id: 'storm2', col: 1, row: 2, max: 3, n: 'Kindled Choir', icon: 'storm2', d: r => `Judgement strikes ${r} more ${r === 1 ? 'foe' : 'foes'} and deals +${r * 8}% damage.`, nx: r => `+${r + 1} targets, +${(r + 1) * 8}% damage` },
   { id: 's2', col: 2, row: 0, max: 5, act: 's2' }, { id: 'oath', col: 2, row: 1, max: 3, n: 'Blood Oath', icon: 'oath', d: r => `+${r * 6}% maximum Life and +${r * 3} Life per hit.`, nx: r => `+${(r + 1) * 6}% Life, +${(r + 1) * 3} Life per hit` },
   { id: 'iron', col: 2, row: 2, max: 3, n: 'Iron Skin', icon: 'iron', d: r => `+${r * 12}% Armor.`, nx: r => `+${(r + 1) * 12}% Armor` },
   { id: 's3', col: 3, row: 0, max: 5, act: 's3' }, { id: 'quake2', col: 3, row: 1, max: 3, n: 'Aftershock', icon: 'quake2', d: r => `Leap Slam radius +${r * 10}%.`, nx: r => `+${(r + 1) * 10}% radius` },
   { id: 'vigil', col: 3, row: 2, max: 3, n: 'Ceaseless Vigil', icon: 'vigil', d: r => `Skill cooldowns are ${r * 4}% shorter.`, nx: r => `-${(r + 1) * 4}% cooldowns` }];
-const TREE_COLS = ['WRATH', 'TEMPEST', 'FURY', 'BULWARK'];
+const TREE_COLS = ['WRATH', 'ZEAL', 'FURY', 'BULWARK'];
 const ROW_LVL = [1, 3, 6];
 function nodeState(N) { const r = PS.skills[N.id] || 0; const lvlOk = PS.level >= ROW_LVL[N.row]; const parent = TREE.find(o => o.col === N.col && o.row === N.row - 1); const parOk = !parent || (PS.skills[parent.id] || 0) >= 1;
   return { r, lvlOk, parOk, can: PS.pts > 0 && lvlOk && parOk && r < N.max }; }
@@ -154,7 +154,7 @@ function learn(id) { const N = TREE.find(n => n.id === id), s = nodeState(N); if
 function respec() { let n = 0; for (const N of TREE) { const base = N.act ? 1 : 0; n += Math.max(0, (PS.skills[N.id] || 0) - base); PS.skills[N.id] = base; } PS.pts += n; recalc(); uiDirty.skills = true; save(); }
 
 // ---------------- buffs
-const BUFFS = []; const BUFF_DEF = { chill: { n: 'Chilled', d: 'Movement speed reduced by 30%.', debuff: true }, lust: { n: 'Bloodlust', d: '+15% attack speed.' }, regen: { n: 'Restoration', d: 'Regenerating 5% of maximum Life per second.' }, bless: { n: "King's Blessing", d: '+15% damage dealt.' } };
+const BUFFS = []; const BUFF_DEF = { chill: { n: 'Cursed', d: 'A heretic\'s hex weighs on you. Movement speed reduced by 30%.', debuff: true }, lust: { n: 'Bloodlust', d: '+15% attack speed.' }, regen: { n: 'Restoration', d: 'Regenerating 5% of maximum Life per second.' }, bless: { n: "King's Blessing", d: '+15% damage dealt.' } };
 function addBuff(k, dur) { const b = BUFFS.find(o => o.k === k); if (b) { b.t = Math.max(b.t, dur); b.dur = Math.max(b.dur, dur); } else { BUFFS.push({ k, t: dur, dur }); uiDirty.buffs = true; } }
 function tickBuffs(dt) { for (let i = BUFFS.length - 1; i >= 0; i--) { const b = BUFFS[i]; b.t -= dt; if (b.k === 'regen') player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * dt); if (b.t <= 0) { BUFFS.splice(i, 1); uiDirty.buffs = true; } } }
 
@@ -180,11 +180,11 @@ function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMa
 
 // ---------------- quests
 const QUESTS = [
-  { id: 'q0', n: 'A Voice Among the Graves', d: 'A weathered statue of a king stands west of the ossuary altar, and the risen dead give it a wide berth. Something stirs within the stone.', obj: [{ t: 'Speak with the Stone King', k: 'talk', need: 1 }], rw: { xp: 60, gold: 60 } },
-  { id: 'q1', n: 'The Dead Stir', d: 'The graves of Ashen Vale have split open. Put the risen dead back into the earth before they overrun the ossuary.', obj: [{ t: 'Slay the risen dead', k: 'kills', need: 40 }], rw: { xp: 320, gold: 160 } },
-  { id: 'q2', n: 'Keepers of Souls', d: 'Pale soulkeepers drift among the stones, hoarding the souls of the buried. Banish them so the dead may rest.', obj: [{ t: 'Banish soulkeepers', k: 'wraith', need: 8 }], rw: { xp: 420, gold: 220, item: 2 } },
-  { id: 'q3', n: 'The Hollow King', d: 'Belphar, Lord of the Ossuary, answers the third tolling of the bell. Hold the vale until he comes, then end him.', obj: [{ t: 'Endure until the third tolling', k: 'wave', need: 3 }, { t: 'Slay Belphar the Hollow', k: 'boss', need: 1 }], rw: { xp: 900, gold: 500, item: 3 } },
-  { id: 'q4', n: 'The Endless Vigil', d: 'The bell will not fall silent. Belphar returns with every third tolling, stronger each time. Hold the vale for as long as you can stand.', obj: [{ t: 'Endure until the ninth tolling', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
+  { id: 'q0', n: 'A Voice Among the Graves', d: 'A weathered statue of a king stands west of the ossuary altar, and the fallen give it a wide berth. Something stirs within the stone.', obj: [{ t: 'Speak with the Stone King', k: 'talk', need: 1 }], rw: { xp: 60, gold: 60 } },
+  { id: 'q1', n: 'The Fallen Crusade', d: 'The crusade that marched into Ashen Vale never came home. Its templars rise again in rusted mail, and worse things crawl from the graves beside them. Put the fallen back into the earth before they overrun the ossuary.', obj: [{ t: 'Slay the fallen', k: 'kills', need: 40 }], rw: { xp: 320, gold: 160 } },
+  { id: 'q2', n: 'Heretics of the Vale', d: 'Hooded apostates drift among the stones, chanting the rite that keeps the dead from rest. Silence them and the curse will weaken.', obj: [{ t: 'Silence apostates', k: 'wraith', need: 8 }], rw: { xp: 420, gold: 220, item: 2 } },
+  { id: 'q3', n: 'The Forgotten Knight', d: 'The crusade\'s last commander swore he would not rest until the vale was cleansed. He answers the third tolling of the bell. Hold the vale until he comes, then end him.', obj: [{ t: 'Endure until the third tolling', k: 'wave', need: 3 }, { t: 'Slay the Forgotten Knight', k: 'boss', need: 1 }], rw: { xp: 900, gold: 500, item: 3 } },
+  { id: 'q4', n: 'The Endless Vigil', d: 'The bell will not fall silent. The Forgotten Knight returns with every third tolling, stronger each time. Hold the vale for as long as you can stand.', obj: [{ t: 'Endure until the ninth tolling', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
 function qState(id) { return PS.q[id] || (PS.q[id] = { st: QUESTS.find(q => q.id === id).after ? 'locked' : 'active', p: QUESTS.find(q => q.id === id).obj.map(() => 0) }); }
 function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active') continue; let ch = false;
     Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — complete`, '#f0cf86'); } });
@@ -198,9 +198,19 @@ function completeQuest(Q) { const s = qState(Q.id); s.st = 'done'; const rw = Q.
 // ---------------- loot on the ground
 const LOOT = [];
 const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: c.clone() }, t: { value: 0 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 c; uniform float t; varying vec2 vUv; void main(){ float a = pow(1.0 - vUv.y, 1.6) * (0.65 + 0.35 * sin(t * 3.0 + vUv.y * 9.0)); gl_FragColor = vec4(c * a * 0.55, 1.0); }' });
-const beamGeo = new THREE.CylinderGeometry(0.1, 0.22, 1, 10, 1, true).translate(0, 0.5, 0);
+  vertexShader: 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: `uniform vec3 c; uniform float t; varying vec2 vUv; varying float vF;
+    void main(){ float y = vUv.y; float w = 0.55 + 0.45 * sin(y * 17.0 - t * 2.3 + vUv.x * 18.85) * sin(y * 7.0 - t * 1.1 + vUv.x * 6.28);
+      float a = pow(1.0 - y, 2.0) * smoothstep(0.0, 0.05, y) * pow(vF, 1.6) * (0.35 + 0.65 * w);
+      vec3 col = mix(c, vec3(1.6, 1.3, 1.0) * length(c) * 0.5, pow(1.0 - y, 6.0) * 0.5);
+      gl_FragColor = vec4(col * a * 0.5, 1.0); }` });
+const beamGeo = new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true).translate(0, 0.5, 0);
+// rare and legendary drops also mark the earth with a slowly turning sigil (drawn once, shared)
+let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.lineCap = 'round';
+  x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 110, 0, 6.283); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, 96, 0, 6.283); x.stroke();
+  for (let i = 0; i < 12; i++) { x.save(); x.rotate(i * Math.PI / 6); x.lineWidth = 2; x.beginPath(); x.moveTo(0, -96); x.lineTo(0, -110); x.stroke(); x.restore(); }
+  x.lineWidth = 6; x.beginPath(); x.moveTo(0, -74); x.lineTo(0, 74); x.moveTo(-40, -28); x.lineTo(40, -28); x.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })());
 const lootTexCache = {}; const lootTex = url => lootTexCache[url] || (lootTexCache[url] = new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }));
 function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
   const g = new THREE.Group(); g.position.copy(p); scene.add(g);
@@ -208,8 +218,10 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
   const rc = o.kind === 'item' ? RAR[o.item.rar].c3 : o.kind === 'gold' ? new THREE.Color(1.6, 1.2, 0.3) : new THREE.Color(1.8, 0.2, 0.15);
   const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: rc.clone().multiplyScalar(0.35), blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.set(1.4, 0.7, 1); gl.position.y = 0.05; g.add(gl);
-  let beam = null; if (o.kind === 'item' && o.item.rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(1, o.item.rar === 3 ? 7 : o.item.rar === 2 ? 4.5 : 2.6, 1); g.add(beam); }
-  const L = { ...o, pos: p, g, sp, beam, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null };
+  let beam = null, sig = null; if (o.kind === 'item' && o.item.rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(1, o.item.rar === 3 ? 6 : o.item.rar === 2 ? 4 : 2.4, 1); g.add(beam); }
+  if (o.kind === 'item' && o.item.rar >= 2) { sig = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: sigil(), color: rc.clone().multiplyScalar(o.item.rar === 3 ? 0.42 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    sig.rotation.x = -Math.PI / 2; sig.position.y = 0.03; g.add(sig); }
+  const L = { ...o, pos: p, g, sp, beam, sig, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
@@ -221,6 +233,7 @@ function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); 
   removeLoot(L); uiDirty.hud = true; return true; }
 function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; const age = now - L.t0; const pop = Math.min(1, age * 4);
     L.sp.position.y = 0.32 + Math.sin(now * 2.2 + L.pos.x) * 0.05 + (1 - pop) * 0.8 * Math.sin(pop * Math.PI); if (L.beam) L.beam.material.uniforms.t.value = now;
+    if (L.sig) { L.sig.rotation.z = now * 0.25; if (now > L.emT) { L.emT = now + (L.item.rar === 3 ? 0.12 : 0.3); burst(L.pos.clone().add(V3((RS() - 0.5) * 0.5, 0.15, (RS() - 0.5) * 0.5)), 1, RAR[L.item.rar].c3, 0.25, 0.7, 1.4, -1.6); } }
     if (age > L.life) { removeLoot(L); continue; }
     const dP = L.pos.distanceTo(player.pos); if (L.noAuto && dP > 2.4) L.noAuto = false; if (!L.noAuto && player.st !== 'dead' && started && age > 0.45 && dP < (L.kind === 'item' ? 1.25 : 1.6)) pickLoot(L); }
   if (LOOT.length > 60) { const L = LOOT.find(o => o.kind === 'item' && o.item.rar === 0) || LOOT[0]; removeLoot(L); } }
@@ -228,28 +241,28 @@ let walkTo = null;
 function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (!LOOT.includes(walkTo) || l < 0.4) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
 
 // ---------------- kill / spawn / wave hooks
-const XPK = { zombie: 12, orc: 34, wraith: 24, demon: 650 };
+const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650 };
 const ELITE_N = ['Mordrak', 'Ysolde', 'Gaunt Teodric', 'Hesk', 'Old Varrow', 'Brannoch', 'Sister Ilse', 'Corvin'];
 const ELITE_T = ['the Unburied', 'Gravebound', 'the Bonewright', 'of the Ninth Bell', 'the Pale', 'Who Was Hanged'];
-const ENAME = { zombie: 'Risen Dead', orc: 'Grave Brute', wraith: 'Soulkeeper', demon: 'Belphar the Hollow' };
+const ENAME = { templar: 'Fallen Templar', ghoul: 'Grave Ghoul', apostate: 'Hooded Apostate', knight: 'Oathless Paladin', boss: 'The Forgotten Knight' };
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = ENAME[e.kind];
   if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = pick(ELITE_N) + ' ' + pick(ELITE_T); e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.2, 0.75, 0.15), blending: THREE.AdditiveBlending, depthWrite: false })); au.scale.set(2.6, 1.0, 1); au.position.y = 0.06; e.root.add(au); e.aura = au; }
-  if (e.boss) { const k = Math.floor((wave - 1) / 3); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `BELPHAR THE HOLLOW · ${['', 'RISEN', 'UNENDING', 'ETERNAL'][Math.min(3, k)]}` : 'BELPHAR THE HOLLOW'; } }
+  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `THE FORGOTTEN KNIGHT · ${['', 'RISEN', 'UNENDING', 'ETERNAL'][Math.min(3, k)]}` : 'THE FORGOTTEN KNIGHT'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
-  if (e.kind === 'wraith') { PS.wraiths++; questEvent('wraith'); }
+  if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); }
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + w, gm = 1 + ST.goldPct / 100;
-  const DR = { zombie: [0.09, 0.32, 0.05], orc: [0.28, 0.6, 0.1], wraith: [0.2, 0.45, 0.08], demon: [1, 1, 1] }[e.kind];
+  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.boss) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }
-  if (RS() < DR[0]) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1]) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((4 + RS() * 8 + w * 2.5) * (e.kind === 'orc' ? 2.2 : 1) * gm) }); if (RS() < DR[2]) spawnLoot(e.pos, { kind: 'potion' }); }
+  if (RS() < DR[0]) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1]) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((4 + RS() * 8 + w * 2.5) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2]) spawnLoot(e.pos, { kind: 'potion' }); }
 function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); uiSnd.bell(); uiDirty.hud = true; save(); }
 let bossPhase = 0;
 function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; return; } const f = b.hp / b.maxHp;
-  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('BELPHAR IS ENRAGED', 1.8); ringFX(b.pos, new THREE.Color(3, 0.4, 0.1), 1, 8, 1, 0.06); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('Belphar is enraged — he strikes faster', '#ff8a6a'); }
-  if (bossPhase < 2 && f < 0.25) { bossPhase = 2; banner('THE DEAD ANSWER HIS CALL', 1.8); sfx.roar(); for (let i = 0; i < 5; i++) setTimeoutGame(0.25 * i, () => spawnEnemy('zombie')); } }
+  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('HIS OATH BURNS', 1.8); shock(b.pos, 8, 0.9, 0.8); ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('The Forgotten Knight is enraged — he strikes faster', '#ff8a6a'); }
+  if (bossPhase < 2 && f < 0.25) { bossPhase = 2; banner('THE FALLEN ANSWER HIS CALL', 1.8); sfx.roar(); for (let i = 0; i < 4; i++) setTimeoutGame(0.3 * i, () => spawnEnemy(i === 3 ? 'ghoul' : 'templar')); } }
 
 // ---------------- death / revive
 let deadT = -1;

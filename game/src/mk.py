@@ -1,0 +1,16 @@
+import os,sys
+D=os.path.dirname(os.path.abspath(__file__)); J=lambda f: os.path.join(D,f)
+OUT=sys.argv[1] if len(sys.argv)>1 else 'index.html'
+src=open(J('old_index.html')).read().split('\n')
+L=lambda a,b:'\n'.join(src[a-1:b])
+t=open(J('tpl.html')).read()
+inp=L(427,445).replace("if (IS_TOUCH) { stickEl.style.display = 'block'; document.getElementById('btns').style.display = 'block'; document.getElementById('keys').style.display = 'none'; }\n","").replace("querySelectorAll('.b')","querySelectorAll('.sk')")
+t=t.replace('{{SCATTERFN}}',L(185,206)).replace('{{FX}}',L(249,311)).replace('{{INPUT}}',inp).replace('{{DYNRES}}',L(616,620))
+t=t.replace('o.scale.set(1.5 * big * pop, 0.75 * big * pop, 1)','o.scale.set(1.1 * big * pop, 0.55 * big * pop, 1)')
+a="function dmgNum(p, val, col = '#f4ecd8', big = 1) {"; assert t.count(a)==1; t=t.replace(a,a+" if (!SETTINGS.nums) return;")
+css=open(J('fonts.css') if os.path.exists(J('fonts.css')) else J('../fonts/fonts.css')).read()+open(J('ui.css')).read()
+ui='\n'.join(open(J(f)).read() for f in ['ui_icons.js','ui_sys.js','ui_hud.js','ui_panels.js'])
+t=t.replace('{{CSS}}',css).replace('{{HTML}}',open(J('ui.html')).read()).replace('{{UI}}',ui)
+assert '{{' not in t.replace('${{','')
+open(OUT,'w').write(t)
+print(len(t))

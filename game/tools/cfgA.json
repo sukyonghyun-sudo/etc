@@ -1,0 +1,71 @@
+{
+ "source": "src/W.glb",
+ "target": "src/A.glb",
+ "out": "retA.json",
+ "fps": 30,
+ "clips": [
+  "Unsheathed Idle",
+  "Unsheathed Run",
+  "1st Strike",
+  "2nd Strike",
+  "3rd Strike",
+  "Overhead Slash",
+  "Whirlwind",
+  "Leap Slam",
+  "Dash",
+  "Death",
+  "Execution"
+ ],
+ "hips": "spine 1_013",
+ "feet": [
+  "foot.L_018",
+  "Foot.L_063"
+ ],
+ "map": {
+  "spine 1_013": "Pelvis_06",
+  "spine 2_014": "Spine_01_07",
+  "spine 3_023": "Spine_02_00",
+  "spine 4_024": "Neck_08",
+  "head_025": "Head_09",
+  "leg.L_016": "Thign.L_061",
+  "leg2.L_017": "Calf.L_062",
+  "foot.L_018": "Foot.L_063",
+  "leg.R_019": "Thign.R_064",
+  "leg2.R_020": "Calf.R_065",
+  "foot.R_021": "Foot.R_066",
+  "upperarm.L_027": "UpperArm.L_014",
+  "arm.L_028": "LowerArm.L_015",
+  "palm.L_031": "Hand.L_016",
+  "upperarm.R_052": "UpperArm.R_036",
+  "arm.R_053": "LowerArm.R_037",
+  "palm.R_056": "Hand.R_038"
+ },
+ "anat": {
+  "toe.L_01": "foot.L_018",
+  "toe.R_04": "foot.R_021",
+  "spine 3_023": "spine 2_014",
+  "palm.L_031": "arm.L_028",
+  "palm.R_056": "arm.R_053"
+ },
+ "aim": {
+  "spine 2_014": "spine 3_023",
+  "spine 3_023": "spine 4_024",
+  "spine 4_024": "head_025",
+  "leg.L_016": "leg2.L_017",
+  "leg2.L_017": "foot.L_018",
+  "leg.R_019": "leg2.R_020",
+  "leg2.R_020": "foot.R_021",
+  "upperarm.L_027": "arm.L_028",
+  "arm.L_028": "palm.L_031",
+  "upperarm.R_052": "arm.R_053",
+  "arm.R_053": "palm.R_056"
+ },
+ "sword": {
+  "srcHand": "Hand.R_038",
+  "srcBone": "DEF-GREATSWORD_098",
+  "tgtHand": "palm.R_056",
+  "tgtMeshNode": "sword",
+  "lenMul": 0.86
+ },
+ "build": "A_rt.glb"
+}

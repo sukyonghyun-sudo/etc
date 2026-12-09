@@ -128,7 +128,7 @@ function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== '
   $$('#qlist .qi').forEach(e => e.onclick = () => { selQuest = e.dataset.q; renderQuestLog(); });
   const Q = QUESTS.find(q => q.id === selQuest), s = qState(Q.id);
   $('#qdet').innerHTML = `<div class="lbl">${s.st === 'done' ? 'Completed' : 'Objectives'}</div><h3>${Q.n}</h3><p>${Q.d}</p>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')
-    + `<div class="rule" style="margin:16px 0 10px"></div><div class="lbl">Rewards</div><p style="font-family:var(--ft);font-size:13px;color:#e9cf98">${fmt(Q.rw.xp)} XP &nbsp;·&nbsp; <span class="coin"></span>${fmt(Q.rw.gold)} Gold${Q.rw.item ? ` &nbsp;·&nbsp; <span style="color:${RAR[Q.rw.item].c}">${RAR[Q.rw.item].n} item or better</span>` : ''}</p>`; }
+    + `<div class="rule" style="margin:16px 0 10px"></div><div class="lbl">Rewards</div><p class="rw" style="font-family:var(--ft);font-size:13px">${fmt(Q.rw.xp)} XP &nbsp;·&nbsp; <span class="coin"></span>${fmt(Q.rw.gold)} Gold${Q.rw.item ? ` &nbsp;·&nbsp; <span style="color:${RAR[Q.rw.item].c}">${RAR[Q.rw.item].n} item or better</span>` : ''}</p>`; }
 
 // ---------------- world map
 const mapx = $('#mapc').getContext('2d');
@@ -145,10 +145,10 @@ function drawMap() { const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, 
   { const [px, pz] = m(NPC_POS.x, NPC_POS.z); x.beginPath(); x.arc(px, pz, 16, 0, 7); x.strokeStyle = '#8fb0ff'; x.lineWidth = 3; x.stroke(); x.beginPath(); x.arc(px, pz, 7, 0, 7); x.fillStyle = '#cfe0ff'; x.fill(); }
   label('THE OSSUARY ALTAR', MON.x, MON.z, -34); label('THE STONE KING', NPC_POS.x, NPC_POS.z, -34); label('ABBEY RUIN', 15, -10, -44, 22); label('THE OLD GATE', 0, 17.5, 44, 22); label('BARROW ROWS', 0, 11.5, 0, 22); label('THE DARK WOOD', -27, -17, 0, 22); label('THE DARK WOOD', 27, 16, 0, 22);
   for (const L of LOOT) { if (L.kind !== 'item') continue; const [lx, lz] = m(L.pos.x, L.pos.z); x.save(); x.translate(lx, lz); x.rotate(Math.PI / 4); x.fillStyle = RAR[L.item.rar].c; x.fillRect(-6, -6, 12, 12); x.strokeStyle = '#000'; x.lineWidth = 2; x.strokeRect(-6, -6, 12, 12); x.restore(); }
-  for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = m(e.pos.x, e.pos.z); x.beginPath(); x.arc(ex, ez, e.boss ? 16 : e.elite ? 9 : 6, 0, 7); x.fillStyle = e.kind === 'wraith' ? '#8fc4ff' : '#e0331f'; x.fill(); if (e.elite || e.boss) { x.strokeStyle = '#ffd060'; x.lineWidth = 3; x.stroke(); } }
+  for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = m(e.pos.x, e.pos.z); x.beginPath(); x.arc(ex, ez, e.boss ? 16 : e.elite ? 9 : 6, 0, 7); x.fillStyle = e.kind === 'apostate' ? '#d9c7a4' : '#c0281a'; x.fill(); if (e.elite || e.boss) { x.strokeStyle = '#ffd060'; x.lineWidth = 3; x.stroke(); } }
   { const [px, pz] = m(player.pos.x, player.pos.z); x.save(); x.translate(px, pz); x.rotate(-player.root.rotation.y + Math.PI); x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fillStyle = '#fff3d6'; x.shadowColor = '#ffc060'; x.shadowBlur = 18; x.fill(); x.restore(); }
   x.save(); x.translate(W - 110, 110); x.drawImage(icCanvas(SKILL_ICON['m-map']), -80, -80, 160, 160); x.restore();
-  x.font = '700 20px Cinzel'; x.textAlign = 'left'; const lg = [['#fff3d6', 'You'], ['#e0331f', 'The dead'], ['#8fc4ff', 'Soulkeepers'], ['#e0b766', 'Altar'], ['#8fb0ff', 'Stone King'], ['#ffaa50', 'Brazier'], ['#f4d35e', 'Fallen treasure']];
+  x.font = '700 20px Cinzel'; x.textAlign = 'left'; const lg = [['#fff3d6', 'You'], ['#c0281a', 'The fallen'], ['#d9c7a4', 'Apostates'], ['#e0b766', 'Altar'], ['#8fb0ff', 'Stone King'], ['#ffaa50', 'Brazier'], ['#f4d35e', 'Fallen treasure']];
   x.fillStyle = 'rgba(8,6,4,.8)'; x.fillRect(24, H2 - 24 - lg.length * 34 - 18, 290, lg.length * 34 + 18); x.strokeStyle = 'rgba(160,120,70,.5)'; x.strokeRect(24, H2 - 24 - lg.length * 34 - 18, 290, lg.length * 34 + 18); lg.forEach(([c, t], i) => { const y = H2 - 24 - (lg.length - i) * 34 + 8; x.beginPath(); x.arc(50, y, 9, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#d8c49a'; x.fillText(t.toUpperCase(), 72, y + 7); });
   x.fillStyle = icRG(x, W / 2, H2 / 2, H2 * 0.45, W * 0.62, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.7)']]); x.fillRect(0, 0, W, H2); }
 let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
@@ -176,7 +176,7 @@ $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'
 // ---------------- the Stone King: dialog + shop
 const DLG = { hello: '“Another sword come to the vale… The bell has tolled thrice since the last of them fell. I was a king here once, when these graves still had names. Now I am stone — and stone remembers.”',
   who: '“The monks carved my likeness to watch over the ossuary. When I died they sealed what was left of me inside it. I cannot leave this circle. I can only watch, and bargain.”',
-  what: '“Belphar. He was keeper of the bones, until he learned to keep souls as well. When the bell tolls a third time he rises beneath the altar to collect what the dead have gathered. Break him, and the vale may sleep a while.”',
+  what: '“A crusade came to burn the heretics who worshipped beneath the ossuary. The heretics cursed them as they burned, and the crusaders rose again with the curse in their blood. Their commander still keeps his oath — he has simply forgotten whom he swore it to. When the bell tolls a third time he rises beneath the altar. Break him, and the vale may sleep a while.”',
   shop: '“Gold means nothing to the dead. It still means something to me.”', bless: '“Kneel… There. The stone\'s strength is in your arm, for a time. Do not waste it.”', poor: '“You lack the coin, knight.”', bye: '“Go, then. The dead are patient. I am more patient still.”' };
 let sayTimer = 0;
 let DLG_LAST = '';
@@ -228,7 +228,7 @@ H.pot.addEventListener('pointerdown', e => { e.preventDefault(); drinkPotion(); 
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· LEVEL ${d.PS.level} · ${ordinal(d.wave).toUpperCase()} TOLLING` : ''; }
 function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; }
   sfxOn(); ambience(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
-  camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? 'THE VIGIL RESUMES' : 'THE DEAD STIR', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('Speak with the Stone King, west of the altar', '#f0cf86'), 2500); save(); }
+  camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? 'THE VIGIL RESUMES' : 'THE FALLEN RISE', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('Speak with the Stone King, west of the altar', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('New Vigil', 'Begin a new vigil? Your saved progress will be overwritten.', () => beginPlay(false), 'Begin'); else beginPlay(false); };
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
@@ -239,4 +239,4 @@ function uiBoot() { newGame(); if (AUTO) { PS.potions = 9; } if (!started) docum
   const ld = $('#load'); ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850);
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
   if (IS_TOUCH) document.body.classList.add('touch'); }
-const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1)); }, talk, toast, feed, addBuff, recalc, begin: beginPlay, get title() { return titleOn; } };
+const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, talk, toast, feed, addBuff, recalc, begin: beginPlay, get title() { return titleOn; } };

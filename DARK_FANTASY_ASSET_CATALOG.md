@@ -1,0 +1,102 @@
+# Ashen Vale — Asset Catalog (sources, licences, changes)
+
+Every asset shipped in `game/assets/` is listed here. All allow commercial use, modification and redistribution.
+
+- **Licences were verified** through the Sketchfab Data API (`license.label`) and Poly Haven on 2026-12-09.
+- **Every CC BY asset** is credited in the in-game Credits panel (`game/src/ui.html`, `#p-cred`), with the note "Changes were made: models were re-meshed, compressed, re-coloured and re-animated for this game", plus a link to the CC BY 4.0 licence.
+- **Sketchfab page URL:** `https://sketchfab.com/3d-models/<uid>`.
+
+## Characters
+
+| File | Title | Author | Licence | uid | Changes |
+|---|---|---|---|---|---|
+| chr2/warrior.glb (mesh) | Knight | sanyaork | CC BY 4.0 | 5a8eb53bbdee49b3906bf5decadb6c2b | **PLAYER (kept).** Retargeted to the Fikso animation set; sword re-skinned; meshopt and webp |
+| chr2/warrior.glb (motion), chr3/* (motion) | Animated Warrior | Fikso | CC BY 4.0 | b554d2a933134a2788832982afae359e | Animation source for the player, templar, paladin and boss (world-space retarget) |
+| chr3/templar.glb | Templar Knight (rigged, game-ready) | everlasting17th | CC BY 4.0 | e57edad1bb8e4dbd8573f85695ceecde | Retargeted (`cfgTem.json`); cape removed; shield attached to the forearm; sword fitted; graded (sat 0.6, bright 0.7, warm) |
+| chr3/knight.glb | Paladin | DJMaesen | CC BY 4.0 | 4f1c320f2cec49dc9bf38c6aad2d8ea9 | Retargeted (`cfgPal.json`); bastard sword fitted; graded (sat 0.85, bright 0.95) |
+| chr3/boss.glb | ⛨ The Forgotten Knight ⛨ | dark_igorek | CC BY 4.0 | d14eb14d83bd4e7ba7cbe443d76a10fd | Retargeted (`cfgBoss.json`, ARP rig); rose meshes removed (125k triangles); sword fitted; graded (sat 0.75, bright 0.58) |
+| chr3/ghoul.glb | Nightmare Creature 1# | Mr.Prizz | CC BY 4.0 | 9fb509d207d744babeb5d87a486f7de1 | Own animations kept; compressed; graded (sat 0.8, bright 0.9) |
+| chr3/apostate.glb | Terrifying Hooded Horror Woman | Purple.Point | CC BY 4.0 | f59d17be392f4494a5b85d927df48ffd | Compressed; graded (sat 0.7, bright 0.85); procedural float in game |
+| chr2/stelae.glb | Stelae knight | Muru | CC BY 4.0 | 0a795ae613f2496e955974ca37bf1e94 | Rendered as a stone statue (NPC decor) |
+| chr2/king.glb | Armored King | Calviking073 | CC BY 4.0 | e3978fb660cf47278485d44eeba488ef | Rendered as the Stone King statue (NPC: dialogue and shop) |
+
+The templar's rig was auto-generated with Mixamo-style bone names by its author. The model itself is CC BY by everlasting17th. No Mixamo animation data is used: all motion is retargeted from Fikso's CC BY set.
+
+## Props
+
+| File | Title | Author | Licence | uid |
+|---|---|---|---|---|
+| props/graves.glb | Grave Stone Collection | Kigha | CC BY | 216711532d5a4078b9c0d5020af01eb1 |
+| props/headstone.glb | Drumgoon Hill – Old Graveyard Headstone 537 | Cavan3D | **CC0** | ae0f3420458a4ecab0d4bcf3a69eab9c |
+| props/columns.glb | Broken Medieval column set | Sousinho | CC BY | 962ed874cf9a4db5bc5405584c29b664 |
+| props/angels.glb | Scanned Angel Statue Collection | That's Cool Jack | CC BY | 8ac9f760bc7e4931a491d56a57986199 |
+| props/cross.glb | Celtic Cross | Magicmix | CC BY | 9e48ffd35a9c44c1a42a1d49c49e1757 |
+| props/arch.glb | Old broken stone arch | halkiridze | CC BY | 4a9698dc1922414bae070ad6ad9c4591 |
+| props/fence.glb | Gothic iron Fence | Tiia Tuulia | CC BY | 4afaf4c5612846edb04ccee219f0afc6 |
+| props/brazier.glb | Primitive Brazier (Free) | wolfgar74 | CC BY | 3b155a4948b042ffb69f1d8a4aead250 |
+| props/pillar.glb | Wall_collumn_00014_ | denj666 | CC BY | b9b0702a92e8452ea245e5197493007a |
+| props/abbey.glb | Sawley Abbey Pillar Ruin | looksfeels | CC BY | 383035e20b9142f48f0c9233a25c57de |
+| props/skulls.glb | Pile of Skulls | Abimael Gonzalez | CC BY | 11d46d32494c44218a55192adc067e57 |
+| props/altar.glb | Stone Altar | TheoClarke | CC BY | 3d4f2edb18e4424cabb41b60aa160cb5 |
+| props/chapel.glb | Collapsed Gothic Chapel Ruin | Pigcraft | CC BY | 993a5bada2bd4f34846051f497eb38b3 |
+| props/gate.glb | Ancient Stone Gate Ruin - Moss Covered | Pigcraft | CC BY | bb1b8cefb79b45b3b3c771cc0c61bcd7 |
+| props/walltorch.glb | Medieval Wall Torch | Kigha | CC BY | 77db436da2844cbfb4dde0bb9b396835 |
+| props/postbanner.glb | Wooden Post Banner (game ready asset) | Aparicio Silva 3D | CC BY | 2fd4ab61e5224563a686d8b98ecd02d0 |
+| props/chain.glb | Iron chain | dabori | CC BY | 6d079f01c7c142e0be54d7f2d33b33e6 |
+| props/candles.glb | Candles | thegraphicsgeek | CC BY | 92bb9f59fd9046b1beb9dca6b21489e2 |
+| props/sword.glb | Weathered Sword | James Curtis | CC BY | ee124efe979b4cc9899edb4777099e3e |
+| props/coffin.glb | Broken Coffin | DivyeSh PanchAl | CC BY | 715fd5c8503b4a0e8106168535c186ff |
+| props/gstatue.glb | Gothic Statue | Benny Weimer (Poly Haven) | **CC0** | polyhaven.com/a/gothic_statue |
+| props/shield.glb | Kite Shield | Ulan Cabanilla (Poly Haven) | **CC0** | polyhaven.com/a/kite_shield |
+| props/cliff1.glb | Rock Face 01 | Dario Barresi (Poly Haven) | **CC0** | polyhaven.com/a/rock_face_01 |
+| props/cliff2.glb | Rock Face 02 | Dario Barresi, Rico Cilliers (Poly Haven) | **CC0** | polyhaven.com/a/rock_face_02 |
+| props/cliff3.glb | Namaqualand Cliff 01 | Jenelle van Heerden, Rico Cilliers (Poly Haven) | **CC0** | polyhaven.com/a/namaqualand_cliff_01 |
+| props/deadtree.glb | Dead Tree Trunk 02 | Jenelle van Heerden, Rico Cilliers (Poly Haven) | **CC0** | polyhaven.com/a/dead_tree_trunk_02 |
+| props/roots.glb | Root Cluster 01 | Jenelle van Heerden, Rico Cilliers (Poly Haven) | **CC0** | polyhaven.com/a/root_cluster_01 |
+
+**Processing of the 2026-12-09 props:**
+- gltf-transform: meshopt and webp; 1024 textures for the set pieces, 512 for the small props.
+- The chapel (109k triangles) and the gate (77k) were reduced with meshoptimizer's permissive simplify (`tools/sloppy.mjs`). Normal simplify stalls on their UV seams.
+- Candles, cross, headstone, shield, sword, roots, dead tree, cliffs and statue were reduced 2–7× the same way (for example candles 13.5k → 2.0k triangles, cross 30k → 4.5k). Each was compared side by side with the original before it shipped (`tools/qa/cmp2.js`).
+- In the game every prop is graded into the palette at load time (`gradeProp`: desaturate, darken, optional warmth). The torn crusader banners are procedural cloth (canvas texture plus vertex sway), not a model.
+
+## Environment, textures, fonts, code, sound
+
+| Asset | Source | Licence |
+|---|---|---|
+| Ground: `burned_ground_01`, `brown_mud_rocks_01` (Rob Tuytel), `monastery_stone_floor` (Amal Kumar); packed into albedo+height and normal+rough+AO webp at 2k and 1k (`tools/pack.js`) | Poly Haven | CC0 |
+| Ground blood pools, wet puddles, scorch tint | Procedural, in the ground shader | Own work |
+| HDRI `misty_pines` | Poly Haven | CC0 |
+| env/: pines (card LODs), rock sets, boulder, shrub, fern, stump, dead tree | Poly Haven | CC0 |
+| Cinzel (Natanael Gama), Cormorant Garamond (Christian Thalmann) | Google Fonts | SIL OFL 1.1 |
+| three.js r187 + add-ons | three.js | MIT |
+| Sound effects and ambience: armour footsteps, struck steel, bells, drone, wind, fire, boss growls; stone-hall reverb from a generated impulse | Synthesised at runtime (WebAudio oscillators and noise; no sample files) | Own work |
+| VFX textures (glow, shock ring, sparks, ash, debris, judgement fire) | Procedural, generated at runtime | Own work |
+| UI icons | Painted procedurally on canvas (`ui_icons.js`) | Own work |
+
+## Removed from the game (2026-12-09 rebuild)
+
+The user rejected these as low quality or off-style. They are no longer loaded and no longer credited:
+
+| Asset | Author | Why removed |
+|---|---|---|
+| Zombie (Rigged & Animated) | Aiden Studios | Off-style, low fidelity |
+| Orc Warrior (`chr2/orc.glb`) | SamThePie | Fantasy orc does not fit the crusader world |
+| HellDemon Reborn (old boss) | ArtistForge16 | Off-style demon; replaced by the Forgotten Knight |
+| Soulkeeper | Efarys | Blue ghost, off palette; replaced by the apostate |
+
+## Evaluated and rejected candidates (do not retry)
+
+| Candidate | Reason |
+|---|---|
+| Wooden Coffins (Free), Shaddy | Low-detail, off-style; replaced by Broken Coffin |
+| Medieval banner, ejtamovic | 15 textures for one cloth; replaced by a procedural banner |
+| Stone Sarcophagus with Effigy Lid, Pigcraft | Its UVs break under any simplification (patchy result) |
+| Northbound Sword, Yusuf | Too clean and ornate for the battlefield; Weathered Sword used instead |
+| `simplifySloppy` on scanned props | Destroys UVs; only the permissive meshopt simplify is used |
+| Game-IP rips (uploads by Zorg_Sinister, "NO DONT EAT ME C", OrangeSauceu, Doctor A., DrewsDigitalDesi) | Derived from commercial games; forbidden |
+| Packs that mention Mixamo animations | Adobe terms; not CC |
+| MetaHuman-based models | Unreal-only licence |
+| A Flagellant model | Its clips do not drive the deform bones; low quality |
+| A Pale Knight model | Only the sword renders; the mesh is broken |
+| Ape-like Goblin, Skeleton animated, Undead Grave-Knight | CC BY but off-style; unused |

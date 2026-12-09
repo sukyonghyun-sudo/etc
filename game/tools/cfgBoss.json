@@ -1,0 +1,98 @@
+{
+ "source": "../game/hero/W.glb",
+ "target": "../game/cand/forgotten.glb",
+ "out": "../en/rt_boss.json",
+ "build": "../en/boss_rt.glb",
+ "fps": 30,
+ "clips": [
+  {
+   "src": "Unsheathed Idle",
+   "name": "Idle"
+  },
+  {
+   "src": "Strafe Forward",
+   "name": "Walk",
+   "speed": 0.7
+  },
+  {
+   "src": "Unsheathed Run",
+   "name": "Run",
+   "speed": 0.85
+  },
+  {
+   "src": "1st Strike",
+   "name": "Attack1",
+   "speed": 0.8
+  },
+  {
+   "src": "Overhead Slash",
+   "name": "Attack2",
+   "speed": 0.85
+  },
+  {
+   "src": "Whirlwind",
+   "name": "Whirl",
+   "speed": 0.9
+  },
+  {
+   "src": "Leap Slam",
+   "name": "Leap",
+   "speed": 0.9
+  },
+  {
+   "src": "Execution",
+   "name": "Exec"
+  },
+  {
+   "src": "Death",
+   "name": "Death",
+   "speed": 0.8
+  }
+ ],
+ "hips": "root.x_70",
+ "feet": [
+  "foot.l_59",
+  "Foot.L_063"
+ ],
+ "map": {
+  "root.x_70": "Pelvis_06",
+  "spine_01.x_57": "Spine_02_00",
+  "neck.x_6": "Neck_08",
+  "head.x_5": "Head_09",
+  "thigh_stretch.l_63": "Thign.L_061",
+  "leg_stretch.l_61": "Calf.L_062",
+  "foot.l_59": "Foot.L_063",
+  "thigh_stretch.r_69": "Thign.R_064",
+  "leg_stretch.r_67": "Calf.R_065",
+  "foot.r_65": "Foot.R_066",
+  "arm_stretch.l_30": "UpperArm.L_014",
+  "forearm_stretch.l_29": "LowerArm.L_015",
+  "hand.l_28": "Hand.L_016",
+  "arm_stretch.r_55": "UpperArm.R_036",
+  "forearm_stretch.r_54": "LowerArm.R_037",
+  "hand.r_53": "Hand.R_038"
+ },
+ "aim": {
+  "spine_01.x_57": "neck.x_6",
+  "neck.x_6": "head.x_5",
+  "thigh_stretch.l_63": "leg_stretch.l_61",
+  "leg_stretch.l_61": "foot.l_59",
+  "thigh_stretch.r_69": "leg_stretch.r_67",
+  "leg_stretch.r_67": "foot.r_65",
+  "arm_stretch.l_30": "forearm_stretch.l_29",
+  "forearm_stretch.l_29": "hand.l_28",
+  "arm_stretch.r_55": "forearm_stretch.r_54",
+  "forearm_stretch.r_54": "hand.r_53"
+ },
+ "remove": [
+  "roses_0"
+ ],
+ "sword": {
+  "srcHand": "Hand.R_038",
+  "srcBone": "DEF-GREATSWORD_098",
+  "tgtHand": "hand.r_53",
+  "tgtMeshNode": "sword_82",
+  "lenMul": 0.5
+ },
+ "restClip": "Idle"
+}

@@ -8,7 +8,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const doc = await io.read(src);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
-  const idx = prim.getIndices(); if (!idx) continue; const I = idx.getArray(); const nt = I.length / 3; if (nt < MIN) continue;
+  const idx = prim.getIndices(); if (!idx) continue; console.log('prim', prim.getMaterial()?.getName(), idx.getCount()/3); if (/bark|trunk/i.test(prim.getMaterial()?.getName() || '')) continue; const I = idx.getArray(); const nt = I.length / 3; if (nt < MIN) continue;
   const pos = prim.getAttribute('POSITION');
   // union-find over vertices by shared position (weld) so a card is one component
   const key = new Map(), par = new Int32Array(pos.getCount()); const p = [0, 0, 0];

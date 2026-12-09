@@ -1,0 +1,101 @@
+{
+ "source": "../game/hero/W.glb",
+ "target": "../game/cand/templar.glb",
+ "out": "../en/rt_templar.json",
+ "build": "../en/templar_rt.glb",
+ "fps": 30,
+ "clips": [
+  {
+   "src": "Unsheathed Idle",
+   "name": "Idle"
+  },
+  {
+   "src": "Unsheathed Run",
+   "name": "Run",
+   "speed": 0.9
+  },
+  {
+   "src": "Strafe Forward",
+   "name": "Walk",
+   "speed": 0.75
+  },
+  {
+   "src": "1st Strike",
+   "name": "Attack1",
+   "speed": 0.85
+  },
+  {
+   "src": "2nd Strike",
+   "name": "Attack2",
+   "speed": 0.85
+  },
+  {
+   "src": "Death",
+   "name": "Death"
+  }
+ ],
+ "hips": "mixamorig:Hips_01",
+ "feet": [
+  "mixamorig:LeftFoot_057",
+  "Foot.L_063"
+ ],
+ "map": {
+  "mixamorig:Hips_01": "Pelvis_06",
+  "mixamorig:Spine_02": "Spine_01_07",
+  "mixamorig:Spine2_04": "Spine_02_00",
+  "mixamorig:Neck_05": "Neck_08",
+  "mixamorig:Head_06": "Head_09",
+  "mixamorig:LeftUpLeg_055": "Thign.L_061",
+  "mixamorig:LeftLeg_056": "Calf.L_062",
+  "mixamorig:LeftFoot_057": "Foot.L_063",
+  "mixamorig:RightUpLeg_060": "Thign.R_064",
+  "mixamorig:RightLeg_061": "Calf.R_065",
+  "mixamorig:RightFoot_062": "Foot.R_066",
+  "mixamorig:LeftArm_00": "UpperArm.L_014",
+  "mixamorig:LeftForeArm_09": "LowerArm.L_015",
+  "mixamorig:LeftHand_010": "Hand.L_016",
+  "mixamorig:RightArm_032": "UpperArm.R_036",
+  "mixamorig:RightForeArm_033": "LowerArm.R_037",
+  "mixamorig:RightHand_034": "Hand.R_038"
+ },
+ "aim": {
+  "mixamorig:Spine_02": "mixamorig:Spine2_04",
+  "mixamorig:Spine2_04": "mixamorig:Neck_05",
+  "mixamorig:Neck_05": "mixamorig:Head_06",
+  "mixamorig:LeftUpLeg_055": "mixamorig:LeftLeg_056",
+  "mixamorig:LeftLeg_056": "mixamorig:LeftFoot_057",
+  "mixamorig:RightUpLeg_060": "mixamorig:RightLeg_061",
+  "mixamorig:RightLeg_061": "mixamorig:RightFoot_062",
+  "mixamorig:LeftArm_00": "mixamorig:LeftForeArm_09",
+  "mixamorig:LeftForeArm_09": "mixamorig:LeftHand_010",
+  "mixamorig:RightArm_032": "mixamorig:RightForeArm_033",
+  "mixamorig:RightForeArm_033": "mixamorig:RightHand_034"
+ },
+ "hold": {
+  "clip": "Unsheathed Idle",
+  "t": 0.5,
+  "bones": [
+   "mixamorig:LeftArm_00",
+   "mixamorig:LeftForeArm_09",
+   "mixamorig:LeftHand_010"
+  ]
+ },
+ "remove": [
+  "Cylinder001",
+  "Object003"
+ ],
+ "attach": [
+  {
+   "node": "Object001",
+   "bone": "mixamorig:LeftForeArm_09"
+  }
+ ],
+ "sword": {
+  "srcHand": "Hand.R_038",
+  "srcBone": "DEF-GREATSWORD_098",
+  "tgtHand": "mixamorig:RightHand_034",
+  "tgtMeshNode": "Object004",
+  "lenMul": 0.27
+ },
+ "restClip": "Idle"
+}

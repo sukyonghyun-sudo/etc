@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../game/lib/build/three.module.js","three/addons/":"../game/lib/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), ms = q.get('m').split(',');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.setScissorTest(true); document.body.appendChild(r.domElement);
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const W = innerWidth / ms.length;
+const jobs = []; for (let i = 0; i < ms.length; i++) { const s = new THREE.Scene(); s.background = new THREE.Color(0x3a3a3e); s.add(new THREE.HemisphereLight(0xdde4ff, 0x302820, 1.6)); const d1 = new THREE.DirectionalLight(0xfff0dd, 2.4); d1.position.set(3, 5, 4); s.add(d1);
+  const g = await L.loadAsync('../' + ms[i]); s.add(g.scene); const b = new THREE.Box3().setFromObject(g.scene), sz = b.getSize(new THREE.Vector3()), ce = b.getCenter(new THREE.Vector3());
+  const c = new THREE.PerspectiveCamera(40, W / innerHeight, 0.01, 1000); const d = sz.length(); c.position.set(ce.x + d * 0.55, ce.y + d * 0.35, ce.z + d * 0.75); c.lookAt(ce);
+  jobs.push([i, s, c]); }
+for (const [i, s, c] of jobs) { r.setViewport(i * W, 0, W, innerHeight); r.setScissor(i * W, 0, W, innerHeight); r.render(s, c); }
+window.__done = true;
+</script></body></html>

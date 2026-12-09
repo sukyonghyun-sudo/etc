@@ -1,0 +1,8 @@
+<!doctype html><html><body><script>
+const SETTINGS = { master: 1, sfx: 1, amb: 1 }; let boss = null; const fires = []; const player = { pos: { x: 0, z: 0 } };
+function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
+</script><script src="block.js"></script><script>
+window.measure = async (name, secs = 3) => { AC = null; NZ = null; window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, 44100 * secs, 44100); } resume() { return Promise.resolve(); } };
+  sfxOn(); AC.suspend(0.6).then(() => { if (name === 'amb') { ambience(); } else if (name === 'bell') toll(98, 0.2, 6, 0.55); else sfx[name](); OfflineAudioContext.prototype.resume.call(AC); }); const buf = await AC.startRendering(); let pk = 0, ss = 0; const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; ss += v * v; } return { name, peak: +pk.toFixed(3), rms: +Math.sqrt(ss / d.length).toFixed(4) }; };
+</script></body></html>

@@ -7,16 +7,16 @@ const runeTex = (() => { const c = document.createElement('canvas'); c.width = c
   x.lineWidth = 2; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.28; x.save(); x.rotate(a); x.beginPath(); x.moveTo(0, -108); x.lineTo(k % 3 ? 4 : -4, -98); x.lineTo(0, -92); if (k % 2) { x.moveTo(-3, -100); x.lineTo(3, -100); } x.stroke(); x.restore(); }
   x.beginPath(); for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + k * Math.PI * 6 / 7; k ? x.lineTo(Math.cos(a) * 70, Math.sin(a) * 70) : x.moveTo(Math.cos(a) * 70, Math.sin(a) * 70); } x.closePath(); x.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const runeM = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: runeTex, color: new THREE.Color(0.35, 0.5, 1.3), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+const runeM = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: runeTex, color: new THREE.Color(1.0, 0.5, 0.2), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
 runeM.position.set(NPC_STAND.x - 0.3, 0.03, NPC_STAND.z); scene.add(runeM);
-const npcLight = new THREE.PointLight(0x6d8cff, 7, 8, 1.8); npcLight.position.set(-10.6, 4.4, -3.6); scene.add(npcLight);
+const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.set(-10.6, 4.4, -3.6); scene.add(npcLight);
 
 const H = { ghp: $('#ghp canvas'), gmp: $('#gmp canvas'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
   prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), tlv: $('#tlv'), txp: $('#txp i'), tmpf: $('#tmpf'), spd: $('#spd') };
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
-const GPAL = { hp: { bg0: '#2a0605', bg1: '#070101', l0: '#ff7050', l1: '#b3140c', l2: '#360202', sw: 'rgba(255,80,50,.20)', bub: 'rgba(255,200,180,.35)', top: 'rgba(255,200,170,.75)', ghost: 'rgba(255,232,205,.42)' },
-  mp: { bg0: '#06102a', bg1: '#010207', l0: '#9cc0ff', l1: '#2b52d8', l2: '#050d38', sw: 'rgba(110,150,255,.24)', bub: 'rgba(200,220,255,.4)', top: 'rgba(200,220,255,.8)', ghost: 'rgba(220,232,255,.4)' } };
+const GPAL = { hp: { bg0: '#260605', bg1: '#060101', l0: '#d85a44', l1: '#90140c', l2: '#300303', sw: 'rgba(220,70,45,.18)', bub: 'rgba(255,200,180,.35)', top: 'rgba(255,200,170,.75)', ghost: 'rgba(255,232,205,.42)' },
+  mp: { bg0: '#0a1022', bg1: '#020306', l0: '#8a9cc0', l1: '#2a3a6c', l2: '#070b1e', sw: 'rgba(120,135,180,.2)', bub: 'rgba(200,208,230,.32)', top: 'rgba(200,208,230,.7)', ghost: 'rgba(215,220,236,.35)' } };
 const ghost = { hp: 1, mp: 1, hpT: 0, mpT: 0 };
 function drawGlobe(cv, f, gf, pal, t) { const x = cv.getContext('2d'), W = cv.width, R = W / 2; x.clearRect(0, 0, W, W);
   x.save(); x.beginPath(); x.arc(R, R, R - 1, 0, 7); x.clip(); x.fillStyle = icRG(x, R, R * 0.9, R * 0.1, R, [[0, pal.bg0], [1, pal.bg1]]); x.fillRect(0, 0, W, W);
@@ -58,14 +58,14 @@ function drawMinimap() { const x = mmx, W = 320, C = W / 2, S = C / 26; const pp
   { const [nx, nz] = w2m(NPC_POS.x, NPC_POS.z); x.beginPath(); x.arc(nx, nz, 8, 0, 7); x.strokeStyle = '#8fb0ff'; x.lineWidth = 2; x.stroke(); x.beginPath(); x.arc(nx, nz, 4, 0, 7); x.fillStyle = '#cfe0ff'; x.fill(); }
   for (const L of LOOT) { if (L.kind !== 'item') continue; const [lx, lz] = w2m(L.pos.x, L.pos.z); x.save(); x.translate(lx, lz); x.rotate(Math.PI / 4); x.fillStyle = RAR[L.item.rar].c; x.fillRect(-3.5, -3.5, 7, 7); x.restore(); }
   for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = w2m(e.pos.x, e.pos.z); if (e.boss) { const r = 9 + Math.sin(now * 6) * 2; x.beginPath(); x.arc(ex, ez, r, 0, 7); x.fillStyle = '#ff3a1a'; x.fill(); x.strokeStyle = '#ffd28a'; x.lineWidth = 2; x.stroke(); continue; }
-    x.beginPath(); x.arc(ex, ez, e.elite ? 5.5 : 3.6, 0, 7); x.fillStyle = e.kind === 'wraith' ? '#8fc4ff' : '#e0331f'; x.fill(); if (e.elite) { x.strokeStyle = '#ffd060'; x.lineWidth = 2; x.stroke(); } }
+    x.beginPath(); x.arc(ex, ez, e.elite ? 5.5 : 3.6, 0, 7); x.fillStyle = e.kind === 'apostate' ? '#d9c7a4' : '#c0281a'; x.fill(); if (e.elite) { x.strokeStyle = '#ffd060'; x.lineWidth = 2; x.stroke(); } }
   const a = player.root.rotation.y; x.save(); x.translate(C, C); x.rotate(-a + Math.PI); x.beginPath(); x.moveTo(0, -11); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.closePath(); x.fillStyle = '#fff3d6'; x.shadowColor = '#ffcc70'; x.shadowBlur = 10; x.fill(); x.restore();
   x.restore(); x.fillStyle = icRG(x, C, C, C * 0.7, C, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.7)']]); x.fillRect(0, 0, W, W); }
 
 // world-space labels: enemy bars + loot names
 const ebPool = new Map(); const tmpV = V3();
 function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * innerWidth, (1 - tmpV.y) / 2 * innerHeight, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
-const EH = { zombie: 2.05, orc: 2.75, wraith: 2.75 };
+const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
 function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
   for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; if (!(e.hp < e.maxHp || e.elite)) continue; if (!show) continue;
     const [sx, sy, vis] = toScreen(e.pos, (EH[e.kind] || 2.2) * (e.model.scale.x / (e.tp.k || 1))); if (!vis) continue; seen.add(e);
@@ -102,7 +102,7 @@ function uiFrame(dt, paused) {
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
   if (!paused && started) { updateLoot(dt); bossPhases(); }
-  runeM.rotation.y += dt * 0.15; runeM.material.opacity = 0.55 + 0.25 * Math.sin(performance.now() / 700); npcLight.intensity = 6 + Math.sin(performance.now() / 500) * 1.2;
+  runeM.rotation.y += dt * 0.15; { const T = performance.now(); runeM.material.opacity = 0.36 + 0.1 * Math.sin(T / 700); npcLight.intensity = 4.6 + Math.sin(T / 90) * 0.35 + Math.sin(T / 37) * 0.25; }
   const Pl = player, hf = Pl.hp / Pl.maxHp, mf = Pl.mana / ST.maxMana, tt = performance.now() / 1000;
   // ghosts lag behind sudden drops
   if (hf < ghost.hp) { if (ghost.hpT <= 0) ghost.hpT = 0.45; ghost.hpT -= dt; if (ghost.hpT <= 0) ghost.hp = Math.max(hf, ghost.hp - dt * 0.6); } else { ghost.hp = hf; ghost.hpT = 0; }

@@ -1,0 +1,83 @@
+{
+ "source": "../game/hero/W.glb",
+ "target": "../game/cand/paladin.glb",
+ "out": "../en/rt_paladin.json",
+ "build": "../en/paladin_rt.glb",
+ "fps": 30,
+ "clips": [
+  {
+   "src": "Unsheathed Idle",
+   "name": "Idle"
+  },
+  {
+   "src": "Unsheathed Run",
+   "name": "Run"
+  },
+  {
+   "src": "Strafe Forward",
+   "name": "Walk",
+   "speed": 0.8
+  },
+  {
+   "src": "2nd Strike",
+   "name": "Attack1"
+  },
+  {
+   "src": "Overhead Slash",
+   "name": "Attack2"
+  },
+  {
+   "src": "3rd Strike",
+   "name": "Attack3"
+  },
+  {
+   "src": "Death",
+   "name": "Death"
+  }
+ ],
+ "hips": "hips_01",
+ "feet": [
+  "L_ankle_09",
+  "Foot.L_063"
+ ],
+ "map": {
+  "hips_01": "Pelvis_06",
+  "spine_012": "Spine_01_07",
+  "chest_013": "Spine_02_00",
+  "neck_061": "Neck_08",
+  "head_062": "Head_09",
+  "L_leg_07": "Thign.L_061",
+  "L_knee_08": "Calf.L_062",
+  "L_ankle_09": "Foot.L_063",
+  "R_leg_02": "Thign.R_064",
+  "R_knee_03": "Calf.R_065",
+  "R_ankle_04": "Foot.R_066",
+  "L_arm_015": "UpperArm.L_014",
+  "L_elbow_016": "LowerArm.L_015",
+  "L_wrist_017": "Hand.L_016",
+  "R_arm_039": "UpperArm.R_036",
+  "R_elbow_040": "LowerArm.R_037",
+  "R_wrist_041": "Hand.R_038"
+ },
+ "aim": {
+  "spine_012": "chest_013",
+  "chest_013": "neck_061",
+  "neck_061": "head_062",
+  "L_leg_07": "L_knee_08",
+  "L_knee_08": "L_ankle_09",
+  "R_leg_02": "R_knee_03",
+  "R_knee_03": "R_ankle_04",
+  "L_arm_015": "L_elbow_016",
+  "L_elbow_016": "L_wrist_017",
+  "R_arm_039": "R_elbow_040",
+  "R_elbow_040": "R_wrist_041"
+ },
+ "sword": {
+  "srcHand": "Hand.R_038",
+  "srcBone": "DEF-GREATSWORD_098",
+  "tgtHand": "R_wrist_041",
+  "tgtMeshNode": "bastardsword",
+  "lenMul": 0.55
+ },
+ "restClip": "Idle"
+}
