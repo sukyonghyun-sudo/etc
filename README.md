@@ -21,6 +21,8 @@ Then open `http://localhost:8766/index.html` (add `?hq` for high quality).
 cd game/src && python3 mk.py ../index.html
 ```
 
+**Handoff:** start with `DARK_FANTASY_HANDOFF.md` (Korean): current state, build/test/publish steps, open issues.
+
 **Project documents** (read in this order):
 1. `DARK_FANTASY_MASTER_PLAN.md`
 2. `DARK_FANTASY_PROGRESS.md`
