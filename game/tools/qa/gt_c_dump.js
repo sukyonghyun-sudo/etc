@@ -1,0 +1,9 @@
+// dump skeleton + meshes of one enemy kind (set in the first line by the caller through a global)
+const kind = fs.readFileSync('D:/claude-work/ashen-vale/_qa/agent_templar/cmd/kind.txt', 'utf8').trim();
+await p.evaluate(() => { if (!window.__gtStarted) { window.__gtStarted = true; __dbg.ui.begin(false); __dbg.setWave(0); __dbg.holdWaves && __dbg.holdWaves(); const P = __dbg.player; P.maxHp = P.hp = 1e7; P.pos.set(2, 0, 4); P.root.rotation.y = -Math.PI / 2; } });
+await p.evaluate(k => { for (const e of __dbg.enemies.splice(0)) e.remove(); __dbg.setWave(0); const P = __dbg.player; P.pos.set(2, 0, 4); const e = __dbg.spawnEnemy(k); e.pos.set(P.pos.x + 0.2, 0, P.pos.z + 2.2); e.root.rotation.y = 0; window.__e = e; }, kind);
+await step(36);
+return await p.evaluate(() => { const G = __gt, e = window.__e, T = __dbg.THREE; const B = G.bones(e), bind = G.bind(e); const out = { kind: e.kind, st: e.st, cur: e.curName, clips: e.tp.g.animations.map(a => a.name + ':' + a.duration.toFixed(2)), scale: e.model.scale.x, bones: [], meshes: [] };
+  for (const n in B) { const b = B[n]; out.bones.push([n, b.parent ? b.parent.name : '', G.lpos(e, b).join(','), 'cur', G.r4(b.quaternion).join(','), 'bind', bind[n] ? G.r4(bind[n].q).join(',') : '-'].join(' ')); }
+  e.model.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; out.meshes.push([o.name, o.isSkinnedMesh ? 'skinned' : 'rigid', 'parent=' + (o.parent ? o.parent.name : ''), 'verts=' + o.geometry.attributes.position.count, 'bb=' + [bb.min, bb.max].map(v => v.toArray().map(x => x.toFixed(2)).join(',')).join(' / '), 'mat=' + [].concat(o.material).map(m => m.name).join('|')].join(' ')); } });
+  const nonBone = []; e.model.traverse(o => { if (!o.isBone && !o.isMesh) nonBone.push(o.name + '<' + (o.parent ? o.parent.name : '') + ' ch=' + o.children.length); }); out.nodes = nonBone; return out; });

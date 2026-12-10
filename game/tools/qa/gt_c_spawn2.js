@@ -1,0 +1,5 @@
+// spawn the knight and the boss next to the templar lab spot (kept as window.__k / window.__b), list their hand bones
+await p.evaluate(() => { const G = __gt; for (const [k, v, x] of [['knight', '__k', 6.2], ['boss', '__b', 11.2]]) { if (window[v]) continue; __dbg.setWave(0); const e = __dbg.spawnEnemy(k); e.pos.set(x, 0, 6.2); e.root.rotation.y = 0; window[v] = e; } });
+await step(40);
+return await p.evaluate(() => { const G = __gt, out = {}; for (const v of ['__k', '__b']) { const e = window[v]; G.place(e, v === '__k' ? 6.2 : 11.2, 6.2, 0); const B = G.bones(e), bind = G.bind(e); out[e.kind] = { st: e.st, clips: e.tp.g.animations.map(a => a.name + ':' + a.duration.toFixed(2)).join(' '), idle: e.T && e.T.idle, bones: Object.keys(B).filter(n => /hand|wrist|finger|thumb|index|point|middle|mid|ring|pinky|little|palm/i.test(n)).map(n => n + '<' + B[n].parent.name + (bind[n] ? '' : ' (no bind)')).join('  '), all: Object.keys(B).length,
+      fingerTracks: e.tp.g.animations.map(a => a.name + ':' + a.tracks.filter(t => /thumb|index|point|middle|mid\d|ring|pinky/i.test(t.name) && t.times.length > 2).length).join(' ') }; } return out; });

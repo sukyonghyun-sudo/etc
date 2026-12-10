@@ -7,6 +7,15 @@ Take the first unchecked item. When it is done:
 
 Each item lists what "done" means.
 
+## Motion pass follow-ups (2026-12-10)
+
+- [x] Run stride, attack timing, thrust third strike, key handling, close camera
+- [x] Templar shield and fists (templar, knight, boss); floor circles removed
+- [x] Offline single-file build
+- [ ] Templar sword slides along the blade in his clips (grip not on the hilt); attacks clip the shield (sub-agent report)
+- [ ] Fireballs from left and right with the user's Fireball FX values (asked, deferred by the user)
+- [ ] Ask whether the Fireball FX reference page is the user's own work
+
 ## Phase 3a/3b — Enemy roster and combat VFX (in progress)
 
 - [x] Build the new roster (templar, ghoul, apostate, knight, boss) with per-type animation sets, grading and optimisation.

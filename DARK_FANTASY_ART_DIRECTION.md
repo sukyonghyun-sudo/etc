@@ -175,3 +175,5 @@ Columns are made of rising wisps, never a flat neon tube.
 | Ground textures | 2048² (high quality) / 1024² (low) |
 | Scene total | about 3M triangles drawn per frame including shadows (was 4.5M before the 2026-12-09 pass) |
 | PC target | 60 fps at 1080p on a mid-range GPU at high quality |
+
+- No circles, rings or warning discs on the floor (user, 2026-12-10).

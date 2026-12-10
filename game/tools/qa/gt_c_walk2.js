@@ -1,0 +1,7 @@
+// render the Walk-only arm table (variant in cmd/walk1.json) and store it
+const L = 'D:/claude-work/ashen-vale/game/tools/qa/gt_lib.js'; delete require.cache[require.resolve(L)]; const { grid, OUT } = require(L); const v = JSON.parse(fs.readFileSync(OUT + 'cmd/walk1.json', 'utf8'));
+const r = await p.evaluate(v => { const G = __gt, e = window.__e; G.hud(false); G.studio(e); const P = Object.assign({ ref: ['Walk', 0.3], yaw: 8, pitch: 8, roll: 10, sy: 1, sz: 1 }, v); const r = G.solveArmSeatFixed(e, P); G.finalWalk = r.table; return r; }, v);
+const files = await grid(p, shot, 'walkfix', [{ name: 'w1', clip: 'Walk', t: 0.3 }, { name: 'w2', clip: 'Walk', t: 0.78 }], [{ name: 'front', az: 0, dist: 3.9, h: 1.0 }, { name: 'q', az: 35, dist: 3.9, h: 1.0 }, { name: 'side', az: 90, dist: 3.9, h: 1.0 }, { name: 'fr', az: -40, dist: 3.9, h: 1.0 }]);
+await p.evaluate(() => { const G = __gt; G.mode(window.__e, true); });   // back to the single-table result
+await grid(p, shot, 'walkone', [{ name: 'w1', clip: 'Walk', t: 0.3 }], [{ name: 'front', az: 0, dist: 3.9, h: 1.0 }, { name: 'q', az: 35, dist: 3.9, h: 1.0 }, { name: 'side', az: 90, dist: 3.9, h: 1.0 }, { name: 'fr', az: -40, dist: 3.9, h: 1.0 }]);
+const T = JSON.parse(fs.readFileSync(OUT + 'pose_tables.json', 'utf8')); T.templar_walk_arm_optional = r.table; fs.writeFileSync(OUT + 'pose_tables.json', JSON.stringify(T, null, 1)); return JSON.stringify(r);

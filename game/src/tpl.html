@@ -417,7 +417,8 @@ function updDark(dt) { for (let i = 0; i < DRK; i++) { const s = drk[i], e = now
 // dust shockwave: a dark ground-hugging ring of dust with a faint hot rim
 const shockTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const g = x.createRadialGradient(128, 128, 40, 128, 128, 128);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.62, 'rgba(255,255,255,.25)'); g.addColorStop(0.86, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
-function shock(p, r, life = 0.55, hot = 0.5) { const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+function shock(p, r, life = 0.55, hot = 0.5) { return;   // no rings on the floor
+ const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const d = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: shockTex, color: new THREE.Color(0.16, 0.14, 0.12), transparent: true, depthWrite: false })); d.position.set(p.x, 0.12, p.z);
   transient(d, life, (o, e) => { o.scale.setScalar(0.4 + r * Math.sqrt(e)); o.material.opacity = (1 - e) * 0.85; });
   if (hot > 0) { const h = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: shockTex, color: new THREE.Color(1.8, 0.6, 0.2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); h.position.set(p.x, 0.13, p.z);
@@ -429,6 +430,10 @@ const smearGeo = {}; const smearShader = { vertexShader: 'varying vec2 vP; void 
       float tail = smoothstep(head - 0.6, head, u) * step(u, head) * k; float body = smoothstep(0.0, 0.85, t) * (1. - smoothstep(0.97, 1.0, t)) * tail;
       float edge = smoothstep(0.88, 0.985, t) * (1. - smoothstep(0.985, 1.0, t)) * tail * tail;
       gl_FragColor = vec4(vec3(0.05, 0.055, 0.065) * body * 0.45 + edgeCol * edge * 1.5 + edgeCol * body * 0.08, body * 0.42); }` };
+let _pierceGeo = null;
+function pierceFX(p, f, len, life = 0.17) { const g = new THREE.Group(); g.position.copy(p).addScaledVector(f, len * 0.5); g.rotation.y = Math.atan2(f.x, f.z); _pierceGeo = _pierceGeo || new THREE.PlaneGeometry(1, 1);   // a thrust: a hot line along the blade's path, two crossed strips so it reads from above and from the side
+  const a = new THREE.Mesh(_pierceGeo, addMat(new THREE.Color(1.5, 0.9, 0.48), { map: glowTex })), b = new THREE.Mesh(_pierceGeo, a.material); a.rotation.x = -Math.PI / 2; b.rotation.y = Math.PI / 2; g.add(a, b);
+  transient(g, life, (o, k) => { const w = 0.34 * (1 - 0.7 * k), l = len * (0.55 + 0.45 * sm(0, 0.3, k)); a.scale.set(w, l, 1); b.scale.set(l, w, 1); a.material.opacity = (1 - k) * (1 - k); }); }
 function smearFX(p, yaw, r, len, tilt, dir = 1, life = 0.2, hot = 0) { const key = r.toFixed(2) + len.toFixed(2); const geo = smearGeo[key] || (smearGeo[key] = new THREE.RingGeometry(r * 0.35, r, 48, 1, 0, len));
   const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...smearShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     uniforms: { head: { value: 0 }, len: { value: len }, r0: { value: r * 0.35 }, r1: { value: r }, k: { value: 1 }, dir: { value: dir }, edgeCol: { value: hot ? new THREE.Color(1.5, 0.5, 0.18) : new THREE.Color(0.62, 0.66, 0.74) } } }));
@@ -450,7 +455,8 @@ function starFX(p, col, size = 1.6, life = 0.14) { const s = new THREE.Sprite(ne
   s.position.copy(p); s.renderOrder = 12; transient(s, life, (o, e) => { o.scale.setScalar(size * (0.6 + 0.8 * e)); o.material.opacity = (1 - e) ** 2; }); }
 function enemySwing(e) { const s = e.boss ? 3.4 : e.kind === 'knight' ? 2.2 : 1.7; smearFX(e.pos.clone().add(V3(0, s * 0.55, 0)), e.root.rotation.y, s, 2.2, RS() * 0.6 - 0.3, RS() < 0.5 ? 1 : -1, 0.2, e.boss ? 1 : 0); sfx.whoosh(0.7); }
 // red telegraph under heavy attacks: readable warning without neon
-function telegraph(e) { const A = e.ak; const t = A.hit / A.sp; const p = e.pos.clone().addScaledVector(e.fwd(), e.boss ? 2.4 : 1.6); const r = e.boss ? 3.4 : 2.4;
+function telegraph(e) { return;   // no warning circles on the floor
+ const A = e.ak; const t = A.hit / A.sp; const p = e.pos.clone().addScaledVector(e.fwd(), e.boss ? 2.4 : 1.6); const r = e.boss ? 3.4 : 2.4;
   const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shockTex, color: new THREE.Color(0.9, 0.06, 0.03), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(p.x, 0.05, p.z);
   transient(m, t, (o, k) => { o.scale.setScalar(r * (0.3 + 0.7 * k)); o.material.opacity = sm(0, 0.3, k) * (1 - sm(0.92, 1, k)) * 0.75; o.position.copy(e.pos).addScaledVector(e.fwd(), e.boss ? 2.4 : 1.6).setY(0.05); }); }
 // judgement: a pillar of holy fire with a burning cross-shaped scar
@@ -569,7 +575,7 @@ function spawnFireball(from, to, o = {}) {
   f.m.scale.setScalar(1.5 * f.s); f.m.position.copy(f.p); fireballs.push(f);
   const tg = new THREE.Group(), rim = new THREE.Mesh(new THREE.RingGeometry(0.966, 1, 72).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.6, 0.04, 0.012))), core = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.3, 0.028, 0.01), { map: glowTex }));
   core.position.y = 0.005; tg.add(rim, core); tg.position.set(to.x, 0.05, to.z); tg.scale.setScalar(f.r);
-  transient(tg, f.T, (q, k) => { rim.material.opacity = 0.3 + 0.55 * k; core.scale.setScalar(0.2 + 0.8 * k); core.material.opacity = (0.3 + 0.5 * k) * (0.8 + 0.2 * Math.sin(k * k * 50)); });
+  if (false) transient(tg, f.T, (q, k) => { rim.material.opacity = 0.3 + 0.55 * k; core.scale.setScalar(0.2 + 0.8 * k); core.material.opacity = (0.3 + 0.5 * k) * (0.8 + 0.2 * Math.sin(k * k * 50)); });
   if (f.s > 0.7) sfx.fbCast(); return f; }
 function updFireballs(dt) { if (dt <= 0) return; const cnt = r => { const x = r * dt; return (x | 0) + (Math.random() < x % 1 ? 1 : 0); };
   for (let i = fireballs.length - 1; i >= 0; i--) { const f = fireballs[i], s = f.s, ox = f.p.x, oy = f.p.y, oz = f.p.z; f.t += dt; const k = Math.min(1, f.t / f.T);
@@ -692,8 +698,15 @@ const TPL = {}, ANISO = Math.min(IS_TOUCH ? 4 : 8, renderer.capabilities.getMaxA
 // Procedural pose layer: bone offsets applied on top of the clips (the flinch that runs up the spine when a blow lands, the tuck of the dodge roll).
 // They are undone before the next mixer update, because the mixer only rewrites a bone when its animated value changes.
 const _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pq3 = new THREE.Quaternion(), _pv1 = V3(), _pv2 = V3(), _pm1 = new THREE.Matrix4(), _pm2 = new THREE.Matrix4(), _pax = V3(), _piv = V3(), UPV = V3(0, 1, 0);
+const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Quaternion(), _pm3 = new THREE.Matrix4(), _t0 = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), _t3 = new THREE.Matrix4(), _t4 = new THREE.Matrix4(), _t5 = new THREE.Matrix4(),
+  _tf = V3(), _tl = V3(), _td = V3(), _tj = V3(), _tx = V3(), _tz = V3(), _ts = V3(), _tp = V3(), _tc = V3(), _tw = V3(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion();
+// The thrust (third strike). ch / ex: where the right hand holds the hilt, from the right shoulder, in the hero's own frame (left, up, forward), then the blade's lean (left, up) off straight ahead,
+// drawn back beside the head and at full reach. tw / pit: the chest's turn (right is negative) and lean (forward is positive). Tuned by eye in close-up (tools/qa/gthrust.js).
+const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.56, 0.02, -0.05], tw: [-0.5, 0.2], pit: [-0.08, 0.16], poleR: [-0.75, -0.5, -0.35], poleL: [0.55, -0.8, 0.05], force: null,
+  // the wrists in the sword's own frame, as the idle stance holds it (measured from 'Unsheathed Idle'; the blade runs along +Y from 0.28, its edges along X)
+  gR: [0.1034, 0.0261, -0.0987, 0, -0.0889, -0.046, -0.1053, 0, -0.0502, 0.1353, -0.0168, 0, 0.1009, 0.1716, 0.0742, 1], gL: [0.0876, 0.0349, -0.1105, 0, -0.1082, 0.0745, -0.0622, 0, 0.0417, 0.1198, 0.0709, 0, -0.0087, -0.2561, 0.1084, 1] };
 function findRig(model) { let head = null, sword = null; const B = {}; model.traverse(o => { const n = o.name; if (!sword && /^Greatsword_joint/i.test(n)) sword = o; if (!o.isBone) return; if (!head && /^(mixamorig)?headx?_?\d*$/i.test(n)) head = o;
-    const m = /^(leg2?[LR]|coreIK|spine_2)_\d+$/.exec(n); if (m) B[m[1]] = o; });
+    const m = /^(leg2?[LR]|foot[LR]|coreIK|spine_2|upperarm[LR]|arm[LR]|palm[LR])_\d+$/.exec(n); if (m) B[m[1]] = o; });
   if (!head || !head.parent || !head.parent.isBone || !head.parent.parent || !head.parent.parent.isBone) return null;
   return { head, neck: head.parent, chest: head.parent.parent, sword, tk: B.legL && B.legR && B.leg2L && B.leg2R ? B : null }; }
 function template(name, height) { const g = G[name]; g.animations.forEach(a => a.tracks = a.tracks.filter(t => !t.name.endsWith('.morphTargetInfluences')));
@@ -704,11 +717,16 @@ function template(name, height) { const g = G[name]; g.animations.forEach(a => a
 template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5);
 function collide(p, r) { for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } }
   const d = Math.hypot(p.x, p.z); if (d > ARENA) { p.x *= ARENA / d; p.z *= ARENA / d; } }
+// Hands and the templar's shield arm. The enemies' motion was made for a two-handed greatsword: the templar held his shield like a tray and every hand stood open.
+// These bones are set after the clip each frame (fists closed; the templar's left arm brought up so the shield, re-seated on the forearm, stands upright in front of him).
+const POSE_FIX = {"templar":{"mixamorigLeftShoulder_08":[-0.5469,-0.44,0.5781,-0.4162],"mixamorigLeftArm_00":[-0.129,-0.1603,-0.4786,-0.8536],"mixamorigLeftForeArm_09":[-0.6027,0.3056,-0.5948,-0.4354],"mixamorigLeftHand_010":[0.2774,0.0246,-0.0918,0.956],"mixamorigLeftHandIndex1_015":[0.5492,0.0187,0.0145,0.8353],"mixamorigLeftHandIndex2_016":[0.7201,-0.0012,-0.0094,0.6938],"mixamorigLeftHandIndex3_017":[0.443,-0.0013,-0.0058,0.8965],"mixamorigLeftHandMiddle1_019":[0.5491,0.0103,0.0025,0.8357],"mixamorigLeftHandMiddle2_020":[0.7323,-0.0037,-0.0094,0.6809],"mixamorigLeftHandMiddle3_021":[0.3857,-0.0025,-0.0058,0.9226],"mixamorigLeftHandRing1_023":[0.5511,0.0004,-0.0113,0.8344],"mixamorigLeftHandRing2_024":[0.7034,-0.0007,-0.0101,0.7108],"mixamorigLeftHandRing3_025":[0.4328,-0.0008,-0.0063,0.9015],"mixamorigLeftHandPinky1_027":[0.5618,0.0239,0.0293,0.8264],"mixamorigLeftHandPinky2_028":[0.6794,-0.0018,-0.009,0.7337],"mixamorigLeftHandPinky3_029":[0.3682,-0.0008,-0.0057,0.9297],"mixamorigLeftHandThumb1_011":[0.3998,0.2139,0.1447,0.8795],"mixamorigLeftHandThumb2_012":[-0.1769,0.0207,-0.2216,0.9587],"mixamorigLeftHandThumb3_013":[-0.3129,0.0359,-0.2809,0.9066],"mixamorigRightHandIndex1_039":[0.5635,0.0016,0.0093,0.8261],"mixamorigRightHandIndex2_040":[0.7101,0.003,0.0032,0.704],"mixamorigRightHandIndex3_041":[0.4028,0.0019,0.0019,0.9153],"mixamorigRightHandMiddle1_043":[0.539,-0.0126,-0.0105,0.8421],"mixamorigRightHandMiddle2_044":[0.7483,0.0078,0.0023,0.6633],"mixamorigRightHandMiddle3_045":[0.3492,0.0049,0.0013,0.937],"mixamorigRightHandRing1_047":[0.5016,-0.0072,-0.0033,0.8651],"mixamorigRightHandRing2_048":[0.7648,0.0114,0.0028,0.6441],"mixamorigRightHandRing3_049":[0.2855,0.0071,0.0019,0.9583],"mixamorigRightHandPinky1_051":[0.5539,-0.0164,-0.0273,0.832],"mixamorigRightHandPinky2_052":[0.6959,0.0062,0.0024,0.7181],"mixamorigRightHandPinky3_053":[0.265,0.0036,0.002,0.9642],"mixamorigRightHandThumb1_035":[0.4029,-0.2116,-0.1394,0.8795],"mixamorigRightHandThumb2_036":[-0.1842,-0.018,0.2196,0.9579],"mixamorigRightHandThumb3_037":[-0.2461,-0.0126,0.2801,0.9278]},"knight":{"L_point1_022":[-0.7608,-0.0592,-0.1458,0.6297],"L_point2_023":[-0.7648,-0.0851,0.0333,0.6377],"L_point3_024":[-0.4795,-0.0463,-0.0107,0.8763],"L_middle1_026":[-0.7532,-0.0212,-0.1126,0.6477],"L_middle2_027":[-0.7909,-0.0214,0.0231,0.6112],"L_middle3_028":[-0.6124,-0.0205,-0.0052,0.7902],"L_ring1_030":[-0.7599,0.0655,-0.0402,0.6455],"L_ring2_031":[-0.8264,0.1516,-0.0385,0.5409],"L_ring3_032":[-0.5137,0.0871,0.015,0.8534],"L_thumb1_018":[-0.5904,-0.2047,-0.1918,0.7568],"L_thumb2_019":[0.2715,0.3105,-0.0706,0.9082],"L_thumb3_020":[0.4086,0.1989,0.0323,0.8902],"R_point1_045":[-0.7608,0.0592,0.1458,0.6297],"R_point2_046":[-0.7648,0.0851,-0.0333,0.6377],"R_point3_047":[-0.4795,0.0463,0.0107,0.8763],"R_middle1_049":[-0.7532,0.0212,0.1126,0.6477],"R_middle2_050":[-0.7909,0.0214,-0.0231,0.6112],"R_middle3_051":[-0.6124,0.0205,0.0052,0.7902],"R_ring1_053":[-0.7599,-0.0655,0.0402,0.6455],"R_ring2_054":[-0.8264,-0.1516,0.0385,0.5409],"R_ring3_055":[-0.5137,-0.0871,-0.015,0.8534],"R_thumb1_042":[-0.5904,0.2047,0.1918,0.7568],"R_thumb2_043":[0.2715,-0.3105,0.0706,0.9082],"R_thumb3_00":[0.4086,-0.1989,-0.0323,0.8902]},"boss":{"index1l_11":[-0.5416,0.0492,-0.1341,0.8284],"index2l_10":[-0.7234,-0.0753,-0.0079,0.6863],"index3l_9":[-0.484,0.0024,-0.0607,0.873],"middle1l_15":[-0.5502,0.0089,-0.0667,0.8323],"middle2l_14":[-0.7235,-0.0344,-0.039,0.6884],"middle3l_13":[-0.4748,0.0039,-0.0253,0.8797],"ring1l_23":[-0.561,-0.0146,-0.0286,0.8272],"ring2l_22":[-0.7121,-0.0054,-0.0586,0.6996],"ring3l_21":[-0.458,0.0024,-0.0332,0.8883],"pinky1l_19":[-0.5615,-0.0237,-0.0162,0.827],"pinky2l_18":[-0.7208,-0.0153,-0.0486,0.6913],"pinky3l_17":[-0.4668,0.0031,-0.0542,0.8827],"thumb1l_27":[-0.2498,0.5771,-0.3466,0.6959],"thumb2l_26":[-0.1602,-0.036,0.2495,0.9544],"thumb3l_25":[-0.0721,0.3809,0.4232,0.819],"index1r_36":[-0.5416,-0.0492,0.1341,0.8284],"index2r_35":[-0.7234,0.0753,0.0079,0.6863],"index3r_34":[-0.484,-0.0024,0.0607,0.873],"middle1r_40":[-0.5502,-0.0089,0.0667,0.8323],"middle2r_39":[-0.7235,0.0344,0.039,0.6884],"middle3r_38":[-0.4748,-0.0039,0.0253,0.8797],"ring1r_48":[-0.561,0.0146,0.0286,0.8272],"ring2r_47":[-0.7121,0.0054,0.0586,0.6996],"ring3r_46":[-0.458,-0.0024,0.0331,0.8883],"pinky1r_44":[-0.5615,0.0237,0.0162,0.827],"pinky2r_43":[-0.7208,0.0153,0.0486,0.6913],"pinky3r_42":[-0.4668,-0.0031,0.0542,0.8827],"thumb1r_52":[-0.2498,-0.5771,0.3466,0.6959],"thumb2r_51":[-0.1602,0.036,-0.2495,0.9544],"thumb3r_50":[-0.0721,-0.3808,-0.4231,0.819]}},
+  POSE_WALK = {"templar":{"mixamorigLeftShoulder_08":[-0.5469,-0.44,0.5781,-0.4162],"mixamorigLeftArm_00":[-0.2723,-0.0075,-0.1197,-0.9547],"mixamorigLeftForeArm_09":[-0.5118,0.2444,-0.6702,-0.4786],"mixamorigLeftHand_010":[0.2774,0.0246,-0.0918,0.956]}},
+  POSE_SEAT = {"templar":{"node":"Object001","position":[7.272,2.103,-12.878],"quaternion":[-0.3685,-0.1997,0.6034,0.6784]}};
 class Actor {
   constructor(name, x, z, scale = 1) { const T = TPL[name]; this.tp = T; this.root = new THREE.Group(); this.root.position.set(x, 0, z);
     this.model = SkeletonUtils.clone(T.g.scene); this.model.scale.multiplyScalar(T.k * scale); this.model.position.y = T.y * scale; this.lift = new THREE.Group(); this.lift.add(this.model); this.root.add(this.lift);
     this.mats = []; this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); return c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; } });
-    scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); }
+    scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); this.nm = name; this.fix = undefined; this.walkW = 0; this.thrK = 0; this.thrE = 0; this.stride = 0; this.my = T.y * scale; this.myD = 0; }
   clip(n) { return this.tp.g.animations.find(a => a.name.includes(n)); }
   play(n, loop = true, fade = 0.12, speed = 1) { if (this.curName === n && loop) { this.cur.timeScale = speed; return; } const c = this.clip(n); if (!c) return; const a = this.mx.clipAction(c); a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
     a.clampWhenFinished = !loop; a.timeScale = speed; a.setEffectiveWeight(1); if (this.cur && this.cur !== a) a.crossFadeFrom(this.cur, fade, false); a.play(); this.cur = a; this.curName = n; }
@@ -722,22 +740,65 @@ class Actor {
   _rot(b, ax, ang, piv) { if (!b || Math.abs(ang) < 1e-4) return; if (!this._px.includes(b)) this._save(b); const pm = b.parent.matrixWorld; b.parent.updateWorldMatrix(true, false); pm.decompose(_pv1, _pq1, _pv2); _pq2.setFromAxisAngle(ax, ang);
     if (piv) { _pv1.copy(b.position).applyMatrix4(pm).sub(piv).applyQuaternion(_pq2).add(piv); b.position.copy(_pv1).applyMatrix4(_pm2.copy(pm).invert()); }   // swing the bone around a pivot elsewhere (the chest control around the pelvis)
     b.quaternion.premultiply(_pq3.copy(_pq1).invert().multiply(_pq2).multiply(_pq1)); }
+  _rotQ(b, q) { if (!this._px.includes(b)) this._save(b); b.parent.updateWorldMatrix(true, false); b.parent.matrixWorld.decompose(_pv1, _pq1, _pv2); b.quaternion.premultiply(_pq3.copy(_pq1).invert().multiply(q).multiply(_pq1)); }   // turn a bone by a rotation given in world space
+  _setWorld(n, M) { if (!this._px.includes(n)) this._save(n); n.parent.updateWorldMatrix(true, false); _pm3.copy(n.parent.matrixWorld).invert().multiply(M).decompose(n.position, n.quaternion, n.scale); }
+  // Two-bone reach: the upper bone a and the lower bone b (whose far end is the node e) are turned so the end lands on W, bending toward the pole. Returns how far short it falls.
+  _reach(a, b, e, W, pole) { const [S, E, H, N, P, K, T] = _ik; e.updateWorldMatrix(true, false); S.setFromMatrixPosition(a.matrixWorld); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
+    const l1 = S.distanceTo(E), l2 = E.distanceTo(H); N.copy(W).sub(S); const D = N.length(), d = clamp(D, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.985); N.multiplyScalar(1 / Math.max(D, 1e-5));
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); P.copy(pole).addScaledVector(N, -pole.dot(N)).normalize(); K.copy(S).addScaledVector(N, x).addScaledVector(P, h);   // where the elbow goes
+    this._rotQ(a, _ikQ.setFromUnitVectors(E.sub(S).normalize(), T.copy(K).sub(S).normalize())); e.updateWorldMatrix(true, false); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
+    T.copy(S).addScaledVector(N, d).sub(E).normalize(); this._rotQ(b, _ikQ.setFromUnitVectors(H.sub(E).normalize(), T)); return D - d; }
+  // The third strike is a thrust, which the clips do not have. The body keeps the clip's drive forward; the sword is carried by hand from beside the head straight out along the aim,
+  // the chest winds up to the right and uncoils, and both arms are solved so the hands stay on the hilt exactly as the clip holds it.
+  poseThrust(r, k, e) { const t = r.tk, sw = r.sword, C = THR, ry = this.root.rotation.y, L = (a, b) => a + (b - a) * e; this.root.updateMatrixWorld(true);
+    _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry));
+    _t0.copy(sw.matrixWorld); _t2.fromArray(C.gR); _t3.fromArray(C.gL);   // the two-handed grip (the strike clips let go with the left hand, and the sword slides in the right)
+    const tw = k * L(C.tw[0], C.tw[1]); this._rot(r.chest, UPV, tw); this._rot(r.chest, _tl, k * L(C.pit[0], C.pit[1])); this._rot(r.neck, UPV, -0.6 * tw);
+    t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
+    _ts.setFromMatrixPosition(t.upperarmR.matrixWorld); _tc.setFromMatrixPosition(t.upperarmL.matrixWorld);
+    const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.985, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
+    _td.copy(_tf).addScaledVector(_tl, L(C.ch[3], C.ex[3])).addScaledVector(UPV, L(C.ch[4], C.ex[4])).normalize();                                   // the blade's line
+    _tj.copy(_ts).addScaledVector(_tl, L(C.ch[0], C.ex[0])).addScaledVector(UPV, L(C.ch[1], C.ex[1])).addScaledVector(_tf, L(C.ch[2], C.ex[2]));   // the point of the hilt under the right hand
+    _t0.decompose(_pv1, _tq, _pv2); _tx.crossVectors(_td, UPV).normalize(); _tz.crossVectors(_tx, _td).normalize(); const cr = Math.cos(C.roll), sr = Math.sin(C.roll);
+    _tp.copy(_tx).multiplyScalar(cr).addScaledVector(_tz, -sr); _tw.copy(_tx).multiplyScalar(sr).addScaledVector(_tz, cr); _tq2.setFromRotationMatrix(_t4.makeBasis(_tp, _td, _tw));
+    _tj.addScaledVector(_td, -_tp.setFromMatrixPosition(_t2).y * _pv2.y);                                                                          // back along the blade from the right hand to the sword's own origin
+    _tj.lerp(_pv1, 1 - k).multiplyScalar(1); _tq2.slerp(_tq, 1 - k); _t4.compose(_tj, _tq2, _pv2);
+    for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
+    this._setWorld(sw, _t4);
+    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(C.poleR[0]).addScaledVector(UPV, C.poleR[1]).addScaledVector(_tf, C.poleR[2]));
+    _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(C.poleL[0]).addScaledVector(UPV, C.poleL[1]).addScaledVector(_tf, C.poleL[2])); }
+  initFix() { const F = POSE_FIX[this.nm]; this.fix = null; if (!F) return; const by = {}; this.model.traverse(o => { by[o.name] = o; }); const W = (POSE_WALK[this.nm] || {}), S = POSE_SEAT[this.nm];
+    this.fix = Object.entries(F).filter(([n]) => by[n]).map(([n, q]) => [by[n], new THREE.Quaternion(...q), W[n] ? new THREE.Quaternion(...W[n]) : null]);
+    if (S && by[S.node]) { by[S.node].position.fromArray(S.position); by[S.node].quaternion.fromArray(S.quaternion); } }
+  applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
+    for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); } }
   poseUndo() { const P = this._px; for (let i = 0; i < P.length; i++) { const b = P[i], u = b.userData; b.quaternion.copy(u.q0); b.position.copy(u.p0); b.scale.copy(u.s0); } P.length = 0; }
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
-    const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03; if (!on) { fl.a = 0; fl.v = 0; } if (!on && rk < 0.003) return;
+    const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (!on && rk < 0.003 && !st && !th) return;
     this.root.updateMatrixWorld(true);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
+    // The run clip is a short-stepped jog (its planted foot travels at about 1.7 m/s). The thighs are swung wider so the stride covers the ground the hero really moves over,
+    // the hips drop by what the wider stride lifts the lower foot, so the planted foot stays on the ground, and the chest turns against the legs.
+    if (st) { const t = r.tk, ry = this.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry); _pax.set(Math.cos(ry), 0, -Math.sin(ry));
+      const ang = (hip, knee) => { _pv1.setFromMatrixPosition(hip.matrixWorld); _pv2.setFromMatrixPosition(knee.matrixWorld).sub(_pv1); return Math.atan2(_pv2.x * fx + _pv2.z * fz, -_pv2.y); };
+      const aL = ang(t.legL, t.leg2L), aR = ang(t.legR, t.leg2R), y0 = Math.min(t.footL.matrixWorld.elements[13], t.footR.matrixWorld.elements[13]), dA = (aL - aR) * 0.5 * this.stride;
+      this._rot(t.legL, _pax, -dA); this._rot(t.legR, _pax, dA); t.footL.updateWorldMatrix(true, false); t.footR.updateWorldMatrix(true, false);
+      this.myD = clamp(Math.min(t.footL.matrixWorld.elements[13], t.footR.matrixWorld.elements[13]) - y0, -0.03, 0.3); this.model.position.y = this.my - this.myD;
+      this._rot(t.footL, _pax, dA * 0.5); this._rot(t.footR, _pax, -dA * 0.5); this._rot(r.chest, UPV, (aL - aR) * 0.2 * this.stride); this._rot(r.chest, _pax, -0.24 * this.stride); }   // and the back straightens: the clip runs bent double
     if (rk > 0.003 && r.tk) { const ry = this.root.rotation.y, t = r.tk; _pax.set(Math.cos(ry), 0, -Math.sin(ry));   // the roll: spine curls, knees come to the chest
       if (t.coreIK) { _piv.setFromMatrixPosition(t.coreIK.parent.matrixWorld); this._rot(t.coreIK, _pax, 0.75 * rk, _piv); } this._rot(t.spine_2, _pax, 0.4 * rk); this._rot(r.chest, _pax, 0.4 * rk); this._rot(r.neck, _pax, 0.3 * rk); this._rot(r.head, _pax, 0.25 * rk);
       this._rot(t.legL, _pax, -2.3 * rk); this._rot(t.legR, _pax, -2.45 * rk); this._rot(t.leg2L, _pax, 2.7 * rk); this._rot(t.leg2R, _pax, 2.85 * rk); }
     if (on) { this._rot(r.chest, fl.ax, a * 0.5); this._rot(r.chest, UPV, a * 0.3 * fl.side); this._rot(r.neck, fl.ax, a * 0.3); this._rot(r.head, fl.ax, a * 0.35); }
-    if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); } }   // the sword follows the hands
+    if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
+    if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE); }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
+    this.applyFix(dt);
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.004, dt)); }
     if (this.alive) collide(this.pos, this.rad);
-    this.flinch = Math.max(0, this.flinch - dt * 4.2); const fk = Math.sin(Math.min(1, this.flinch) * Math.PI * 0.5) * 0.2;
+    this.flinch = Math.max(0, this.flinch - dt * 3.6); const fk = Math.sin(Math.min(1, this.flinch) * Math.PI * 0.5) * 0.3;
     this.lean.x += ((this.leanT?.x || 0) - this.lean.x) * Math.min(1, dt * 8); this.lean.z += ((this.leanT?.z || 0) - this.lean.z) * Math.min(1, dt * 8);
     this.lift.rotation.x = this.fdir.z * fk + this.lean.x + this.rollA; this.lift.rotation.z = -this.fdir.x * fk + this.lean.z;
     const jd = dt > 0 && this.freeze > 0 ? 0.035 * Math.min(1, this.freeze / 0.07) : 0; this.model.position.x = jd ? (Math.random() - .5) * 2 * jd : 0; this.model.position.z = jd ? (Math.random() - .5) * 2 * jd : 0;   // hit-stop judder
@@ -796,11 +857,14 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
       for (; w < M; w++) for (let k = 0; k < 2; k++) { const q = P(n - 1, k); pos.set([q.x, q.y, q.z], (w * 2 + k) * 3); uv.set([1, k], (w * 2 + k) * 2); al[w * 2 + k] = 0; }
       g.attributes.position.needsUpdate = true; g.attributes.al.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeBoundingSphere(); } };
   return o; })();
-const RUN_SPD = 5.9, RUN_NATIVE = 4.8, ROLL_T = 0.6;
-const ATK = [ // timings in real seconds (clip impact / speed)
-  { n: '1st Strike', sp: 1.45, hit: 0.40 / 1.45, end: 0.70 / 1.45, dmg: [80, 110], arc: 2.0, tilt: 0.4, dir: 1, lunge: 3.2, r: 3.0 },
-  { n: '2nd Strike', sp: 1.45, hit: 0.58 / 1.45, end: 0.80 / 1.45, dmg: [90, 120], arc: 2.3, tilt: -0.1, dir: -1, lunge: 3.2, r: 3.0 },
-  { n: '3rd Strike', sp: 1.25, hit: 0.53 / 1.25, end: 1.0 / 1.25, dmg: [170, 240], arc: 1.8, tilt: 1.3, dir: 1, lunge: 5, heavy: true, r: 3.4 }];
+// RUN_BASE is the ground speed of the run clip at its own rate (measured from the planted foot, tools/qa/gstride.js); STRIDE is how much wider the pose layer swings the legs at full speed.
+const RUN_SPD = 4.2, ROLL_T = 0.6; let RUN_BASE = 1.55, STRIDE = 0.8;
+// hc: the clip time of the impact. sp: clip seconds per second up to it (hit = hc / sp in real time). ea, ep shape the wind-up: slope ea at the start, ea + (1 - ea) * ep at the impact.
+// rec: clip speed the recovery settles to. The cut itself plays at no more than about 1.7 times the clip's own speed, so the blade can be followed; the weight is in the hold on impact and the slow recovery.
+const ATK = [
+  { n: '1st Strike', hc: 0.40, sp: 1.12, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.40 / 1.12, end: 0.78, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 2.6, r: 3.0 },
+  { n: '2nd Strike', hc: 0.58, sp: 1.3, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.58 / 1.3, end: 0.80, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 2.4, r: 3.0 },
+  { n: '3rd Strike', hc: 0.53, sp: 1.0, ea: 0.55, ep: 2.6, rec: 0.55, hit: 0.53 / 1.0, end: 1.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 5.4, lw: [0.56, 0.9], heavy: true, thrust: true, r: 3.8 }];
 
 // ---------------- enemies
 const enemies = []; let PACK = null;
@@ -837,7 +901,7 @@ function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash
     cutFX(cp, T.steel ? new THREE.Color(0.78, 0.72, 0.64) : new THREE.Color(1.0, 0.33, 0.19), sz * 0.9); cutFX(cp, new THREE.Color(0.9, 0.2, 0.07), sz * 1.15, 0.22);
     if (big > 1.1) starFX(cp, new THREE.Color(1.0, 0.72, 0.42), sz * 0.7); }
   if (e.kind !== 'apostate') { blood(hp, e.boss ? 30 : T.steel ? 10 : 18, d, 3.5); if (!T.steel || big > 1.1) smoke(hp, 3, { col: [0.3, 0.02, 0.02], alpha: 0.38, rise: 0.15, size: 0.22, grow: 2.4, life: 0.55, spread: 1.2, y: 0 }); if (RS() < 0.35) bloodDecal(e.pos.clone().addScaledVector(d, 0.8 + RS()), 0.5 + RS() * 0.5); } else { ash(hp, 16, d); burst(hp, 10, new THREE.Color(1.6, 0.2, 0.12), 3, 2, 0.6, 1); }
-  e.freeze = big > 1.1 ? 0.13 : 0.095; puff(e.pos, 3, 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : clamp(dmg / 120, 0.6, 1.3)); glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') sfx.flesh();
+  e.freeze = big > 1.1 ? 0.17 : 0.115; puff(e.pos, 3, 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : clamp(dmg / 120, 0.6, 1.3)); glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') sfx.flesh();
   if (e.hp <= 0) killEnemy(e, d);
   else if (!e.boss && e.st !== 'spawn' && e.st !== 'atk' && dmg > (T.poise || 60)) { e.set('hit'); if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
   else if (!e.boss && e.st === 'atk' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
@@ -872,11 +936,15 @@ function updatePlayer(dt) {
   if (!AUTO) [mx, mz] = walkSteer(mx, mz);
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const moving = ml > 0.15, moveDir = V3(mx, 0, mz);
-  const autoAim = (r = 5) => { const t = nearestEnemies(Pl.pos, r)[0]; Pl.aimYaw = t ? Math.atan2(t.pos.x - Pl.pos.x, t.pos.z - Pl.pos.z) : moving ? Math.atan2(mx, mz) : Pl.root.rotation.y; };
+  // with a direction held, the blow goes that way: at the nearest enemy within about 70 degrees of it, or into the air if there is none
+  const autoAim = (r = 5) => { const ts = nearestEnemies(Pl.pos, r), t = !moving ? ts[0] : ts.find(e => { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, l = Math.hypot(dx, dz); return l < 0.3 || (dx * mx + dz * mz) / (l * ml) > 0.35; });
+    Pl.aimYaw = t ? Math.atan2(t.pos.x - Pl.pos.x, t.pos.z - Pl.pos.z) : moving ? Math.atan2(mx, mz) : Pl.root.rotation.y; };
   if (Pl.st === 'dead') return;
-  const free = Pl.st === 'idle' || Pl.st === 'run', cancel = free || Pl.st === 'atk' && Pl.stT * (Pl.ak || 1) > ATK[Pl.combo].hit;
+  const free = Pl.st === 'idle' || Pl.st === 'run', cancel = free || Pl.st === 'atk' && (Pl.atkT || 0) > ATK[Pl.combo].hit;
+  { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
+  if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   if (acts.has('dodge') && (free || Pl.st === 'atk' || Pl.st === 'hurt')) { Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('Unsheathed Idle', true, 0.07); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
-  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('Overhead Slash', false, 0.06, 1.7); Pl.s1Done = false; autoAim(8); }
+  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('Overhead Slash', false, 0.06, S1_SP); Pl.s1Done = false; autoAim(8); }
   else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.set('s2'); Pl.play('Whirlwind', true, 0.08, 1.25 * aspdNow()); Pl.spinTick = 0.1; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
   else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.set('s3'); Pl.play('Leap Slam', false, 0.05, 1.3); Pl.s3Done = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
@@ -887,21 +955,25 @@ function updatePlayer(dt) {
     const sp = Pl.vel.length(), acc = clamp((sp - sp0) / Math.max(dt, 1e-3) / 40, -1, 1); const yaw0 = Pl.root.rotation.y; if (moving) Pl.turn(Math.atan2(mx, mz), dt, 15);
     if (!moving && sp0 > 4 && !Pl.skid) { Pl.skid = true; puff(Pl.pos.clone().addScaledVector(Pl.vel, 0.07), 5, 1.2, 0.7); sfx.step(); } if (moving) Pl.skid = false;   // boots dig in when the run is cut short
     const yawRate = Math.atan2(Math.sin(Pl.root.rotation.y - yaw0), Math.cos(Pl.root.rotation.y - yaw0)) / Math.max(dt, 1e-3);
-    Pl.leanT.set(clamp(sp / RUN_SPD, 0, 1) * 0.08 + acc * 0.17, 0, clamp(-yawRate * 0.04, -0.2, 0.2) * clamp(sp / RUN_SPD, 0, 1));   // leans into the start, sits back on the stop
-    if (sp > 0.9) { if (Pl.st !== 'run') { Pl.set('run'); if (sp0 < 2.5) puff(Pl.pos, 3, 0.9, 0.6); } Pl.play('Unsheathed Run', true, 0.14, clamp(sp / RUN_NATIVE, 0.7, 1.45));
+    Pl.leanT.set(clamp(sp / RUN_SPD, 0, 1) * 0.05 + acc * 0.17, 0, clamp(-yawRate * 0.04, -0.2, 0.2) * clamp(sp / RUN_SPD, 0, 1));   // leans into the start, sits back on the stop
+    if (sp > 0.9) { if (Pl.st !== 'run') { Pl.set('run'); if (sp0 < 2.5) puff(Pl.pos, 3, 0.9, 0.6); } Pl.strideT = STRIDE * clamp(sp / RUN_SPD, 0, 1); Pl.play('Unsheathed Run', true, 0.14, clamp(sp / (RUN_BASE * (1 + Pl.stride)), 0.6, 1.7));   // the clip keeps pace with the ground
       const ph = Pl.cur.time / Pl.cur.getClip().duration; const step = Math.floor(ph * 2); if (step !== Pl.lastStep) { Pl.lastStep = step; sfx.step(); puff(Pl.pos, 1, 0.4, 0.6); } }
     else { if (Pl.st !== 'idle') Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.2); }
   } else if (Pl.st === 'atk') {
-    const a = ATK[Pl.combo], at = Pl.stT * Pl.ak, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, 22);
-    // The clip is driven by hand: a held wind-up, a whip into the cut, then a slow, heavy recovery. The moment of impact stays where it was.
-    if (Pl.curName === a.n) { const c = Pl.cur, hc = a.hit * a.sp; c.timeScale = 0; c.time = Math.min(c.getClip().duration - 0.002, at < a.hit ? hc * (0.42 * u + 0.58 * Math.pow(u, 3.2)) : hc + (at - a.hit) * a.sp * (a.heavy ? 0.62 : 0.8)); }
+    Pl.hold = Math.max(0, (Pl.hold || 0) - dt); Pl.atkT += dt * Pl.ak * (Pl.hold > 0 ? 0.06 : 1);   // the blade stops dead in what it hits for a moment (set in doSwing)
+    const a = ATK[Pl.combo], at = Pl.atkT, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, 22);
+    // The clip is driven by hand: it gathers, cuts at a speed the eye can follow, carries through and settles slowly.
+    if (Pl.curName === a.n) { const c = Pl.cur, v = at - a.hit, pk = a.sp * (a.ea + (1 - a.ea) * a.ep); c.timeScale = 0;
+      c.time = Math.min(c.getClip().duration - 0.002, at < a.hit ? a.hc * (a.ea * u + (1 - a.ea) * Math.pow(u, a.ep)) : a.hc + a.rec * (v + (pk / a.rec - 1) * 0.1 * (1 - Math.exp(-v / 0.1)))); }
     Pl.leanT.set(u < 0.5 ? -0.05 : at < a.hit + 0.1 ? (a.heavy ? 0.2 : 0.12) : 0, 0, 0);
-    if (at < a.hit) Pl.pos.addScaledVector(Pl.fwd(), a.lunge * dt * Pl.ak * 1.1 * sm(0.25, 0.7, u) * (1 - sm(0.9, 1, u)));   // the step goes in with the cut, not before it
+    if (a.thrust) Pl.thrE = at >= a.hit ? 1 : u < 0.62 ? -0.16 * sm(0.2, 0.62, u) : -0.16 + 1.16 * Math.pow((u - 0.62) / 0.38, 1.6);   // drawn back a little further, then driven out fastest at the end
+    if (at < a.hit) { const f = Pl.fwd(); let room = 9; for (const e of enemies) { if (!e.alive) continue; const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, al = dx * f.x + dz * f.z; if (al > 0 && Math.abs(dx * f.z - dz * f.x) < e.rad + 0.45) room = Math.min(room, al - e.rad - 1.25); }
+      Pl.pos.addScaledVector(f, Math.min(Math.max(room, 0), a.lunge * dt * Pl.ak * 1.1 * sm(...(a.lw || [0.25, 0.7]), u) * (1 - sm(0.93, 1, u)))); }   // the step goes in with the cut, not before it, and stops at sword's length from whoever stands in the way
     if (at > a.hit - 0.14 && !Pl.swung) { Pl.swung = true; sfx.whoosh(a.heavy ? 0.7 : 1 + Pl.combo * 0.15); }
-    if (trail) { trail.target = at > a.hit - (a.heavy ? 0.2 : 0.15) && at < a.hit + 0.12 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
+    if (trail) { trail.target = at > a.hit - (a.heavy ? 0.24 : 0.2) && at < a.hit + 0.14 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
     if (a.heavy && trail && trail.on > 0.5 && RS() < 0.6) burst(trail.tipWorld().clone(), 2, new THREE.Color(2.4, 0.85, 0.22), 1.2, 1.2, 0.45, 5);
     if (!Pl.hitDone && at >= a.hit) { Pl.hitDone = true; doSwing(a); }
-    const chainT = a.hit + (a.heavy ? 0.24 : 0.13), moveT = a.hit + (a.heavy ? 0.32 : 0.18);
+    const chainT = a.hit + (a.heavy ? 0.3 : 0.17), moveT = a.hit + (a.heavy ? 0.38 : 0.24);
     if (Pl.buffered && Pl.combo < 2 && at >= chainT) { Pl.combo++; startAttack(); autoAim(); }
     else if ((moving && at >= moveT) || at >= a.end + 0.2) { Pl.set(moving ? 'run' : 'idle'); Pl.combo = 0; if (moving) Pl.play('Unsheathed Run', true, 0.12, 1.1); }
   } else if (Pl.st === 'dodge') { if (trail) trail.target = 0; const u = Math.min(1, Pl.stT / ROLL_T), f = Pl.fwd(); Pl.leanT.set(0, 0, 0); Pl.vel.copy(f).multiplyScalar(RUN_SPD * 0.9);
@@ -911,8 +983,8 @@ function updatePlayer(dt) {
     if (Pl.rollHit === 0 && u > 0.4) { Pl.rollHit = 1; sfx.thud(); puff(Pl.pos, 7, 1.3, 0.7); kick(0.1); }
     if (Pl.rollHit === 1 && u > 0.82) { Pl.rollHit = 2; sfx.step(); puff(Pl.pos, 4, 1.0, 0.6); }
     if (Pl.stT >= ROLL_T) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); Pl.lift.rotation.x = Pl.lean.x; Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play('Unsheathed Run', true, 0.1, 1.1); } }
-  else if (Pl.st === 's1') { Pl.vel.set(0, 0, 0); if (Pl.stT < 0.5) Pl.turn(Pl.aimYaw, dt, 18); if (trail) trail.target = Pl.stT > 0.4 && Pl.stT < 0.68 ? 1 : 0; if (!Pl.s1Done && Pl.stT > 1.0 / 1.7) { Pl.s1Done = true; thunderSlash(); } if (Pl.stT > 1.7 / 1.7) Pl.set('idle'); }
-  else if (Pl.st === 's2') { Pl.vel.lerp(moveDir.clone().multiplyScalar(3.6 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) trail.target = Pl.stT < 2.15 * Pl.wk ? 1 : 0;
+  else if (Pl.st === 's1') { Pl.vel.set(0, 0, 0); if (Pl.stT < 0.5) Pl.turn(Pl.aimYaw, dt, 18); if (trail) trail.target = Pl.stT > 0.68 / S1_SP && Pl.stT < 1.16 / S1_SP ? 1 : 0; if (!Pl.s1Done && Pl.stT > 1.0 / S1_SP) { Pl.s1Done = true; thunderSlash(); } if (Pl.stT > 1.7 / S1_SP) Pl.set('idle'); }
+  else if (Pl.st === 's2') { Pl.vel.lerp(moveDir.clone().multiplyScalar(3.0 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) trail.target = Pl.stT < 2.15 * Pl.wk ? 1 : 0;
     if (Pl.spinTick <= 0) { Pl.spinTick = 0.24; const c = Pl.pos.clone().add(V3(0, 1, 0)); 
       smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), Pl.root.rotation.y + RS() * 6.28, 2.8, 2.6, 0.15 * (RS() - .5), 1, 0.22); puff(Pl.pos, 4, 3.0, 0.7); for (let k = 0; k < 3; k++) { const a = RS() * 6.28; burst(Pl.pos.clone().add(V3(Math.cos(a) * 2.6, 1, Math.sin(a) * 2.6)), 3, new THREE.Color(2.4, 1.2, 0.4), 3, 1.5, 0.3); } sfx.whoosh(0.8 + RS() * 0.3); let h = 0; for (const e of nearestEnemies(Pl.pos, 3.3)) { hitE(e, 55, 85, 's2', Pl.pos, { kb: 4.5, col: '#ffcf7a' }); h++; } if (h) { kick(0.14, 0.025); sfx.hit(false); } if (trail) burst(trail.tipWorld().clone(), 4, new THREE.Color(3, 1.6, .6), 3, 1, .3); }
     if (Pl.stT > 2.3 * Pl.wk) { Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.25); } }
@@ -921,14 +993,17 @@ function updatePlayer(dt) {
     if (!Pl.s3Done && Pl.stT > hitT) { Pl.s3Done = true; leapSlam(); } if (Pl.stT > 1.45 / 1.3) Pl.set('idle'); }
   else if (Pl.st === 'hurt') { if (Pl.stT > 0.3) Pl.set('idle'); }
 }
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow(); Pl.play(a.n, false, 0.07, 0); }
+const S1_SP = 1.45;
+function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow(); Pl.atkT = 0; Pl.hold = 0; Pl.play(a.n, false, 0.09, 0); }
 function doSwing(a) { const Pl = player; const c = Pl.pos.clone().add(V3(0, 1.1, 0));
   let hits = 0; const f = Pl.fwd();
-  for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.heavy ? 1.25 : 1.05)) continue;
-    hitE(e, a.dmg[0], a.dmg[1], 'strike', Pl.pos, { kb: a.heavy ? 10 : 5.5 }); hits++; }
+  for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05)) continue;
+    hitE(e, a.dmg[0], a.dmg[1], 'strike', Pl.pos, { kb: a.thrust ? 17 : a.heavy ? 14 : 7 }); hits++; }
+  if (hits) Pl.hold = a.thrust ? 0.16 : a.heavy ? 0.13 : 0.075;
   if (hits && a.heavy) addBuff('lust', 5);
   if (hits) { punch = Math.max(punch, a.heavy ? 1 : 0.6); kick(a.heavy ? 0.75 : 0.32, a.heavy ? 0.15 : 0.085, f); zoomKick = Math.max(zoomKick, a.heavy ? 0.8 : 0.3); sfx.hit(a.heavy); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
-    if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
+    if (a.thrust) { const tip = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 2.2); pierceFX(c.clone().addScaledVector(f, 0.6).setY(tip.y), f, 4.2); burst(tip, 30, new THREE.Color(2.6, 1.4, 0.5), 10, 2, 0.4, 7); cinderAt(tip, 16, 2.2, 3); puff(Pl.pos.clone().addScaledVector(f, 0.9), 8, 2, 0.6); heatAdd(tip, 1.0, 0.3, 0.5); }
+    else if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
 function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = nearestEnemies(Pl.pos, 12).filter(e => f.angleTo(e.pos.clone().sub(Pl.pos).setY(0).normalize()) < 1.1 || e.pos.distanceTo(Pl.pos) < 3).slice(0, ST.thunderN);
   const at = ts.length ? ts : [1, 2, 3].map(i => ({ pos: Pl.pos.clone().addScaledVector(f, i * 2.6), alive: false }));
   smearFX(Pl.pos.clone().add(V3(0, 1.1, 0)), Pl.root.rotation.y, 3.2, 1.6, 1.4, 1, 0.3, 1);
@@ -961,6 +1036,7 @@ function updateEnemy(e, dt) {
   if (e.st === 'hit') { if (e.stT > (T.hitA ? 0.5 : 0.34)) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
   for (const o of enemies) { if (o === e || !o.alive) continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
+  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { e.lift.position.y = 0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06; }
   const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor(T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0]));
   if (e.st === 'atk') { const A = e.ak;
@@ -1061,7 +1137,7 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); co
 {{UI}}
 // ---------------- camera: high isometric follow
 const camPos = V3(), camLook = V3(); let camInit = false, camYaw = 0, camRoll = 0;
-const CAM_OFF = Q.has('closeup') ? V3(2.2, 1.6, 5.2) : V3(0, 9.8, 10.4); let camZoom = 1, userZoom = +(localStorage.getItem('av_zoom') || 1);
+const CAM_OFF = Q.has('closeup') ? V3(2.2, 1.6, 5.2) : V3(0, 9.8, 10.4), CAM_NEAR = V3(1.0, 1.9, 5.8), nearOn = () => !!SETTINGS.nearcam || Q.has('near'); let nearK = nearOn() ? 1 : 0, camZoom = 1, userZoom = +(localStorage.getItem('av_zoom') || 1);
 renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 0.62, 1.3); localStorage.setItem('av_zoom', userZoom.toFixed(3)); }, { passive: false });
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss
@@ -1070,7 +1146,8 @@ function updateCamera(dt) { const Pp = player.pos;
   // zoom: out for crowds and the boss, a breath out when a wave arrives or a leap begins (camPull), in on every blow (zoomKick) and while trading hits up close
   const wantZoom = userZoom * ((boss ? 1.18 : 1) + Math.min(0.14, near.length * 0.011)) - zoomKick * 0.08 + camPull * 0.1 - (player.st === 'atk' && near.length ? 0.035 : 0); camZoom += (wantZoom - camZoom) * (1 - Math.exp(-dt * 1.5)); zoomKick = Math.max(0, zoomKick - dt * 2.5); camPull = Math.max(0, camPull - dt * 1.3);
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
-  let tgtLook = Pp.clone().add(lead).add(V3(0, Q.has('closeup') ? 1.2 : 0.9, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
+  nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
+  let tgtLook = Pp.clone().add(lead).add(V3(0, Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize(); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     tgtLook = B.clone().add(V3(0, 2.3, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6, 0)); rate = 2.2; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
@@ -1144,7 +1221,7 @@ window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt);
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
   updateCamera(0.016); await renderer.compileAsync(scene, camera); composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; } }
-window.__dbg = { THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { thr: THR, get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

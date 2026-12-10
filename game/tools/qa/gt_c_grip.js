@@ -1,0 +1,1 @@
+return await p.evaluate(() => { const G = __gt, e = window.__e; const out = []; for (const [clip, ts] of [['Idle', [0, 4, 8]], ['Walk', [0, 0.48]], ['Attack1', [0, 0.3, 0.5, 0.7, 1.0]], ['Attack2', [0, 0.3, 0.5, 0.7, 0.9]]]) for (const t of ts) { G.hold(e, clip, t); out.push(clip + ' t' + t + ' ' + JSON.stringify(G.grip(e))); } return out.join('\n'); });

@@ -1,7 +1,7 @@
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, uiScale: 1 };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1 };
 const SETTINGS = Object.assign({}, SET_DEF, JSON.parse(LS.get(SET_KEY) || '{}'));
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };

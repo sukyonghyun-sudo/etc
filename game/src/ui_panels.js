@@ -157,7 +157,7 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };
@@ -215,11 +215,12 @@ $('#drev').onclick = () => revive(); $('#dquit').onclick = () => { save(); locat
 const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
 
 // ---------------- keyboard
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
+addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
   if (openP.has('dead')) return;
   if (openP.has('dlg') && /^[1-5]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
   if (openP.has('conf') && k === 'enter') { $('#cfy').click(); return; }
   if (k === 'escape') { if (drag) { drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
+  if (k === 'v') { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); return; }   // close view / high view
   if (k === 'tab') { e.preventDefault(); togglePanel('map'); return; }
   const P = { i: 'inv', b: 'inv', c: 'char', k: 'skill', l: 'quest', m: 'map' }[k]; if (P) { togglePanel(P); return; }
   if (openP.size) return;

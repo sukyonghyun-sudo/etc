@@ -248,6 +248,28 @@ User request: the UI must not look machine-made; replace clumsy motion; sharper 
   - The level-up effect was a flat bright disc with a flash of 60 that washed the view out. It is now a thin candle-gold ring, a dust wave and rising embers, with a flash of 20.
   - The fireball's glow was cut by the floor in its last frames before landing and showed as a half disc with a straight lower edge. The glow no longer tests depth. Checked frame by frame around the impact.
 
+## Motion pass (2026-12-10, afternoon)
+
+- Run: the run clip is a short jog; the thighs swing wider (STRIDE 0.8), hips drop to keep the planted foot down, the back straightens, clip rate follows ground speed (RUN_SPD 4.2, RUN_BASE 1.55).
+- Strikes 1-2 play near clip speed with a hold on impact and a slow settle; the lunge stops at sword's length; bodies no longer pass through enemies (roll and leap still do).
+- Strike 3 is now a forward thrust: sword carried by hand from beside the head along the aim, both arms solved onto the hilt (`poseThrust`, `THR`), pierce streak and sparks.
+- Keys read by `e.code` (works in Korean input mode), held keys cleared on blur.
+- Close camera: V or Settings > Close camera.
+- Enemies: templar shield re-seated on the forearm and arm posed so it stands upright in front; templar, knight and boss hands closed into fists (tables from a sub-agent, `POSE_FIX`).
+- Every floor circle removed: ringFX/discFX/shock/telegraph draw nothing, fireball landing marker gone.
+- Offline single file: `game/src/mkoffline.py` (PC models only, 73.6 MiB).
+
+| QA (build 521,018) | Result |
+|---|---|
+| node --check | SYNTAX_OK |
+| gfinal (build 505,824) | pc 0 errors, 9.8 ms, 958 calls; phone 0 errors; rt "60 FPS 1280x720" |
+| gskills / gbossfx | 0 errors, bloomGuard true; no floor circles in fireball, Leap Slam or boss frames |
+| gstride | stride 0.8 / base 1.55: foot drift -0.70 / 0.45 m/s (was 1.01 / 1.69), travel 0.89 m |
+| gthrust static + play | hands stay on the hilt from three sides; thrust readable over ~10 frames; 0 errors |
+| genemy | shield upright in front, fists closed; 0 errors |
+| goffline | file:// with network blocked: ready 30.9 s, 0 errors, 0 requests, plays |
+| pubcheck | 0 errors; published 1796878831-f8f4 |
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

@@ -1,0 +1,12 @@
+// The thrust (third strike). 'static': the hand-driven pose at set points, from three sides, for each roll of the blade given. 'play': the whole combo's last strike frame by frame.
+// usage: node gthrust.js outPrefix [static|play] [rolls in degrees, comma separated] [query]
+const { open } = require('./lib'); const out = process.argv[2], mode = process.argv[3] || 'static', rolls = (process.argv[4] || '0').split(',').map(Number), Q = process.argv[5] || '?fixed&hq&closeup&nostart';
+(async () => { const { b, p, errs, step, shot } = await open({ query: Q }); const clip = Q.includes('closeup') ? { x: 240, y: 30, width: 800, height: 660 } : { x: 440, y: 150, width: 400, height: 360 };
+  await p.evaluate(() => { __dbg.holdWaves(); const P = __dbg.player; P.maxHp = P.hp = 1e7; P.pos.set(2, 0, 4); P.vel.set(0, 0, 0); P.root.rotation.y = Math.PI / 2; }); await step(30);
+  if (mode === 'static') { for (const roll of rolls) for (const [ry, tag] of [[Math.PI / 2, 'side'], [0.5, 'front'], [Math.PI - 0.6, 'back']]) for (const [e, tc] of [[-0.16, 0.2], [0, 0.22], [0.5, 0.4], [1, 0.53]]) {
+        await p.evaluate(({ roll, ry, e, tc }) => { const P = __dbg.player; P.st = 'qa'; P.root.rotation.y = ry; P.play('3rd Strike', false, 0, 0); P.cur.time = tc; __dbg.thr.roll = roll * Math.PI / 180; __dbg.thr.force = [1, e]; }, { roll, ry, e, tc }); await step(2); await shot(out + '_r' + roll + '_' + tag + '_e' + e + '.png', clip); }
+    const info = await p.evaluate(() => { const P = __dbg.player, T = __dbg.THREE, t = P.rig.tk, v = n => n.getWorldPosition(new T.Vector3()).toArray().map(x => +x.toFixed(2)); P.root.updateMatrixWorld(true);
+      return { palmR: v(t.palmR), endR: v(t.armR.children[0]), palmL: v(t.palmL), endL: v(t.armL.children[0]), sword: v(P.rig.sword), shR: v(t.upperarmR), shL: v(t.upperarmL) }; }); console.log(JSON.stringify(info)); }
+  else { await p.evaluate(() => { const P = __dbg.player; const e = __dbg.spawnEnemy('templar'); e.pos.set(P.pos.x + 3.4, 0, P.pos.z + 0.1); e.maxHp = e.hp = 1e7; window.__e = e; }); await step(50);
+    for (let k = 0; k < 3; k++) { await p.evaluate(() => __dbg.press('atk')); const N = k < 2 ? 18 : 30; for (let i = 0; i < N; i++) { await step(1, 1 / 60); await step(1, 1 / 60); if (k === 2) await shot(out + '_t' + String(i).padStart(2, '0') + '.png', clip); if (i === 7) await p.evaluate(() => __dbg.press('atk')); } } }
+  console.log('errors', errs.length, errs.slice(0, 3).join(' / ')); await b.close(); })();

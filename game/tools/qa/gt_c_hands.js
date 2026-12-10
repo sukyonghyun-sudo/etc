@@ -1,0 +1,8 @@
+// close-ups of both hands of one actor (cmd/hands.json: { who: '__k'|'__b'|'__e', tag, curl: spec|null, clip, t, dist })
+const L = 'D:/claude-work/ashen-vale/game/tools/qa/gt_lib.js'; delete require.cache[require.resolve(L)]; const { OUT } = require(L); const P = JSON.parse(fs.readFileSync(OUT + 'cmd/hands.json', 'utf8')); const files = [];
+const info = await p.evaluate(P => { const G = __gt, e = window[P.who]; G.hud(false); G.studio(e); const nm = e.kind === 'knight' ? G.knightName(e) : e.kind === 'boss' ? G.bossName(e) : G.mixNameOf(e);
+  if (P.curl) { const t = G.tables[e.kind] = G.tables[e.kind] || {}; for (const k of Object.keys(t)) if (/thumb|point|index|middle|ring|pinky/i.test(k)) delete t[k]; Object.assign(t, G.curl(e, 'L', P.curl.L || P.curl, nm), G.curl(e, 'R', P.curl.R || P.curl, nm)); } else if (P.clear) delete G.tables[e.kind];
+  return { L: nm('L', 'Hand'), R: nm('R', 'Hand'), table: G.tables[e.kind] || null, kind: e.kind }; }, P);
+for (const po of P.poses) for (const [h, az, el, nme] of [['L', 60, 0.15, 'L_a'], ['L', 150, 0.3, 'L_b'], ['L', -30, 0.25, 'L_c'], ['L', -120, -0.2, 'L_d'], ['R', -60, 0.15, 'R_a'], ['R', -150, 0.3, 'R_b'], ['R', 30, 0.25, 'R_c'], ['R', 120, -0.2, 'R_d']]) {
+  await p.evaluate(([P, po, bone, az, el]) => { const G = __gt, e = window[P.who]; G.hold(e, po.clip, po.t); G.camOn(e, bone, az, P.dist, 30, el * P.dist / 0.6); }, [P, po, info[h], az, el]); const f = OUT + 'raw/' + P.tag + '_' + po.name + '_' + nme + '.png'; await shot(f, { x: 340, y: 60, width: 600, height: 600 }); files.push(f); }
+fs.writeFileSync(OUT + 'cmd/hands_' + P.tag + '.json', JSON.stringify(info.table, null, 0)); return info.kind + ' ' + files.length + ' shots';

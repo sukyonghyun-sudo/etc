@@ -1,0 +1,14 @@
+// final proof: (A) studio before/after in held clip poses, (B) the same table running through the real game loop on a freshly spawned templar
+const L = 'D:/claude-work/ashen-vale/game/tools/qa/gt_lib.js'; delete require.cache[require.resolve(L)]; const { grid, OUT } = require(L); const out = {};
+// freeze the final tables
+out.tables = await p.evaluate(() => { const G = __gt, e = window.__e; let o1 = null; e.model.traverse(o => { if (o.name === 'Object001') o1 = o; }); G.final = G.final || { templar: JSON.parse(JSON.stringify(G.tables.templar)), knight: JSON.parse(JSON.stringify(G.tables.knight)), boss: JSON.parse(JSON.stringify(G.tables.boss)), seat: { p: o1.position.toArray(), q: o1.quaternion.toArray() }, seat0: { p: e._gtO1.p.toArray(), q: e._gtO1.q.toArray() } };
+  G.mode = (e, after) => { let o1 = null; e.model.traverse(o => { if (o.name === 'Object001') o1 = o; }); const s = after ? G.final.seat : G.final.seat0; if (o1) { o1.position.fromArray(s.p); o1.quaternion.fromArray(s.q); } G.tables.templar = after ? G.final.templar : null; G.tables.knight = after ? G.final.knight : null; G.tables.boss = after ? G.final.boss : null; };
+  return { templar: G.final.templar, knight: G.final.knight, boss: G.final.boss, seat: { node: 'Object001', position: G.final.seat.p.map(v => +v.toFixed(3)), quaternion: G.final.seat.q.map(v => +v.toFixed(4)) }, seatOriginal: { position: G.final.seat0.p.map(v => +v.toFixed(3)), quaternion: G.final.seat0.q.map(v => +v.toFixed(4)) } }; });
+fs.writeFileSync(OUT + 'pose_tables.json', JSON.stringify(out.tables, null, 1));
+// (A) studio
+const poses = [{ name: 'idle', clip: 'Idle', t: 4.0 }, { name: 'walk', clip: 'Walk', t: 0.3 }, { name: 'a1w', clip: 'Attack1', t: 0.3 }, { name: 'a1h', clip: 'Attack1', t: 0.62 }, { name: 'a2w', clip: 'Attack2', t: 0.3 }, { name: 'a2h', clip: 'Attack2', t: 0.75 }];
+const views = [{ name: 'front', az: 0, dist: 3.9, h: 1.0 }, { name: 'side', az: 90, dist: 3.9, h: 1.0 }];
+for (const after of [0, 1]) { await p.evaluate(a => { const G = __gt, e = window.__e; G.hud(false); G.place(e, 2.2, 6.2, 0); G.studio(e); G.mode(e, !!a); }, after); await grid(p, shot, after ? 'fin_after' : 'fin_before', poses, views); }
+out.facing = await p.evaluate(() => { const G = __gt, e = window.__e; G.mode(e, true); let mesh = null; e.model.traverse(o => { if (o.name === 'Object001_templar_0') mesh = o; }); const r = {}; for (const [c, t] of [['Idle', 0], ['Idle', 4], ['Idle', 8], ['Walk', 0.1], ['Walk', 0.6], ['Attack1', 0.3], ['Attack1', 0.62], ['Attack2', 0.75]]) { G.hold(e, c, t); r[c + '@' + t] = { normal: G.ldir(e, mesh, [0, 1, 0]), up: G.ldir(e, mesh, [0, 0, 1]), center: G.lpos(e, mesh) }; } return r; });
+out.scan = await p.evaluate(() => __gt.scan(window.__e));
+return JSON.stringify(out.facing) + '\n' + JSON.stringify(out.scan);

@@ -238,3 +238,8 @@ node mobtex.mjs                 # assets/*.glb → assets/m/ 512px 세트. glb�
 - 다른 계정의 세션이면 그 세션에서 지정된 브랜치 규칙을 따르되, 이 브랜치에서 이어서 작업한다.
 - 커밋 메시지는 무엇을 왜 바꿨는지 쓰고, 모델 ID는 넣지 않는다.
 - 커밋 전에 문서 5개(특히 PROGRESS의 QA 로그와 NEXT_TASKS의 체크)를 갱신하고, 스크린샷은 `game/screens/`에 둔다.
+
+## 2026-12-10 afternoon
+- Offline file: `cd game/src && python mkpub.py <pubDir> && python mkoffline.py <pubDir> <out.html>`; check with `tools/qa/goffline.js`.
+- Pose tables for enemy hands/shield live in `tpl.html` as `POSE_FIX / POSE_WALK / POSE_SEAT`, applied in `Actor.applyFix` right after the mixer.
+- Thrust tuning: `THR` in `tpl.html`, view with `tools/qa/gthrust.js`.
