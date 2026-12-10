@@ -11,27 +11,14 @@ const runeM = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI 
 runeM.position.set(NPC_STAND.x - 0.3, 0.03, NPC_STAND.z); scene.add(runeM);
 const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.set(-10.6, 4.4, -3.6); scene.add(npcLight);
 
-const H = { ghp: $('#ghp canvas'), gmp: $('#gmp canvas'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
-  prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), tlv: $('#tlv'), txp: $('#txp i'), tmpf: $('#tmpf'), spd: $('#spd') };
+const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gmp .g'), vit: $('#vit'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
+  prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), spd: $('#spd') };
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
-const GPAL = { hp: { bg0: '#260605', bg1: '#060101', l0: '#d85a44', l1: '#90140c', l2: '#300303', sw: 'rgba(220,70,45,.18)', bub: 'rgba(255,200,180,.35)', top: 'rgba(255,200,170,.75)', ghost: 'rgba(255,232,205,.42)' },
-  mp: { bg0: '#0a1022', bg1: '#020306', l0: '#8a9cc0', l1: '#2a3a6c', l2: '#070b1e', sw: 'rgba(120,135,180,.2)', bub: 'rgba(200,208,230,.32)', top: 'rgba(200,208,230,.7)', ghost: 'rgba(215,220,236,.35)' } };
 const ghost = { hp: 1, mp: 1, hpT: 0, mpT: 0 };
-function drawGlobe(cv, f, gf, pal, t) { const x = cv.getContext('2d'), W = cv.width, R = W / 2; x.clearRect(0, 0, W, W);
-  x.save(); x.beginPath(); x.arc(R, R, R - 1, 0, 7); x.clip(); x.fillStyle = icRG(x, R, R * 0.9, R * 0.1, R, [[0, pal.bg0], [1, pal.bg1]]); x.fillRect(0, 0, W, W);
-  const wave = (i, lv, amp, ph) => lv + Math.sin(i * 0.035 + t * 2.1 + ph) * amp + Math.sin(i * 0.08 - t * 2.9 + ph) * amp * 0.4;
-  const surf = (lv, amp, ph) => { x.beginPath(); x.moveTo(0, W); for (let i = 0; i <= W; i += 6) x.lineTo(i, wave(i, lv, amp, ph)); x.lineTo(W, W); x.closePath(); };
-  const lv = W * (1 - f), gl = W * (1 - gf), amp = f > 0.985 || f < 0.015 ? 1 : 3.5;
-  if (gf > f + 0.003) { surf(gl, 2, 1.3); x.fillStyle = pal.ghost; x.fill(); }
-  if (f > 0.002) { surf(lv, amp, 0); x.fillStyle = icLG(x, 0, lv - 4, 0, W, [[0, pal.l0], [0.22, pal.l1], [1, pal.l2]]); x.fill();
-    x.save(); surf(lv, amp, 0); x.clip(); x.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 3; k++) { const a = t * (0.3 + k * 0.17) + k * 2.1; const cx = R + Math.cos(a) * R * 0.45, cy = R * 1.25 + Math.sin(a * 1.3) * R * 0.35; x.fillStyle = icRG(x, cx, cy, 0, R * 0.6, [[0, pal.sw], [1, 'rgba(0,0,0,0)']]); x.fillRect(0, 0, W, W); }
-    x.fillStyle = pal.bub; for (let k = 0; k < 8; k++) { const ph = (t * (0.16 + k * 0.03) + k * 0.37) % 1; const bx = R + Math.sin(k * 7.3 + t * 0.7) * R * 0.55, by = W - ph * (W - lv); x.beginPath(); x.arc(bx, by, 1.6 + (k % 3), 0, 7); x.fill(); }
-    x.restore(); x.beginPath(); for (let i = 0; i <= W; i += 6) { const y = wave(i, lv, amp, 0); i ? x.lineTo(i, y) : x.moveTo(i, y); } x.strokeStyle = pal.top; x.lineWidth = 2.2; x.stroke(); }
-  x.restore(); x.beginPath(); x.arc(R, R, R, 0, 7); x.fillStyle = icRG(x, R, R, R * 0.55, R, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.72)']]); x.fill();
-  x.beginPath(); x.ellipse(R * 0.7, R * 0.52, R * 0.42, R * 0.24, -0.6, 0, 7); x.fillStyle = icLG(x, R * 0.35, R * 0.3, R * 0.95, R * 0.8, [[0, 'rgba(255,255,255,.34)'], [1, 'rgba(255,255,255,0)']]); x.fill();
-  x.beginPath(); x.arc(R, R, R * 0.86, 0.35, 1.2); x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 3; x.stroke(); }
+// vitals are plain bars: the fill follows the value, a pale ghost bar lags behind sudden losses. DOM writes happen only when the text or width changes.
+const setW = (el, f) => { const s = (clamp(f, 0, 1) * 100).toFixed(1) + '%'; if (el._w !== s) { el._w = s; el.style.width = s; } };
+const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 
 // feed + toast
 function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 6) H.feed.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); }
@@ -49,18 +36,21 @@ function renderTracker() { H.qt.innerHTML = ''; let n = 0; for (const Q of QUEST
 // minimap
 const mmx = H.mm.getContext('2d'); let mmT = 0;
 function drawMinimap() { const x = mmx, W = 320, C = W / 2, S = C / 26; const pp = player.pos; const w2m = (wx, wz) => [C + (wx - pp.x) * S, C + (wz - pp.z) * S];
-  x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(C, C, C, 0, 7); x.clip(); x.fillStyle = '#07090b'; x.fillRect(0, 0, W, W);
-  const [ax, az] = w2m(0, 0); x.beginPath(); x.arc(ax, az, ARENA * S, 0, 7); x.fillStyle = icRG(x, ax, az, ARENA * S * 0.2, ARENA * S, [[0, '#2a2a22'], [1, '#1b1c18']]); x.fill(); x.strokeStyle = 'rgba(200,170,120,.35)'; x.lineWidth = 2; x.stroke();
-  x.fillStyle = '#0b0d0c'; for (const t of trees) { const [tx, tz] = w2m(t.x, t.z); if (Math.abs(tx - C) < C + 6 && Math.abs(tz - C) < C + 6) { x.beginPath(); x.arc(tx, tz, 5 * t.s + 2, 0, 7); x.fill(); } }
-  x.fillStyle = '#4a463d'; for (const s of solids) { const [sx, sz] = w2m(s.x, s.z); x.beginPath(); x.arc(sx, sz, Math.max(2, s.r * S * 0.8), 0, 7); x.fill(); }
-  for (const f of fires) { const [fx, fz] = w2m(f.x, f.z); x.fillStyle = icRG(x, fx, fz, 0, 9, [[0, 'rgba(255,170,60,.9)'], [1, 'rgba(255,120,20,0)']]); x.fillRect(fx - 9, fz - 9, 18, 18); }
-  { const [mx, mz] = w2m(MON.x, MON.z); x.save(); x.translate(mx, mz); x.rotate(Math.PI / 4); x.fillStyle = '#e0b766'; x.fillRect(-5, -5, 10, 10); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.strokeRect(-5, -5, 10, 10); x.restore(); }
-  { const [nx, nz] = w2m(NPC_POS.x, NPC_POS.z); x.beginPath(); x.arc(nx, nz, 8, 0, 7); x.strokeStyle = '#8fb0ff'; x.lineWidth = 2; x.stroke(); x.beginPath(); x.arc(nx, nz, 4, 0, 7); x.fillStyle = '#cfe0ff'; x.fill(); }
+  x.clearRect(0, 0, W, W); x.fillStyle = '#090a0b'; x.fillRect(0, 0, W, W);
+  const [ax, az] = w2m(0, 0); x.beginPath(); x.arc(ax, az, ARENA * S, 0, 7); x.fillStyle = '#17181a'; x.fill(); x.strokeStyle = 'rgba(146,124,86,.6)'; x.lineWidth = 1.5; x.stroke();
+  x.fillStyle = '#0d0e0f'; for (const t of trees) { const [tx, tz] = w2m(t.x, t.z); if (Math.abs(tx - C) < C + 6 && Math.abs(tz - C) < C + 6) { x.beginPath(); x.arc(tx, tz, 5 * t.s + 2, 0, 7); x.fill(); } }
+  x.fillStyle = '#2b2c30'; for (const s of solids) { const [sx, sz] = w2m(s.x, s.z); const r = Math.max(1.5, s.r * S * 0.62); x.fillRect(sx - r, sz - r, r * 2, r * 2); }
+  x.fillStyle = '#c9a55a'; for (const f of fires) { const [fx, fz] = w2m(f.x, f.z); x.fillRect(fx - 2, fz - 2, 4, 4); }
+  { const [mx, mz] = w2m(MON.x, MON.z); x.save(); x.translate(mx, mz); x.rotate(Math.PI / 4); x.strokeStyle = '#d8d0c2'; x.lineWidth = 2; x.strokeRect(-5, -5, 10, 10); x.restore(); }
+  { const [nx, nz] = w2m(NPC_POS.x, NPC_POS.z); x.strokeStyle = '#a9b6cb'; x.lineWidth = 2; x.strokeRect(nx - 6, nz - 6, 12, 12); x.fillStyle = '#a9b6cb'; x.fillRect(nx - 2, nz - 2, 4, 4); }
   for (const L of LOOT) { if (L.kind !== 'item') continue; const [lx, lz] = w2m(L.pos.x, L.pos.z); x.save(); x.translate(lx, lz); x.rotate(Math.PI / 4); x.fillStyle = RAR[L.item.rar].c; x.fillRect(-3.5, -3.5, 7, 7); x.restore(); }
-  for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = w2m(e.pos.x, e.pos.z); if (e.boss) { const r = 9 + Math.sin(now * 6) * 2; x.beginPath(); x.arc(ex, ez, r, 0, 7); x.fillStyle = '#ff3a1a'; x.fill(); x.strokeStyle = '#ffd28a'; x.lineWidth = 2; x.stroke(); continue; }
-    x.beginPath(); x.arc(ex, ez, e.elite ? 5.5 : 3.6, 0, 7); x.fillStyle = e.kind === 'apostate' ? '#d9c7a4' : '#c0281a'; x.fill(); if (e.elite) { x.strokeStyle = '#ffd060'; x.lineWidth = 2; x.stroke(); } }
-  const a = player.root.rotation.y; x.save(); x.translate(C, C); x.rotate(-a + Math.PI); x.beginPath(); x.moveTo(0, -11); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.closePath(); x.fillStyle = '#fff3d6'; x.shadowColor = '#ffcc70'; x.shadowBlur = 10; x.fill(); x.restore();
-  x.restore(); x.fillStyle = icRG(x, C, C, C * 0.7, C, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.7)']]); x.fillRect(0, 0, W, W); }
+  for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = w2m(e.pos.x, e.pos.z); if (e.boss) { x.save(); x.translate(ex, ez); x.rotate(Math.PI / 4); x.fillStyle = '#a8261a'; x.fillRect(-8, -8, 16, 16); x.strokeStyle = '#d8d0c2'; x.lineWidth = 2; x.strokeRect(-8, -8, 16, 16); x.restore(); continue; }
+    const r = e.elite ? 5 : 3.4; x.fillStyle = e.kind === 'apostate' ? '#cfc6b4' : '#b3261a'; x.fillRect(ex - r, ez - r, r * 2, r * 2); if (e.elite) { x.strokeStyle = '#c9a55a'; x.lineWidth = 2; x.strokeRect(ex - r, ez - r, r * 2, r * 2); } }
+  const a = player.root.rotation.y; x.save(); x.translate(C, C); x.rotate(-a + Math.PI); x.beginPath(); x.moveTo(0, -12); x.lineTo(7.5, 9); x.lineTo(0, 4.5); x.lineTo(-7.5, 9); x.closePath(); x.fillStyle = '#efe6d6'; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1.5; x.stroke(); x.restore();
+  // darkened rim and an engraved line that follows the chamfered frame
+  x.fillStyle = icRG(x, C, C, C * 0.72, C * 1.3, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.72)']]); x.fillRect(0, 0, W, W);
+  const k = IS_TOUCH ? 37 : 24, i = 9, q = k * 0.59; x.beginPath(); x.moveTo(i + q, i); x.lineTo(W - i - q, i); x.lineTo(W - i, i + q); x.lineTo(W - i, W - i - q); x.lineTo(W - i - q, W - i); x.lineTo(i + q, W - i); x.lineTo(i, W - i - q); x.lineTo(i, i + q); x.closePath();
+  x.strokeStyle = 'rgba(0,0,0,.8)'; x.lineWidth = 2; x.stroke(); }
 
 // world-space labels: enemy bars + loot names
 const ebPool = new Map(); const tmpV = V3();
@@ -107,9 +97,9 @@ function uiFrame(dt, paused) {
   // ghosts lag behind sudden drops
   if (hf < ghost.hp) { if (ghost.hpT <= 0) ghost.hpT = 0.45; ghost.hpT -= dt; if (ghost.hpT <= 0) ghost.hp = Math.max(hf, ghost.hp - dt * 0.6); } else { ghost.hp = hf; ghost.hpT = 0; }
   if (mf < ghost.mp) { ghost.mp = Math.max(mf, ghost.mp - dt * 0.5); } else ghost.mp = mf;
-  drawGlobe(H.ghp, hf, ghost.hp, GPAL.hp, tt); if (!IS_TOUCH) drawGlobe(H.gmp, mf, ghost.mp, GPAL.mp, tt + 3);
-  H.ghv.textContent = `${fmt(Pl.hp)} / ${fmt(Pl.maxHp)}`; H.gmv.textContent = `${fmt(Pl.mana)} / ${fmt(ST.maxMana)}`; H.tmpf.style.width = (mf * 100).toFixed(1) + '%';
-  const xf = PS.xp / xpNeed(PS.level); H.xp.style.width = H.txp.style.width = (xf * 100).toFixed(2) + '%'; H.xpt.textContent = `LEVEL ${PS.level} · ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))} XP`; H.lvl.textContent = PS.level; H.tlv.textContent = 'LEVEL ' + PS.level;
+  setW(H.hpf, hf); setW(H.hpg, ghost.hp); setW(H.mpf, mf); setW(H.mpg, ghost.mp); H.vit.classList.toggle('low', hf < 0.3 && Pl.st !== 'dead');
+  setT(H.ghv, `${fmt(Pl.hp)} / ${fmt(Pl.maxHp)}`); setT(H.gmv, `${fmt(Pl.mana)} / ${fmt(ST.maxMana)}`);
+  const xf = PS.xp / xpNeed(PS.level); setW(H.xp, xf); setT(H.xpt, `LEVEL ${PS.level} · ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))} XP`); setT(H.lvl, '' + PS.level);
   for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');

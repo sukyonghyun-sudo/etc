@@ -106,6 +106,12 @@ Every enemy must:
   - heavy attacks show a **dried-blood-red ground telegraph** during the wind-up
 - **Dark magic:** crimson orbs and hexes; ash on hit; never purple or blue neon.
 - **Holy fire (player skill "Judgement"):** gold-to-crimson fire pillars, a burning cross scar, embers and ash. It replaces the old blue lightning.
+- **Fire (2026-12-10):** everything that burns uses one temperature ramp: ember red, blood orange, amber, candle gold, a pale core. A brazier, a fireball, a burning blow and the boss's slam must read as the same fire.
+  - Never a white-out: a blast stays readable as flame with dark smoke and cinders around it. Flash lights stay modest.
+  - Heat haze is about one pixel of fine shimmer over a fire. It must never bend a character.
+  - Falling fire is announced by a thin dried-blood ring with a swelling core. No filled neon disc.
+  - Nothing may cover the view: fire keeps its distance from the lens, and a reward moment (level-up) is a thin candle-gold ring with rising embers, never a bright filled disc or a flash that tints the whole ground.
+  - Ground cracks are thin and die away from the centre.
 - **Boss:**
   - leap slam (shockwave, debris, cracks)
   - whirlwind (steel smears, ticking damage)
@@ -120,6 +126,8 @@ Every enemy must:
   - auto zoom-out for the boss and crowds
   - shake scaled by impact
   - boss intro cinematic with letterbox and title card
+  - sway with sideways movement, a pull-back when a wave starts and on the leap, a short roll on heavy impacts, one beat of hard contrast when a blow lands (2026-12-10)
+- **Body language (2026-12-10):** a struck body bends away through chest, neck and head and rebounds; the dodge is a tucked shoulder roll; a swing winds up slowly, strikes fast and recovers with weight.
 
 ## 8. UI direction (implemented in 3f)
 
@@ -129,6 +137,7 @@ Every enemy must:
   - Cormorant Garamond for body text
   - roman numerals where it fits
 - **Motion:** panels slide or fade in with an iron-gate feel; ember particles on the title screen; subtle candle flicker on highlights.
+- **HUD (2026-12-10):** plates, bars and thin rules, not globes and ornament. Life and resource are bars beside a level plate; skills are square tiles with a key tab; menu buttons are small iron plates. Glow is used only for state (low life, a ready skill), never as decoration.
 - **Constraint:** every button keeps its real function; no decorative fake buttons.
 
 ## 9. Audio direction (implemented in 3g)

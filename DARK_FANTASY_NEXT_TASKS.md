@@ -60,12 +60,14 @@ Each item lists what "done" means.
 ## Phase 3e — Camera and cinematics
 
 - [x] Boss intro: camera move and letterbox. Wave banners.
-- [ ] Kill slow motion only on heavy finishers and the boss kill.
+- [x] Slow motion on the last kill of a wave (0.55 s). Heavy blows get an impact frame and a camera roll instead.
+- [ ] Boss kill: confirm its slow motion (not re-checked on 2026-12-10).
+- [x] Camera direction (2026-12-10): sway with sideways movement, pull-back at wave start and on the leap, roll on heavy impacts, field of view with speed.
 
 ## Phase 3f — UI reskin (HUD and every menu)
 
 - [x] `ui.css` material kit: wrought-iron frame borders (CSS or SVG), leather panel texture (procedural canvas), parchment for quest, dialogue and credits text, red sigil accents, wax-seal buttons.
-- [ ] HUD: globes in an iron housing, a skill bar in an iron frame, boss bar with a Gothic frame and red sigil.
+- [x] HUD redesigned (2026-12-10): life and resource bars with a level plate (the globes are gone), square skill tiles with key tabs, iron-plate menu buttons, quest tracker, minimap plate, boss bar with phase ticks, touch layout with buttons of 56 px or more. 39 UI checks pass.
 - [x] Panels: inventory, skills, quests, map, shop, settings, pause, death, victory, title. Add open and close animations.
 - [x] Re-run the UI QA (`tools/qa/gui3.js`: 10 screens, 23 buttons wired, 0 errors).
 
@@ -87,9 +89,25 @@ Each item lists what "done" means.
 
 ## Phase 3i — Performance and full QA
 
-- [ ] Run `__dbg.perf()` at high and low quality and record the numbers. Instance repeated props. Cull shadow casters. Check the texture budget.
+- [x] `__dbg.perf()` at high and low quality recorded in PROGRESS (2026-12-10): 3.3–4.5 M triangles on desktop (was 5.5–6.6 M), 0.6–1.0 M on phones. Scatter culling and light shadow copies for the pines are in.
+- [ ] Texture budget not re-checked. Static shadow map cache not done (the shadow pass is about 1.8 M triangles).
 - [x] Full playthrough: waves → boss → victory; every panel and button; settings persistence; 0 errors. Final screenshot set in `game/screens/`.
 - [x] Publish the artifact and commit.
+
+## Phase 3j — Screen-quality pass (2026-12-10)
+
+- [x] Sharper picture: pixel ratio up to 2, 4x multisampling on the scene target, sharpening, anisotropic filtering, own resolution scaler, frame-rate readout.
+- [x] Pose layer: spring hit reactions on all six rigs, shoulder roll with tuck, hand-driven attack timing.
+- [x] Fire system (flame sprites, cinders, ray-marched fireball, blast, heat haze) used by every burning effect.
+- [x] Fireball bombardment from every side, with a landing marker.
+- [x] Bigger waves in packs, attack tokens, speed tuning.
+- [x] Screenshot QA of every skill, the fireball, the boss and the level-up; visual bugs found and fixed (black screen on Judgement, heat wobble, white-outs, smoke and sprites cut by the floor, a fireball passing the lens, the level-up wash-out).
+- [x] Published and committed.
+- [ ] Play it on a real phone and a real 1440p monitor and tune from that.
+- [ ] Ask the user whether the "Fireball FX" reference page is their own work. It has no licence, so nothing was taken from it; if it is theirs, its shader could be used directly.
+- [ ] Replace the procedural roll and hit reactions with authored clips if clips with a usable licence turn up.
+- [ ] Remove the unused `orbs` code.
+- [ ] Thin out stacked damage numbers on area hits.
 
 ## Phase 4/5
 

@@ -1,0 +1,13 @@
+const { open } = require('./lib');
+(async () => { const { b, p, step } = await open({ query: process.argv[2] || '?fixed&hq' });
+  await p.evaluate(() => { __dbg.ui.begin(false); __dbg.setWave(0); }); await step(20);
+  const m = async (label, f) => { await p.evaluate(f); await step(3); const r = await p.evaluate(async () => { const t0 = performance.now(); __step(40, 1 / 30); const gl = document.querySelector('canvas').getContext('webgl2'); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const ms = (performance.now() - t0) / 40; const q = __dbg.perf(); return ms.toFixed(1) + ' ms  tris ' + Math.round(q.tris / 1000) + 'k calls ' + q.calls; }); console.log(label.padEnd(34), r); };
+  await m('baseline', () => {});
+  await m('baseline again', () => {});
+  await m('no instanced scatter at all', () => { window.__im = []; __dbg.scene.traverse(o => { if (o.isInstancedMesh && o.parent === __dbg.scene) __im.push(o); }); __im.forEach(o => o.userData.v0 = o.visible); window.__hide = h => __im.forEach(o => { o.visible = h ? false : true; }); const s = __dbg.scene; window.__sc = s; __im.forEach(o => o.position.y = -9999); __im.forEach(o => o.updateMatrixWorld()); });
+  await m('scatter back', () => { __im.forEach(o => { o.position.y = 0; o.updateMatrixWorld(); }); });
+  await m('scatter shadow casters off', () => { __im.forEach(o => { o.userData.c0 = o.castShadow; o.castShadow = false; }); });
+  await m('all shadows off', () => { __im.forEach(o => { o.castShadow = o.userData.c0; }); const r = __dbg.renderer || null; __dbg.scene.traverse(o => { if (o.isLight && o.castShadow) { o.userData.cs = 1; o.castShadow = false; } }); });
+  await m('shadows back', () => { __dbg.scene.traverse(o => { if (o.isLight && o.userData.cs) o.castShadow = true; }); });
+  console.log(JSON.stringify(await p.evaluate(() => { const L = []; __dbg.scene.traverse(o => { if (o.isLight && o.castShadow) L.push([o.type, o.shadow.mapSize.x, o.shadow.camera.left, o.shadow.camera.right, o.shadow.camera.far, o.shadow.autoUpdate]); }); return L; })));
+  await b.close(); })();

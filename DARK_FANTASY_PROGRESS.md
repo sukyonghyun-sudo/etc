@@ -157,6 +157,18 @@ Wheel zoom ranges 0.62–1.3 and is saved.
 | 2026-12-09 | `tools/qa/gview2.js` abbey | 0 errors. `gradeProp(..., killRed=1)` repaints the red cut faces as dark stone; specular cut on the abbey |
 | 2026-12-09 | `tools/qa/gui3.js` (title, HUD, 7 panels, dialogue, button audit) | 0 errors. 23 buttons, all wired (6 pause buttons use delegated `data-open`). Two readability fixes |
 | 2026-12-09 | `tools/qa/atest` (offline audio levels) | 16 sounds; all peaks < 1.0 |
+| 2026-12-10 | build syntax check (`node --check` on the module script) | OK after every patch; final build 501,220 bytes |
+| 2026-12-10 | `tools/qa/gfinal.js` desktop (`?fixed&hq&auto`, 24 s of autoplay), final build | 0 errors. Wave 1 cleared (18 kills) and wave 2 started by 18 s; up to 13 enemies alive; up to four fireballs in the air. 856–1,031 draw calls, 3.3–5.0 M triangles per frame (before this pass: 5.5–6.6 M). 9.9–15.4 ms per frame after warm-up at 1280×720 in headless Chrome on the development PC, with one sample of 22.2 ms in the first seconds of wave 2 (before: 11.9–26.5 ms). Run on build 501,202; the only change after it is one material flag on the fireball's glow |
+| 2026-12-10 | `tools/qa/gfinal.js` phone layout (`?fixed&mob&touch&auto`, 844×390 at 2x, touch emulation), final build | 0 errors. 149–236 draw calls, 0.65–1.16 M triangles, 7.0–11.3 ms per frame after warm-up. HUD fits; nothing overlaps (screenshot viewed) |
+| 2026-12-10 | `tools/qa/gfinal.js` real-time loop (`?hq&auto&fps`, 9 s), final build | 0 errors. The frame-rate readout shows ("56 FPS  1280×720"), top left |
+| 2026-12-10 | `tools/qa/gskills.js` (Judgement, Whirlwind, Leap Slam, a salvo of three fireballs) | 0 errors. **Found:** Judgement turned the whole screen black; three fireballs' heat haze bent the characters into waves; blasts and hit flashes burned out to white; smoke puffs were cut along straight lines by the floor. All four fixed and re-shot |
+| 2026-12-10 | `tools/qa/gprof.js` (where the triangles go) | Shadow pass about 1.8 M, main and AO passes about 1.4 M together. Before: instanced pines alone were 3.8 M of 4.5 M in the scene |
+| 2026-12-10 | UI audit (39 checks), run by the HUD sub-task on a preview build: the new UI files over a snapshot of `tpl.html` | All pass: title buttons, Settings toggle "Frame rate counter" (saved), six menu buttons open and close, I/Esc keys, potion and skill tiles, tooltips, touch stick and buttons; no overlap at five desktop sizes (1024×600 to 1920×1080) and six touch sizes (568×320 to 1180×820) |
+| 2026-12-10 | `tools/qa/gbossfx.js` (boss intro, then the fight from the play camera) | 0 errors. Letterbox and title card "The Forgotten Knight"; boss bar; adds arrive; salvos of two or three fireballs with landing rings; blasts. About 5.4 M triangles per frame with the boss, his adds and three fireballs on screen |
+| 2026-12-10 | `tools/qa/gbisect.js` (one frozen moment of a fight rendered with each group of effects hidden in turn) | Written to trace straight edges seen on the ground in two screenshots. It showed that the mist layers add about a third to the brightness of dark ground, but did not isolate the edge. Three causes that follow from how the effects are built were fixed anyway (below). A pale slab with a straight edge then showed up again in an autoplay screenshot; it had a different cause (next row) |
+| 2026-12-10 | `tools/qa/glens.js` (a fireball started behind the camera) | **Found:** the ball flew past the lens and its glow covered the whole view; when it covered only part of the view it showed as a pale slab with a straight edge. Fixed in `spawnFireball` (below). Re-shot with the same start: the view stays clear, 0 errors |
+| 2026-12-10 | `tools/qa/glevel.js` (the level-up effect on its own) | Before: a flat gold disc on the ground and a flash that lit the whole view tan. After: a thin gold ring, a dust wave, embers rising past the hero; the ground keeps its colour. 0 errors |
+| 2026-12-10 | `tools/qa/pubcheck.js` on the published bundle | 0 errors in both the desktop and the phone configuration |
 
 ## Performance pass (2026-12-09)
 
@@ -202,9 +214,48 @@ User feedback: movement slow, animation clumsy, no hit impact, effects weak. Fin
   - Noise-eroded sword-trail tail with a hot edge that cools to ember.
 - **Rejected:** Kenney Particle Pack (CC0). The user found it too cartoonish, and kenney.nl refuses scripted downloads anyway.
 
+## Screen-quality pass (2026-12-10, second session)
+
+User request: the UI must not look machine-made; replace clumsy motion; sharper picture; optimise without losing quality; effects on the level of a big-budget game; one coherent look; more enemies and tension; camera direction; fireballs from every side that hit the hero (reference: a "Fireball FX" page the user linked); every effect as good as that fireball.
+
+- **Picture:** renders at the device pixel ratio up to 2. 4x multisampling on the HDR scene target on desktop (2x on high-quality phones); only the target the scene is drawn into is multisampled. Contrast-adaptive sharpening in the grade pass. Anisotropic filtering 8 (4 on touch) on character textures. Own resolution scaler in steps of 1/8: down above 21.5 ms average frame time, up below 17.6 ms, with a hold so it does not oscillate. Frame-rate readout: Settings → Frame rate counter, or `?fps`.
+- **Motion** (`Actor.poseApply`, a pose layer applied after the animation mixer and undone before the next mixer step):
+  - every hit bends chest, neck and head away from the blow on a damped spring and rebounds; works on all six rigs, the sword stays in the hands
+  - dodge is a 0.6 s shoulder roll: the spine curls around the pelvis, knees come to the chest
+  - attack clips are driven by hand: slow wind-up, fast strike, eased recovery
+  - lean into acceleration, skid dust, enemies step into their attacks, hit-stop judder
+- **Hit feel:** directional sparks and hot bouncing shards; an impact frame (one beat of hard contrast); camera roll on heavy blows; layered hit sound; slow motion on the last kill of a wave.
+- **Fire** (written for this game, no texture files): one temperature ramp for everything that burns; noise-eroded flame sprites; flickering cinders; a ray-marched comet for fireballs; blast; heat haze in the grade pass. Used by braziers and torches, heavy hits, Leap Slam, Judgement, the boss slam, apostate bolts and the bombardment.
+- **Bombardment:** from wave 1 fireballs fall on the hero from random sides, aimed ahead of the run. A thin blood-red ring with a swelling core marks the landing. The blast hurts the hero (70–105, less with distance) and throws enemies about. One salvo every 3.3 − 0.3 × wave seconds (at least 1.3 s, ±30%), one or two fireballs (two or three while the boss lives).
+- **Enemies:** waves of 12 + 6 × wave, up to 26 alive (16 on touch), arriving in packs. At most 4 attack at once (3 on touch). Speeds retuned: hero run 5.9 m/s, templar 2.25, ghoul 3.5, knight 2.7, boss 2.5.
+- **Camera:** sways with sideways movement, pulls back at a wave start and on the leap, rolls on heavy impacts, widens with speed and the dodge, pushes in during combat.
+- **HUD and menus:** redesigned (see 3f in NEXT_TASKS): life and resource bars with a level plate instead of globes, square skill tiles with key tabs, iron-plate menu buttons, quest tracker, minimap plate, boss bar, a touch layout with buttons of 56 px or more.
+- **Optimisation with no visible change:**
+  - scattered trees, rocks and shrubs are culled against the view volume cut off where the view meets the ground (a camera that looks down used to "see" the forest through the floor)
+  - pine batches are 12 m instead of 24 m
+  - near pines throw their shadow through a 17k-triangle copy instead of the 60k tree
+  - off-screen enemies are not drawn and animate in coarse steps
+  - the low tier updates its shadow map every other frame
+- **Bugs found by the screenshots and fixed:**
+  - Judgement blacked out the screen. Cause: with multisampling a varying is extrapolated past the triangle edge, `pow()` of a negative base gives NaN, and bloom spreads one NaN pixel over the picture. The bases are clamped (pillar and trail shaders) and the bloom high-pass and the grade pass now drop such pixels.
+  - Heat haze from overlapping sources added up and bent characters into waves. It is now about one pixel of fine shimmer and the strongest source wins.
+  - Hit flashes, blasts and slam rings burned out to white. Lights, glows and flame counts were cut back until they read as fire.
+  - Smoke puffs were cut along a straight line where their quad met the floor. They now thin out towards the ground.
+  - Flame and dust sprites were cut the same way: a point sprite has one depth for its whole square, so the floor behind a low sprite hid its lower half. Their depth is now taken a little nearer than the centre.
+  - The mist texture did not tile (its blobs were cut off at the texture edge). They now wrap around.
+  - The red tint when the hero is hurt covered most of the picture, and the bombardment made it nearly constant. It now stays at the rim.
+  - A fireball that started behind the camera flew past the lens and filled the view with its glow. `spawnFireball` now checks the path (`fbClear`): if it would pass within 8 m of the camera, the start is swung round the target to at least 60° off the camera's own side. Fireballs still come from every side of the screen.
+  - The level-up effect was a flat bright disc with a flash of 60 that washed the view out. It is now a thin candle-gold ring, a dust wave and rising embers, with a flash of 20.
+  - The fireball's glow was cut by the floor in its last frames before landing and showed as a half disc with a straight lower edge. The glow no longer tests depth. Checked frame by frame around the impact.
+
 ## Known issues and risks
 
-- Pine twig cards are the largest remaining cost. A card-aware LOD would be the next step if the frame rate is short on low-end GPUs.
+- The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
+- The roll, the hit reactions and the attack timing are procedural. Authored clips (a real roll, staggers) would look better if clips with a usable licence are found.
+- Not checked on a real phone or a real 1440p monitor in this pass: headless Chrome on the development PC only. The frame times above are for that machine.
+- The published page was not opened in a browser (the in-app browser is not signed in); the published bundle was booted locally instead.
+- `orbs` / `updateOrbs` are unused now that apostates throw fireballs.
+- In a crowd the damage numbers of an area hit pile up.
 - The repo copy of `mkpub.sh` and `build_pub.py` assumes the working layout (`game/` with `assets/` next to `tpl.html`).
-- Phones still draw about 2.3M triangles (pine twig cards are most of it). A lighter tree set for phones is the next step if the frame rate is low.
+- Phones draw 0.6–1.0 M triangles per frame (was about 2.3 M).
 - Moon shaft cards are disabled. They washed out the top-down view.

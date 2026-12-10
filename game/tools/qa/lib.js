@@ -1,0 +1,19 @@
+// Shared QA harness: opens the built game in the installed Chrome (GPU) and serves the repo straight from disk through request
+// interception, so no local server and no open port are needed. usage: const { open } = require('./lib');
+const { chromium } = require('playwright-core'); const fs = require('fs'), path = require('path');
+const ROOT = process.env.AV_ROOT || path.resolve(__dirname, '../../..');
+const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
+async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'game/index.html', ctxOpts = {} } = {}) {
+  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });
+  await ctx.route('http://av.test/**', r => { const u = new URL(r.request().url()); const f = path.join(ROOT, decodeURIComponent(u.pathname));
+    if (fs.existsSync(f) && fs.statSync(f).isFile()) r.fulfill({ body: fs.readFileSync(f), contentType: MIME[f.split('.').pop().toLowerCase()] || 'application/octet-stream' }); else r.fulfill({ status: 404, body: '' }); });
+  await ctx.route(u => !u.href.startsWith('http://av.test/') && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), r => r.abort());   // nothing leaves the machine
+  const p = await ctx.newPage(); const errs = [];
+  p.on('pageerror', e => { errs.push(e.message); console.log('ERR:', e.message.slice(0, 300)); }); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) console.log('CERR:', m.text().slice(0, 200)); });
+  await p.addInitScript(() => localStorage.setItem('av_zoom', '0.85'));
+  const t0 = Date.now(); await p.goto('http://av.test/' + page + query); await p.waitForFunction(() => window.__ready, null, { timeout: 300000 }); console.log('ready in', ((Date.now() - t0) / 1000).toFixed(1), 's');
+  const step = (n, dt = 1 / 30) => p.evaluate(([n, dt]) => window.__step(n, dt), [n, dt]);
+  return { b, p, errs, step, shot: async (file, clip) => { await p.screenshot({ path: file, ...(clip ? { clip } : {}) }); console.log('shot', path.basename(file)); } };
+}
+module.exports = { open, ROOT };

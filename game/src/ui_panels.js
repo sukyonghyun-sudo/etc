@@ -46,15 +46,17 @@ function skillTip(k) { const S = SK[k]; if (!S) return ''; const N = S.node, r =
   if (k === 'pot') h += `<div class="tt-m" style="font-size:15px">${PS.potions}<small>carried (max 9)</small></div>`;
   h += `<div class="tt-f" style="font-style:normal;color:#ddd0b5;font-size:16px;padding-top:8px">${S.d()}</div>`; if (S.dmg) h += `<div class="tt-x" style="color:#cdb68a">${S.dmg()}</div>`;
   h += `<div class="tt-x">KEY: ${S.key}${N ? ' · RANK UP IN SKILLS (K)' : ''}</div>`; return h; }
-function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classList.add('on'); const w = el.offsetWidth, h = el.offsetHeight; let x = side === 'right' || (side === 'auto' && r.left - w - 14 < 8) ? r.right + 14 : r.left - w - 14; x = clamp(x, 8, innerWidth - w - 8);
+function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classList.add('on'); const w = el.offsetWidth, h = el.offsetHeight;
+  if (side === 'top') { const x = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8), y = clamp(r.top - h - 14, 8, innerHeight - h - 8); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y, w]; }
+  let x = side === 'right' || (side === 'auto' && r.left - w - 14 < 8) ? r.right + 14 : r.left - w - 14; x = clamp(x, 8, innerWidth - w - 8);
   const y = clamp(r.top + r.height / 2 - h / 2, 8, innerHeight - h - 8); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y, w]; }
 function showItemTip(it, anchor, o = {}) { tipEl.innerHTML = itemTip(it, o); const r = anchor.getBoundingClientRect(); const [x, y, w] = placeTip(tipEl, r);
   const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base; const cur = o.compare && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
   if (cur) { tip2El.innerHTML = itemTip(cur, { equipped: true }); tip2El.classList.add('on'); const w2 = tip2El.offsetWidth, h2 = tip2El.offsetHeight; let x2 = x < r.left ? x - w2 - 10 : x + w + 10; if (x2 < 8 || x2 + w2 > innerWidth - 8) x2 = x < r.left ? x + w + 10 : x - w2 - 10; tip2El.style.left = clamp(x2, 8, innerWidth - w2 - 8) + 'px'; tip2El.style.top = clamp(y, 8, innerHeight - h2 - 8) + 'px'; } else tip2El.classList.remove('on'); }
 function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; }
-document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'right'); tip2El.classList.remove('on'); } });
+document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'top'); tip2El.classList.remove('on'); } });
 document.addEventListener('pointerout', e => { if (e.target.closest?.('[data-tip]') && !tipPinned) hideTip(); });
-H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.debuff ? 'Affliction' : 'Blessing'}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'right'); });
+H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.debuff ? 'Affliction' : 'Blessing'}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'top'); });
 H.buffs.addEventListener('pointerout', hideTip);
 
 // ---------------- inventory
@@ -155,7 +157,7 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };

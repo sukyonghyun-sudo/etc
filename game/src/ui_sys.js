@@ -1,7 +1,7 @@
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, uiScale: 1 };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, uiScale: 1 };
 const SETTINGS = Object.assign({}, SET_DEF, JSON.parse(LS.get(SET_KEY) || '{}'));
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
@@ -175,7 +175,10 @@ function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) ret
 // ---------------- xp / level
 function gainXP(n) { if (n <= 0) return; PS.xp += Math.round(n); let up = 0; while (PS.xp >= xpNeed(PS.level)) { PS.xp -= xpNeed(PS.level); PS.level++; PS.pts++; up++; } if (up) levelUp(up); uiDirty.hud = true; }
 function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; const p = player.pos;
-  ringFX(p, new THREE.Color(2.4, 1.8, 0.6), 0.3, 4.2, 0.9, 0.08); discFX(p, new THREE.Color(1.6, 1.1, 0.3), 2.6, 0.8); burst(p.clone().add(V3(0, 0.3, 0)), 90, new THREE.Color(3, 2.2, 0.8), 2.2, 9, 1.6, -3); flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 60, 0.8);
+  // candle gold rising off the ground: a thin ring of light, a wave of dust, embers climbing past the hero (a flat bright disc and a flash of 60 washed the whole view out)
+  ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
+  burst(p.clone().add(V3(0, 0.3, 0)), 70, new THREE.Color(2.2, 1.5, 0.5), 2.0, 8, 1.5, -3); cinderAt(p.clone().add(V3(0, 0.4, 0)), 46, 2.2, 5, 1.6, 1.1); glowFX(p.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.75, 0.52, 0.2), 3.4, 0.55);
+  flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 20, 0.7);
   uiSnd.level(); toast('LEVEL ' + PS.level, PS.pts > 1 ? `${PS.pts} skill points await — press K` : 'A skill point awaits — press K', `+70 LIFE · +4 MANA · +3% DAMAGE`); uiDirty.skills = true; save(); }
 
 // ---------------- quests

@@ -1,0 +1,5 @@
+# local build output for the playable artifact (about 100 MB of base64 assets) and tool dependencies
+_pub/
+node_modules/
+game/index_ui.html
+_qa/

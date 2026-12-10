@@ -8,14 +8,16 @@ smkGeo.setAttribute('sp', new THREE.InstancedBufferAttribute(smkA.p, 3)); smkGeo
 smkGeo.setAttribute('st', new THREE.InstancedBufferAttribute(smkA.t, 4)); smkGeo.setAttribute('sc', new THREE.InstancedBufferAttribute(smkA.c, 4));
 smkGeo.instanceCount = SMK; for (let i = 0; i < SMK; i++) smkA.t[i * 4] = -99;
 const smkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, lightCol: { value: new THREE.Color(1.0, 0.72, 0.5) } },
-  vertexShader: `attribute vec3 sp, sv; attribute vec4 st, sc; uniform float time; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed;
+  vertexShader: `attribute vec3 sp, sv; attribute vec4 st, sc; uniform float time; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS;
     void main(){ float age = time - st.x, k = age / st.y; vUv = position.xy; vC = sc; vK = k; vSeed = fract(sp.x * 3.17 + sp.z * 1.91 + st.x * 7.3);
       if (k < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
       float dr = 1. - exp(-age * 1.8);                                   // velocity eases out (air drag)
-      vec3 c = sp + sv * dr * 0.95; float s = mix(st.z, st.w, 1. - pow(1. - k, 2.2));
+      vec3 c = sp + sv * dr * 0.95; float s = mix(st.z, st.w, 1. - pow(max(1. - k, 0.), 2.2));
+      c.y = max(c.y, s * viewMatrix[1][1] * 0.35);
       float a = vSeed * 6.283 + age * (vSeed - 0.5) * 0.8; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy * s;   // slow roll per puff
+      vY = c.y + viewMatrix[1][1] * q.y + viewMatrix[0][1] * q.x; vS = s;   // height of this point of the quad above the ground
       vec4 mv = viewMatrix * vec4(c, 1.); mv.xy += q; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform vec3 lightCol; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed;
+  fragmentShader: `uniform vec3 lightCol; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     float fbm(vec2 p){ float s = 0., a = 0.55; for (int i = 0; i < 3; i++) { s += n(p) * a; p = p * 2.07 + 17.1; a *= 0.45; } return s / 0.95; }
@@ -26,7 +28,7 @@ const smkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, 
       d = smoothstep(0., 0.5, d) * (0.75 + 0.25 * f);
       float lit = clamp(0.55 + (fu - f) * 3.0 + vUv.y * 0.25, 0.2, 1.2);         // lit from above
       vec3 col = vC.rgb * lit + lightCol * vC.rgb * max(0., lit - 0.9) * 0.6;
-      float a = d * vC.a * smoothstep(0., 0.08, vK);
+      float a = d * vC.a * smoothstep(0., 0.08, vK) * smoothstep(0.0, 0.12 + 0.3 * vS, vY);   // thins out towards the ground: seen from above, the floor used to cut every puff along a hard straight line
       if (a < 0.003) discard; gl_FragColor = vec4(col, a); }` });
 { const m = new THREE.Mesh(smkGeo, smkMat); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); }
 let smkHead = 0;
