@@ -36,11 +36,12 @@ Each item lists what "done" means.
 - [x] Tempo pass 1: wind-up openings skipped (c0), pace 0.8 removed, chain/move windows, slam recovery capped, run 5.0 m/s (hits 0.38/0.93/1.65 s)
 - [ ] Skill transitions and cast times (with the motion rework)
 - [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
-- [ ] Camera shake as trauma² with rotation noise
+- [x] Camera shake as trauma² with rotation noise (checked 12-11 06:20: already shake² noise + directional spring + horizon roll; light strike 0.32, slam 0.75)
 - [x] Enemy hit reactions: impact = force × damage against an ordinary strike / (weight × poise) → light (0.3 s, short shove), stagger (0.55 s), hurled (0.85 s, leaning far over, dust); shove and trunk twist follow the blade's travel; knight and boss barely move
 - [ ] Hit reactions follow-up: a real knock-down for the hurled tier (no fall-and-rise clip on the enemies yet)
 - [x] Greatsword combo rebuilt as posed strikes (user DM 03:01: long-reaching wide cuts like the two reference GIFs, action, weight and speed): wide arcs at full reach, wrists cocked at the top, trunk and hips turn with the blade, the front foot steps in and plants on the impact, each cut starts where the last ended (hits 0.30 / 0.75 / 1.35 s). 6 regenerated clips (2,520 credits) tried first and rejected (hips spin 150°, blade close to the body, slam collapses to the floor)
-- [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding; trail width and blood direction along the new arcs
+- [x] Slash marks, sparks, blood and floor stains follow the blade's travel (12-11 06:20)
+- [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps

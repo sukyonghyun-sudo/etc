@@ -412,6 +412,12 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - `tools/qa/greact.js` (new), combo on a ghoul, a templar and a knight: strikes 1–2 light, shoved 0.55–0.7 m sideways along the cut, 0.3 s; the slam hurls the ghoul and the templar 2.3–2.8 m, leaning 0.53 rad (light 0.33); the knight moves 0.2 m. Whirl: passes light (0.2–0.4 m round the circle), knight about 0.1 m. Frames `DARK_FANTASY_REPORTS/2026-12-11/07_enemy_reactions_combo.jpg`.
 - `gskills` 0 errors, `gfinal` phone 6.0–7.1 ms, 56 FPS, 0 errors, `gtap` 0.30 / 0.75 / 1.35 s, tap rules unchanged.
 
+## Combat overhaul step 6: hit effects along the blade (2026-12-11, 06:00–06:30, hourly tick, no new DM)
+- Before: the slash sprites on a hit were turned at random (±0.8 rad), blood, sparks and floor stains flew straight away from the hero.
+- Now (`hurtEnemy`, `screenAngle`): the slash marks lie along the blade's path as seen on screen (±0.12 rad jitter), and sparks, shards, blood and the stain go the way the blade travelled (the same direction the body is shoved); a hurled body bleeds 1.6× and its marks are 1.2× larger.
+- Camera shake checked: it already is trauma² (shake² noise) with a directional spring and a horizon roll; no change.
+- `gclip` from the game camera: hit frames `DARK_FANTASY_REPORTS/2026-12-11/08_slash_blood_direction.jpg` (strike 2's marks all run the same way across the bodies). `gskills` 0 errors, `gfinal` phone 5.7–7.1 ms, 56 FPS, 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
