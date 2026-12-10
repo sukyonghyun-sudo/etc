@@ -400,6 +400,12 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Ranges 3.0/3.0/3.8 → 3.3/3.4/3.9 m, the sweep's cone ±89° (was ±60°), the slam's ±43°; step-in about 0.8/0.75/1.3 m. Trail on for the whole cut.
 - `gtap`: hits 0.30 / 0.75 / 1.35 s (were 0.38 / 0.93 / 1.65), tap 1 / two taps 2 / hold 3 strikes. `gswingview.js` (new): two fixed cameras, no enemies; before/after video `DARK_FANTASY_REPORTS/2026-12-11/05_combo_before_after.mp4`. `gclip` with four enemies: the cuts land (2 / 4 / 1 bodies). `gskills` 0 errors, `gfinal` phone 5.5–7.2 ms, 56 FPS, 0 errors, `gtouch` OK.
 
+## Combat overhaul step 4: Whirlwind as a posed spin (2026-12-11, 04:00–04:40, hourly tick, no new DM)
+- Before: the arms-out pose of the generated clip held while the whole body turned 13.8 rad/s; every enemy within 3.3 m took 55–85 every 0.25 s wherever the blade was.
+- Now posed like the strikes (`whirlPose`, `WH`, shares `poseSwing`): 0.18 s coil (chest and blade wound back to the left), 0.2 s unwind into the first cut while the turn speeds up, 2.2 turns/s with the blade level at full reach in front of the right shoulder and the chest a little ahead of the hips, the feet stepping round (a foot steps when the turn carries it 0.28 m off its place, never both at once), then the body brakes over 0.3 s while the blade carries on round to the right.
+- Hits follow the blade: a body is cut when the blade's direction passes it (once a turn, 0.3 s cooldown; within 0.9 m every pass), 95–140; the last cut hits all within 3.4 m for 120–170. `tools/qa/gwhirlhits.js` (new): five enemies at different angles get 5–6 hits each, in the order the blade reaches them, about 0.45 s apart; 4.0 turns in 2.4 s. Total damage per enemy about the same as before.
+- Before/after video `DARK_FANTASY_REPORTS/2026-12-11/06_whirl_before_after.mp4` (`gswingview.js whirl`). `gskills` 0 errors (normal view: cuts land round the ring), `gfinal` phone 6.0–7.1 ms, 56 FPS, 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
