@@ -1,6 +1,6 @@
 // Review frames of the hero's attack (no enemies, nothing in the way): the combo (attack held) or one tap, stepped at a fixed 1/30 s, each frame drawn from two fixed
 // cameras (above-front like the game, and from the side) into one PNG per frame, then a contact sheet and an mp4.
-// usage: node gswingview.js outDir [combo|tap|whirl] [frames=60] [every=2]
+// usage: node gswingview.js outDir [combo|tap|whirl|seq e.g. s1@0,dodge@0.65] [frames=60] [every=2]
 const { open } = require('./lib'); const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const out = process.argv[2], SC = process.argv[3] || 'combo', NF = +(process.argv[4] || 60), EV = +(process.argv[5] || 2);
 (async () => { fs.mkdirSync(out, { recursive: true }); const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart', width: 1200, height: 600 });
@@ -11,8 +11,8 @@ const out = process.argv[2], SC = process.argv[3] || 'combo', NF = +(process.arg
       const views = [[new T.Vector3(1.9, 4.2, 3.9), 0], [new T.Vector3(4.6, 1.0, 0.6), 1]];
       for (const [off, i] of views) { c.position.copy(h).add(off); c.lookAt(h); c.aspect = (W / 2) / H; c.updateProjectionMatrix(); R.setViewport(i * W / 2, 0, W / 2, H); R.setScissor(i * W / 2, 0, W / 2, H); R.render(S, c); }
       R.setScissorTest(false); R.setViewport(0, 0, W, H); }).then(() => p.screenshot({ path: file, clip: { x: 0, y: 40, width: 1200, height: 500 } }));
-  const act = SC === 'whirl' ? 's2' : 'atk'; let n = 0;
-  for (let i = 0; i < NF; i++) { if (SC === 'combo' || i === 0) await p.evaluate(a => __dbg.press(a), act); await step(1, 1 / 30);
+  const act = SC === 'whirl' ? 's2' : 'atk', SEQ = SC.includes('@') ? SC.split(',').map(x => { const [k, t] = x.split('@'); return [k, Math.round(+t * 30)]; }) : null; let n = 0;   // seq mode: "s1@0,dodge@0.65" = presses at those times
+  for (let i = 0; i < NF; i++) { if (SEQ) { for (const [k, f] of SEQ) if (f === i) await p.evaluate(a => __dbg.press(a), k); } else if (SC === 'combo' || i === 0) await p.evaluate(a => __dbg.press(a), act); await step(1, 1 / 30);
     if (i % EV === 0) await draw(path.join(out, `f${String(n++).padStart(4, '0')}.png`)); }
   const st = await p.evaluate(() => [__dbg.player.st, __dbg.player.combo]); console.log('end state', st);
   await b.close(); const base = out.replace(/[\\/]$/, '');

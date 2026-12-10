@@ -1077,19 +1077,26 @@ function updatePlayer(dt) {
   const autoAim = (r = 5) => { const ts = nearestEnemies(Pl.pos, r), t = !moving ? ts[0] : ts.find(e => { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, l = Math.hypot(dx, dz); return l < 0.3 || (dx * mx + dz * mz) / (l * ml) > 0.35; });
     Pl.aimYaw = t ? Math.atan2(t.pos.x - Pl.pos.x, t.pos.z - Pl.pos.z) : moving ? Math.atan2(mx, mz) : Pl.root.rotation.y; };
   if (Pl.st === 'dead') { if (!Pl.dth && Pl.stT > 0.3 && Pl.rig && Pl.rig.head.matrixWorld.elements[13] < 0.6) { Pl.dth = 1; const h = V3().setFromMatrixPosition(Pl.rig.head.matrixWorld).setY(0); puff(h, 5, 1.4, 0.9); dustWave(h, 1.3, 6, 0.14); sfx.thud(); kick(0.2); } return; }   // the body lands
-  const free = Pl.st === 'idle' || Pl.st === 'run', cancel = free || Pl.st === 'atk' && (Pl.atkT || 0) > ATK[Pl.combo].hit;
+  // A roll or a skill pressed while it cannot start yet is kept for 0.3 s and goes off as soon as its window opens (the newest press wins); during a skill a tap of attack is kept too.
+  if (!AUTO) { const nk = ['dodge', 's1', 's2', 's3'].find(k => acts.has(k)) || ((Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3' || Pl.st === 'dodge') && acts.has('atk') ? 'atk' : null);
+    if (nk) { Pl.qA = nk; Pl.qT = 0.3; } else if (Pl.qT > 0) { Pl.qT -= dt; if (Pl.qT > 0) acts.add(Pl.qA); } }
+  // Cancel windows (research: roll and skills before the contact or a little after it, the next blow about 0.2 s after it, free movement about 0.3 s after it).
+  const v1 = Pl.stT - S1_HIT, v3 = Pl.stT - S3_HIT, sEnd = Pl.st === 's2' && Pl.s2End && Pl.stT - Pl.s2EndT > 0.1;
+  const free = Pl.st === 'idle' || Pl.st === 'run', aT = Pl.atkT || 0, a0 = ATK[Pl.combo];
+  const cancel = free || Pl.st === 'atk' && (aT < a0.hit - 0.04 || aT > a0.hit) || Pl.st === 's1' && v1 > 0.22 || Pl.st === 's3' && v3 > 0.2 || sEnd;
+  const canRoll = free || Pl.st === 'atk' || Pl.st === 'hurt' || Pl.st === 's1' && (v1 < -0.12 || v1 > 0.15) || Pl.st === 's3' && v3 > 0.15 || Pl.st === 's2' && Pl.stT > 0.25;
   { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
   { const on = (Pl.st === 'atk' || Pl.st === 's2') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
-  if (acts.has('dodge') && (free || Pl.st === 'atk' || Pl.st === 'hurt')) { Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
-  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
-  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); if (Pl.swOn) { swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
-  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.set('s3'); Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
+  if (acts.has('dodge') && canRoll) { Pl.qT = 0; Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
+  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
+  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.qT = 0; Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); if (Pl.swOn) { swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
+  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
   // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
   // is on it, so a plain tap used to queue the second strike too.
-  else if (acts.has('atk')) { if (free) { Pl.combo = 0; startAttack(); autoAim(); } else if (Pl.st === 'atk' && (Pl.atkHold <= dt * 1.5 || Pl.atkHold > 0.45)) Pl.buffered = true; }
+  else if (acts.has('atk')) { if (free || cancel && Pl.st !== 'atk') { Pl.qT = 0; Pl.combo = 0; startAttack(); autoAim(); } else if (Pl.st === 'atk' && (Pl.atkHold <= dt * 1.5 || Pl.atkHold > 0.45)) Pl.buffered = true; }
   if (trail && (Pl.st === 'idle' || Pl.st === 'run' || Pl.st === 'hurt' || Pl.st === 'dead')) trail.target = 0;
   if (Pl.st === 'idle' || Pl.st === 'run') {
     const tv = moveDir.clone().multiplyScalar(RUN_SPD * moveMul() * ml), sp0 = Pl.vel.length(); Pl.vel.lerp(tv, 1 - Math.exp(-dt * (moving ? 11 : 9.5))); Pl.pos.addScaledVector(Pl.vel, dt);
@@ -1101,7 +1108,7 @@ function updatePlayer(dt) {
     Pl.leanT.set(clamp(sp / RUN_SPD, 0, 1) * 0.05 + (acc > 0 ? acc * 0.24 : acc * 0.17) + Pl.leanImp, 0, clamp(-yawRate * 0.045, -0.24, 0.24) * clamp(sp / RUN_SPD, 0, 1));   // leans into the start, sits back on the stop
     if (sp > 0.9) { if (Pl.st !== 'run') { Pl.set('run'); if (sp0 < 2.5) puff(Pl.pos, 3, 0.9, 0.6); } Pl.strideT = 0; if (!stopping) Pl.play(RUN_CLIP, true, 0.14, clamp(sp / MG_RUN_V, 0.6, 1.5));   // the clip keeps pace with the ground (the old stride-widening layer is for the old jog clip)
       const ph = Pl.cur.time / Pl.cur.getClip().duration; const step = stopping ? Pl.lastStep : Math.floor(ph * 4); if (step !== Pl.lastStep) { Pl.lastStep = step; sfx.step(); puff(Pl.pos, 1, 0.4, 0.6); } }
-    else { if (Pl.st !== 'idle') Pl.set('idle'); if (!stopping && !(Pl.hitAnim > 0)) Pl.play(IDLE_CLIP, true, 0.25); }
+    else if (!(moving && Pl.st === 'run')) { if (Pl.st !== 'idle') Pl.set('idle'); if (!stopping && !(Pl.hitAnim > 0)) Pl.play(IDLE_CLIP, true, 0.25); }   // coming out of a strike, a roll or a skill into a run, he stays in the run while he picks up speed
   } else if (Pl.st === 'atk') {
     Pl.hold = Math.max(0, (Pl.hold || 0) - dt); Pl.atkT += dt * Pl.ak * (Pl.hold > 0 ? 0.06 : 1);   // the blade stops dead in what it hits for a moment (set in doSwing)
     const a = ATK[Pl.combo], at = Pl.atkT, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, 22);
@@ -1127,14 +1134,14 @@ function updatePlayer(dt) {
     if (Pl.rollHit === 0 && u > 0.4) { Pl.rollHit = 1; sfx.thud(); puff(Pl.pos, 7, 1.3, 0.7); kick(0.1); }
     if (Pl.rollHit === 1 && u > 0.82) { Pl.rollHit = 2; sfx.step(); puff(Pl.pos, 4, 1.0, 0.6); }
     if (Pl.stT >= ROLL_T) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); Pl.lift.rotation.x = Pl.lean.x; Pl.leanImp = 0.26; Pl.lean.x = 0.2; Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.1, 1.1); } }   // comes out of the roll still bent forward and straightens up
-  else if (Pl.st === 's1') { const t = Pl.stT, hitR = 1.0 / S1_SP, endR = 1.7 / S1_SP, cut = 0.085, v = t - hitR, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.5) Pl.turn(Pl.aimYaw, dt, 18);
+  else if (Pl.st === 's1') { const t = Pl.stT, hitR = S1_HIT, endR = S1_HIT + 0.48, cut = 0.085, v = t - hitR, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.5) Pl.turn(Pl.aimYaw, dt, 18);
     // The clip is driven by hand: the blade goes up fast and creeps back at the top (the wind-up), comes down in under a tenth of a second, stops dead in the ground, and only then lets go.
     // two-handed text-to-motion clip (2026-12-11): the blade raised to the sky with both hands (0.3-0.7 s), held high, cut down at 1.95-2.2 s into a kneel
     if (Pl.curName === 'MG Judge') { c.timeScale = 0; c.time = t < hitR - cut ? 0.3 + 1.65 * (1 - Math.pow(1 - t / (hitR - cut), 2.4)) : v < 0 ? 1.95 + 0.25 * (1 + v / cut) : 2.2 + 0.04 * (1 - Math.exp(-v / 0.08)) + sm(0.2, endR - hitR, v) * 0.1; }
     Pl.leanT.set(t < hitR - cut ? -0.11 * sm(0, 0.3, t) : v < 0.2 ? 0.24 : 0, 0, 0);
     if (trail) { trail.target = v > -0.1 && v < 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1;
       if (t > 0.14 && v < -cut && Math.random() < dt * 34) { const q = trail.tipWorld(); cinderAt(q, 1, 0.7, 1.0, 0.55, 0.12); } }   // the raised blade gathers embers
-    if (!Pl.s1Done && t >= hitR) { Pl.s1Done = true; thunderSlash(); } if (t > endR) Pl.set('idle'); }
+    if (!Pl.s1Done && t >= hitR) { Pl.s1Done = true; thunderSlash(); } if (t > endR || moving && v > 0.3) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
   else if (Pl.st === 's2') { const t = Pl.stT, D = 2.3 * Pl.wk, tl = 0.1 + 0.25 * Math.floor((D - 0.1) / 0.25), T0 = 0.16, c = Pl.cur;   // tl: the last cut. Cuts come every quarter second (as many as before; they used to drift with the frame rate).
     Pl.vel.lerp(moveDir.clone().multiplyScalar(3.0 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) { trail.target = t < tl + 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1; }
     // The clip turns five times a second at its own speed, far too fast to follow: every frame showed another random pose. It is driven by hand instead: a quick wind-up, a steady spin of a little over two turns
@@ -1155,12 +1162,12 @@ function updatePlayer(dt) {
         if (Math.random() < 0.8) smokeDir(Pl.pos.x + cx * r, 0.1 + Math.random() * 0.3, Pl.pos.z + cz * r, tx * 3.0 + cx * 0.7, 0.2 + Math.random() * 0.6, tz * 3.0 + cz * 0.7, 0.28 + Math.random() * 0.24, 2.5, 0.5 + Math.random() * 0.35, 0.16, 0.38);
         const r2 = 1.9 + Math.random() * 1.0, sp = 7 + Math.random() * 7; streak(Pl.pos.x + cx * r2, 0.35 + Math.random() * 1.1, Pl.pos.z + cz * r2, tx * sp + cx * 2.5, 0.3 + Math.random() * 2.6, tz * sp + cz * 2.5, 0.14 + Math.random() * 0.2, 2.6, 1.0, 0.3);
         if (Math.random() < 0.5) drkEmit(1, s => { const em = Math.random() < 0.45; s.life = 0.5 + Math.random() * 0.5; s.p.set(Pl.pos.x + cx * r, 0.15 + Math.random() * 0.8, Pl.pos.z + cz * r); s.v.set(tx * 5 + cx * 1.5, 0.8 + Math.random() * 1.6, tz * 5 + cz * 1.5); s.g = 1.2; s.drag = 1.3; s.hd = 0; if (em) { s.c.setRGB(2.4, 0.75, 0.2); s.a = 1; s.sz = 0.05 + Math.random() * 0.03; } else { s.c.setRGB(0.05, 0.045, 0.045); s.a = 0.8; s.sz = 0.1 + Math.random() * 0.1; } }); } }
-    if (Pl.spinTick <= 0 && !Pl.s2End) { Pl.spinTick += 0.25; const last = t >= tl - 0.03; if (last) Pl.s2End = 1;
+    if (Pl.spinTick <= 0 && !Pl.s2End) { Pl.spinTick += 0.25; const last = t >= tl - 0.03; if (last) { Pl.s2End = 1; Pl.s2EndT = t; }
       if (last) smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), th + sd * 1.2, 3.5, 3.4, 0.12 * (RS() - .5), sd, 0.26, 1); puff(Pl.pos, 3, 2.6, 0.7); sfx.whoosh(last ? 0.6 : 0.8 + RS() * 0.3);
       let h = 0; if (!Pl.swOn || last) for (const e of nearestEnemies(Pl.pos, 3.4)) { hitE(e, Pl.swOn ? 120 : 55, Pl.swOn ? 170 : 85, 's2', Pl.pos, { kb: Pl.swOn ? 7 : 4.5, col: '#ffcf7a', force: Pl.swOn ? 1.6 : 1, sdir: Pl.swOn ? V3(-(e.pos.z - Pl.pos.z), 0, e.pos.x - Pl.pos.x).normalize() : null }); h++; } zoomKick = Math.max(zoomKick, last ? 0.7 : 0.22); kick(last ? 0.34 : h ? 0.15 : 0.06, h ? (last ? 0.05 : 0.025) : 0); if (h) sfx.hit(last);   // every cut is felt in the camera, a hit more than a miss
       if (last) { dustWave(Pl.pos, 3.4, 16, 0.12); punch = Math.max(punch, 0.6); for (let k = 0; k < 18; k++) { const a = th + sd * k / 18 * 4.4, cx = Math.sin(a), cz = Math.cos(a), sp = 9 + Math.random() * 7; streak(Pl.pos.x + cx * 2.6, 0.5 + Math.random() * 0.9, Pl.pos.z + cz * 2.6, sd * cz * sp + cx * 4, 0.5 + Math.random() * 2.5, -sd * cx * sp + cz * 4, 0.2 + Math.random() * 0.2); } } }
     if (t > tl + 0.14 && moving || t > tl + 0.34) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); else Pl.play(IDLE_CLIP, true, 0.25); } }
-  else if (Pl.st === 's3') { const hitT = 0.98 / 1.3, t = Pl.stT, T0 = 0.17, TA = 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18);
+  else if (Pl.st === 's3') { const hitT = S3_HIT, t = Pl.stT, T0 = 0.17, TA = 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18);
     // Driven by hand: he sinks into a crouch, springs, hangs at the top with the blade overhead, and comes down much faster than he went up. The clip alone lifts him 0.7 m; the arc is added on top.
     const lp = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
     // two-handed text-to-motion clip (2026-12-11): crouch 0-0.2 s, spring 0.2-0.45, rise to 0.9, the slam lands at 1.05, then he drops to a knee
@@ -1173,10 +1180,10 @@ function updatePlayer(dt) {
       if (t > TA && Math.random() < dt * 40) cinderAt(Pl.pos.clone().setY(Pl.airY + 1.2), 1, 0.8, 0.5, 0.6, 0.5);
       Pl.leanT.set(t < T0 ? 0.2 : t < TA ? -0.16 : 0.34, 0, 0); }
     else { Pl.airY = 0; Pl.lift.position.y = 0; Pl.leanT.set(v < 0.2 ? 0.12 : 0, 0, 0); }
-    if (!Pl.s3Done && t > hitT) { Pl.s3Done = true; leapSlam(); } if (t > 1.45 / 1.3) Pl.set('idle'); }
+    if (!Pl.s3Done && t > hitT) { Pl.s3Done = true; leapSlam(); } if (t > 1.45 / 1.3 || moving && v > 0.28) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
   else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
 }
-const S1_SP = 1.45;
+const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
 function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }

@@ -34,7 +34,7 @@ Each item lists what "done" means.
 - [x] Boss arrival freeze: persistent boss light (light count never changes), whole-scene warm-up draw, apostate fade form drawn (9.6 s → no hitch, measured)
 - [ ] Wave-start 125–143 ms frame and the ~200 ms frame every ~20 s (cause not found)
 - [x] Tempo pass 1: wind-up openings skipped (c0), pace 0.8 removed, chain/move windows, slam recovery capped, run 5.0 m/s (hits 0.38/0.93/1.65 s)
-- [ ] Skill transitions and cast times (with the motion rework)
+- [x] Skill transitions and cast times (12-11 07:20: 0.3 s input queue, roll/skill/attack/run cancel windows out of strikes and skills, Judgement contact 0.72 → 0.62 s; `gcancel.js`)
 - [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
 - [x] Camera shake as trauma² with rotation noise (checked 12-11 06:20: already shake² noise + directional spring + horizon roll; light strike 0.32, slam 0.75)
 - [x] Enemy hit reactions: impact = force × damage against an ordinary strike / (weight × poise) → light (0.3 s, short shove), stagger (0.55 s), hurled (0.85 s, leaning far over, dust); shove and trunk twist follow the blade's travel; knight and boss barely move

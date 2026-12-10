@@ -418,6 +418,12 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Camera shake checked: it already is trauma² (shake² noise) with a directional spring and a horizon roll; no change.
 - `gclip` from the game camera: hit frames `DARK_FANTASY_REPORTS/2026-12-11/08_slash_blood_direction.jpg` (strike 2's marks all run the same way across the bodies). `gskills` 0 errors, `gfinal` phone 5.7–7.1 ms, 56 FPS, 0 errors.
 
+## Combat overhaul step 7: skill transitions and cast times (2026-12-11, 07:00–07:30, hourly tick, no new DM)
+- Before: a skill pressed during a strike's wind-up, or a roll, skill or attack pressed during a skill, was dropped; Judgement, Leap and Whirl could not be left until they ended.
+- Now: a 0.3 s input queue (roll and skills; attack during a skill), cancel windows from the research (roll out of the Judgement wind-up or 0.15 s after contact, out of Whirl after 0.25 s, after the Leap lands; skills or attack 0.2 s after contact; run 0.28–0.3 s after contact). Judgement lands at 0.62 s instead of 0.72 (shorter wind-up, same cut and recovery). Leaving a move into a run no longer drops to the idle pose for a frame.
+- `game/tools/qa/gcancel.js` (new): 13 cases before/after, table in DARK_FANTASY_COMBAT_OVERHAUL.md §8. `gswingview.js` gained a press-sequence mode; `DARK_FANTASY_REPORTS/2026-12-11/09_skill_transitions.mp4`.
+- `gskills` 0 errors, `gtap` unchanged, `gfinal` phone 4.3–7.2 ms, 56 FPS, 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
