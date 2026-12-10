@@ -540,8 +540,8 @@ function fireBlast(p, s = 1, k = 1) { const N = Math.round((HQ ? 26 : 14) * k);
   shock(p, 3.4 * s, 0.5, 0.45); cracks(p, 2.6 * s, new THREE.Color(1.2, 0.3, 0.06)); glowFX(p.clone().setY(p.y + 0.7), new THREE.Color(0.7, 0.33, 0.12), 2.2 * s, 0.12);
   flash(p.clone().setY(p.y + 1.2), 0xff8a3a, 7 * s, 0.3); heatAdd(p.clone().setY(p.y + 0.8), 2.2 * s, 0.7); }
 // ---------------- fireballs: a ray-marched comet (white-hot head, flames streaming off into a tail) trailing flame sprites, cinders, sparks and smoke
-const FB_STEPS = HQ ? 28 : 18;
-const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+const FB_STEPS = HQ ? 28 : 18, FB_TAIL = 1.6;
+const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   uniforms: { cam: { value: V3() }, time: FXT, heat: { value: 1 } },
   vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 cam; uniform float time, heat; varying vec3 vP; ${FIRE_GLSL}
@@ -555,10 +555,10 @@ const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent
       for (int i = 0; i < ${FB_STEPS}; i++) { vec3 p = ro + rd * t; t += dt; float z = p.z - .42, back = clamp(-z / 1.3, 0., 1.);
         float rad = mix(.3, .04, back) * (1. + 1.1 * back * (1. - back));     // head radius narrowing to the tip of the tail, with a slight belly
         float dA = z > 0. ? length(vec3(p.xy, z)) : length(p.xy);              // distance to the comet's axis
-        float n = fbm3(p * 3.2 + vec3(0., 0., time * 4.4));                    // the noise scrolls backwards: flames stream off the head
-        float dens = clamp((rad - dA + (n - .47) * (.17 + .36 * back)) * 7., 0., 1.);
+        float n = fbm3(p * vec3(3.2, 3.2, 3.2 * 1.6) + vec3(0., 0., time * 6.2));                    // the noise scrolls backwards: flames stream off the head
+        float dens = clamp((rad - dA + (n - .47) * (.21 + .48 * back)) * 7., 0., 1.);
         if (dens > .002) { float T = clamp(heat - dA / .3 * .5 - back * .55 + (n - .47) * .9, 0., 1.), T2 = T * T;
-          float a = dens * dt * 5.; col += tr * fireRamp(T) * (.35 + 1.6 * T + 2.6 * T2 * T2) * a * .8; tr *= exp(-a * (1. + 2.5 * back)); if (tr < .03) break; } }
+          float a = dens * dt * 5.; col += tr * fireRamp(T) * (.3 + 1.2 * T + 1.5 * T2 * T2) * a * .42; tr *= exp(-a * (1. + 2.5 * back)); if (tr < .03) break; } }
       gl_FragColor = vec4(col, 1. - tr); }` });
 const fbGeo = new THREE.SphereGeometry(1, 20, 14), fireballs = [], fbFree = [], ZAX = V3(0, 0, 1);
 function fbMesh() { let m = fbFree.pop(); if (!m) { m = new THREE.Mesh(fbGeo, fbMat()); m.frustumCulled = false; m.renderOrder = 11; const mm = m;
@@ -573,7 +573,7 @@ function spawnFireball(from, to, o = {}) {
   if (fbClear(from, to, o.arc ?? 1.6) < 8) { const ca = Math.atan2(camera.position.z - to.z, camera.position.x - to.x), fa = Math.atan2(from.z - to.z, from.x - to.x), da = Math.atan2(Math.sin(fa - ca), Math.cos(fa - ca)),
       d = Math.hypot(from.x - to.x, from.z - to.z), a = ca + (da < 0 ? -1 : 1) * (1.05 + Math.abs(da) * 0.35); from = V3(to.x + Math.cos(a) * d, from.y, to.z + Math.sin(a) * d); }
   const f = { p: from.clone(), a: from.clone(), b: to.clone(), t: 0, T: o.t ?? 1.3, s: o.s ?? 1, dmg: o.dmg ?? [70, 105], r: o.r ?? 2.5, arc: o.arc ?? 1.6, chill: !!o.chill, m: fbMesh(), v: V3(0, -1, 0), lt: 0 };
-  f.m.scale.setScalar(1.5 * f.s); f.m.position.copy(f.p); fireballs.push(f);
+  f.m.scale.set(1.5 * f.s, 1.5 * f.s, 1.5 * FB_TAIL * f.s); f.m.position.copy(f.p); fireballs.push(f);
   const tg = new THREE.Group(), rim = new THREE.Mesh(new THREE.RingGeometry(0.966, 1, 72).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.6, 0.04, 0.012))), core = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.3, 0.028, 0.01), { map: glowTex }));
   core.position.y = 0.005; tg.add(rim, core); tg.position.set(to.x, 0.05, to.z); tg.scale.setScalar(f.r);
   if (false) transient(tg, f.T, (q, k) => { rim.material.opacity = 0.3 + 0.55 * k; core.scale.setScalar(0.2 + 0.8 * k); core.material.opacity = (0.3 + 0.5 * k) * (0.8 + 0.2 * Math.sin(k * k * 50)); });
@@ -581,7 +581,7 @@ function spawnFireball(from, to, o = {}) {
 function updFireballs(dt) { if (dt <= 0) return; const cnt = r => { const x = r * dt; return (x | 0) + (Math.random() < x % 1 ? 1 : 0); };
   for (let i = fireballs.length - 1; i >= 0; i--) { const f = fireballs[i], s = f.s, ox = f.p.x, oy = f.p.y, oz = f.p.z; f.t += dt; const k = Math.min(1, f.t / f.T);
     f.p.lerpVectors(f.a, f.b, k); f.p.y += Math.sin(k * Math.PI) * f.arc; _fv.set(f.p.x - ox, f.p.y - oy, f.p.z - oz); const L = _fv.length(); if (L > 1e-5) f.v.copy(_fv).multiplyScalar(1 / L);
-    f.m.quaternion.setFromUnitVectors(ZAX, f.v); f.m.position.copy(f.p).addScaledVector(f.v, -0.42 * 1.5 * s);   // the head, not the centre of the volume, rides the path
+    f.m.quaternion.setFromUnitVectors(ZAX, f.v); f.m.position.copy(f.p).addScaledVector(f.v, -0.42 * 1.5 * FB_TAIL * s);   // the head, not the centre of the volume, rides the path
     const v = f.v, sp = L / dt;
     for (let q = cnt((HQ ? 130 : 60) * s); q > 0; q--) { const u = Math.random(); rndDir(_fv, 0.32 * s); emit(flames, ox + (f.p.x - ox) * u + _fv.x - v.x * 0.5 * s, oy + (f.p.y - oy) * u + _fv.y - v.y * 0.5 * s, oz + (f.p.z - oz) * u + _fv.z - v.z * 0.5 * s,
         _fv.x * 2 - v.x * (0.5 + Math.random() * 2), _fv.y * 2 - v.y * (0.5 + Math.random() * 2) + 0.4, _fv.z * 2 - v.z * (0.5 + Math.random() * 2), 0.3 + Math.random() * 0.5, (0.36 + Math.random() * 0.2) * s, (0.8 + Math.random() * 0.5) * s, 1, 1.0, 1.1); }
@@ -594,12 +594,13 @@ function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fir
   const d = player.pos.distanceTo(p); if (d < f.r) { if (f.chill && player.iframe <= 0) addBuff('chill', 3); hurtPlayer(Math.floor((f.dmg[0] + RS() * (f.dmg[1] - f.dmg[0])) * (1 - 0.4 * d / f.r)), p); }
   for (const e of enemies) { if (!e.alive || e.boss) continue; const de = e.pos.distanceTo(p); if (de < f.r && de > 0.01) { e.kb.addScaledVector(e.pos.clone().sub(p).setY(0).normalize(), 7 * (1 - de / f.r)); e.hitFrom(p, 1); e.flashT = now; e.flashCol.setRGB(1, 0.6, 0.3); } } }   // the blast throws the horde about too
 // the bombardment: fire comes down on the hero from every side, aimed a little ahead of where they are running
-let fbT = 4.5;
+let fbT = 4.5, fbSide = 1;
 function updBombard(dt) { if (player.st === 'dead' || cineT > 0 || wave < 1) return; fbT -= dt; if (fbT > 0) return;
   const n = boss ? 2 + (RS() < 0.5 ? 1 : 0) : RS() < (wave >= 2 ? 0.55 : 0.3) ? 2 : 1; fbT = Math.max(1.3, 3.3 - wave * 0.3) * (0.7 + RS() * 0.6) * (boss ? 0.85 : 1);
-  const a0 = RS() * 6.283; for (let i = 0; i < n; i++) { const a = a0 + i * (1.7 + RS() * 1.6), d = 15 + RS() * 6, T = 1.25 + RS() * 0.3 + i * 0.24;
+  const ce = camera.matrixWorld.elements, ca = Math.atan2(ce[2], ce[0]); fbSide = -fbSide;   // they come in low from the left and the right of the view, so the whole flight is on screen
+  for (let i = 0; i < n; i++) { const a = ca + ((i & 1 ? -fbSide : fbSide) < 0 ? Math.PI : 0) + (RS() - .5) * 0.8, d = 12.5 + RS() * 3, T = 1.3 + RS() * 0.3 + i * 0.24;
     const to = player.pos.clone().addScaledVector(player.vel, (0.35 + RS() * 0.45) * T).add(V3((RS() - .5) * 2 * i, 0, (RS() - .5) * 2 * i)); const dd = Math.hypot(to.x, to.z); if (dd > ARENA - 0.5) to.multiplyScalar((ARENA - 0.5) / dd); to.y = 0;
-    spawnFireball(V3(to.x + Math.cos(a) * d, 8 + RS() * 4, to.z + Math.sin(a) * d), to, { t: T, s: 0.9 + RS() * 0.25, arc: 1.2 + RS() }); } }
+    spawnFireball(V3(to.x + Math.cos(a) * d, 2.0 + RS() * 1.4, to.z + Math.sin(a) * d), to, { t: T, s: 0.9 + RS() * 0.25, arc: 0.5 + RS() * 0.7 }); } }
 // off-screen enemies are not drawn (main pass, shadow pass and ambient-occlusion pass) and animate in coarse steps; the margin keeps their shadows from popping
 const _fr = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphere();
 // Nothing that stands on the ground can be seen beyond the point where the top edge of the view meets it, so the volume used to cull the scattered
