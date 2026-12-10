@@ -157,7 +157,7 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };

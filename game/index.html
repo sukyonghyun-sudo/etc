@@ -147,6 +147,19 @@
   #mm .zone small{display:block;font-family:var(--fb);font-style:italic;font-size:14px;line-height:1.25;color:#a39b8e;text-shadow:0 1px 2px #000,0 0 6px #000}
   #qt{position:absolute;right:max(20px,env(safe-area-inset-right));top:calc(max(20px,env(safe-area-inset-top)) + 226px * var(--ui));width:240px;box-sizing:border-box;text-align:right;padding-right:10px;border-right:1px solid rgba(110,92,64,.6);transform:scale(var(--ui));transform-origin:100% 0}
   #qt:empty{display:none}
+  #mm{display:none!important}
+  /* the CC BY credit, in a small framed window: dark leather frame with a bronze edge, a title strip, a vellum page inside */
+  #cbox{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(max(20px,env(safe-area-inset-bottom)) + 66px * var(--ui));width:380px;padding:0 9px 9px;box-sizing:border-box;transform:scale(var(--ui));transform-origin:100% 100%;opacity:.93;
+    background:var(--leather),linear-gradient(180deg,#1b1815,#0f0d0c);border:1px solid #000;box-shadow:0 0 0 1px #4a3d2b,inset 0 0 0 1px rgba(160,130,86,.22),0 8px 26px rgba(0,0,0,.65)}
+  #cbox .ttl{height:26px;line-height:27px;text-align:center;font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#c9b58c;text-shadow:0 1px 2px #000;
+    background:linear-gradient(90deg,transparent,rgba(110,92,64,.18) 30%,rgba(110,92,64,.18) 70%,transparent);border-bottom:1px solid rgba(0,0,0,.9);box-shadow:0 1px 0 rgba(160,130,86,.18);margin:0 -9px 8px}
+  #cbox .pg{padding:11px 15px 9px;background:var(--parchtex),radial-gradient(120% 140% at 50% 35%,#c4ae84 0%,#ad9567 65%,#8e7854 100%);border:1px solid #000;
+    box-shadow:0 0 0 1px #3a3128,inset 0 0 28px rgba(60,32,10,.55),inset 0 0 5px rgba(60,32,10,.5);filter:brightness(.88) saturate(.85)}
+  #cbox h3{margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid rgba(94,20,13,.4);font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#4a1610;text-shadow:none}#cbox h3 span{float:right;color:#5d4428;font-size:9.5px;letter-spacing:.08em;margin-top:1px}
+  #cbox .say{font-family:var(--fb);font-size:15.5px;font-weight:700;line-height:1.32;color:#2a1a0e}
+  #cbox .lic{margin-top:5px;text-align:right;font-family:var(--fb);font-style:italic;font-weight:600;font-size:13px;color:#5d4428}
+  body.touch #cbox{display:none}   /* phones: the credit stays in the Credits panel; the box would sit over the touch buttons */
+  body.touch #mic{right:max(14px,env(safe-area-inset-right))!important}
   .qcred .qo{font-size:11.5px;font-weight:500;line-height:1.35;color:#c9c1b2}.qcred .ql{font-size:10.5px;color:#9a8f7c;margin-top:3px}.qcred h4{font-size:9px;letter-spacing:.14em}
   .qq{margin-bottom:11px;animation:qin .4s ease-out}.qq:last-child{margin-bottom:0}
   @keyframes qin{from{opacity:0;transform:translateX(12px)}}
@@ -466,6 +479,8 @@
   <div id="mm" class="hudc"><div class="ring"><canvas id="mmc" width="320" height="320"></canvas><div class="cp">N</div></div>
     <div class="zone"><b>ASHEN VALE</b><small id="zw">The vigil begins</small></div></div>
   <div id="qt" class="hudc"></div>
+  <div id="cbox" class="hudc"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
+    <div class="ttl">Credits</div><div class="pg"><h3>3D models <span>Sketchfab · CC BY 4.0 · modified</span></h3><div class="say">By sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That's Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl</div><div class="lic">creativecommons.org/licenses/by/4.0</div></div></div>
   <div id="feed" class="hudc"></div>
   <div id="buffs" class="hudc"></div>
   <div id="prompt" class="hudc"><span class="keycap">F</span><span id="ptx">Speak</span></div>
@@ -2393,7 +2408,7 @@ function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const 
 // quest tracker
 // In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
 const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';
-function renderTracker() { H.qt.innerHTML = ''; H.qt.appendChild(mkEl('div', 'qq qcred', `<h4>3D models via Sketchfab · CC BY 4.0 · modified</h4><div class="qo">By ${CRED_LINE}</div><div class="qo ql">creativecommons.org/licenses/by/4.0</div>`)); return; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
+function renderTracker() { H.qt.innerHTML = ''; return; /* the credit sits in its own box (#cbox, bottom right) */ let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
   const d = mkEl('div', 'qq', `<h4>${Q.n}</h4>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')); H.qt.appendChild(d); } }
 
 // minimap
@@ -2472,7 +2487,7 @@ function uiFrame(dt, paused) {
   if (uiDirty.stats && openP.has('char')) renderChar(); uiDirty.stats = false;
   if (uiDirty.skills && openP.has('skill')) renderSkills(); uiDirty.skills = false;
   if (uiDirty.inv && openP.has('inv')) renderInv(); if (uiDirty.inv && openP.has('shop')) renderShop(); uiDirty.inv = false;
-  $('#mm').style.display = SETTINGS.minimap ? '' : 'none'; mmT -= dt; if (SETTINGS.minimap && mmT <= 0) { mmT = 1 / 15; drawMinimap(); }
+  // minimap removed at the user's request (the M map panel stays)
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? 'The vigil begins' : wave === 0 ? 'The vigil begins' : (alive + waveLeft > 0 ? `${ordinal(wave)} Tolling · ${alive + waveLeft} remain` : 'The bell gathers breath…');
   if (boss) { const f = Math.max(0, boss.hp / boss.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, boss.hp))} / ${fmt(boss.maxHp)}`; }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = 'Speak with the Stone King';
@@ -2643,7 +2658,7 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['minimap', 'Minimap', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };

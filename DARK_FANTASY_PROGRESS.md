@@ -272,6 +272,8 @@ User request: the UI must not look machine-made; replace clumsy motion; sharper 
 
 - On-screen credit (2026-12-10): the CC BY credit line replaces the quest tracker (top right) for gameplay video; quests remain in the quest log (L). gfinal 0 errors (pc/phone/rt), goffline 0 errors / 0 requests, published 1796879629-ea39.
 
+- Credit window (2026-12-10): minimap removed (and its Settings row); the CC BY credit now sits bottom right in a framed window (leather frame, title strip, vellum page, Cormorant 700 for legibility); hidden on phones. gfinal 0 errors (pc/phone/rt), goffline 0 errors / 0 requests, published 1796880854-b26d.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

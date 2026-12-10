@@ -32,7 +32,7 @@ function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const 
 // quest tracker
 // In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
 const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';
-function renderTracker() { H.qt.innerHTML = ''; H.qt.appendChild(mkEl('div', 'qq qcred', `<h4>3D models via Sketchfab · CC BY 4.0 · modified</h4><div class="qo">By ${CRED_LINE}</div><div class="qo ql">creativecommons.org/licenses/by/4.0</div>`)); return; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
+function renderTracker() { H.qt.innerHTML = ''; return; /* the credit sits in its own box (#cbox, bottom right) */ let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
   const d = mkEl('div', 'qq', `<h4>${Q.n}</h4>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')); H.qt.appendChild(d); } }
 
 // minimap
@@ -111,7 +111,7 @@ function uiFrame(dt, paused) {
   if (uiDirty.stats && openP.has('char')) renderChar(); uiDirty.stats = false;
   if (uiDirty.skills && openP.has('skill')) renderSkills(); uiDirty.skills = false;
   if (uiDirty.inv && openP.has('inv')) renderInv(); if (uiDirty.inv && openP.has('shop')) renderShop(); uiDirty.inv = false;
-  $('#mm').style.display = SETTINGS.minimap ? '' : 'none'; mmT -= dt; if (SETTINGS.minimap && mmT <= 0) { mmT = 1 / 15; drawMinimap(); }
+  // minimap removed at the user's request (the M map panel stays)
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? 'The vigil begins' : wave === 0 ? 'The vigil begins' : (alive + waveLeft > 0 ? `${ordinal(wave)} Tolling · ${alive + waveLeft} remain` : 'The bell gathers breath…');
   if (boss) { const f = Math.max(0, boss.hp / boss.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, boss.hp))} / ${fmt(boss.maxHp)}`; }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = 'Speak with the Stone King';
