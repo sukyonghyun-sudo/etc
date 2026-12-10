@@ -1,0 +1,3 @@
+await p.evaluate(fs.readFileSync('D:/claude-work/ashen-vale/game/tools/qa/gs_page.js', 'utf8'));
+return await p.evaluate(() => { const G = __gt, e = window.__e, T = __dbg.THREE; G.grip2.h = [1.2, 12.8, 2.8]; const m = new T.Matrix4().fromArray(G.takeSeat(e, 'Walk', 0.3)); const p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); m.decompose(p, q, s); const j = G.sm(e).skeleton.bones[0], hand = G.find(e, /RightHand_\d+$/);
+  return JSON.stringify({ node: j.name, hand: hand.name, position: p.toArray().map(v => +v.toFixed(3)), quaternion: G.r4(q), scale: s.toArray().map(v => +v.toFixed(4)) }); });

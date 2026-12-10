@@ -106,6 +106,7 @@ Every enemy must:
   - heavy attacks show a **dried-blood-red ground telegraph** during the wind-up
 - **Dark magic:** crimson orbs and hexes; ash on hit; never purple or blue neon.
 - **Holy fire (player skill "Judgement"):** gold-to-crimson fire pillars, a burning cross scar, embers and ash. It replaces the old blue lightning.
+- **Fireballs (2026-12-10 evening):** they cross the screen from the left and the right, low, with a long tail; the core stays amber, never a white blob. Dust and smoke are dark grey at night, never pale beige.
 - **Fire (2026-12-10):** everything that burns uses one temperature ramp: ember red, blood orange, amber, candle gold, a pale core. A brazier, a fireball, a burning blow and the boss's slam must read as the same fire.
   - Never a white-out: a blast stays readable as flame with dark smoke and cinders around it. Flash lights stay modest.
   - Heat haze is about one pixel of fine shimmer over a fire. It must never bend a character.

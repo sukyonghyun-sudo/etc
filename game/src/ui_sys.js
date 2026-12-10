@@ -7,7 +7,7 @@ const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const mkEl = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-const fmt = n => Math.round(n).toLocaleString('en-US');
+const _fmtC = new Map(); const fmt = n => { n = Math.round(n); let s = _fmtC.get(n); if (s === undefined) { if (_fmtC.size > 4000) _fmtC.clear(); _fmtC.set(n, s = n.toLocaleString('en-US')); } return s; };   // the HUD asks for the same few numbers every frame
 const pick = a => a[Math.floor(RS() * a.length)];
 const lerpN = (a, b, t) => a + (b - a) * t;
 

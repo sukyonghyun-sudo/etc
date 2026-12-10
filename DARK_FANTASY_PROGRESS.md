@@ -276,6 +276,28 @@ User request: the UI must not look machine-made; replace clumsy motion; sharper 
 
 - Public site (2026-12-10): repo made public, GitHub Pages from `claude/adoring-gauss-ng9gnu` at https://sukyonghyun-sudo.github.io/etc/game/ (checked live: 0 errors, plays). The on-screen credit window is off there (body.cred); mkpub.py turns it on for the artifact and offline builds, `?credits` turns it on anywhere.
 
+## Detail pass (2026-12-10, evening)
+
+Asked: fireballs from the left and right, then "go over all the details again: movement, effects, optimisation".
+
+- **Fireballs** come in low from the left and the right of the view (alternating, start 12.5–15.5 m out at 2–3.4 m height, flatter arc), so the whole flight is on screen. The comet volume is stretched 1.6x along its path with more turbulence and faster flow; its core no longer blows out to a white blob; drawn without the depth test because the ground sliced it when it flew low.
+- **Stutter during play removed.** Every hitch of 0.3–0.8 s in the first 30 s was one shader being compiled: the warm-up compiled every material for the screen (sRGB + tone mapping) while the scene is really drawn into the HDR target (linear, no tone mapping), so each prop recompiled the first time it came into view. The warm-up now compiles with the HDR target bound, and also covers the smear, cut, star and pierce effects, the judgement pillar, the loot beam and the transparent form of the apostate.
+- **CPU:** props placed with `place()` and the scattered instanced trees/rocks (about 1,500 objects) get their matrices frozen after the warm-up (`STATICS`); `fmt()` caches its strings (the HUD asked for the same numbers every frame).
+- **Dust and slam smoke** were pale beige blobs in a night scene: default dust is now dark grey and thinner, the leap slam's cloud smaller and shorter.
+- **Templar sword grip** (sub-agent): his sword is a loose root bone (`Greatsword_joint`) with its own baked track in every clip, which kept it near the fist but 0.27–0.82 m up the 0.85 m blade. It is now re-seated in the right hand every frame after the mixer (`POSE_GRIP`, in `Actor.initFix/applyFix`), fist 0.10 m from the pommel. Sheets: `_qa/agent_sword/final_*.png`. Left as is: the blade follows the hand, so it differs from the authored path by 10–20 degrees (34 in Attack1 recovery); blade crosses the shield plate in 6/30 sampled frames of Attack1 (was 7) and 5/30 of Attack2 (was 3).
+- **Sword trail:** when the blade jumped more than 2.4 m between two frames (leap slam) the ribbon bridged the gap as a pale wedge across a quarter of the screen. The history is now cleared on such a jump; the trail in the leap starts 0.09 s before the slam.
+- **Damage numbers** that would land on top of each other (same spot within 0.4 s) step up and aside in five lanes (`mk.py` patch on the base FX slice).
+
+| Check | Result |
+|---|---|
+| `gfinal.js` pc / phone / real-time, `gskills.js`, `gbossfx.js` on build 528,106 | 0 errors each; boss scene props all in place after the matrix freeze; frames viewed |
+| `gfbside.js` (two volleys) | sides -14.8 / +15.4 m, heights 2.4 / 2.7 m, 0 errors; frames `_qa/fbs_*.png` viewed: comet with tail from each side, impact on the hero |
+| `ghitch2.js` (45 s autopilot, new shader programs during play) | before 16, after 0 |
+| `ghitch.js` (frames over 60 ms in 45 s) | before 13 (up to 773 ms), after 7 (two at start 0.5–0.9 s, the rest 79–203 ms) |
+| `gaudit.js` 40 s autopilot, 1280x720 HQ | median 16.6 ms; after the first 4 s the worst frame per 4 s window is 24–72 ms, one of 218 ms |
+
+Not fixed: two long frames about one second after play starts (0.5 s and 0.9 s, no shader or texture involved; the JS profile shows the time outside script). The ambient-occlusion pass still re-fetches its override program per object type (about 0.8 ms a frame).
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

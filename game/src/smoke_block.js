@@ -33,7 +33,7 @@ const smkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, 
 { const m = new THREE.Mesh(smkGeo, smkMat); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); }
 let smkHead = 0;
 // smoke(pos, n, {spread, rise, size, grow, life, col, alpha}): one burst of puffs
-function smoke(pos, n, o = {}) { const { spread = 1.4, rise = 0.6, size = 0.5, grow = 1.6, life = 1.2, col = [0.58, 0.52, 0.44], alpha = 0.5, y = 0.25 } = o;
+function smoke(pos, n, o = {}) { const { spread = 1.4, rise = 0.6, size = 0.5, grow = 1.6, life = 1.2, col = [0.27, 0.26, 0.255], alpha = 0.42, y = 0.25 } = o;   // night dust: grey, never the pale beige that read as fog blobs
   for (let i = 0; i < n; i++) { const k = smkHead; smkHead = (smkHead + 1) % SMK; const a = RS() * 6.283, v = spread * (0.35 + RS() * 0.65);
     smkA.p.set([pos.x + (RS() - .5) * 0.3, (o.yAbs ?? pos.y + y) + RS() * 0.2, pos.z + (RS() - .5) * 0.3], k * 3);
     smkA.v.set([Math.cos(a) * v, rise * (0.5 + RS()), Math.sin(a) * v], k * 3);

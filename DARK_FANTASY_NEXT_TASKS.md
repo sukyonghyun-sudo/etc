@@ -12,8 +12,12 @@ Each item lists what "done" means.
 - [x] Run stride, attack timing, thrust third strike, key handling, close camera
 - [x] Templar shield and fists (templar, knight, boss); floor circles removed
 - [x] Offline single-file build
-- [ ] Templar sword slides along the blade in his clips (grip not on the hilt); attacks clip the shield (sub-agent report)
-- [ ] Fireballs from left and right with the user's Fireball FX values (asked, deferred by the user)
+- [x] Templar sword grip: hand on the hilt in every clip (`POSE_GRIP`)
+- [ ] Templar: blade still crosses his own shield for a few frames in both attacks; Attack1 bends him double and turns his back in recovery (authored clip)
+- [x] Fireballs from left and right, longer tail, calmer core (2026-12-10 evening; brightness kept low because the user found the light too strong)
+- [x] Shader stutter during play removed; static prop matrices frozen; darker dust
+- [ ] Two long frames about 1 s after play starts (0.5 s and 0.9 s): cause not found, not shader compiles
+- [ ] Ambient-occlusion pass re-fetches its override program per object type (about 0.8 ms a frame)
 - [ ] Ask whether the Fireball FX reference page is the user's own work
 
 ## Phase 3a/3b — Enemy roster and combat VFX (in progress)
@@ -116,7 +120,7 @@ Each item lists what "done" means.
 - [ ] Ask the user whether the "Fireball FX" reference page is their own work. It has no licence, so nothing was taken from it; if it is theirs, its shader could be used directly.
 - [ ] Replace the procedural roll and hit reactions with authored clips if clips with a usable licence turn up.
 - [ ] Remove the unused `orbs` code.
-- [ ] Thin out stacked damage numbers on area hits.
+- [x] Thin out stacked damage numbers on area hits (lanes, 2026-12-10 evening).
 
 ## Phase 4/5
 
