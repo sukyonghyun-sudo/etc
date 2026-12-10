@@ -526,7 +526,7 @@ const heatSpots = [];
 function heatAdd(p, r, life, k = 1) { heatSpots.push({ p: p.clone(), r, t0: now, life, k }); if (heatSpots.length > 12) heatSpots.shift(); }
 function updHeat() { const U = grade.uniforms.heat.value, tf = 1 / Math.tan(camera.fov * Math.PI / 360); let n = 0;
   const put = (p, r, k) => { if (n >= 4 || k <= 0.02) return; _hp.copy(p).project(camera); if (_hp.z > 1 || Math.abs(_hp.x) > 1.3 || Math.abs(_hp.y) > 1.3) return; U[n++].set(_hp.x * .5 + .5, _hp.y * .5 + .5, r * tf / camera.position.distanceTo(p) * 0.5, Math.min(1.6, k)); };
-  for (const f of fireballs) put(f.p, 1.5 * f.s, 1);
+  for (const f of fireballs) put(f.p, 1.3 * f.s, 0.3);
   for (let i = heatSpots.length - 1; i >= 0; i--) { const h = heatSpots[i], e = (now - h.t0) / h.life; if (e >= 1) { heatSpots.splice(i, 1); continue; } put(h.p, h.r, h.k * (1 - e) * 1.6); }
   if (n < 4) { let best = null, bd = 1e9; for (const f of fires) { const d = Math.hypot(f.x - player.pos.x, f.z - player.pos.z); if (d < bd) { bd = d; best = f; } } if (best && bd < 16) put(_hpf.set(best.x, (best.y ?? 1.4) + 0.5, best.z), 0.9 * (best.fs ?? 1), 0.5); }
   for (; n < 4; n++) U[n].w = 0; }
@@ -538,7 +538,7 @@ function fireBlast(p, s = 1, k = 1) { const N = Math.round((HQ ? 26 : 14) * k);
   smoke(p, Math.round(9 * s * k), { spread: 2.6 * s, rise: 1.3, size: 0.7 * s, grow: 2.6, life: 2.4, col: [0.09, 0.075, 0.07], alpha: 0.62, y: 0.5 });
   sparks(q, null, 2.2 * s * k, true); shards(q, null, Math.round(14 * s * k), 1.3); debris(p, Math.round(10 * s * k), 1.1);
   shock(p, 3.4 * s, 0.5, 0.45); cracks(p, 2.6 * s, new THREE.Color(1.2, 0.3, 0.06)); glowFX(p.clone().setY(p.y + 0.7), new THREE.Color(0.7, 0.33, 0.12), 2.2 * s, 0.12);
-  flash(p.clone().setY(p.y + 1.2), 0xff8a3a, 24 * s, 0.4); heatAdd(p.clone().setY(p.y + 0.8), 2.2 * s, 0.7); }
+  flash(p.clone().setY(p.y + 1.2), 0xff8a3a, 7 * s, 0.3); heatAdd(p.clone().setY(p.y + 0.8), 2.2 * s, 0.7); }
 // ---------------- fireballs: a ray-marched comet (white-hot head, flames streaming off into a tail) trailing flame sprites, cinders, sparks and smoke
 const FB_STEPS = HQ ? 28 : 18;
 const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -563,7 +563,7 @@ const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent
 const fbGeo = new THREE.SphereGeometry(1, 20, 14), fireballs = [], fbFree = [], ZAX = V3(0, 0, 1);
 function fbMesh() { let m = fbFree.pop(); if (!m) { m = new THREE.Mesh(fbGeo, fbMat()); m.frustumCulled = false; m.renderOrder = 11; const mm = m;
     m.onBeforeRender = (r, s, cam) => { mm.material.uniforms.cam.value.copy(cam.position).applyMatrix4(_pm2.copy(mm.matrixWorld).invert()); };
-    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.3, 0.52, 0.16), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); g.scale.setScalar(2.2); g.position.z = 0.42; m.add(g); }
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.42, 0.17, 0.05), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); g.scale.setScalar(1.5); g.position.z = 0.42; m.add(g); }
   scene.add(m); return m; }
 // spawnFireball(from, to, o): flies from -> to in o.t seconds along a shallow arc and bursts where it lands. o: s size, r blast radius, dmg [min, max], arc, chill
 // A ball whose path passes close to the lens fills the whole view with its glow, so one that would is started from further round the target, off to the side of the camera.
@@ -588,7 +588,7 @@ function updFireballs(dt) { if (dt <= 0) return; const cnt = r => { const x = r 
     for (let q = cnt((HQ ? 60 : 28) * s); q > 0; q--) { rndDir(_fv, 1.4); emit(cinders, f.p.x + _fv.x * 0.25 * s, f.p.y + _fv.y * 0.25 * s, f.p.z + _fv.z * 0.25 * s, _fv.x - v.x * sp * 0.12, _fv.y - v.y * sp * 0.12, _fv.z - v.z * sp * 0.12, 0.5 + Math.random() * 1.1, 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); }
     for (let q = cnt(18 * s); q > 0; q--) { const z = stk[stkHead]; stkHead = (stkHead + 1) % STK; rndDir(_fv, 3); z.t0 = now; z.life = 0.25 + Math.random() * 0.4; z.p.copy(f.p); z.v.set(_fv.x - v.x * 2, _fv.y - v.y * 2 + 1, _fv.z - v.z * 2); z.c.setRGB(3, 1.4, 0.45); }
     if (Math.random() < dt * 9 * s) smoke(_hpf.copy(f.p).addScaledVector(v, -1.5 * s), 1, { spread: 0.3, rise: 0.5, size: 0.5 * s, grow: 2.4, life: 1.5, col: [0.1, 0.085, 0.08], alpha: 0.42, y: 0 });
-    f.lt -= dt; if (f.lt <= 0) { f.lt = 0.07; flash(f.p, 0xff8a3a, 8 * s * s, 0.14); }   // it lights the ground it passes over
+    f.lt -= dt; if (f.lt <= 0) { f.lt = 0.07; flash(f.p, 0xff8a3a, 2.2 * s * s, 0.14); }   // it lights the ground it passes over
     if (k >= 1) { fireballHit(f); scene.remove(f.m); fbFree.push(f.m); fireballs.splice(i, 1); } } }
 function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fireBlast(p, f.s, big ? 1 : 0.6); kick(0.55 * f.s, big ? 0.03 : 0); punch = Math.max(punch, 0.7 * f.s); chroma = Math.max(chroma, 0.6 * f.s); if (big) { sfx.boom(); sfx.fire(); } else sfx.fire();
   const d = player.pos.distanceTo(p); if (d < f.r) { if (f.chill && player.iframe <= 0) addBuff('chill', 3); hurtPlayer(Math.floor((f.dmg[0] + RS() * (f.dmg[1] - f.dmg[0])) * (1 - 0.4 * d / f.r)), p); }
