@@ -30,7 +30,9 @@ function nextToast() { const t = toastQ.shift(); if (!t) { toastBusy = false; do
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } }
 // quest tracker
-function renderTracker() { H.qt.innerHTML = ''; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
+// In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
+const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';
+function renderTracker() { H.qt.innerHTML = ''; H.qt.appendChild(mkEl('div', 'qq qcred', `<h4>3D models via Sketchfab · CC BY 4.0 · modified</h4><div class="qo">By ${CRED_LINE}</div><div class="qo ql">creativecommons.org/licenses/by/4.0</div>`)); return; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
   const d = mkEl('div', 'qq', `<h4>${Q.n}</h4>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')); H.qt.appendChild(d); } }
 
 // minimap

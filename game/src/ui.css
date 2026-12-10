@@ -138,6 +138,7 @@
   #mm .zone small{display:block;font-family:var(--fb);font-style:italic;font-size:14px;line-height:1.25;color:#a39b8e;text-shadow:0 1px 2px #000,0 0 6px #000}
   #qt{position:absolute;right:max(20px,env(safe-area-inset-right));top:calc(max(20px,env(safe-area-inset-top)) + 226px * var(--ui));width:240px;box-sizing:border-box;text-align:right;padding-right:10px;border-right:1px solid rgba(110,92,64,.6);transform:scale(var(--ui));transform-origin:100% 0}
   #qt:empty{display:none}
+  .qcred .qo{font-size:11.5px;font-weight:500;line-height:1.35;color:#c9c1b2}.qcred .ql{font-size:10.5px;color:#9a8f7c;margin-top:3px}.qcred h4{font-size:9px;letter-spacing:.14em}
   .qq{margin-bottom:11px;animation:qin .4s ease-out}.qq:last-child{margin-bottom:0}
   @keyframes qin{from{opacity:0;transform:translateX(12px)}}
   .qq h4{margin:0 0 2px;font-family:var(--ft);font-weight:700;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#b39a6c;text-shadow:0 1px 2px #000,0 0 6px #000}

@@ -147,6 +147,7 @@
   #mm .zone small{display:block;font-family:var(--fb);font-style:italic;font-size:14px;line-height:1.25;color:#a39b8e;text-shadow:0 1px 2px #000,0 0 6px #000}
   #qt{position:absolute;right:max(20px,env(safe-area-inset-right));top:calc(max(20px,env(safe-area-inset-top)) + 226px * var(--ui));width:240px;box-sizing:border-box;text-align:right;padding-right:10px;border-right:1px solid rgba(110,92,64,.6);transform:scale(var(--ui));transform-origin:100% 0}
   #qt:empty{display:none}
+  .qcred .qo{font-size:11.5px;font-weight:500;line-height:1.35;color:#c9c1b2}.qcred .ql{font-size:10.5px;color:#9a8f7c;margin-top:3px}.qcred h4{font-size:9px;letter-spacing:.14em}
   .qq{margin-bottom:11px;animation:qin .4s ease-out}.qq:last-child{margin-bottom:0}
   @keyframes qin{from{opacity:0;transform:translateX(12px)}}
   .qq h4{margin:0 0 2px;font-family:var(--ft);font-weight:700;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#b39a6c;text-shadow:0 1px 2px #000,0 0 6px #000}
@@ -2390,7 +2391,9 @@ function nextToast() { const t = toastQ.shift(); if (!t) { toastBusy = false; do
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } }
 // quest tracker
-function renderTracker() { H.qt.innerHTML = ''; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
+// In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
+const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';
+function renderTracker() { H.qt.innerHTML = ''; H.qt.appendChild(mkEl('div', 'qq qcred', `<h4>3D models via Sketchfab · CC BY 4.0 · modified</h4><div class="qo">By ${CRED_LINE}</div><div class="qo ql">creativecommons.org/licenses/by/4.0</div>`)); return; let n = 0; for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active' || n >= 3) continue; n++;
   const d = mkEl('div', 'qq', `<h4>${Q.n}</h4>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')); H.qt.appendChild(d); } }
 
 // minimap

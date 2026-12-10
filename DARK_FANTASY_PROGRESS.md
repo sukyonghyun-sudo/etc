@@ -270,6 +270,8 @@ User request: the UI must not look machine-made; replace clumsy motion; sharper 
 | goffline | file:// with network blocked: ready 30.9 s, 0 errors, 0 requests, plays |
 | pubcheck | 0 errors; published 1796878831-f8f4 |
 
+- On-screen credit (2026-12-10): the CC BY credit line replaces the quest tracker (top right) for gameplay video; quests remain in the quest log (L). gfinal 0 errors (pc/phone/rt), goffline 0 errors / 0 requests, published 1796879629-ea39.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
