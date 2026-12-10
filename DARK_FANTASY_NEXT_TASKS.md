@@ -19,11 +19,11 @@ Each item lists what "done" means.
 - [ ] Per-weapon movesets when weapon classes land (research → generate → measure, see COMBAT_SYSTEM.md)
 - [ ] Whirlwind: a real looping spin clip (now a held pose turned by code)
 - [x] Phone: portrait view widened; buttons checked in landscape, portrait and after turning the phone
-- [ ] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (generate 4 clips, about 1,680 credits)
+- [x] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (done 2026-12-11 with MG Judge / Whirl / Leap / Death)
 - [x] Left hand pinned to the hilt (two-bone IK) for the two-handed clips (2026-12-10, hourly tick)
 - [x] Light hit: only the first snap of the clip plays (0.2 s), then back to guard
 - [ ] Backhand (second strike): less spin
-- [ ] Walk state for a half-pushed stick (clip `MG Walk` is loaded)
+- [ ] Walk state for a half-pushed stick. Blocked: `MG Walk` is a wary creep at 0.33 m/s planted-foot speed (`tools/qa/gwalkfoot.js`; run 3.04 m/s) and its loop jumps 15 cm; a half-pushed stick moves at about 2 m/s, so it would need 6x playback. Needs one new generated walk clip (420 credits, asked in the DM 2026-12-11)
 - [ ] Enemy motion pass with the same pipeline (templar, paladin, boss share the hero's retarget path)
 - [ ] Weapon system foundation: weapon class on items, model swap in the hand, per-class move table (see `DARK_FANTASY_COMBAT_SYSTEM.md`)
 - [ ] Armour pieces that change the look; new enemies and the first boss per `DARK_FANTASY_BOSS_AND_WAVE.md`
@@ -47,7 +47,8 @@ Each item lists what "done" means.
 - [ ] Enemy damage never scales with the wave (only count and life do)
 - [ ] Discarding an item by dragging it out has no confirmation; no buy-back at the shop
 - [ ] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel
-- [ ] Leap landing flash is a large white blob; judgement pillars merge with many enemies close; second basic strike registers late
+- [x] Leap landing flash was a large white blob (2026-12-11: landing glow, sparks, light and flames toned down; big hit flashes capped at two per frame)
+- [ ] Judgement pillars merge with many enemies close; second basic strike registers late
 
 ## Phase 3a/3b — Enemy roster and combat VFX (in progress)
 

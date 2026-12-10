@@ -372,6 +372,13 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Smoke: `gfinal` PC 8.5–11.2 ms, phone 6.6–9.1 ms, 0 errors; `gtouch` landscape/portrait/rotated all work; pubcheck 0; offline file 76.9 MiB, 0 errors, 0 requests.
 - Magnific this pass: motions 8 × 420 = 3,360; sounds 765. 4,125 in all (matches the account balance drop 3,352,253 → 3,348,128). Total to date 8,325 of the 10,000 cap; 1,675 left.
 
+## Leap landing white blob, walk clip measured (2026-12-11, 01:20, hourly tick)
+- No new DM request; next open items from the queue.
+- Walk state: `tools/qa/gwalkfoot.js` (planted-foot speed of a hero clip played in place) gives `MG Walk` 0.33–0.37 m/s and `MG Run` 3.04 m/s. The walk is a slow wary creep (two steps in 2.5 s) and its loop jumps 15 cm (`gwalkpath.js`). A half-pushed stick moves the hero at about 2 m/s, so this clip cannot carry it without 6x playback. Not wired in; one new generated walk clip (420 credits) asked in the DM.
+- Leap landing: `tools/qa/gleap.js` (frame by frame, optional `EN=6` enemies around the landing). Cause 1: the landing's 1.7 m glow, 30 HDR sparks, a 14-strength light 1.6 m up and ten hot flames all stacked on one spot and burned white. Now 1.05 m low ember glow, 18 darker sparks, light 6 at 0.7 m, flames cooler and smaller. Cause 2 (with enemies): each enemy hit made its own glow, star and double cut flash, so six hits in one frame stacked into a white cloud over the hero. `hurtEnemy` now gives the big flash only to the first two hits of a frame; the rest keep blood, sparks, numbers and a smaller burst. Single hits unchanged. `RS` call count in combat changes; `R = rng(1234)` untouched.
+- Sheet `DARK_FANTASY_REPORTS/2026-12-11/04_leap_landing_before_after.jpg` (left old build, right new build, same scene with six enemies): the white haze over the hero is gone, the bodies read, an ember star stays at the impact.
+- Smoke: `gskills` 0 errors; `gfinal` phone 6.1–7.5 ms, real-time readout 56 FPS, 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
