@@ -243,3 +243,10 @@ node mobtex.mjs                 # assets/*.glb → assets/m/ 512px 세트. glb�
 - Offline file: `cd game/src && python mkpub.py <pubDir> && python mkoffline.py <pubDir> <out.html>`; check with `tools/qa/goffline.js`.
 - Pose tables for enemy hands/shield live in `tpl.html` as `POSE_FIX / POSE_WALK / POSE_SEAT`, applied in `Actor.applyFix` right after the mixer.
 - Thrust tuning: `THR` in `tpl.html`, view with `tools/qa/gthrust.js`.
+
+## 2026-12-10: port to MapleStory Worlds (next session)
+- Goal (user): port what we built into the MapleStory Worlds Maker, which is open on the user's PC with AI ToolKit > MSW Maker MCP connected to Claude Code. The previous session had no MSW tools (they only appear in a session started after connecting), so nothing was ported yet.
+- MSW is a 2D engine with Lua scripts, so this is a rebuild, not a copy. Reuse from this repo: the combo (3 strikes, third = thrust finisher), dash/roll, skills with cooldowns, wave spawns, hit feel (hit-stop, knockback), fireball bombardment as a 2D effect. Logic lives in `game/src/tpl.html` (ATK table, updatePlayer, spawnEnemy, updBombard).
+- First step in the new session: list the MSW Maker MCP tools, read the AI ToolKit "AI skill set" rules, then agree the scope with the user (suggested: move, 3-hit combo, roll, one enemy type, wave spawner).
+- Assets: our 3D CC BY models cannot be used as-is in a 2D engine; check MSW's own resources/licence before importing anything. Do not paste any API key in chat; keys go into the tool's own settings.
+- Company PC: ask before opening local ports/servers.
