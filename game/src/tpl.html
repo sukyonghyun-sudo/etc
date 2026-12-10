@@ -794,6 +794,14 @@ class Actor {
     this._setWorld(sw, _t4);
     _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(C.poleR[0]).addScaledVector(UPV, C.poleR[1]).addScaledVector(_tf, C.poleR[2]));
     _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(C.poleL[0]).addScaledVector(UPV, C.poleL[1]).addScaledVector(_tf, C.poleL[2])); }
+  // The generated two-handed clips put the left hand 13-25 cm off the hilt (the source body is not the hero's). When the clip has it near, the wrist is moved onto the idle
+  // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
+  poseGripL(r) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); _t3.fromArray(THR.gL); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
+    _tj.copy(_tp).applyMatrix4(_t1.copy(sw.matrixWorld).invert()); _t3.elements[13] = clamp(_tj.y, -0.36, THR.gR[13] - 0.1);   // slides along the hilt to where the clip has the hand, between the pommel and a hand below the right one
+    _t5.multiplyMatrices(sw.matrixWorld, _t3); _tw.setFromMatrixPosition(_t5); const w = 1 - sm(0.3, 0.46, _tp.distanceTo(_tw)); if (w < 0.01) return; _t5.decompose(_tj, _tq2, _tx); _tq.slerp(_tq2, w); _tp.lerp(_tw, w);
+    _tx.setFromMatrixPosition(t.upperarmL.matrixWorld); _tz.setFromMatrixPosition(t.armL.matrixWorld); _tj.setFromMatrixPosition(eL.matrixWorld); const rch = (_tx.distanceTo(_tz) + _tz.distanceTo(_tj)) * 0.97, D = _tp.distanceTo(_tx);
+    if (D > rch) _tp.sub(_tx).multiplyScalar(rch / D).add(_tx);   // out of reach: the wrist stays on the forearm, a little off the hilt, rather than leaving the arm
+    _tz.sub(_tx); _t4.compose(_tp, _tq, _td); this._setWorld(t.palmL, _t4); _tw.copy(_tp); this._reach(t.upperarmL, t.armL, eL, _tw, _tz); }
   initFix() { const F = POSE_FIX[this.nm]; this.fix = null; if (!F) return; const by = {}; this.model.traverse(o => { by[o.name] = o; }); const W = (POSE_WALK[this.nm] || {}), S = POSE_SEAT[this.nm];
     this.fix = Object.entries(F).filter(([n]) => by[n]).map(([n, q]) => [by[n], new THREE.Quaternion(...q), W[n] ? new THREE.Quaternion(...W[n]) : null]);
     if (S && by[S.node]) { by[S.node].position.fromArray(S.position); by[S.node].quaternion.fromArray(S.quaternion); }
@@ -805,7 +813,8 @@ class Actor {
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
-    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (!on && rk < 0.003 && !st && !th) return;
+    const gp = this === player && !th && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk)/.test(this.curName);
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (!on && rk < 0.003 && !st && !th && !gp) return;
     this.root.updateMatrixWorld(true);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
     // The run clip is a short-stepped jog (its planted foot travels at about 1.7 m/s). The thighs are swung wider so the stride covers the ground the hero really moves over,
@@ -821,7 +830,8 @@ class Actor {
       this._rot(t.legL, _pax, -2.3 * rk); this._rot(t.legR, _pax, -2.45 * rk); this._rot(t.leg2L, _pax, 2.7 * rk); this._rot(t.leg2R, _pax, 2.85 * rk); }
     if (on) { this._rot(r.chest, fl.ax, a * 0.5); this._rot(r.chest, UPV, a * 0.3 * fl.side); this._rot(r.neck, fl.ax, a * 0.3); this._rot(r.head, fl.ax, a * 0.35); }
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
-    if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE); }
+    if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
+    if (gp) this.poseGripL(r); }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
     this.applyFix(dt);
@@ -1112,7 +1122,7 @@ function leapSlam() { const Pl = player; const p = Pl.pos.clone().addScaledVecto
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
 function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, 0.03); sfx.hurt();
   vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
-  if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.5; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);
+  if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);
   if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); Pl.play('Death', false, 0.1, 1.2); Pl.kb.addScaledVector(d, 3.5); Pl.hitFrom(from, 1.6); Pl.dth = 0; onPlayerDeath(); } }
 
 // ---------------- enemy AI

@@ -347,7 +347,9 @@ Asked: "fix the motion animation a lot"; "fix the broken arm angles and the clum
 | `gmob2.js` 844x390, 390x844, 1180x820, 820x1180 | every on-screen button on screen and on top; 0 errors |
 | `gfinal.js` | pc 8.6–12.1 ms/frame, phone 5.7–6.4 ms/frame, 0 errors; `gskills.js` 0 errors; `ghitch2.js` no new shader program |
 
-Not done / weak: the light-hit clip bends him far forward; the backhand still spins him through 180 degrees; walk clip loaded but not used (the game has no slow-move state); Overhead Slash, Whirlwind, Leap Slam and Execution are still the old one-handed clips; left hand not pinned to the hilt (no IK); not seen on a real phone.
+**Hourly tick (same night):** left hand on the hilt for the two-handed clips (`poseGripL`: the wrist slides along the hilt to where the clip has it, onto the idle two-handed grip, out-of-reach targets pulled in so the wrist never leaves the forearm, arm solved with the clip's own elbow direction). `ggrip.js`: wrist to grip 0.00–0.02 m in idle, run, backhand, slam and stop (was 0.13–0.25 m), elbow 73–152 degrees, wrist on the forearm. Light hit plays only its first 0.2 s (the clip folds him double after that). gfinal 0 errors, ghitch2 no new program.
+
+Not done / weak: the backhand still spins him through 180 degrees; walk clip loaded but not used (the game has no slow-move state); Overhead Slash, Whirlwind, Leap Slam and Execution are still the old one-handed clips; left hand not pinned to the hilt (no IK); not seen on a real phone.
 
 ## Known issues and risks
 

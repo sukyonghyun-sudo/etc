@@ -13,8 +13,9 @@ Each item lists what "done" means.
 - [x] Two-handed three-hit combo, impact timing measured, damage windows unchanged
 - [x] Phone: portrait view widened; buttons checked in landscape, portrait and after turning the phone
 - [ ] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (generate 4 clips, about 1,680 credits)
-- [ ] Left hand pinned to the hilt (two-bone IK) for the two-handed clips
-- [ ] Light hit: softer clip (less bend); backhand: less spin
+- [x] Left hand pinned to the hilt (two-bone IK) for the two-handed clips (2026-12-10, hourly tick)
+- [x] Light hit: only the first snap of the clip plays (0.2 s), then back to guard
+- [ ] Backhand (second strike): less spin
 - [ ] Walk state for a half-pushed stick (clip `MG Walk` is loaded)
 - [ ] Enemy motion pass with the same pipeline (templar, paladin, boss share the hero's retarget path)
 - [ ] Weapon system foundation: weapon class on items, model swap in the hand, per-class move table (see `DARK_FANTASY_COMBAT_SYSTEM.md`)

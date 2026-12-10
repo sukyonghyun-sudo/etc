@@ -17,7 +17,7 @@
 | Unsheathed Idle / Run, 1st–3rd Strike | Fikso Animated Warrior (CC BY 4.0) 리타깃 | | | 예비(쓰지 않음) |
 | Overhead Slash, Whirlwind, Leap Slam, Execution, Death, Dash | Fikso 리타깃 | | 스킬 3개·처형·죽음 | 사용(한손, 교체 예정) |
 
-절차 레이어(코드): 피격 스프링(`fl`), 회전 기울기(`leanT`), 착지 등. 옛 달리기 보폭 넓히기와 몸 전체 회전 구르기는 꺼짐.
+절차 레이어(코드): 왼손 칼자루 고정(`poseGripL`, 양손 MG 클립에서 손이 30–46 cm 안에 있을 때), 피격 스프링(`fl`), 회전 기울기(`leanT`), 착지 등. 옛 달리기 보폭 넓히기와 몸 전체 회전 구르기는 꺼짐.
 
 ## 적
 | 적 | 출처 | 비고 |
