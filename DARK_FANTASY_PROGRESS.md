@@ -185,6 +185,23 @@ Wheel zoom ranges 0.62–1.3 and is saved.
 - `MOB = (touch && !HQ) || ?mob` loads that set. Measured with `tools/qa/gmob.js` (iPhone 13 landscape emulation): 269 MB of textures, 0 errors. The touch stick and skill buttons work.
 - Download on a phone: about 38 MB instead of 67 MB.
 
+## Feel and VFX pass (2026-12-10)
+
+User feedback: movement slow, animation clumsy, no hit impact, effects weak. Findings and fixes:
+
+- **Slow motion on phones:** the frame loop capped game time at 1/20 s per frame, so below 20 fps the whole game slowed down. Long frames are now simulated in steps of at most 1/30 s, up to 0.1 s per frame. Measured with `tools/qa/gfx.js`: 6.3 m per real second at 12 fps.
+- **Black boxes on PC (high quality):** GTAOPass hid only points and lines in its depth/normal pass. Damage numbers, sprites, the sword trail and every transient FX quad were drawn into it as solid geometry, which gave black rectangles and a screen-sized black shape on the heavy strike. The pass now also hides sprites, the FX group and transparent blended materials.
+- **Orange square cards:** the trail shader's "embers" were hashed UV blocks. Removed; heavy swings now shed real spark particles from the blade tip.
+- **Movement:** run 5.6 → 6.3 m/s. Acceleration 7 → 13 and turning 11 → 17. Run and idle blends are shorter. The touch stick reaches full speed at about half deflection.
+- **Combat flow:** the next strike chains 0.13 s after the impact (heavy: 0.24 s) instead of after the full recovery. Movement cancels 0.18 s after the impact.
+- **Impact:** hit-stop 0.06 → 0.085 s (heavy 0.1 → 0.15 s). Camera zoom punch. Knockback 4 → 5.5 (heavy 8 → 10). Enemy hit freeze longer, with dust at the feet.
+- **New VFX (all shader-made, no texture files):**
+  - Impact cut streak and ray star.
+  - Volumetric smoke and dust billboards (`src/smoke_block.js`): fbm cloud, lit from above, eroding edges. Used for footsteps, hits, the heavy strike, the leap slam and death smoke.
+  - Blood mist on flesh hits.
+  - Noise-eroded sword-trail tail with a hot edge that cools to ember.
+- **Rejected:** Kenney Particle Pack (CC0). The user found it too cartoonish, and kenney.nl refuses scripted downloads anyway.
+
 ## Known issues and risks
 
 - Pine twig cards are the largest remaining cost. A card-aware LOD would be the next step if the frame rate is short on low-end GPUs.
