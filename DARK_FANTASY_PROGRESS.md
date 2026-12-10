@@ -326,10 +326,33 @@ Asked: "motion and animation still look cheap; hit feel; polish the skills; chec
 
 Open from the audit (not done): King's Blessing is not saved across a reload; enemy damage does not scale with waves; discarding an item has no confirmation; no buy-back; interface scale 120 % at 1280x720 pushes the life numbers under the action bar; toast draws behind an open panel; quests are all active from the start. Weak spots the polish agent named: leap landing flash is still a large white blob, pillars merge into one mass with six enemies close, hero base-motion changes are small, the second basic strike registers after the blade has passed.
 
+## Hero motion rebuild, mobile pass (2026-12-10, late night)
+
+Asked: "fix the motion animation a lot"; "fix the broken arm angles and the clumsy walk and run"; "I check on a phone: mobile controls and speed, buttons must work in landscape and portrait"; "report every 6 hours, check Slack every hour".
+
+- **New hero clips from Magnific text-to-motion** (Meshy, SMPL-H skeleton; 10 generations, 4,200 credits; licence in the asset catalog). Pipeline: FBX → Blender headless merge (`_qa/magnific/merge.py`) → `game/tools/retarget_mg.mjs` → `game/assets/chr2/heroanim.glb` (+ phone copy), loaded next to `warrior.glb` and appended to its clips.
+  - Retarget fixes found on the way: this rig hangs the chest under `coreIK` and the hands under `handIK`, so every bone needs its translation track (first try folded the body); the export carries the pelvis at world height (ground offset per clip); loops closed by spreading (first pose x inverse last pose) over the last 0.4 s; run cut on matching foot contacts (1.6 s, four steps).
+  - Sword: follows the right palm with the idle grip; when both palms are on the hilt, the blade is aimed from the left hand through the right (the palm alone pointed it through the body).
+- **In game:** guard idle (two hands), shoulder-carry run (rate = speed / 3.7 m/s, footsteps on four contacts), braking stop clip when a fast run is released, real shoulder roll (the old spin-the-whole-body layer is off), light hit when standing, heavy stagger (over 80 damage, 0.55 s, faces the blow, roll can cancel it). The stride-widening layer for the old jog is off.
+- **Combo:** three two-handed strikes (diagonal cut, backhand, overhead slam). Impact = fastest blade-tip frame (`tools/qa/gtip.js`); clip starts trimmed so the real-time impact and damage windows are unchanged (0.357 / 0.446 / 0.53 s). Third strike is now a slam, not a thrust (heavy cone and knockback instead of the thrust ones).
+- **Trail:** history 0.27 → 0.17 s, window narrower, edge and core dimmer for normal cuts (the wide two-handed arcs drew a pale half-dome).
+- **Phones:** portrait view widened (vertical FOV grows with the square root of the aspect drop: about 57 degrees at 390x844, was 36); `heroanim.glb` added to the phone asset set (its absence stalled phone loading).
+
+| Check | Result |
+|---|---|
+| `gmg.js` per clip, side and front | all 13 clips hold together; sword in hand; images `_qa/mg/` |
+| `gmove.js` in play | idle, run, stop, roll, hit, stagger in sequence, 0 errors (`DARK_FANTASY_REPORTS/2026-12-10/01_*`, `hero_motion_ingame.mp4`) |
+| `gtip.js` | blade-tip peak at 0.53 / 0.617 / 0.633 s clip time = the table's `hc` |
+| `gtouch.js` (real touch events) | landscape, portrait, and after turning the phone twice: stick moves 2.53 m, attack/roll/skill buttons start atk/dodge/s1 |
+| `gmob2.js` 844x390, 390x844, 1180x820, 820x1180 | every on-screen button on screen and on top; 0 errors |
+| `gfinal.js` | pc 8.6–12.1 ms/frame, phone 5.7–6.4 ms/frame, 0 errors; `gskills.js` 0 errors; `ghitch2.js` no new shader program |
+
+Not done / weak: the light-hit clip bends him far forward; the backhand still spins him through 180 degrees; walk clip loaded but not used (the game has no slow-move state); Overhead Slash, Whirlwind, Leap Slam and Execution are still the old one-handed clips; left hand not pinned to the hilt (no IK); not seen on a real phone.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
-- The roll, the hit reactions and the attack timing are procedural. Authored clips (a real roll, staggers) would look better if clips with a usable licence are found.
+- The roll, hit, stagger, stop and basic strikes are generated clips (2026-12-10); skills and death still use the old set.
 - Not checked on a real phone or a real 1440p monitor in this pass: headless Chrome on the development PC only. The frame times above are for that machine.
 - The published page was not opened in a browser (the in-app browser is not signed in); the published bundle was booted locally instead.
 - `orbs` / `updateOrbs` are unused now that apostates throw fireballs.

@@ -7,6 +7,20 @@ Take the first unchecked item. When it is done:
 
 Each item lists what "done" means.
 
+## Master directive (2026-12-10) — animation and mobile first
+
+- [x] Hero locomotion and reactions from generated clips: guard idle, run, stop, roll, light hit, heavy stagger
+- [x] Two-handed three-hit combo, impact timing measured, damage windows unchanged
+- [x] Phone: portrait view widened; buttons checked in landscape, portrait and after turning the phone
+- [ ] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (generate 4 clips, about 1,680 credits)
+- [ ] Left hand pinned to the hilt (two-bone IK) for the two-handed clips
+- [ ] Light hit: softer clip (less bend); backhand: less spin
+- [ ] Walk state for a half-pushed stick (clip `MG Walk` is loaded)
+- [ ] Enemy motion pass with the same pipeline (templar, paladin, boss share the hero's retarget path)
+- [ ] Weapon system foundation: weapon class on items, model swap in the hand, per-class move table (see `DARK_FANTASY_COMBAT_SYSTEM.md`)
+- [ ] Armour pieces that change the look; new enemies and the first boss per `DARK_FANTASY_BOSS_AND_WAVE.md`
+- [ ] Phone: panel text size in portrait; check on a real phone
+
 ## Motion pass follow-ups (2026-12-10)
 
 - [x] Run stride, attack timing, thrust third strike, key handling, close camera

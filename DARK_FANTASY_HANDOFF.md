@@ -274,3 +274,10 @@ node mobtex.mjs                 # assets/*.glb → assets/m/ 512px 세트. glb�
     - Side effect: each key signal moves the page's idea of the mouse to the top edge until the real mouse moves again, so a hover tooltip can blink.
   - If the user later wants a native MSW game instead, the rebuild notes below still apply.
 - **Earlier reduced scope (superseded by the line above, kept for the numbers)**: side-view, MSW resources only. Move; 3-hit combo with buffer (hits at 0.36 / 0.45 / 0.53 s, damage 100–138 / 112–150 / 215–300, third is a thrust: longer and narrower reach, bigger lunge, hit-stop 0.17 s against 0.115 s); roll 0.6 s with 0.48 s of invulnerability that cancels an attack and resets the combo; one melee enemy from the ghoul numbers (hp 280, speed 3.5, damage 38–54); waves of `12 + wave * 6` with enemy hp `* (1 + wave * 0.06)`; hit flash, knockback, damage numbers, HP bar and wave counter. Left for later: the three skills, fireball bombardment, boss every third wave, other enemy types, loot and shop.
+
+
+## 2026-12-10 밤: 생성 동작 파이프라인
+- 주인공 동작 일부는 `game/assets/chr2/heroanim.glb`(+`assets/m/chr2/` 폰 사본)에서 온다. `tpl.html`이 로드 목록 끝에 붙이고 `G.warrior.animations`에 더한다. `mkpub.py` 목록에도 있다.
+- 만들기: `game/tools/retarget_mg.mjs` + `cfgMG.json`, 원본은 `_qa/magnific/`(git 제외)의 FBX와 `merge.py`. 자세한 절차는 `DARK_FANTASY_SESSION_RESUME.md`.
+- 이 뼈대는 가슴이 `coreIK` 아래, 손이 `handIK` 아래에 있어서 모든 뼈에 위치 트랙이 필요하다.
+- 새 QA: `gmg.js`(클립 하나), `gmove.js`(이동·구르기·피격 연속, `1`을 주면 영상용 매 프레임), `gtip.js`(칼끝 속도→타격 시각), `gtouch.js`(실제 터치 이벤트, 가로·세로·회전), `gmob2.js`(버튼이 화면 안·맨 위인지), `gvid.js`(보고 영상 프레임).

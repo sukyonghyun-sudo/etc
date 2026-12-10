@@ -20,7 +20,7 @@ def put(rel, data):
 def b64(rel):
     put('assets/' + rel + '.txt', base64.b64encode(open(os.path.join(G, 'assets', rel.replace('/', os.sep)), 'rb').read()))
 names = lambda key: re.findall(r"'([A-Za-z0-9_.]+)'", re.search(r'const ' + key + r' = \[(.*?)\]', tpl, re.S).group(1))
-glbs = ['chr2/%s.glb' % n for n in ('warrior', 'stelae', 'king')] + ['chr3/' + f for f in sorted(os.listdir(os.path.join(G, 'assets', 'chr3'))) if f.endswith('.glb')]
+glbs = ['chr2/%s.glb' % n for n in ('warrior', 'stelae', 'king', 'heroanim')] + ['chr3/' + f for f in sorted(os.listdir(os.path.join(G, 'assets', 'chr3'))) if f.endswith('.glb')]
 glbs += ['props/%s.glb' % n for n in names('PROPS')] + ['env/%s.glb' % n for n in names('ENV')]
 for g in glbs: b64(g); b64('m/' + g)
 b64('tex/misty_pines.hdr')

@@ -1,0 +1,107 @@
+{
+ "source": "D:/claude-work/ashen-vale/_qa/magnific/mg_src.glb",
+ "target": "../assets/chr2/warrior.glb",
+ "out": "../assets/chr2/heroanim.glb",
+ "fps": 30,
+ "inPlaceAll": true,
+ "clips": [
+  {
+   "src": "mg_run",
+   "name": "MG Run",
+   "from": 0.03,
+   "to": 1.63,
+   "loop": true
+  },
+  {
+   "src": "mg_walk",
+   "name": "MG Walk",
+   "loop": true
+  },
+  {
+   "src": "mg_idle",
+   "name": "MG Idle",
+   "loop": true
+  },
+  {
+   "src": "mg_hit",
+   "name": "MG Hit",
+   "to": 1.3
+  },
+  {
+   "src": "mg_stagger",
+   "name": "MG Stagger"
+  },
+  {
+   "src": "mg_roll",
+   "name": "MG Roll",
+   "to": 1.25
+  },
+  {
+   "src": "mg_stop",
+   "name": "MG Stop"
+  },
+  {
+   "src": "mg_atk1",
+   "name": "MG Atk1",
+   "from": 0.25
+  },
+  {
+   "src": "mg_atk2",
+   "name": "MG Atk2",
+   "from": 0.6
+  },
+  {
+   "src": "mg_atk3",
+   "name": "MG Atk3",
+   "from": 0.35
+  }
+ ],
+ "hips": "spine 1_013",
+ "feet": [
+  "foot.L_018",
+  "L_Ankle"
+ ],
+ "map": {
+  "spine 1_013": "Pelvis",
+  "spine 2_014": "Spine1",
+  "spine 3_023": "Spine3",
+  "spine 4_024": "Neck",
+  "head_025": "Head",
+  "leg.L_016": "L_Hip",
+  "leg2.L_017": "L_Knee",
+  "foot.L_018": "L_Ankle",
+  "leg.R_019": "R_Hip",
+  "leg2.R_020": "R_Knee",
+  "foot.R_021": "R_Ankle",
+  "clavicle.L_026": "L_Collar",
+  "upperarm.L_027": "L_Shoulder",
+  "arm.L_028": "L_Elbow",
+  "palm.L_031": "L_Wrist",
+  "clavicle.R_051": "R_Collar",
+  "upperarm.R_052": "R_Shoulder",
+  "arm.R_053": "R_Elbow",
+  "palm.R_056": "R_Wrist"
+ },
+ "anat": {
+  "toe.L_01": "foot.L_018",
+  "toe.R_04": "foot.R_021",
+  "spine 3_023": "spine 2_014",
+  "palm.L_031": "arm.L_028",
+  "palm.R_056": "arm.R_053"
+ },
+ "aim": {
+  "spine 2_014": "spine 3_023",
+  "spine 3_023": "spine 4_024",
+  "spine 4_024": "head_025",
+  "leg.L_016": "leg2.L_017",
+  "leg2.L_017": "foot.L_018",
+  "leg.R_019": "leg2.R_020",
+  "leg2.R_020": "foot.R_021",
+  "clavicle.L_026": "upperarm.L_027",
+  "upperarm.L_027": "arm.L_028",
+  "arm.L_028": "palm.L_031",
+  "clavicle.R_051": "upperarm.R_052",
+  "upperarm.R_052": "arm.R_053",
+  "arm.R_053": "palm.R_056"
+ }
+}

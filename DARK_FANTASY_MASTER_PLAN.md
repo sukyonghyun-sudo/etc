@@ -17,6 +17,9 @@ Keep **only the current player character**: the armoured "Knight" by sanyaork, w
 
 **Scope rule:** finish and polish **Stage 1 (Ashen Vale)** completely before expanding. Never make one part premium and leave the rest behind.
 
+## 2026-12-10 master directive
+The user's "PROJECT DARK FANTASY AAA" directive (target 2026-12-14) adds: weapon system as the core, armour that changes the look, wave and boss roster, daily research / report / QA with images and video in `DARK_FANTASY_REPORTS/<date>/`, Magnific up to 10,000 credits. New docs: SESSION_RESUME (read first), COMBAT_SYSTEM, ANIMATION_CATALOG, BOSS_AND_WAVE, OPTIMIZATION, DAILY_RESEARCH, DAILY_REPORT.
+
 ## Session protocol (every session, mandatory)
 
 1. **Read all five files first:**
