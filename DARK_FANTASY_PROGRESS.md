@@ -406,6 +406,12 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Hits follow the blade: a body is cut when the blade's direction passes it (once a turn, 0.3 s cooldown; within 0.9 m every pass), 95–140; the last cut hits all within 3.4 m for 120–170. `tools/qa/gwhirlhits.js` (new): five enemies at different angles get 5–6 hits each, in the order the blade reaches them, about 0.45 s apart; 4.0 turns in 2.4 s. Total damage per enemy about the same as before.
 - Before/after video `DARK_FANTASY_REPORTS/2026-12-11/06_whirl_before_after.mp4` (`gswingview.js whirl`). `gskills` 0 errors (normal view: cuts land round the ring), `gfinal` phone 6.0–7.1 ms, 56 FPS, 0 errors.
 
+## Combat overhaul step 5: enemy hit reactions (2026-12-11, 05:00–05:40, hourly tick, no new DM)
+- Before: every blow shoved straight away from the hero, the trunk flinch twisted left or right at random, and any hit over 60 damage put an ordinary foe into the same 0.42–0.5 s hit state.
+- Now (`hurtEnemy`, `MASS`, options `force` / `sdir`): impact = force (strike 1, slam 2.2, whirl pass 0.8, whirl last cut 1.6) × this hit's damage against an ordinary strike's (crits hit harder, gear does not make every blow a stagger) / (weight × poise; weight ghoul 1, templar 1.25, apostate 0.75, knight 2.4, boss 6). Under 1.2 light (0.3 s, shove ×0.5), to 2.6 stagger (0.55 s, ×0.85, fold 1.45), above hurled (0.85 s, ×0.95, fold 2.1 = leans about 30°, dust where the feet slide). The shove and the trunk twist go the way the blade travelled (strike 1 to the hero's left, strike 2 to his right, the slam straight on, the whirl round the circle). A heavy enemy attack still cannot be broken by a light or stagger blow.
+- `tools/qa/greact.js` (new), combo on a ghoul, a templar and a knight: strikes 1–2 light, shoved 0.55–0.7 m sideways along the cut, 0.3 s; the slam hurls the ghoul and the templar 2.3–2.8 m, leaning 0.53 rad (light 0.33); the knight moves 0.2 m. Whirl: passes light (0.2–0.4 m round the circle), knight about 0.1 m. Frames `DARK_FANTASY_REPORTS/2026-12-11/07_enemy_reactions_combo.jpg`.
+- `gskills` 0 errors, `gfinal` phone 6.0–7.1 ms, 56 FPS, 0 errors, `gtap` 0.30 / 0.75 / 1.35 s, tap rules unchanged.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
