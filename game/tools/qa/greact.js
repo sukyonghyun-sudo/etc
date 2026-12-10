@@ -7,7 +7,7 @@ const { open } = require('./lib'); const fs = require('fs'), path = require('pat
     L.forEach(([k, a, r]) => { const e = __dbg.spawnEnemy(k); e.pos.set(Math.sin(a) * r, 0, Math.cos(a) * r); e.maxHp = e.hp = 1e6; e.cd = 99; e.root.rotation.y = Math.atan2(-e.pos.x, -e.pos.z); }); }, MODE);
   await step(75); const log = [];
   await p.evaluate(() => { window.__p0 = __dbg.enemies.map(e => e.pos.clone()); });
-  for (let i = 0; i < 66; i++) { await p.evaluate(m => { __dbg.press(m === 'whirl' ? 's2' : 'atk'); for (const e of __dbg.enemies) { e.cd = 99; } }, i === 0 || MODE === 'combo' ? MODE : 'none'); await step(1, 1 / 30);
+  for (let i = 0; i < +(process.env.NF || 66); i++) { await p.evaluate(m => { __dbg.press(m === 'whirl' ? 's2' : 'atk'); for (const e of __dbg.enemies) { e.cd = 99; } }, i === 0 || MODE === 'combo' ? MODE : 'none'); await step(1, 1 / 30);
     log.push(await p.evaluate(() => __dbg.enemies.map(e => ({ x: +e.pos.x.toFixed(2), z: +e.pos.z.toFixed(2), st: e.st, re: e.react ?? -1, tilt: +Math.hypot(e.lift.rotation.x, e.lift.rotation.z).toFixed(2), hp: e.hp }))));
     if (i % 3 === 0) { await p.evaluate(() => { const T = __dbg.THREE, R = __dbg.renderer, c = new T.PerspectiveCamera(40, 900 / 700, 0.1, 80); c.position.set(1.5, 6.5, -3.2); c.lookAt(0, 0.6, 1.6); R.render(__dbg.scene, c); }); await p.screenshot({ path: path.join(out, `f${String(i / 3).padStart(3, '0')}.png`) }); } }
   const names = MODE === 'whirl' ? ['ghoul', 'templar', 'knight'] : ['ghoul', 'templar', 'knight'];

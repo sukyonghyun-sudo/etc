@@ -38,7 +38,7 @@ Each item lists what "done" means.
 - [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
 - [x] Camera shake as trauma² with rotation noise (checked 12-11 06:20: already shake² noise + directional spring + horizon roll; light strike 0.32, slam 0.75)
 - [x] Enemy hit reactions: impact = force × damage against an ordinary strike / (weight × poise) → light (0.3 s, short shove), stagger (0.55 s), hurled (0.85 s, leaning far over, dust); shove and trunk twist follow the blade's travel; knight and boss barely move
-- [ ] Hit reactions follow-up: a real knock-down for the hurled tier (no fall-and-rise clip on the enemies yet)
+- [x] Knock-down for the hurled tier: ghoul and templar fall, lie and get up (12-11 08:20, existing clips, no credits; knight and apostate keep the stagger)
 - [x] Greatsword combo rebuilt as posed strikes (user DM 03:01: long-reaching wide cuts like the two reference GIFs, action, weight and speed): wide arcs at full reach, wrists cocked at the top, trunk and hips turn with the blade, the front foot steps in and plants on the impact, each cut starts where the last ended (hits 0.30 / 0.75 / 1.35 s). 6 regenerated clips (2,520 credits) tried first and rejected (hips spin 150°, blade close to the body, slam collapses to the floor)
 - [x] Slash marks, sparks, blood and floor stains follow the blade's travel (12-11 06:20)
 - [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding

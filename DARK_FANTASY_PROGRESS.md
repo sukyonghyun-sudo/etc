@@ -424,6 +424,12 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - `game/tools/qa/gcancel.js` (new): 13 cases before/after, table in DARK_FANTASY_COMBAT_OVERHAUL.md §8. `gswingview.js` gained a press-sequence mode; `DARK_FANTASY_REPORTS/2026-12-11/09_skill_transitions.mp4`.
 - `gskills` 0 errors, `gtap` unchanged, `gfinal` phone 4.3–7.2 ms, 56 FPS, 0 errors.
 
+## Combat overhaul step 8: knock-down for hurled enemies (2026-12-11, 08:00–08:30, hourly tick, no new DM)
+- Before: a hurled ghoul or templar (reaction tier 2, the slam) only staggered on its feet for 0.85 s.
+- Now: a `down` state built from clips already in the game: the ghoul is crushed face-down (`death_1` 0.55–1.15 s), lies 0.45 s and pushes up with its rise-from-the-grave crawl (`crawl_to_state`); the templar sinks to his knees and falls (`Death` 1.6–2.8 s), lies 0.5 s and gets up on the same clip run backwards. Dust and a thud on landing. Hits while down only hurt; killed while lying, the body stays down. Knight (its death clip does not move the body here, and it is rarely hurled) and apostate (floats) keep the stagger.
+- The clips move the body up to 2 m; the chest is held in place across each clip change by moving the enemy and fading an opposite offset on the body (chest positions measured with the new `game/tools/qa/gdeathclip.js`). A first try with the ghoul's backward fall flipped the body upright in the blend into the face-down crawl, so the forward fall is used.
+- `game/tools/qa/gkdview.js` (new, close camera beside the enemy): `DARK_FANTASY_REPORTS/2026-12-11/10_knockdown.mp4`. `greact` slam still 2.1–2.3 m, `gskills` 0 errors, `gtap` unchanged, `gfinal` phone 5.2–7.5 ms, 57 FPS, 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
