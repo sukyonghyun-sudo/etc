@@ -1643,6 +1643,8 @@ const IDLE_CLIP = 'MG Idle', RUN_CLIP = 'MG Run', MG_RUN_V = 3.7;
 // rec: clip speed the recovery settles to. The cut itself plays at no more than about 1.7 times the clip's own speed, so the blade can be followed; the weight is in the hold on impact and the slow recovery.
 // Two-handed strikes from text-to-motion (retarget_mg.mjs; clip starts trimmed so the wind-up fits a combo). hc measured as the fastest point of the blade tip (tools/qa/gtip.js);
 // the real-time impact (hit = hc / sp) is kept from the old one-handed set, so the combo's timing and damage windows do not change.
+// ATK_PACE: the whole combo plays at this share of the times below (user, 2026-12-10: the strikes felt too fast). Attack-speed gear and buffs still scale on top.
+const ATK_PACE = 0.8;
 const ATK = [
   { n: 'MG Atk1', hc: 0.53, sp: 0.53 / 0.357, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.357, end: 0.78, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 2.6, r: 3.0 },
   { n: 'MG Atk2', hc: 0.6, sp: 0.6 / 0.446, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.446, end: 0.80, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 2.4, r: 3.0 },
@@ -1745,12 +1747,15 @@ function updatePlayer(dt) {
   const free = Pl.st === 'idle' || Pl.st === 'run', cancel = free || Pl.st === 'atk' && (Pl.atkT || 0) > ATK[Pl.combo].hit;
   { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
+  Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
   if (acts.has('dodge') && (free || Pl.st === 'atk' || Pl.st === 'hurt')) { Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
   else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('Overhead Slash', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
   else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.set('s2'); Pl.play('Whirlwind', false, 0.1, 0); Pl.cur.time = 0.52; Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
   else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.set('s3'); Pl.play('Leap Slam', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
-  else if (acts.has('atk')) { if (free) { Pl.combo = 0; startAttack(); autoAim(); } else if (Pl.st === 'atk') Pl.buffered = true; }
+  // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
+  // is on it, so a plain tap used to queue the second strike too.
+  else if (acts.has('atk')) { if (free) { Pl.combo = 0; startAttack(); autoAim(); } else if (Pl.st === 'atk' && (Pl.atkHold <= dt * 1.5 || Pl.atkHold > 0.45)) Pl.buffered = true; }
   if (trail && (Pl.st === 'idle' || Pl.st === 'run' || Pl.st === 'hurt' || Pl.st === 'dead')) trail.target = 0;
   if (Pl.st === 'idle' || Pl.st === 'run') {
     const tv = moveDir.clone().multiplyScalar(RUN_SPD * moveMul() * ml), sp0 = Pl.vel.length(); Pl.vel.lerp(tv, 1 - Math.exp(-dt * (moving ? 11 : 9.5))); Pl.pos.addScaledVector(Pl.vel, dt);
@@ -1829,7 +1834,7 @@ function updatePlayer(dt) {
   else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
 }
 const S1_SP = 1.45;
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow(); Pl.atkT = 0; Pl.hold = 0; Pl.play(a.n, false, 0.09, 0); }
+function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.play(a.n, false, 0.09, 0); }
 function doSwing(a) { const Pl = player; const c = Pl.pos.clone().add(V3(0, 1.1, 0));
   let hits = 0; const f = Pl.fwd();
   for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05)) continue;

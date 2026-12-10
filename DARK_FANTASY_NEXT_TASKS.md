@@ -11,6 +11,8 @@ Each item lists what "done" means.
 
 - [x] Hero locomotion and reactions from generated clips: guard idle, run, stop, roll, light hit, heavy stagger
 - [x] Two-handed three-hit combo, impact timing measured, damage windows unchanged
+- [x] One tap = one strike on phones (held button keeps the combo); combo pace slowed to 0.8 (user, 2026-12-10)
+- [ ] Pale half-dome of the trail on the wide second strike
 - [x] Phone: portrait view widened; buttons checked in landscape, portrait and after turning the phone
 - [ ] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (generate 4 clips, about 1,680 credits)
 - [x] Left hand pinned to the hilt (two-bone IK) for the two-handed clips (2026-12-10, hourly tick)

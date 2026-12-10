@@ -351,6 +351,13 @@ Asked: "fix the motion animation a lot"; "fix the broken arm angles and the clum
 
 Not done / weak: the backhand still spins him through 180 degrees; walk clip loaded but not used (the game has no slow-move state); Overhead Slash, Whirlwind, Leap Slam and Execution are still the old one-handed clips; left hand not pinned to the hilt (no IK); not seen on a real phone.
 
+## Attack tap and pace (2026-12-10, 23:00, user DM)
+- User: one press gave two strikes, and the strikes felt too fast.
+- Cause: on phones the attack button counts as pressed for as long as the finger is on it, so any tap queued the next strike. Now a fresh press queues one strike; only a button held for about 0.45 s keeps the combo going (`Pl.atkHold`).
+- Pace: `ATK_PACE = 0.8` on the whole combo. First strike lands at 0.45 s (was 0.36 s); gear and buffs still scale on top.
+- QA `tools/qa/gtap.js` (real touch through CDP): 0.1 s tap → 1 strike, 0.25 s tap → 1, two taps → 2, held 2.4 s → 3 (0.45 / 1.23 / 2.12 s). 0 errors. Sheet `DARK_FANTASY_REPORTS/2026-12-10/08_combo_slower_pace.jpg`.
+- Still seen: the pale half-dome of the trail on the wide second strike.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
