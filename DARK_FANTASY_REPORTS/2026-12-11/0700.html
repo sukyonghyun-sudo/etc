@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 2026-12-11 07시 보고</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  ul { padding-left: 1.2em; margin: 8px 0; } li { margin: 4px 0; }
+  a { color: #c9a46a; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ok { color: var(--ok); }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img, figure video, audio { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .tag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 3px; margin-right: 6px; border: 1px solid var(--line); color: var(--text); }
+  .tag.real { border-color: #4b5a3e; } .tag.ai { border-color: var(--accent); color: #e0a29a; }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ashen Vale — 6시간 진행 보고</h1>
+  <p class="sub">2026-12-11 01시 → 07시 30분 · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · <a href="index.html">이전 보고 (01시)</a></p>
+
+  <div class="links">
+    <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기 (폰에서 바로 실행)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_COMBAT_OVERHAUL.md">전투 재검토 기록 (측정 표 전부)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_NEXT_TASKS.md">남은 할 일 목록</a>
+  </div>
+
+  <h2>받은 지시</h2>
+  <ul>
+    <li>01:33 — 전투 전면 재검토: 상용 게임 조사, 대검 동작·회오리 다시, 재생 속도만 올리지 말고 빠르게, 타격감(히트스톱·방향·피격 반응·소리), 보스 등장 멈춤 수치로 해결, Magnific 약 30,000 크레딧 추가, 반복 테스트, 11개 항목 보고서</li>
+    <li>02:57 — MSW판·오프라인판은 갱신하지 말고 git만</li>
+    <li>03:01 — 대검이면 범위가 긴 공격(참고 GIF 2개), 액션성, 묵직함과 속도감</li>
+  </ul>
+  <p>아래는 모두 <b>게임 페이지(git)에만</b> 반영했어요. 사진·영상은 전부 <span class="tag real">실제 게임 화면</span>이고, AI 생성 이미지는 없어요.</p>
+
+  <h2>1. 보스 등장 때 화면 멈춤 — 해결</h2>
+  <ul>
+    <li>원인 1: 보스의 붉은 조명이 등장 순간 새로 생겨서, 조명을 받는 재질 셰이더 40개를 한꺼번에 다시 만듦. → 조명을 처음부터 꺼진 채로 두고 켜기만 함.</li>
+    <li>원인 2: 등장 연출 카메라가 한 번도 안 그려진 곳을 처음 비춤. → 로딩 중에 장면 전체를 한 번 그려 둠.</li>
+  </ul>
+  <table>
+    <tr><th></th><th>수정 전</th><th>수정 후</th></tr>
+    <tr><td>PC 최악 프레임</td><td class="n">9,613 ms</td><td class="n ok">35 ms</td></tr>
+    <tr><td>폰 모드 최악 프레임</td><td class="n">9,424 ms</td><td class="n ok">약 18 ms</td></tr>
+    <tr><td>셰이더 프로그램 (등장 전 → 후)</td><td class="n">146 → 186</td><td class="n ok">146 → 146</td></tr>
+  </table>
+
+  <h2>2. 대검 3연타 — 범위가 긴 공격으로 다시 만듦</h2>
+  <ul>
+    <li>Magnific으로 3연타 동작 6개를 다시 만들어 재 봤는데(2,520 크레딧), 모두 허리만 크게 돌고 칼이 몸 가까이 머물러서 안 썼어요.</li>
+    <li>대신 코드로 자세를 직접 잡았어요: 1타 오른쪽 위에서 사선 내려베기, 2타 왼쪽 아래에서 반대로 쓸어베기, 3타 머리 위에서 내려찍기. 칼을 팔 길이 끝까지 뻗고, 앞발을 크게 내딛고, 뒷발이 따라옴.</li>
+    <li>준비는 짧게, 베기는 빠르게, 베고 난 뒤 무게가 남게. 맞는 시각 0.30 / 0.75 / 1.35초 (이전 0.53 / 1.32 / 2.30초).</li>
+  </ul>
+  <figure><video src="05_combo_before_after.mp4" controls preload="metadata" playsinline></video>
+    <figcaption><span class="tag real">실제 게임 화면</span>앞: 이전, 뒤: 이후 (앞 2.4초 실제 속도, 뒤 반속)</figcaption></figure>
+
+  <h2>3. 회오리 — 다시 만듦</h2>
+  <ul>
+    <li>왼쪽으로 감았다 풀며 시작, 초당 약 2.2바퀴, 칼을 수평으로 멀리 뻗고, 발이 돌며 디딤, 마지막에 크게 한 번 더 벰.</li>
+    <li>피해는 칼이 지나가는 적에게만(이전: 0.25초마다 범위 안 전부). 둘러싼 적 5마리가 칼이 닿는 순서대로 각각 5–6번 맞음.</li>
+  </ul>
+  <figure><video src="06_whirl_before_after.mp4" controls preload="metadata" playsinline></video>
+    <figcaption><span class="tag real">실제 게임 화면</span>회오리 이전 / 이후</figcaption></figure>
+
+  <h2>4. 타격감</h2>
+  <ul>
+    <li>히트스톱: 세상 전체가 느려지던 것을 빼고, 칼과 맞은 몸만 잠깐 멈춤.</li>
+    <li>소리: 맞은 적의 재질(살·뼈·쇠)에 따라 다른 타격음, 같은 소리 연속 금지.</li>
+    <li>적 피격 반응: 칼이 지나간 방향으로 밀리고 비틀림. 세기·적 무게에 따라 3단계 — 약함 0.3초 움찔 / 경직 0.55초 / 날아감 0.85초. 1·2타는 0.4–0.6m, 3타 내려찍기는 2.3–2.8m 날아감, 무거운 기사는 0.2m.</li>
+    <li>베기 자국·피·불꽃·바닥 핏자국이 칼이 지나간 방향으로 생김(이전: 자국은 무작위 각도, 피는 주인공 반대쪽).</li>
+    <li>도약 착지 때 화면이 하얗게 타던 문제 수정(큰 섬광은 한 순간에 두 개까지).</li>
+  </ul>
+  <figure><img src="07_enemy_reactions_combo.jpg" alt="적 피격 반응 0.1초 간격" loading="lazy">
+    <figcaption><span class="tag real">실제 게임 화면</span>구울·템플러·기사가 3연타에 밀리는 모습 (0.1초 간격)</figcaption></figure>
+  <figure><img src="08_slash_blood_direction.jpg" alt="베기 자국 방향" loading="lazy">
+    <figcaption><span class="tag real">실제 게임 화면</span>2타 베기 자국이 모든 적에서 같은 방향</figcaption></figure>
+
+  <h2>5. 스킬 전환·시전 시간 (방금 07시)</h2>
+  <ul>
+    <li>지금 못 쓰는 구르기·스킬 입력을 0.3초 들고 있다가, 쓸 수 있게 되면 바로 나가요. 이전에는 그냥 사라졌어요.</li>
+    <li>심판·도약·회오리 중에도 정해진 시점부터 구르기·다른 스킬·공격·달리기로 빠져나올 수 있어요. 이전에는 끝날 때까지 갇혀 있었어요.</li>
+    <li>심판이 0.72초 → 0.62초에 맞아요(준비만 짧게, 내려치기와 회복은 그대로).</li>
+  </ul>
+  <table>
+    <tr><th>상황 (스킬 시작 기준)</th><th>이전</th><th>이후</th></tr>
+    <tr><td>1타 준비 중 심판 입력</td><td>사라짐</td><td class="n ok">0.15초에 심판</td></tr>
+    <tr><td>심판 준비 중 구르기</td><td>사라짐</td><td class="n ok">바로 구름</td></tr>
+    <tr><td>회오리 중간 구르기</td><td>사라짐</td><td class="n ok">바로 구름</td></tr>
+    <tr><td>도약 착지 직후 심판</td><td>사라짐</td><td class="n ok">1.10초에 심판</td></tr>
+    <tr><td>이동 키를 누른 채 심판 → 달리기</td><td class="n">1.37초</td><td class="n ok">1.07초</td></tr>
+  </table>
+  <figure><video src="09_skill_transitions.mp4" controls preload="metadata" playsinline></video>
+    <figcaption><span class="tag real">실제 게임 화면</span>1타 준비 → 심판 → 1타, 그리고 심판 → 구르기</figcaption></figure>
+
+  <h2>확인한 것</h2>
+  <table>
+    <tr><th>확인</th><th>결과</th></tr>
+    <tr><td>모든 스킬 점검 (오류)</td><td class="ok">0</td></tr>
+    <tr><td>폰 모드 프레임 시간</td><td class="n ok">4.3–7.2 ms</td></tr>
+    <tr><td>실시간 FPS</td><td class="n ok">56</td></tr>
+    <tr><td>탭 규칙 (탭 1타 / 두 번 2타 / 누르고 있기 3타)</td><td class="ok">그대로</td></tr>
+    <tr><td>폰 가로·세로·회전 터치</td><td class="ok">정상</td></tr>
+  </table>
+
+  <h2>Magnific 크레딧</h2>
+  <p>이번 6시간: 2,520 (3연타 동작 6개, 안 씀). 누적 <b>10,845 / 40,000</b>.</p>
+
+  <h2>아직 남은 것</h2>
+  <ul>
+    <li>날아가는 적이 넘어졌다 일어나는 동작 (적 클립 없음)</li>
+    <li>Magnific 비주얼: 적 표면, 피·타격 텍스처, 무기 재질 — 실제로 나아지는 곳만</li>
+    <li>걷기 클립 (420 크레딧, 생성 여부 물어 둠)</li>
+    <li>웨이브 시작 순간 한 프레임 125–143 ms, 20초에 한 번꼴 200 ms 프레임</li>
+    <li>반복 플레이 테스트와 최종 11개 항목 보고서</li>
+  </ul>
+</main>
+</body>
+</html>
