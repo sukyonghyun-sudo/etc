@@ -1507,6 +1507,27 @@ class Actor {
     this._setWorld(sw, _t4);
     _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(C.poleR[0]).addScaledVector(UPV, C.poleR[1]).addScaledVector(_tf, C.poleR[2]));
     _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(C.poleL[0]).addScaledVector(UPV, C.poleL[1]).addScaledVector(_tf, C.poleL[2])); }
+  // Greatsword strikes (2026-12-11 overhaul, user: wide, long-reaching cuts, heavy but fast). The text-to-motion strike clips spun the hips 150-200 degrees and kept the blade
+  // close to the body, so the strikes are posed by hand on top of the guard idle: the blade travels a wide arc in a tilted plane at full arm's reach (swingPose), the trunk
+  // and hips turn with it, the body sinks onto a front foot that steps in and plants on the impact, and both arms are solved onto the hilt. S: world-space targets for this frame.
+  poseSwing(r, S, k) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
+    _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry));
+    for (const [a, b, e, T] of [[t.legL, t.leg2L, t.footL, S.fL], [t.legR, t.leg2R, t.footR, S.fR]]) {   // legs: each ankle onto its target, the knee bent the way the clip bends it, the sole kept as it was
+      e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq); _tw.setFromMatrixPosition(e.matrixWorld).lerp(T, k);
+      _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25);
+      this._reach(a, b, e, _tw, _tp); e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq2); this._rotQ(e, _tq2.invert().premultiply(_tq)); }
+    const tw = S.tw * k; if (t.coreIK) this._rot(t.coreIK, UPV, tw * 0.4); this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, S.pit * k); this._rot(r.neck, UPV, -tw * 0.45);
+    sw.updateWorldMatrix(true, false); sw.matrixWorld.decompose(_pv1, _tq, _pv2);   // where the clip has the sword (blended from at the start and the end)
+    _td.copy(S.d); _tx.copy(S.x).addScaledVector(_td, -S.x.dot(_td)).normalize(); _tz.crossVectors(_tx, _td).normalize(); _tq2.setFromRotationMatrix(_t4.makeBasis(_tx, _td, _tz));
+    _t2.fromArray(THR.gR); _t3.fromArray(THR.gL); _tp.setFromMatrixPosition(_t2).multiply(_pv2).applyQuaternion(_tq2); _tj.copy(S.h).sub(_tp);   // the sword's origin, so the right hand's grip lands on S.h
+    t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
+    _ts.setFromMatrixPosition(t.upperarmR.matrixWorld); _tc.setFromMatrixPosition(t.upperarmL.matrixWorld);
+    const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.985, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
+    _t4.compose(_tj, _tq2, _pv2);
+    for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
+    _pv1.lerp(_tj, k); _tq.slerp(_tq2, k); _t4.compose(_pv1, _tq, _pv2); this._setWorld(sw, _t4);
+    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]));
+    _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(THR.poleL[0]).addScaledVector(UPV, THR.poleL[1]).addScaledVector(_tf, THR.poleL[2])); }
   // The generated two-handed clips put the left hand 13-25 cm off the hilt (the source body is not the hero's). When the clip has it near, the wrist is moved onto the idle
   // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
   poseGripL(r) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); _t3.fromArray(THR.gL); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
@@ -1532,8 +1553,10 @@ class Actor {
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
-    const gp = this === player && !th && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
-    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (!on && rk < 0.003 && !st && !th && !gp) return;
+    const sv = this === player && this.swK > 0.003 && this.swS && !th && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR && r.tk.footL && r.tk.footR;
+    const gp = this === player && !th && !sv && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (!on && rk < 0.003 && !st && !th && !gp && !sv) return;
+    if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
     this.root.updateMatrixWorld(true);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
     // The run clip is a short-stepped jog (its planted foot travels at about 1.7 m/s). The thighs are swung wider so the stride covers the ground the hero really moves over,
@@ -1550,6 +1573,7 @@ class Actor {
     if (on) { this._rot(r.chest, fl.ax, a * 0.5); this._rot(r.chest, UPV, a * 0.3 * fl.side); this._rot(r.neck, fl.ax, a * 0.3); this._rot(r.head, fl.ax, a * 0.35); }
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
+    if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK));
     if (gp) this.poseGripL(r); }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
@@ -1647,10 +1671,45 @@ const IDLE_CLIP = 'MG Idle', RUN_CLIP = 'MG Run', MG_RUN_V = 3.7;
 // clip is skipped (c0, clip seconds; measured with tools/qa/gkeys.js: blade tip still low and the trunk barely turned before it), so the cut itself plays at
 // the same speed as before and the blow lands sooner: 0.525 / 0.56 / 0.75 s → 0.38 / 0.38 / 0.55 s. Recovery windows shortened separately (chainT, moveT below). Lunge scaled by old/new hit so each blow still steps in as far. The slam hands back to the guard 0.35 s after impact (end 0.7) and its recovery stops at clip 1.42 (cap), just as the blade bites: the clip's kneel after it held him down for almost a second.
 const ATK_PACE = 1.0;
+// sw: the posed strike (swingPose). The blade turns in a plane spanned by a (its direction at the impact, hero frame: left, up, forward) and b (the side it comes from):
+// angle aw at the top of the wind-up, 0 at the impact, af at the end of the carry-through (degrees). The hands go round a smaller angle (cock) at ext metres from the
+// pivot pv, so the wrists are cocked at the top and the arms and blade are one straight line at the impact (the longest reach). tB: the cut itself (wind-up top to impact),
+// tC: the carry-through. tw / hy: how much the chest / hips turn with the hands. lead: the foot that steps in (to step, from the root) and plants on the impact; the other
+// comes up to rear afterwards. Each cut ends where the next one starts: low left → flat back-hand sweep to the right shoulder → up over the head and down.
 const ATK = [
-  { n: 'MG Atk1', c0: 0.3, hc: 1.1, sp: 0.8 / 0.38, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.38, end: 0.7, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 2.87, r: 3.0 },
-  { n: 'MG Atk2', c0: 0.25, hc: 0.73, sp: 0.48 / 0.38, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.38, end: 0.72, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 2.84, r: 3.0 },
-  { n: 'MG Atk3', c0: 0.35, hc: 1.33, sp: 0.98 / 0.55, ea: 0.55, ep: 2.6, rec: 0.55, hit: 0.55, end: 0.7, cap: 1.42, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 5.9, lw: [0.56, 0.9], heavy: true, r: 3.8 }];
+  { n: 'MG Atk1', hit: 0.30, end: 0.55, chain: 0.13, move: 0.2, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 5.6, lw: [0.15, 0.85], r: 3.3, cone: 1.1,
+    sw: { a: [0, -0.18, 1], b: [-0.6, 0.8, 0], aw: 150, af: -100, cock: 0.55, pv: [-0.06, 1.3, 0.1], ew: 0.24, eh: 0.62, ef: 0.5, tB: 0.11, tC: 0.2, tw: 0.62, hy: 0.32, pit: [-0.1, 0.2], drop: 0.09, lead: 'L', step: [0.26, 0.45], rear: [-0.22, -0.3] } },
+  { n: 'MG Atk2', hit: 0.28, end: 0.53, chain: 0.13, move: 0.2, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 5.2, lw: [0.15, 0.85], r: 3.4, cone: 1.55,
+    sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.22, tw: 0.62, hy: 0.36, pit: [0, 0.14], drop: 0.12, lead: 'R', step: [-0.18, 0.5], rear: [0.3, -0.18] } },
+  { n: 'MG Atk3', hit: 0.46, end: 0.8, chain: 0.3, move: 0.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 7.2, lw: [0.35, 0.9], heavy: true, r: 3.9, cone: 0.75,
+    sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.16, 0.34], drop: 0.17, lead: 'L', step: [0.24, 0.62], rear: [-0.2, -0.42] } }];
+const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
+const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world
+const toHero = (ry, v, out) => out.set(Math.cos(ry) * v.x - Math.sin(ry) * v.z, v.y, Math.sin(ry) * v.x + Math.cos(ry) * v.z);
+// Where the sword and the feet are at strike time at (see ATK.sw). Wind-up: from wherever the blade was when the strike began (the guard, or the end of the last cut) up to
+// the top, quickly at first and creeping into the top (the held moment before the drop); the cut: accelerating through the arc to the impact; then the carry-through, slowing.
+function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D = Math.PI / 180, F = Pl.swFrom, ry = Pl.root.rotation.y;
+  SW_A.fromArray(W.a).normalize(); SW_B.fromArray(W.b).addScaledVector(SW_A, -SW_B.dot(SW_A)).normalize();
+  const pl = (al, out) => out.copy(SW_A).multiplyScalar(Math.cos(al)).addScaledVector(SW_B, Math.sin(al));
+  let al, ext, wA = 1, ph;   // ph: 0 → 1 through the wind-up, 1 → 2 through the cut, 2 → 3 through the carry-through
+  if (at < tB0) { const u = at / tB0; wA = 1 - Math.pow(1 - u, 2.6); al = W.aw * D; ext = W.ew; ph = u; }
+  else if (at < hit) { const s = (at - tB0) / W.tB; al = W.aw * D * (1 - Math.pow(s, 1.8)); ext = W.ew + (W.eh - W.ew) * s * s; ph = 1 + s; }
+  else { const s = Math.min(1, (at - hit) / W.tC), e = 1 - Math.pow(1 - s, 2.5); al = W.af * D * e; ext = W.eh + (W.ef - W.eh) * e; ph = 2 + s; }
+  pl(al, SW_V); pl(al + Math.PI / 2, SW_X); pl(al * W.cock, SW_HD); const az = Math.atan2(SW_HD.x, SW_HD.z);
+  const drop = W.drop * (ph < 1 ? 0.25 * wA : ph < 2 ? 0.25 + 0.75 * (ph - 1) : 1 - 0.5 * sm(hit + W.tC, hit + W.tC + 0.4, at)), yaw = W.hy * az * (ph < 1 ? wA : 1);
+  SW_H.fromArray(W.pv).addScaledVector(SW_HD, ext); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
+  if (wA < 1 && F) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); SW_H.lerp(F.h, 1 - wA); }
+  const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3() });
+  toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
+  S.tw = clamp(W.tw * az * (ph < 1 ? wA : 1), -1.1, 1.1); S.yaw = yaw; S.drop = drop; S.pit = ph < 1 ? W.pit[0] * wA : ph < 2 ? W.pit[0] + (W.pit[1] - W.pit[0]) * (ph - 1) : W.pit[1] * (1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at));
+  // feet: the front one steps in during the wind-up and the cut, landing just before the impact (the stamp is the weight of the blow); the rear one comes up after it
+  const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(pf[k].y);
+  const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit + 0.1, hit + 0.38, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
+  ft(ld, W.step[0], W.step[1], oL).sub(pf[ld]).multiplyScalar(s1).add(pf[ld]); oL.y += 0.11 * Math.sin(Math.PI * s1);
+  ft(rr, W.rear[0], W.rear[1], oR).sub(pf[rr]).multiplyScalar(s2).add(pf[rr]); oR.y += 0.06 * Math.sin(Math.PI * s2);
+  { const dx = oR.x - Pl.pos.x, dz = oR.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.72) { oR.x = Pl.pos.x + dx * 0.72 / l; oR.z = Pl.pos.z + dz * 0.72 / l; } }   // a rear foot left too far behind is dragged along
+  return S; }
+
 
 // ---------------- enemies
 const enemies = []; let PACK = null;
@@ -1750,6 +1809,7 @@ function updatePlayer(dt) {
   if (Pl.st === 'dead') { if (!Pl.dth && Pl.stT > 0.3 && Pl.rig && Pl.rig.head.matrixWorld.elements[13] < 0.6) { Pl.dth = 1; const h = V3().setFromMatrixPosition(Pl.rig.head.matrixWorld).setY(0); puff(h, 5, 1.4, 0.9); dustWave(h, 1.3, 6, 0.14); sfx.thud(); kick(0.2); } return; }   // the body lands
   const free = Pl.st === 'idle' || Pl.st === 'run', cancel = free || Pl.st === 'atk' && (Pl.atkT || 0) > ATK[Pl.combo].hit;
   { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
+  { const on = Pl.st === 'atk' && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
   if (acts.has('dodge') && (free || Pl.st === 'atk' || Pl.st === 'hurt')) { Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
@@ -1776,17 +1836,18 @@ function updatePlayer(dt) {
     Pl.hold = Math.max(0, (Pl.hold || 0) - dt); Pl.atkT += dt * Pl.ak * (Pl.hold > 0 ? 0.06 : 1);   // the blade stops dead in what it hits for a moment (set in doSwing)
     const a = ATK[Pl.combo], at = Pl.atkT, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, 22);
     // The clip is driven by hand: it gathers, cuts at a speed the eye can follow, carries through and settles slowly.
-    if (Pl.curName === a.n) { const c = Pl.cur, v = at - a.hit, pk = a.sp * (a.ea + (1 - a.ea) * a.ep); c.timeScale = 0;
+    if (Pl.swOn) swingPose(Pl, a, at);
+    else if (Pl.curName === a.n) { const c = Pl.cur, v = at - a.hit, pk = a.sp * (a.ea + (1 - a.ea) * a.ep); c.timeScale = 0;
       c.time = Math.min(c.getClip().duration - 0.002, a.cap || 1e9, at < a.hit ? (a.c0 || 0) + (a.hc - (a.c0 || 0)) * (a.ea * u + (1 - a.ea) * Math.pow(u, a.ep)) : a.hc + a.rec * (v + (pk / a.rec - 1) * 0.1 * (1 - Math.exp(-v / 0.1)))); }
     Pl.leanT.set(u < 0.5 ? -0.05 : at < a.hit + 0.1 ? (a.heavy ? 0.2 : 0.12) : 0, 0, 0);
     if (a.thrust) Pl.thrE = at >= a.hit ? 1 : u < 0.62 ? -0.16 * sm(0.2, 0.62, u) : -0.16 + 1.16 * Math.pow((u - 0.62) / 0.38, 1.6);   // drawn back a little further, then driven out fastest at the end
     if (at < a.hit) { const f = Pl.fwd(); let room = 9; for (const e of enemies) { if (!e.alive) continue; const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, al = dx * f.x + dz * f.z; if (al > 0 && Math.abs(dx * f.z - dz * f.x) < e.rad + 0.45) room = Math.min(room, al - e.rad - 1.25); }
       Pl.pos.addScaledVector(f, Math.min(Math.max(room, 0), a.lunge * dt * Pl.ak * 1.1 * sm(...(a.lw || [0.25, 0.7]), u) * (1 - sm(0.93, 1, u)))); }   // the step goes in with the cut, not before it, and stops at sword's length from whoever stands in the way
-    if (at > a.hit - 0.14 && !Pl.swung) { Pl.swung = true; sfx.whoosh(a.heavy ? 0.7 : 1 + Pl.combo * 0.15); }
-    if (trail) { trail.target = at > a.hit - (a.heavy ? 0.14 : 0.09) && at < a.hit + 0.05 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
+    const tB = a.sw ? a.sw.tB : 0.12; if (at > a.hit - tB - 0.03 && !Pl.swung) { Pl.swung = true; sfx.whoosh(a.heavy ? 0.7 : 1 + Pl.combo * 0.15); }
+    if (trail) { trail.target = a.sw ? (at > a.hit - tB - 0.01 && at < a.hit + a.sw.tC * 0.7 ? 1 : 0) : at > a.hit - (a.heavy ? 0.14 : 0.09) && at < a.hit + 0.05 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
     if (a.heavy && trail && trail.on > 0.5 && RS() < 0.6) burst(trail.tipWorld().clone(), 2, new THREE.Color(2.4, 0.85, 0.22), 1.2, 1.2, 0.45, 5);
     if (!Pl.hitDone && at >= a.hit) { Pl.hitDone = true; doSwing(a); }
-    const chainT = a.hit + (a.heavy ? 0.26 : 0.17), moveT = a.hit + (a.heavy ? 0.32 : 0.22);   // research: next blow about 0.2 s after the hit, free movement about 0.3 s after
+    const chainT = a.hit + (a.chain ?? (a.heavy ? 0.26 : 0.17)), moveT = a.hit + (a.move ?? (a.heavy ? 0.32 : 0.22));   // research: next blow about 0.2 s after the hit, free movement about 0.3 s after
     if (Pl.buffered && Pl.combo < 2 && at >= chainT) { Pl.combo++; startAttack(); autoAim(); }
     else if ((moving && at >= moveT) || at >= a.end + 0.2) { Pl.set(moving ? 'run' : 'idle'); Pl.combo = 0; if (moving) Pl.play(RUN_CLIP, true, 0.12, 1.1); }
   } else if (Pl.st === 'dodge') { if (trail) trail.target = 0; const u = Math.min(1, Pl.stT / ROLL_T), f = Pl.fwd(); Pl.leanT.set(0, 0, 0); Pl.vel.copy(f).multiplyScalar(RUN_SPD * 0.9);
@@ -1840,10 +1901,18 @@ function updatePlayer(dt) {
   else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
 }
 const S1_SP = 1.45;
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.play(a.n, false, 0.09, 0); }
+function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0;
+  const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
+  if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
+  if (Pl.curName !== IDLE_CLIP) Pl.play(IDLE_CLIP, true, 0.12);
+  // the blade as it is now (the guard, or where the last cut ended), in the hero's frame: the wind-up starts from here, so one cut runs into the next
+  const ry = Pl.root.rotation.y, m = r.sword.matrixWorld.elements, F = Pl.swFrom || (Pl.swFrom = { d: V3(), x: V3(), h: V3() });
+  toHero(ry, SW_V.set(m[4], m[5], m[6]).normalize(), F.d); toHero(ry, SW_V.set(m[0], m[1], m[2]).normalize(), F.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmR.matrixWorld).sub(Pl.pos), F.h);
+  const chained = Pl.swK > 0.5 && Pl.swS; Pl.swFeet = { L: (chained ? Pl.swS.fL : V3().setFromMatrixPosition(r.tk.footL.matrixWorld)).clone(), R: (chained ? Pl.swS.fR : V3().setFromMatrixPosition(r.tk.footR.matrixWorld)).clone() };
+  swingPose(Pl, a, 0); }
 function doSwing(a) { const Pl = player; const c = Pl.pos.clone().add(V3(0, 1.1, 0));
   let hits = 0; const f = Pl.fwd();
-  Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05)) continue;
+  Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.cone || (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05))) continue;
     hitE(e, a.dmg[0], a.dmg[1], 'strike', Pl.pos, { kb: a.thrust ? 17 : a.heavy ? 14 : 7 }); hits++; if (e.T.steel) Pl._steelHit = true; }   // armour rings only when armour was hit; flesh is heard per body (hurtEnemy)
   // Hit stop only on the blade and the bodies it is in (attacker's swing held, each victim frozen and juddering in hurtEnemy); the world keeps running.
   // One stop per swing, a little shorter the more bodies it passes through (k(n) from DARK_FANTASY_COMBAT_RESEARCH.md).

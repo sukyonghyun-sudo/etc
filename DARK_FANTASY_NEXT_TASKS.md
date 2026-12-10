@@ -38,7 +38,8 @@ Each item lists what "done" means.
 - [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
 - [ ] Camera shake as trauma² with rotation noise
 - [ ] Enemy hit reactions: direction, light / heavy / stagger, poise per enemy, knockback by weight
-- [ ] Greatsword combo motion rework (anticipation / contact / follow-through ratios, hip leads the blade), regenerate if needed
+- [x] Greatsword combo rebuilt as posed strikes (user DM 03:01: long-reaching wide cuts like the two reference GIFs, action, weight and speed): wide arcs at full reach, wrists cocked at the top, trunk and hips turn with the blade, the front foot steps in and plants on the impact, each cut starts where the last ended (hits 0.30 / 0.75 / 1.35 s). 6 regenerated clips (2,520 credits) tried first and rejected (hips spin 150°, blade close to the body, slam collapses to the floor)
+- [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding; trail width and blood direction along the new arcs
 - [ ] Whirlwind rebuilt: real spin, damage ticks matched to the blade, start and end, per-enemy cooldown
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps

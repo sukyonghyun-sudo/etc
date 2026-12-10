@@ -393,6 +393,13 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Sound: armour clang only when armour was hit, flesh per body, a low thud under the slam; at most three of one sound within 50 ms, no take twice in a row, pitch ±7 %.
 - `gclip.js` records the same fixed-step scene for before/after review. `gfinal` phone 4.5–7.0 ms, 56 FPS, 0 errors; `gtouch` OK.
 
+## Combat overhaul step 3: greatsword combo as posed strikes (2026-12-11, 03:10–03:50, user DM 03:01 with two reference GIFs)
+- User: the greatsword still looks bad; a greatsword should make long-reaching attacks like the references; keep action, weight and speed. Also: stop updating the MSW and offline copies, update only git (Pages).
+- Six new text-to-motion clips (two 8 s combos, three single strikes, a spin; 2,520 credits). Measured with the new `tools/qa/gswing.js` (blade-tip speed, arc, reach from the hips, hip yaw, distance between the hands per swing) and blade-tip path plots: every clip turns the hips 150–200° through a cut, reach stays 1.4–1.8 m, the slam ends crouched on the floor. None used.
+- The strikes are posed in code instead (`Actor.poseSwing`, `swingPose`, `ATK[].sw`): the blade turns in a tilted plane (diagonal from over the right shoulder to the low left, a flat back-hand sweep to the right shoulder, up over the head and down to the ground ahead), the hands go round a smaller angle so the wrists are cocked at the top and arms and blade are one line at the impact; the chest and hips turn with the hands; the body sinks; the front foot steps in and lands just before the impact (left, right, left), the rear foot comes up after; both arms and both legs solved by two-bone reach; the guard idle plays underneath. Wind-up 0.19/0.17/0.33 s, cut 0.11/0.11/0.13 s, carry-through 0.2/0.22/0.08 s.
+- Ranges 3.0/3.0/3.8 → 3.3/3.4/3.9 m, the sweep's cone ±89° (was ±60°), the slam's ±43°; step-in about 0.8/0.75/1.3 m. Trail on for the whole cut.
+- `gtap`: hits 0.30 / 0.75 / 1.35 s (were 0.38 / 0.93 / 1.65), tap 1 / two taps 2 / hold 3 strikes. `gswingview.js` (new): two fixed cameras, no enemies; before/after video `DARK_FANTASY_REPORTS/2026-12-11/05_combo_before_after.mp4`. `gclip` with four enemies: the cuts land (2 / 4 / 1 bodies). `gskills` 0 errors, `gfinal` phone 5.5–7.2 ms, 56 FPS, 0 errors, `gtouch` OK.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
