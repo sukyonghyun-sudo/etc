@@ -29,6 +29,21 @@ Each item lists what "done" means.
 - [ ] Armour pieces that change the look; new enemies and the first boss per `DARK_FANTASY_BOSS_AND_WAVE.md`
 - [ ] Phone: panel text size in portrait; check on a real phone
 
+## Combat overhaul (user DM 2026-12-11 01:33, tracking `DARK_FANTASY_COMBAT_OVERHAUL.md`)
+- [x] Research commercial ARPG combat into `DARK_FANTASY_COMBAT_RESEARCH.md` (sources, per-topic application, priorities)
+- [x] Boss arrival freeze: persistent boss light (light count never changes), whole-scene warm-up draw, apostate fade form drawn (9.6 s → no hitch, measured)
+- [ ] Wave-start 125–143 ms frame and the ~200 ms frame every ~20 s (cause not found)
+- [ ] Tempo: cancel and buffer windows per attack, shorter recovery, move and attack speed, skill transitions
+- [ ] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
+- [ ] Camera shake as trauma² with rotation noise
+- [ ] Enemy hit reactions: direction, light / heavy / stagger, poise per enemy, knockback by weight
+- [ ] Greatsword combo motion rework (anticipation / contact / follow-through ratios, hip leads the blade), regenerate if needed
+- [ ] Whirlwind rebuilt: real spin, damage ticks matched to the blade, start and end, per-enemy cooldown
+- [ ] Hit sounds layered by weight and material, no immediate repeats, voice cap
+- [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps
+- [ ] Walk clip for a half-pushed stick (420 credits, now inside the overhaul budget)
+- [ ] Repeated playtests, before/after video, HTML report in 11 parts
+
 ## Motion pass follow-ups (2026-12-10)
 
 - [x] Run stride, attack timing, thrust third strike, key handling, close camera

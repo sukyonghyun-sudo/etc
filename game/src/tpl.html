@@ -312,6 +312,9 @@ moon.shadow.mapSize.set(HQ ? 4096 : MOB ? 1024 : 2048, HQ ? 4096 : MOB ? 1024 : 
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04; scene.add(moon, moon.target);
 const MOON_DIR = V3(0.45, 0.75, -0.5).normalize();
 const heroLight = new THREE.PointLight(0xe8d6bc, 7, 8, 1.7); scene.add(heroLight);
+// The boss's red glow lives in the scene from the start, dark until he comes. A light added or removed mid-game changes the light count, and three.js then
+// recompiles every lit material at once: the boss's arrival froze the screen for 9.6 s (40 programs), and his body leaving took the light away again.
+const bossLight = new THREE.PointLight(0xff3a1a, 0, 8, 2); scene.add(bossLight);
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
@@ -941,7 +944,7 @@ function spawnEnemy(kind) {
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
   ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
   if (T.float) { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.5, 0.045, 0.03), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.scale.set(2.4, 1.0, 1); g.position.y = 0.1; e.root.add(g); }
-  if (T.boss) { boss = e; const L = new THREE.PointLight(0xff3a1a, 6, 8, 2); L.position.y = 2.4; e.root.add(L); e.bl = L; e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); startCine(e); }
+  if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); startCine(e); }
   uiOnSpawn(e); enemies.push(e); return e;
 }
 let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that catches six enemies gave six white flashes stacked into one blob
@@ -1197,6 +1200,7 @@ function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.6) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
 function updateWaves(dt) {
+  if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
   if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; waveLeft = 12 + wave * 6; waveTimer = 2.4; camPull = 0.8; uiOnWave(); const bw = wave % 3 === 0; banner(bw ? 'WAVE ' + wave + ' — THE FORGOTTEN KNIGHT' : 'WAVE ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
@@ -1344,6 +1348,13 @@ window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt);
   warm[2].mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await renderer.compileAsync(scene, camera); warm[2].mats.forEach(m => { m.transparent = false; m.needsUpdate = true; });   /* the floating apostate fades in and out: both forms of its material */
   renderer.setRenderTarget(null); wx.forEach(m => scene.remove(m));
   for (const o of scene.children) if (o.isInstancedMesh) STATICS.push(o); for (const o of STATICS) { o.updateMatrixWorld(true); o.traverse(x => { x.matrixAutoUpdate = false; x.matrixWorldAutoUpdate = false; }); }   /* compiled for the HDR target the scene is really drawn into, or every prop recompiles the first time it comes into view */
+  // One frame with nothing culled, under the loading screen: every material is drawn once (program linked by the driver, textures uploaded, shadow and AO
+  // variants too). Before, only what the opening camera saw was ready, and the boss cinematic's camera swing met the rest of the vale for the first time:
+  // ten-odd programs finished linking and their textures went up in one frame (86–139 ms hitches as he arrived, again when the camera came back).
+  // The apostate's fading form is drawn too: compiled but never drawn, its first fade cost 50 ms when the first one rose.
+  { const fc = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); composer.render();
+    warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
+    for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
 window.__dbg = { audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };

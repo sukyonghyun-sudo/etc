@@ -379,6 +379,13 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Sheet `DARK_FANTASY_REPORTS/2026-12-11/04_leap_landing_before_after.jpg` (left old build, right new build, same scene with six enemies): the white haze over the hero is gone, the bodies read, an ember star stays at the impact.
 - Smoke: `gskills` 0 errors; `gfinal` phone 6.1–7.5 ms, real-time readout 56 FPS, 0 errors.
 
+## Combat overhaul directive, step 1: boss arrival freeze (2026-12-11, 02:20–03:30, user DM 01:33)
+- Directive: full combat review against commercial ARPGs (research first), greatsword and Whirl motions, tempo, cut-into-flesh hit feel, the boss arrival freeze (find the real cause, show numbers), Magnific up to about 30,000 more credits, a report in 11 parts. Tracking file `DARK_FANTASY_COMBAT_OVERHAUL.md`; research `DARK_FANTASY_COMBAT_RESEARCH.md` (37 sources).
+- Boss freeze measured with new `tools/qa/gbossspike.js` (real-time rAF, long tasks, program count, CPU profile): 9.6 s frame on PC, 9.4 s in phone mode as he arrived; 40 programs (146 → 186) compiled in that frame.
+- Cause 1: the boss's red point light was added to the scene at spawn; a changed light count recompiles every lit material. Now one boss light lives in the scene from the start at intensity 0, follows him and fades after he falls (his body leaving would have recompiled again).
+- Cause 2: the cinematic camera swung over parts of the vale never drawn since start; their programs finished linking and their textures went up in that frame (86–139 ms, again when the camera came back), and the apostate's fading form had only been compiled (50 ms). Warm-up now draws the whole scene once with culling off (shadows and AO too) and draws the apostate's transparent form. `gfirstuse.js`: 0 slow first uses, 0 compiles during the boss wave.
+- After: boss arrival and fight worst frame 35 ms (PC), phone mode about 18 ms; program count unchanged. Left open: one 125–143 ms frame right after a wave is called (cause not found yet), and a roughly 200 ms frame about every 20 s in play with only ~75 ms of CPU in it (GPU side suspected).
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
