@@ -29,6 +29,7 @@ const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch
 const HQ = Q.has('hq') || (!Q.has('low') && (QPREF ? QPREF === 'high' : !IS_TOUCH));
 const MOB = (IS_TOUCH && !HQ) || Q.has('mob');   // phones: same models with 512 px textures (assets/m/), about a quarter of the GPU memory
 if (IS_TOUCH) document.body.classList.add('touch');
+if (Q.has('credits') || window.AV_CRED) document.body.classList.add('cred');   // the on-screen credit window: off on the public site (the Credits panel carries it), on in the video builds
 const A = './assets/';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

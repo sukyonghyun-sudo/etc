@@ -6,6 +6,7 @@ import os, re, sys, base64, shutil, json
 D = os.path.dirname(os.path.abspath(__file__)); G = os.path.dirname(D)
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(G, 'pub')); LIMIT = 56 * 1024 * 1024
 t = open(os.path.join(G, 'index.html'), encoding='utf-8').read(); tpl = open(os.path.join(D, 'tpl.html'), encoding='utf-8').read()
+a = "if (Q.has('credits') || window.AV_CRED)"; assert t.count(a) == 1; t = t.replace(a, "if (true)")   # artifact and offline builds are for video: the credit window shows
 a = "const loadG = f => gl.loadAsync(A + f);"; assert t.count(a) == 1
 t = t.replace(a, "const b64buf = async f => { const s = await (await fetch(A + f + '.txt')).text(); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };\n"
   "const loadG = async f => gl.parseAsync(await b64buf(f), '');\n"

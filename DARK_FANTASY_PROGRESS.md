@@ -274,6 +274,8 @@ User request: the UI must not look machine-made; replace clumsy motion; sharper 
 
 - Credit window (2026-12-10): minimap removed (and its Settings row); the CC BY credit now sits bottom right in a framed window (leather frame, title strip, vellum page, Cormorant 700 for legibility); hidden on phones. gfinal 0 errors (pc/phone/rt), goffline 0 errors / 0 requests, published 1796880854-b26d.
 
+- Public site (2026-12-10): repo made public, GitHub Pages from `claude/adoring-gauss-ng9gnu` at https://sukyonghyun-sudo.github.io/etc/game/ (checked live: 0 errors, plays). The on-screen credit window is off there (body.cred); mkpub.py turns it on for the artifact and offline builds, `?credits` turns it on anywhere.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
