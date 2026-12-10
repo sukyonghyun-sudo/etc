@@ -9,6 +9,12 @@ def rep(a, b):
 rep("const s = await (await fetch(A + f + '.txt')).text();", "const s = document.getElementById('av:' + f).textContent;")
 rep("const t = await tl.loadAsync(A + 'tex/' + f);", "const t = await tl.loadAsync(document.getElementById('av:tex/' + f).textContent);")
 rep("const MOB = (IS_TOUCH && !HQ) || Q.has('mob');", "const MOB = false;")
+# offline build only: a shorter header and a smaller credit window
+rep("<h3>3D models <span>Sketchfab · CC BY 4.0 · modified</span></h3>", "<h3>Sketchfab <span>CC BY 4.0 · modified</span></h3>")
+rep("width:380px;padding:0 9px 9px", "width:316px;padding:0 7px 7px")
+rep("#cbox .say{font-family:var(--fb);font-size:15.5px;font-weight:700;line-height:1.32;", "#cbox .say{font-family:var(--fb);font-size:13px;font-weight:700;line-height:1.3;")
+rep("#cbox .pg{padding:11px 15px 9px;", "#cbox .pg{padding:8px 12px 6px;")
+rep("font-style:italic;font-weight:600;font-size:13px;color:#5d4428}", "font-style:italic;font-weight:600;font-size:11.5px;color:#5d4428}")
 im = re.search(r'<script type="importmap">.*?</script>', t, re.S).group(0); t = t.replace(im, '')
 m = re.search(r'<script type="module">(.*?)</script>', t, re.S); main = m.group(1)
 # three.js modules: relative imports become bare names, every name maps to a blob made at start-up
