@@ -12,7 +12,7 @@ addEventListener('resize', () => { for (const n of openP) fitPanel(PNL[n]); });
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }
   openP.add(n); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; }
-function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0);
+function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0);
   if (n === 'inv') { INV.forEach(it => it && (it.isNew = false)); $('.mb.inv').classList.remove('on'); }
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
@@ -130,7 +130,7 @@ function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== '
   $$('#qlist .qi').forEach(e => e.onclick = () => { selQuest = e.dataset.q; renderQuestLog(); });
   const Q = QUESTS.find(q => q.id === selQuest), s = qState(Q.id);
   $('#qdet').innerHTML = `<div class="lbl">${s.st === 'done' ? 'Completed' : 'Objectives'}</div><h3>${Q.n}</h3><p>${Q.d}</p>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')
-    + `<div class="rule" style="margin:16px 0 10px"></div><div class="lbl">Rewards</div><p class="rw" style="font-family:var(--ft);font-size:13px">${fmt(Q.rw.xp)} XP &nbsp;·&nbsp; <span class="coin"></span>${fmt(Q.rw.gold)} Gold${Q.rw.item ? ` &nbsp;·&nbsp; <span style="color:${RAR[Q.rw.item].c}">${RAR[Q.rw.item].n} item or better</span>` : ''}</p>`; }
+    + `<div class="rule" style="margin:16px 0 10px"></div><div class="lbl">Rewards</div><p class="rw" style="font-family:var(--ft);font-size:13px">${fmt(Q.rw.xp)} XP &nbsp;·&nbsp; <span class="coin"></span>${fmt(Q.rw.gold)} Gold${Q.rw.item ? ` &nbsp;·&nbsp; <span style="color:${RAR[Q.rw.item].c}">${RAR[Q.rw.item].n} item${Q.rw.item < RAR.length - 1 ? ' or better' : ''}</span>` : ''}</p>`; }
 
 // ---------------- world map
 const mapx = $('#mapc').getContext('2d');
@@ -168,7 +168,7 @@ function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [
     b.append(r); }
   const f = mkEl('div', '', ''); f.style.cssText = 'display:flex;gap:10px;margin-top:14px'; const rs = mkEl('button', 'btn sm', 'Restore defaults'), del = mkEl('button', 'btn sm red', 'Erase saved game');
   rs.onclick = () => { Object.assign(SETTINGS, SET_DEF); saveSettings(); applyAudio(); uiResize(); renderSettings(); };
-  del.disabled = !readSave(); del.onclick = () => confirmBox('Erase Save', 'Erase your saved vigil? This cannot be undone.', () => { LS.del(SAVE_KEY); renderSettings(); refreshTitle(); feed('Saved game erased', '#a48e68'); }, 'Erase'); f.append(rs, del); b.append(f); }
+  del.disabled = !readSave(); del.onclick = () => confirmBox('Erase Save', 'Erase your saved vigil? This cannot be undone.', () => { LS.del(SAVE_KEY); if (started) { window.__noSave = true; location.reload(); return; } renderSettings(); refreshTitle(); feed('Saved game erased', '#a48e68'); }, 'Erase');   /* erased while playing: back to the title, or the autosave would write it straight back */ f.append(rs, del); b.append(f); }
 
 // ---------------- pause
 $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; if (b.dataset.open) { closePanel('pause', true); openPanel(b.dataset.open, true); return; }
@@ -185,7 +185,7 @@ let DLG_LAST = '';
 function say(t) { DLG_LAST = t; const el = $('#dsay'); clearInterval(sayTimer); const t0 = performance.now(); el.textContent = ''; sayTimer = setInterval(() => { const i = Math.ceil((performance.now() - t0) * 0.09); el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(sayTimer); }, 16); tone(0.5, 98, 92, 0.05, 'sine'); }
 $('#dsay').addEventListener('pointerdown', () => { clearInterval(sayTimer); const o = DLG_LAST; if (o) $('#dsay').textContent = o; });
 function dlgOptions() { const blessP = 60 + PS.level * 15; const opts = [['Who are you?', () => say(DLG.who)], ['What happened to this place?', () => say(DLG.what)], ['Show me your offerings.', () => openPanel('shop')],
-    [`Bless my blade. (<span class="coin"></span>${blessP})`, () => { if (PS.gold < blessP) { say(DLG.poor); uiSnd.deny(); return; } PS.gold -= blessP; addBuff('bless', 120); say(DLG.bless); uiSnd.legend(); feed("King's Blessing: +15% damage for 2 minutes", '#f0cf86'); }], ['Farewell.', () => { say(DLG.bye); setTimeout(() => closePanel('dlg'), 900); }]];
+    [`Bless my blade. (<span class="coin"></span>${blessP})`, () => { if (hasBuff('bless')) { say('“The stone has already answered you. Come back when it fades.”'); uiSnd.deny(); return; } if (PS.gold < blessP) { say(DLG.poor); uiSnd.deny(); return; } PS.gold -= blessP; addBuff('bless', 120); say(DLG.bless); uiSnd.legend(); feed("King's Blessing: +15% damage for 2 minutes", '#f0cf86'); }], ['Farewell.', () => { say(DLG.bye); setTimeout(() => closePanel('dlg'), 900); }]];
   $('#dopt').innerHTML = opts.map(([t], i) => `<div class="opt" data-i="${i}"><span class="keycap">${i + 1}</span>${t}</div>`).join(''); $$('#dopt .opt').forEach(o => o.onclick = () => opts[+o.dataset.i][1]()); DLGOPT = opts; }
 let DLGOPT = [];
 function talk() { if (!PS.talked) { PS.talked = true; questEvent('talk'); } openPanel('dlg'); say(DLG.hello); }
@@ -219,8 +219,9 @@ addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 
   if (openP.has('dead')) return;
   if (openP.has('dlg') && /^[1-5]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
   if (openP.has('conf') && k === 'enter') { $('#cfy').click(); return; }
-  if (k === 'escape') { if (drag) { drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
+  if (k === 'escape') { if (drag) { drag.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no'); drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
   if (k === 'v') { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); return; }   // close view / high view
+  if (openP.has('conf')) return;   // nothing opens underneath a question that is waiting for an answer
   if (k === 'tab') { e.preventDefault(); togglePanel('map'); return; }
   const P = { i: 'inv', b: 'inv', c: 'char', k: 'skill', l: 'quest', m: 'map' }[k]; if (P) { togglePanel(P); return; }
   if (openP.size) return;

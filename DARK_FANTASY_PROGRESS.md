@@ -298,6 +298,34 @@ Asked: fireballs from the left and right, then "go over all the details again: m
 
 Not fixed: two long frames about one second after play starts (0.5 s and 0.9 s, no shader or texture involved; the JS profile shows the time outside script). The ambient-occlusion pass still re-fetches its override program per object type (about 0.8 ms a frame).
 
+## Motion, skills and systems pass (2026-12-10, night)
+
+Asked: "motion and animation still look cheap; hit feel; polish the skills; check everything and fix it; why is the trail choppy".
+
+- **Sword trail was never on the blade.** `SkinnedMesh.getVertexPosition` (r187) already applies the bones and the trail applied them again, so the ribbon was drawn metres away (the pale wedge in the leap was this). Fixed, and rebuilt: 56 samples over 0.27 s, tail fades and narrows, samples filled in along the arc between frames, burns out instead of being cleared, holds during hit-stop. Sheets `_qa/agent_polish/before_trail_combo.png` / `after_trail_combo.png` (60 fps).
+- **Hit reactions:** enemies fold further and are shoved harder but shorter; heavy blows more (flinch above 1). Smear and trail bodies near black (anything above about 0.02 linear reads as pale fog in this scene).
+- **Skills (sub-agent):** whirlwind driven by hand (wind-up, steady spin, final cut) with dragged dust and tangential embers, ticks exactly every 0.25 s; leap has a crouch, a real arc (`Pl.airY`), hang and fast descent with the camera following, ground-hugging dust wave; thunder slash has a hard stop and fire running along the floor to wider pillars (delay `0.06 + distance * 0.035`).
+- **Hero and enemies (sub-agent):** brake lean, turn lean, roll recovery, death shove and thud; enemy attacks gather, hold and snap (`AW`, `atkWarp`) with a lunge of 5.5 / 3.4 / 3.2 m/s (ghoul / templar / knight) instead of a flat 1.9; bodies are thrown back and land with dust. Player knock-back 3 to 4.5 on hits over 80. Damage, cooldowns, ranges and hit times unchanged.
+- **Enemies wedged behind props** (a wave could stall with one 20 m away): a chaser that has not moved 0.3 m in 1.1 s steps round to one side, then the other; after five failures further than 9 m away it comes back in from 9 m on the same bearing.
+- **Systems audit (sub-agent, read-only; scripts `game/tools/qa/gu_*.js`, images `_qa/agent_audit/`)** and fixes:
+  - Enter pressed the last mouse-clicked panel button again; after one death it re-ran `revive()` and wiped the wave. Panels now drop focus on close and `revive()` only runs when dead.
+  - Saves with missing or unknown fields crashed Continue or the whole start (no `PS`, no `EQ`/`INV`, items without `aff`, 80-slot pack, corrupt settings). `readSave()` now repairs or rejects; settings are read in a try.
+  - Cleave text said 95 / 105 / 205 % but the code deals about 119 / 131 / 258 %; character-sheet average used the same 95.
+  - King's Blessing took gold again while active; now refused.
+  - "Erase saved game" during play was undone by the autosave; it now returns to the title.
+  - Esc during a drag left the ghost cell; a hotkey opened a panel under a confirm box; skill tree column names; "Legendary item or better".
+  - The wave line ("Third Tolling · 12 remain") had vanished with the minimap; the text is back in the top-right corner.
+
+| Check | Result |
+|---|---|
+| `gu_misc.js` | Enter after "Rise again": wave 5 / 3 enemies kept (was wave 4 / 0); 0 errors |
+| `gu_shop.js` | 13 damaged save shapes: all load or are refused cleanly, corrupt settings start; blessing twice charged once; 0 errors |
+| `gu_stuck.js` | 10 hero positions, 14 enemies each: furthest enemy after 25 s is 3.6 m (was 20–23 m in three) |
+| `gfinal.js`, `gskills.js`, `gbossfx.js` on build 548,498 | 0 errors; `ghitch2.js` no new shader program in 40 s |
+| `gaudit.js` 32 s | median 16.6–18.7 ms; two start frames 0.6–0.8 s remain; later worst 220 ms |
+
+Open from the audit (not done): King's Blessing is not saved across a reload; enemy damage does not scale with waves; discarding an item has no confirmation; no buy-back; interface scale 120 % at 1280x720 pushes the life numbers under the action bar; toast draws behind an open panel; quests are all active from the start. Weak spots the polish agent named: leap landing flash is still a large white blob, pillars merge into one mass with six enemies close, hero base-motion changes are small, the second basic strike registers after the blade has passed.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

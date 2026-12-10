@@ -20,6 +20,13 @@ Each item lists what "done" means.
 - [ ] Ambient-occlusion pass re-fetches its override program per object type (about 0.8 ms a frame)
 - [ ] Ask whether the Fireball FX reference page is the user's own work
 
+## From the systems audit (2026-12-10 night), open
+- [ ] King's Blessing is lost on reload (buffs are not saved)
+- [ ] Enemy damage never scales with the wave (only count and life do)
+- [ ] Discarding an item by dragging it out has no confirmation; no buy-back at the shop
+- [ ] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel
+- [ ] Leap landing flash is a large white blob; judgement pillars merge with many enemies close; second basic strike registers late
+
 ## Phase 3a/3b — Enemy roster and combat VFX (in progress)
 
 - [x] Build the new roster (templar, ghoul, apostate, knight, boss) with per-type animation sets, grading and optimisation.

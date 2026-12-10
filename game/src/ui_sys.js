@@ -2,7 +2,7 @@
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
 const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1 };
-const SETTINGS = Object.assign({}, SET_DEF, JSON.parse(LS.get(SET_KEY) || '{}'));
+const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -121,11 +121,11 @@ const hasBuff = k => BUFFS.some(b => b.k === k);
 const aspdNow = () => ST.aspd * (hasBuff('lust') ? 1.15 : 1);
 const moveMul = () => ST.move * (hasBuff('chill') ? 0.7 : 1);
 const dmgNow = () => ST.dmgMul * (hasBuff('bless') ? 1.15 : 1);
-const avgStrike = (o = ST) => Math.round(95 * o.dmgMul * rankMul('strike') * (1 + o.crit / 100 * o.critDmg / 100));
+const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1 + o.crit / 100 * o.critDmg / 100));
 
 // ---------------- skills
 const SK = {
-  atk: { n: 'Cleave', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: 'Primary', d: () => `A three-strike greatsword chain. The third strike lands as a heavy cleave and grants <b>Bloodlust</b> (+15% attack speed). Each hit restores <b>${ST.manaHit.toFixed(1)}</b> Mana.`, dmg: () => `${Math.round(95 * rankMul('strike'))}% · ${Math.round(105 * rankMul('strike'))}% · ${Math.round(205 * rankMul('strike'))}% weapon damage` },
+  atk: { n: 'Cleave', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: 'Primary', d: () => `A three-strike greatsword chain. The third strike lands as a heavy cleave and grants <b>Bloodlust</b> (+15% attack speed). Each hit restores <b>${ST.manaHit.toFixed(1)}</b> Mana.`, dmg: () => `${Math.round(119 * rankMul('strike'))}% · ${Math.round(131 * rankMul('strike'))}% · ${Math.round(258 * rankMul('strike'))}% weapon damage` },
   dodge: { n: 'Dash', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: 'Movement', d: () => 'Lunge forward, passing through enemy blows unharmed. Cancels attacks and recovery.' },
   s1: { n: 'Judgement', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: 'Zeal', d: () => `Raise your blade and call pillars of holy fire down upon up to <b>${ST.thunderN}</b> foes ahead. Each pillar deals <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b> weapon damage and splashes nearby enemies.` },
   s2: { n: 'Whirlwind', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: 'Wrath', d: () => `Spin in a storm of steel for <b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}s</b>, striking everything around you for <b>${Math.round(70 * rankMul('s2'))}%</b> weapon damage four times per second. You can move while spinning.` },
@@ -146,7 +146,7 @@ const TREE = [
   { id: 'iron', col: 2, row: 2, max: 3, n: 'Iron Skin', icon: 'iron', d: r => `+${r * 12}% Armor.`, nx: r => `+${(r + 1) * 12}% Armor` },
   { id: 's3', col: 3, row: 0, max: 5, act: 's3' }, { id: 'quake2', col: 3, row: 1, max: 3, n: 'Aftershock', icon: 'quake2', d: r => `Leap Slam radius +${r * 10}%.`, nx: r => `+${(r + 1) * 10}% radius` },
   { id: 'vigil', col: 3, row: 2, max: 3, n: 'Ceaseless Vigil', icon: 'vigil', d: r => `Skill cooldowns are ${r * 4}% shorter.`, nx: r => `-${(r + 1) * 4}% cooldowns` }];
-const TREE_COLS = ['WRATH', 'ZEAL', 'FURY', 'BULWARK'];
+const TREE_COLS = ['STEEL', 'ZEAL', 'WRATH', 'BULWARK'];
 const ROW_LVL = [1, 3, 6];
 function nodeState(N) { const r = PS.skills[N.id] || 0; const lvlOk = PS.level >= ROW_LVL[N.row]; const parent = TREE.find(o => o.col === N.col && o.row === N.row - 1); const parOk = !parent || (PS.skills[parent.id] || 0) >= 1;
   return { r, lvlOk, parOk, can: PS.pts > 0 && lvlOk && parOk && r < N.max }; }
@@ -272,13 +272,16 @@ let deadT = -1;
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
   $('#dtx').innerHTML = `The vale claims another soul.${lost ? ` &nbsp;<span class="coin"></span>${fmt(lost)} gold was lost.` : ''}`;
   setTimeout(() => { if (AUTO) { revive(); return; } openPanel('dead'); }, 2200); }
-function revive() { closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
+function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
   waveLeft = 0; waveTimer = 2.5; wave = Math.max(0, wave - 1); Pl.pos.set(0, 0, 2); ringFX(Pl.pos, new THREE.Color(2, 1.6, 0.6), 0.3, 3, 0.8, 0.1); burst(Pl.pos.clone().add(V3(0, 1, 0)), 50, new THREE.Color(2.4, 2, 1), 2, 6, 1.2, -2); deadT = -1; save(); }
 
 // ---------------- save / load
 function save() { if (AUTO) return; const d = { v: 1, PS, INV, EQ, wave: Math.max(1, wave), seq: itemSeq, t: Date.now() }; return LS.set(SAVE_KEY, JSON.stringify(d)); }
-function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+// A save is only offered if it has the shape the loader needs; anything missing or unknown is repaired here, so an old or damaged save never leaves a dead Continue button.
+function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return null; if (!Array.isArray(it.aff)) it.aff = []; it.aff = it.aff.filter(a => a && AFF[a.k]); if (it.leg && !LEG[it.leg]) delete it.leg; if (!(it.rar >= 0 && RAR[it.rar])) it.rar = 0; return it; }
+function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.PS || typeof d.PS !== 'object' || !(d.PS.level >= 1)) return null;
+    d.INV = (Array.isArray(d.INV) ? d.INV : []).slice(0, INV.length).map(cleanItem); if (!d.EQ || typeof d.EQ !== 'object') d.EQ = {}; for (const k in d.EQ) d.EQ[k] = cleanItem(d.EQ[k]); if (!(d.wave >= 1)) d.wave = 1; return d; } catch (e) { return null; } }
 function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.skills = Object.assign({ strike: 1, s1: 1, s2: 1, s3: 1 }, d.PS.skills); d.INV.forEach((it, i) => INV[i] = it); for (const s of SLOTS) EQ[s] = d.EQ[s] || null; itemSeq = d.seq || 1000;
   for (const Q of QUESTS) qState(Q.id); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
 function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {};

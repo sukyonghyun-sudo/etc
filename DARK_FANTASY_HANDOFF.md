@@ -244,6 +244,7 @@ node mobtex.mjs                 # assets/*.glb → assets/m/ 512px 세트. glb�
 - Pose tables for enemy hands/shield live in `tpl.html` as `POSE_FIX / POSE_WALK / POSE_SEAT`, applied in `Actor.applyFix` right after the mixer.
 - **Warm-up rule (2026-12-10 evening):** any new effect that builds its own material at run time (a new `ShaderMaterial`, sprite or `addMat` variant) must be fired once in the warm-up block at the end of `tpl.html`, and the warm-up compiles with `composer.renderTarget2` bound. Otherwise the first use in play costs a 0.3–0.8 s freeze. Check with `node game/tools/qa/ghitch2.js` (lists every shader program created during play; it should print nothing).
 - Objects that never move go through `place()` or are instanced scatter: their matrices are frozen after the warm-up (`STATICS`). Anything that has to move later must not be placed with `place()`, or must set `matrixAutoUpdate`/`matrixWorldAutoUpdate` back to true.
+- Sword trail: never transform a `getVertexPosition` result by the bones again (r187 already skins it). Enemy attack timing is warped by `AW`/`atkWarp`; skill clips s1/s2 are driven by hand. Audit scripts: `gu_*.js` need `game/index.html` copied to `game/index_audit.html` first (delete it afterwards).
 - QA scripts added: `gfbside.js` (fireball sides), `gaudit.js` (real-time frame times with the autopilot), `ghitch.js`/`ghitch2.js` (long frames / new shader programs), `gprofcpu.js` (CPU profile), `gstatic.js` (which scene objects move).
 - Thrust tuning: `THR` in `tpl.html`, view with `tools/qa/gthrust.js`.
 
