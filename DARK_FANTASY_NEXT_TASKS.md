@@ -33,13 +33,14 @@ Each item lists what "done" means.
 - [x] Research commercial ARPG combat into `DARK_FANTASY_COMBAT_RESEARCH.md` (sources, per-topic application, priorities)
 - [x] Boss arrival freeze: persistent boss light (light count never changes), whole-scene warm-up draw, apostate fade form drawn (9.6 s → no hitch, measured)
 - [ ] Wave-start 125–143 ms frame and the ~200 ms frame every ~20 s (cause not found)
-- [ ] Tempo: cancel and buffer windows per attack, shorter recovery, move and attack speed, skill transitions
-- [ ] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
+- [x] Tempo pass 1: wind-up openings skipped (c0), pace 0.8 removed, chain/move windows, slam recovery capped, run 5.0 m/s (hits 0.38/0.93/1.65 s)
+- [ ] Skill transitions and cast times (with the motion rework)
+- [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets
 - [ ] Camera shake as trauma² with rotation noise
 - [ ] Enemy hit reactions: direction, light / heavy / stagger, poise per enemy, knockback by weight
 - [ ] Greatsword combo motion rework (anticipation / contact / follow-through ratios, hip leads the blade), regenerate if needed
 - [ ] Whirlwind rebuilt: real spin, damage ticks matched to the blade, start and end, per-enemy cooldown
-- [ ] Hit sounds layered by weight and material, no immediate repeats, voice cap
+- [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps
 - [ ] Walk clip for a half-pushed stick (420 credits, now inside the overhaul budget)
 - [ ] Repeated playtests, before/after video, HTML report in 11 parts

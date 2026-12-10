@@ -386,6 +386,13 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Cause 2: the cinematic camera swung over parts of the vale never drawn since start; their programs finished linking and their textures went up in that frame (86–139 ms, again when the camera came back), and the apostate's fading form had only been compiled (50 ms). Warm-up now draws the whole scene once with culling off (shadows and AO too) and draws the apostate's transparent form. `gfirstuse.js`: 0 slow first uses, 0 compiles during the boss wave.
 - After: boss arrival and fight worst frame 35 ms (PC), phone mode about 18 ms; program count unchanged. Left open: one 125–143 ms frame right after a wave is called (cause not found yet), and a roughly 200 ms frame about every 20 s in play with only ~75 ms of CPU in it (GPU side suspected).
 
+## Combat overhaul step 2: tempo, local hit stop, hit sounds (2026-12-11, 03:00)
+- `gkeys.js` on the three strike clips: each opens with a slow lift (tip low, trunk barely turned) that the 0.8 pace stretched out; the slam ends kneeling and held him down about 0.9 s; strike 1 ends with the hips at +80°, strike 2 starts at −130° (fixed with the motion rework).
+- Wind-up openings skipped per strike (`c0`), cut speed unchanged; `ATK_PACE` 1.0; chain hit+0.17 (slam 0.26), move hit+0.22 (0.32); slam recovery capped at clip 1.42 (`cap`), back to guard 0.35 s after impact; lunge rescaled so each blow steps in as far; run 4.2 → 5.0 m/s. `gtap`: hits 0.38 / 0.93 / 1.65 s (were 0.53 / 1.32 / 2.30), tap 1 / 2 / hold 3 strikes unchanged.
+- Basic strikes no longer slow the whole world (kick hit-stop 0); the blade holds 0.065 s (slam 0.11) scaled by max(0.75, 1 − 0.06(n − 1)), victims freeze and judder as before.
+- Sound: armour clang only when armour was hit, flesh per body, a low thud under the slam; at most three of one sound within 50 ms, no take twice in a row, pitch ±7 %.
+- `gclip.js` records the same fixed-step scene for before/after review. `gfinal` phone 4.5–7.0 ms, 56 FPS, 0 errors; `gtouch` OK.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
