@@ -2,7 +2,7 @@
 // interception, so no local server and no open port are needed. usage: const { open } = require('./lib');
 const { chromium } = require('playwright-core'); const fs = require('fs'), path = require('path');
 const ROOT = process.env.AV_ROOT || path.resolve(__dirname, '../../..');
-const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
+const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
 async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'game/index.html', ctxOpts = {} } = {}) {
   const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });

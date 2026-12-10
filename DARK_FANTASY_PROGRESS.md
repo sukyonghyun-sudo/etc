@@ -363,6 +363,15 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Fix: edge band only on the outer 16% of the ribbon (was 28%), ember-coloured from the start on plain cuts, dimmer (0.07 instead of 0.13); white core line 0.04 instead of 0.1 on plain cuts. Heavy strikes unchanged.
 - Sheet `DARK_FANTASY_REPORTS/2026-12-10/09_trail_no_pale_dome.jpg`: a faint thin arc is left, the pale fill is gone. 0 errors.
 
+## Sound from Magnific, greatsword combo after AAA practice, two-handed grip, skills (2026-12-11, 00:00–01:00, user DM)
+- User DM 23:34 "진행" (4 skill clips) and 23:57: no code-made sound, make it in Magnific; research how AAA games animate greatsword attacks and match it; per-weapon attack styles later; the weapon really held in the hands.
+- Sound: every synthesised voice is gone (WebAudio oscillators/noise in `sfx`, `uiSnd`, ambience, dialogue tick). 60 takes in 37 kinds generated with Magnific (ElevenLabs SFX), one shared prompt tail for a consistent set, trimmed (leading silence), loudness-normalised and encoded with ffmpeg into `game/assets/sfx/` (2.0 MB). `snd()` plays a random take at a slightly varied rate; ambience is four loops (wind, drone, brazier by distance, boss) plus bell and far clashes. The stone-hall reverb impulse stays (a reverb setting, not a sound). `mkpub.py` ships them as base64. QA `tools/qa/gsnd.js`: 60/60 takes decoded, 19 game + 14 UI sounds play, 4 loops run, 0 failed requests, 0 errors (repo and publish build).
+- Combo: research (`DARK_FANTASY_COMBAT_SYSTEM.md`) → regenerated: diagonal cut from over the right shoulder, rising cut back across (first take was one-handed and turned its back: rejected, regenerated), overhead slam (the crouch after it cut off). Impacts measured with `gtip.js`; ATK hit 0.42 / 0.45 / 0.6 s before `ATK_PACE`. `gtap.js`: strikes land at 0.53 / 1.32 / 2.30 s, one tap one strike.
+- Grip: `poseGripL` keeps the left hand on the hilt up to 0.75 m (was released past 0.3–0.46 m); when the hilt is beyond the left arm the sword turns about the right hand (≤ 0.45 rad) to meet it. `ggrip.js` worst wrist-to-hilt 0.41 m → 0.09 m; Idle/Run/Atk2 0.00.
+- Skills: Judgement (MG Judge), Whirlwind (MG Whirl: the clip turns only half a turn and back, so its arms-out pose is held and the body is turned 2.2 turns/s), Leap Slam (MG Leap), Death (MG Death); clip times remapped by measured keys (`gkeys.js`: hip/head/tip height, yaw). The grip layer covers them. `gskills.js`, `gsk2.js`: 0 errors.
+- Smoke: `gfinal` PC 8.5–11.2 ms, phone 6.6–9.1 ms, 0 errors; `gtouch` landscape/portrait/rotated all work; pubcheck 0; offline file 76.9 MiB, 0 errors, 0 requests.
+- Magnific this pass: motions 8 × 420 = 3,360; sounds 765. 4,125 in all (matches the account balance drop 3,352,253 → 3,348,128). Total to date 8,325 of the 10,000 cap; 1,675 left.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

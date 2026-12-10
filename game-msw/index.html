@@ -1415,76 +1415,59 @@ function cullScatter() {
 function cullActors() { camera.updateMatrixWorld(); _fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_fm);
   for (const e of enemies) { _fs.center.copy(e.pos); _fs.center.y += 1.2; _fs.radius = e.boss ? 7 : 4.2; const v = _fr.intersectsSphere(_fs); if (v !== e.vis) { e.vis = v; e.root.visible = v; } } }
 
-// ---------------------------------------------------------------- audio (synthesised at runtime from oscillators and noise: no sample files, nothing to license)
-// buses: sfx and ambience -> master; one shared stone-hall reverb fed by per-voice sends (sends follow the sfx / ambience volume sliders)
-let AC = null, NZ = null;
+// ---------------------------------------------------------------- audio: recorded-style sound files made with Magnific (assets/sfx, see DARK_FANTASY_ASSET_CATALOG.md), no synthesised voices
+// (user, 2026-12-11: no code-made sound, one consistent set). Buses: sfx and ambience -> master limiter; a light stone-hall reverb send per voice. Each effect has 1-4 takes,
+// picked at random and played at a slightly varied rate so repeats never match.
+let AC = null;
+const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, cast: 1, fire: 2, fbCast: 1, toll: 1,
+  amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_clash: 2, amb_boss: 1, ui_open: 1, ui_close: 1, ui_click: 2, ui_equip: 2, ui_gold: 2, ui_pickup: 1, ui_legend: 1, ui_deny: 1, ui_potion: 1, ui_level: 1, ui_quest: 1, ui_page: 1 };
+const SND = {}; let sndAsked = false;
+const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
+function sndLoad() { if (sndAsked || !AC) return; sndAsked = true;
+  for (const [k, n] of Object.entries(SND_N)) for (let i = 0; i < n; i++) loadSnd(k + '_' + i + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { (SND[k] = SND[k] || []).push(buf); if (k.startsWith('amb_')) ambStart(); }).catch(() => { }); }
 const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
   AC._sg = AC.createGain(); AC._sg.connect(AC._mg); AC._ag = AC.createGain(); AC._ag.connect(AC._mg);
-  const n = Math.floor(sr * 2.8), ir = AC.createBuffer(2, n, sr);
+  const n = Math.floor(sr * 2.2), ir = AC.createBuffer(2, n, sr);   // the room: a decaying impulse response (a reverb setting, not a sound of its own)
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.72 + (Math.random() * 2 - 1) * 0.28; d[i] = l * (1 - i / n) ** 3.4 * Math.min(1, i / (sr * 0.012)); } }
-  AC._rv = AC.createConvolver(); AC._rv.buffer = ir; const rg = AC.createGain(); rg.gain.value = 1.1; AC._rv.connect(rg).connect(AC._mg);
+  AC._rv = AC.createConvolver(); AC._rv.buffer = ir; const rg = AC.createGain(); rg.gain.value = 0.7; AC._rv.connect(rg).connect(AC._mg);
   AC._sw = AC.createGain(); AC._sw.connect(AC._rv); AC._aw = AC.createGain(); AC._aw.connect(AC._rv);
-  NZ = AC.createBuffer(1, sr * 2, sr); const z = NZ.getChannelData(0); for (let i = 0; i < z.length; i++) z[i] = Math.random() * 2 - 1;   // one shared noise source
-  applyAudio(); } AC.resume(); } catch (e) { } };
-const ENV2 = new Float32Array(24).map((_, i) => (1 - i / 23) ** 2), ENVA = new Float32Array(32).map((_, i) => { const x = i / 31; return x < 0.12 ? x / 0.12 : ((1 - x) / 0.88) ** 1.3; });
-function voiceOut(node, vol, dur, wet, bus, curve = ENV2) { const g = AC.createGain(); g.gain.setValueCurveAtTime(curve.map(v => v * vol), AC.currentTime, dur); node.connect(g).connect(bus === 'a' ? AC._ag : AC._sg);
-  if (wet > 0) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(bus === 'a' ? AC._aw : AC._sw); } }
-function noise(dur, f0, f1, q, vol, type = 'bandpass', wet = 0, bus) { if (!AC || !NZ) return; const t = AC.currentTime, s = AC.createBufferSource(); s.buffer = NZ; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2;
-  const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  s.connect(f); voiceOut(f, vol, dur, wet, bus); s.start(t, Math.random() * 1.9); s.stop(t + dur + 0.02); }
-function tone(dur, f0, f1, vol, type = 'sine', wet = 0, bus) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(bus === 'a' ? AC._ag : AC._sg);
-  if (wet > 0) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(bus === 'a' ? AC._aw : AC._sw); } o.start(t); o.stop(t + dur); }
-// struck steel: inharmonic plate partials, the higher ones dying first
-const METAL = [[1, 1, 1], [2.32, 0.55, 0.7], [4.25, 0.35, 0.5], [6.63, 0.22, 0.35], [9.38, 0.12, 0.25]];
-function metal(f, dur, vol, wet = 0.25, bus) { for (const [r, a, d] of METAL) tone(dur * d, f * r * (1 + (Math.random() - 0.5) * 0.006), f * r * 0.997, vol * a, 'sine', wet, bus); }
-// church bell: hum, prime, minor-third tierce, quint, nominal and two upper partials, long tails
-const BELL = [[0.5, 0.6, 1], [1, 1, 0.8], [1.19, 0.5, 0.6], [1.5, 0.35, 0.5], [2, 0.45, 0.45], [2.51, 0.2, 0.3], [3.01, 0.12, 0.22]];
-function toll(f = 98, vol = 0.16, dur = 5, wet = 0.5, bus) { if (!AC) return; for (const [r, a, d] of BELL) tone(dur * d, f * r, f * r * 0.998, vol * a, 'sine', wet, bus); noise(0.05, 2400, 900, 1, vol * 0.6, 'bandpass', wet, bus); }
-// throat: two detuned saws through one vocal formant
-function growl(dur, f0, f1, fm, vol, wet = 0.3, bus) { if (!AC) return; const t = AC.currentTime, f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fm; f.Q.value = 2.2;
-  for (const k of [1, 1.013]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * k, t); o.frequency.exponentialRampToValueAtTime(f1 * k, t + dur); o.connect(f); o.start(t); o.stop(t + dur + 0.05); }
-  voiceOut(f, vol, dur, wet, bus, ENVA); }
+  applyAudio(); sndLoad(); } AC.resume(); } catch (e) { } };
+// play one take of an effect: vol, playback rate (pitch), reverb send, bus ('a' = ambience), start offset in seconds
+function snd(k, vol = 1, rate = 1, wet = 0.12, bus, delay = 0) { if (!AC) return null; const L = SND[k]; if (!L || !L.length) return null; const s = AC.createBufferSource(); s.buffer = L[Math.floor(Math.random() * L.length)];
+  s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); const g = AC.createGain(); g.gain.value = vol; s.connect(g).connect(bus === 'a' ? AC._ag : AC._sg);
+  if (wet > 0) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(bus === 'a' ? AC._aw : AC._sw); } s.start(AC.currentTime + delay); return s; }
+function toll(f = 98, vol = 0.16, dur = 5, wet = 0.5, bus) { snd('toll', vol * 4, f / 98, wet, bus); }
 const sfx = {
-  whoosh: (p = 1) => { noise(0.26, 420 * p, 2100 * p, 1.5, 0.6, 'bandpass', 0.06); noise(0.2, 200, 600, 0.8, 0.22); },   // blade through air: thin whistle over a broad body
+  whoosh: (p = 1) => p < 0.9 ? snd('whooshH', 0.75, 1, 0.08) : snd('whoosh', 0.6, Math.min(1.25, p), 0.06),   // blade through air: the heavy cut has its own deeper take
   swing: () => sfx.whoosh(1),
-  // sword into armour: struck-steel partials, a bright transient and a dull body thump; the pitch moves every hit so repeats never match
-  hit: h => { metal((h ? 520 : 760) + Math.random() * 320, h ? 0.55 : 0.4, h ? 0.08 : 0.055, 0.22); noise(0.05, 7000, 3000, 0.9, h ? 0.4 : 0.3, 'highpass', 0.1);
-    tone(0.18, h ? 105 : 150, 45, h ? 0.55 : 0.32, 'triangle', 0.08); tone(h ? 0.3 : 0.16, h ? 70 : 84, 36, h ? 0.75 : 0.42, 'sine', 0.05); noise(0.09, 1900, 480, 0.8, h ? 0.38 : 0.26, 'bandpass', 0.06);   // a sub thud and a crunch under the ring of steel
-    if (h) { noise(0.3, 900, 120, 0.7, 0.35, 'lowpass', 0.2); [70, 150].forEach(d => setTimeout(() => metal(1500 + Math.random() * 900, 0.2, 0.02, 0.3), d)); } },
-  roll: () => { noise(0.32, 300, 900, 0.7, 0.2, 'bandpass', 0.05); metal(1900 + Math.random() * 500, 0.15, 0.01, 0.1); },   // mail and leather turning over
-  thud: () => { noise(0.12, 260, 80, 0.9, 0.3, 'lowpass', 0.1); tone(0.14, 80, 42, 0.3); metal(600 + Math.random() * 300, 0.2, 0.02, 0.2); },   // a body in plate meets the ground
-  fbCast: () => { noise(0.7, 260, 1500, 1.1, 0.2, 'bandpass', 0.35); tone(0.5, 180, 70, 0.12, 'sine', 0.3); },   // something burning is coming down
-  clang: () => { metal(1250 + Math.random() * 450, 0.8, 0.07, 0.35); noise(0.06, 6000, 2600, 2.5, 0.26, 'highpass', 0.15); },   // blade on blade
-  flesh: () => { noise(0.16, 700, 170, 1.3, 0.42, 'lowpass', 0.05); tone(0.12, 90, 45, 0.28); },
-  hurt: () => { noise(0.14, 1100, 240, 1, 0.32, 'lowpass', 0.1); metal(430 + Math.random() * 90, 0.3, 0.045, 0.2); tone(0.2, 120, 60, 0.3); growl(0.22, 150, 105, 700, 0.06, 0.05); },   // plate dented, breath forced out
-  groan: () => growl(0.7, 95 + Math.random() * 30, 62, 520 + Math.random() * 180, 0.25, 0.35),
-  // an armoured body falls: the crash, then plates settling
-  die: () => { noise(0.35, 500, 90, 0.8, 0.45, 'lowpass', 0.2); growl(0.6, 120 + Math.random() * 40, 60, 600, 0.15, 0.3); [90, 180, 300].forEach((d, i) => setTimeout(() => metal(900 + Math.random() * 900, 0.22, 0.05 / (i + 1), 0.25), d)); },
-  // armoured footstep: boot in mud, then the shiver of mail
-  step: () => { noise(0.07, 240, 110, 1.1, 0.16, 'lowpass', 0.02); setTimeout(() => noise(0.03, 6500, 4200, 1.5, 0.05, 'highpass', 0.04), 22 + Math.random() * 18); if (Math.random() < 0.3) metal(2300 + Math.random() * 700, 0.12, 0.006, 0.1); },
-  stomp: () => { noise(0.18, 300, 60, 0.9, 0.3, 'lowpass', 0.25); tone(0.25, 62, 34, 0.35, 'sine', 0.2); metal(380 + Math.random() * 60, 0.3, 0.012, 0.3); },   // the boss's iron tread
-  boom: () => { tone(0.7, 90, 28, 0.85, 'sine', 0.3); noise(0.6, 600, 80, 0.7, 0.55, 'lowpass', 0.45); },
-  roar: () => { growl(2.2, 68, 38, 380, 0.5, 0.5); growl(2.0, 102, 50, 760, 0.18, 0.5); noise(2.0, 900, 160, 0.6, 0.45, 'lowpass', 0.5); toll(65, 0.1, 6, 0.8); },
-  crack: () => { noise(0.9, 3000, 60, 0.4, 0.4, 'lowpass', 0.35); tone(1.1, 55, 24, 0.7, 'sine', 0.3); },
-  cast: () => { noise(0.6, 300, 1200, 3, 0.45, 'bandpass', 0.4); growl(0.6, 80, 55, 300, 0.12, 0.4); },
-  fire: () => { noise(0.9, 1400, 200, 0.5, 0.55, 'lowpass', 0.35); tone(0.8, 70, 35, 0.6, 'sine', 0.3); },
+  hit: h => h ? snd('hitH', 0.9, 1, 0.18) : snd('hit', 0.7, 1, 0.12),   // sword into armour
+  roll: () => snd('roll', 0.5, 1, 0.05),
+  thud: () => snd('thud', 0.6, 1, 0.1),
+  fbCast: () => snd('fbCast', 0.55, 1, 0.3),
+  clang: () => snd('clang', 0.6, 1, 0.3),
+  flesh: () => snd('flesh', 0.55, 1, 0.05),
+  hurt: () => snd('hurt', 0.65, 1, 0.1),
+  groan: () => snd('groan', 0.45, 1, 0.3),
+  die: () => snd('die', 0.6, 1, 0.2),
+  step: () => snd('step', 0.22, 1, 0.02),
+  stomp: () => snd('stomp', 0.6, 1, 0.25),
+  boom: () => snd('boom', 0.85, 1, 0.35),
+  roar: () => snd('roar', 0.9, 1, 0.45),
+  crack: () => snd('crack', 0.75, 1, 0.3),
+  cast: () => snd('cast', 0.6, 1, 0.35),
+  fire: () => snd('fire', 0.7, 1, 0.3),
   toll };
-// ambience: wind, a low drone, a far bell, steel clashing beyond the cliffs, fire crackle near flames, and a darker layer while the boss lives
-function ambience() { if (!AC || AC._amb) return; AC._amb = true; const n = AC.sampleRate * 4, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.985 + (Math.random() * 2 - 1) * 0.015; d[i] = l * 6; }
-  const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 380; f.Q.value = 0.6; const g = AC.createGain(); g.gain.value = 0.2;
-  const lfo = AC.createOscillator(); lfo.frequency.value = 0.07; const lg = AC.createGain(); lg.gain.value = 220; lfo.connect(lg).connect(f.frequency); lfo.start(); s.connect(f).connect(g).connect(AC._ag); s.start();
-  const osc = (fq, ty, to) => { const o = AC.createOscillator(); o.type = ty; o.frequency.value = fq; o.connect(to); o.start(); };
-  const dl = AC.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 190; dl.Q.value = 0.8; const dg = AC.createGain(); dg.gain.value = 0.032;
-  [[55, 'sawtooth'], [55.35, 'sawtooth'], [82.6, 'triangle'], [110.2, 'sine']].forEach(([fq, ty]) => osc(fq, ty, dl));
-  const dlfo = AC.createOscillator(); dlfo.frequency.value = 0.045; const dlg = AC.createGain(); dlg.gain.value = 80; dlfo.connect(dlg).connect(dl.frequency); dlfo.start(); dl.connect(dg).connect(AC._ag);
-  const bl = AC.createBiquadFilter(); bl.type = 'lowpass'; bl.frequency.value = 260; const bg = AC.createGain(); bg.gain.value = 0; [41.2, 58.3, 61.7].forEach(fq => osc(fq, 'sawtooth', bl));
-  bl.connect(bg).connect(AC._ag); const bw = AC.createGain(); bw.gain.value = 0.4; bg.connect(bw).connect(AC._aw);
+// ambience: night wind and a low drone (loops), a far bell now and then, steel clashing beyond the walls, the crackle of a brazier when one is near, and a darker loop while the boss lives
+let ambOn = false; const AMB = {};
+function ambLoop(k, vol) { if (AMB[k] || !SND[k]) return; const b = SND[k][0], s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.06; s.loopEnd = b.duration - 0.06;   // mp3 padding at both ends is skipped so the loop has no gap
+  const g = AC.createGain(); g.gain.value = vol; s.connect(g).connect(AC._ag); s.start(AC.currentTime, Math.random() * b.duration * 0.8); AMB[k] = g; }
+function ambStart() { if (!ambOn) return; ambLoop('amb_wind', 0.55); ambLoop('amb_drone', 0.35); ambLoop('amb_fire', 0); ambLoop('amb_boss', 0); }
+function ambience() { if (!AC || AC._amb) return; AC._amb = true; ambOn = true; ambStart();
   let nextBell = AC.currentTime + 7, nextClash = AC.currentTime + 10;
-  setInterval(() => { if (document.hidden) return; const t = AC.currentTime; bg.gain.setTargetAtTime(boss ? 0.06 : 0, t, 1.2);
-    if (t > nextBell) { nextBell = t + 30 + Math.random() * 25; toll(96 + Math.random() * 8, 0.05, 6, 0.9, 'a'); }
-    if (t > nextClash) { nextClash = t + 8 + Math.random() * 12; const k = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < k; i++) setTimeout(() => metal(700 + Math.random() * 700, 0.4, 0.008, 0.95, 'a'), i * (180 + Math.random() * 200)); } }, 250);
-  setInterval(() => { if (!document.hidden && fires.some(f => Math.hypot(f.x - player.pos.x, f.z - player.pos.z) < 9)) noise(0.03 + Math.random() * 0.05, 2400, 900, 1, 0.05 + Math.random() * 0.06, 'bandpass', 0, 'a'); }, 140); }
+  setInterval(() => { if (document.hidden) return; const t = AC.currentTime; ambStart(); if (AMB.amb_boss) AMB.amb_boss.gain.setTargetAtTime(boss ? 0.55 : 0, t, 1.2);
+    if (AMB.amb_fire) { const d = fires.reduce((m, f) => Math.min(m, Math.hypot(f.x - player.pos.x, f.z - player.pos.z)), 99); AMB.amb_fire.gain.setTargetAtTime(0.4 * (1 - sm(3, 10, d)), t, 0.4); }
+    if (t > nextBell) { nextBell = t + 30 + Math.random() * 25; snd('toll', 0.25, 0.95 + Math.random() * 0.1, 0.6, 'a'); }
+    if (t > nextClash) { nextClash = t + 8 + Math.random() * 12; snd('amb_clash', 0.22, 1, 0.6, 'a'); } }, 250); }
 
 // ---------------------------------------------------------------- camera shake / hitstop / slowmo
 let shake = 0, hitstop = 0, slowmoT = 0, chroma = 0;
@@ -1499,7 +1482,7 @@ const TPL = {}, ANISO = Math.min(IS_TOUCH ? 4 : 8, renderer.capabilities.getMaxA
 // They are undone before the next mixer update, because the mixer only rewrites a bone when its animated value changes.
 const _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pq3 = new THREE.Quaternion(), _pv1 = V3(), _pv2 = V3(), _pm1 = new THREE.Matrix4(), _pm2 = new THREE.Matrix4(), _pax = V3(), _piv = V3(), UPV = V3(0, 1, 0);
 const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Quaternion(), _pm3 = new THREE.Matrix4(), _t0 = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), _t3 = new THREE.Matrix4(), _t4 = new THREE.Matrix4(), _t5 = new THREE.Matrix4(),
-  _tf = V3(), _tl = V3(), _td = V3(), _tj = V3(), _tx = V3(), _tz = V3(), _ts = V3(), _tp = V3(), _tc = V3(), _tw = V3(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion();
+  _tf = V3(), _tl = V3(), _td = V3(), _tj = V3(), _tx = V3(), _tz = V3(), _ts = V3(), _tp = V3(), _tc = V3(), _tw = V3(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _gq = new THREE.Quaternion(), _gv = V3(), _gu = V3(), _gm = new THREE.Matrix4();
 // The thrust (third strike). ch / ex: where the right hand holds the hilt, from the right shoulder, in the hero's own frame (left, up, forward), then the blade's lean (left, up) off straight ahead,
 // drawn back beside the head and at full reach. tw / pit: the chest's turn (right is negative) and lean (forward is positive). Tuned by eye in close-up (tools/qa/gthrust.js).
 const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.56, 0.02, -0.05], tw: [-0.5, 0.2], pit: [-0.08, 0.16], poleR: [-0.75, -0.5, -0.35], poleL: [0.55, -0.8, 0.05], force: null,
@@ -1575,8 +1558,14 @@ class Actor {
   // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
   poseGripL(r) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); _t3.fromArray(THR.gL); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
     _tj.copy(_tp).applyMatrix4(_t1.copy(sw.matrixWorld).invert()); _t3.elements[13] = clamp(_tj.y, -0.36, THR.gR[13] - 0.1);   // slides along the hilt to where the clip has the hand, between the pommel and a hand below the right one
-    _t5.multiplyMatrices(sw.matrixWorld, _t3); _tw.setFromMatrixPosition(_t5); const w = 1 - sm(0.3, 0.46, _tp.distanceTo(_tw)); if (w < 0.01) return; _t5.decompose(_tj, _tq2, _tx); _tq.slerp(_tq2, w); _tp.lerp(_tw, w);
-    _tx.setFromMatrixPosition(t.upperarmL.matrixWorld); _tz.setFromMatrixPosition(t.armL.matrixWorld); _tj.setFromMatrixPosition(eL.matrixWorld); const rch = (_tx.distanceTo(_tz) + _tz.distanceTo(_tj)) * 0.97, D = _tp.distanceTo(_tx);
+    _t5.multiplyMatrices(sw.matrixWorld, _t3); _tw.setFromMatrixPosition(_t5); const w = 1 - sm(0.5, 0.75, _tp.distanceTo(_tw)); if (w < 0.01) return;   // the left hand keeps hold through the whole two-handed cut (user, 2026-12-11)
+    _tx.setFromMatrixPosition(t.upperarmL.matrixWorld); _tz.setFromMatrixPosition(t.armL.matrixWorld); _tj.setFromMatrixPosition(eL.matrixWorld); const rch = (_tx.distanceTo(_tz) + _tz.distanceTo(_tj)) * 0.97;
+    { const Dg = _tw.distanceTo(_tx); if (Dg > rch * 0.98) {   // the grip is beyond the left arm: the blade turns a little about the right hand (at most 0.45 rad) so the hilt meets the left hand, as a real two-handed grip pulls the sword in
+      _gv.setFromMatrixPosition(_gm.multiplyMatrices(sw.matrixWorld, _gm.fromArray(THR.gR))); _gu.copy(_tw).sub(_tx).multiplyScalar(rch * 0.96 / Dg).add(_tx).sub(_gv); _tj.copy(_tw).sub(_gv);
+      const ang = _tj.angleTo(_gu); if (ang > 1e-3) { _gq.setFromUnitVectors(_tj.normalize(), _gu.normalize()); if (ang > 0.45) _gq.slerp(_tq2.identity(), 1 - 0.45 / ang); _gq.slerp(_tq2.identity(), 1 - w);
+        _gm.makeTranslation(-_gv.x, -_gv.y, -_gv.z).premultiply(_t4.makeRotationFromQuaternion(_gq)).premultiply(_t1.makeTranslation(_gv.x, _gv.y, _gv.z)).multiply(sw.matrixWorld); this._setWorld(sw, _gm); sw.updateMatrixWorld(true);
+        _t5.multiplyMatrices(sw.matrixWorld, _t3); _tw.setFromMatrixPosition(_t5); } } }
+    _t5.decompose(_tj, _tq2, _td); _tq.slerp(_tq2, w); _tp.lerp(_tw, w); t.palmL.matrixWorld.decompose(_tj, _tq2, _td); const D = _tp.distanceTo(_tx);
     if (D > rch) _tp.sub(_tx).multiplyScalar(rch / D).add(_tx);   // out of reach: the wrist stays on the forearm, a little off the hilt, rather than leaving the arm
     _tz.sub(_tx); _t4.compose(_tp, _tq, _td); this._setWorld(t.palmL, _t4); _tw.copy(_tp); this._reach(t.upperarmL, t.armL, eL, _tw, _tz); }
   initFix() { const F = POSE_FIX[this.nm]; this.fix = null; if (!F) return; const by = {}; this.model.traverse(o => { by[o.name] = o; }); const W = (POSE_WALK[this.nm] || {}), S = POSE_SEAT[this.nm];
@@ -1590,7 +1579,7 @@ class Actor {
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
-    const gp = this === player && !th && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk)/.test(this.curName);
+    const gp = this === player && !th && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
     if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (!on && rk < 0.003 && !st && !th && !gp) return;
     this.root.updateMatrixWorld(true);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
@@ -1697,13 +1686,15 @@ const IDLE_CLIP = 'MG Idle', RUN_CLIP = 'MG Run', MG_RUN_V = 3.7;
 // hc: the clip time of the impact. sp: clip seconds per second up to it (hit = hc / sp in real time). ea, ep shape the wind-up: slope ea at the start, ea + (1 - ea) * ep at the impact.
 // rec: clip speed the recovery settles to. The cut itself plays at no more than about 1.7 times the clip's own speed, so the blade can be followed; the weight is in the hold on impact and the slow recovery.
 // Two-handed strikes from text-to-motion (retarget_mg.mjs; clip starts trimmed so the wind-up fits a combo). hc measured as the fastest point of the blade tip (tools/qa/gtip.js);
-// the real-time impact (hit = hc / sp) is kept from the old one-handed set, so the combo's timing and damage windows do not change.
+// 2026-12-11: regenerated after the way heavy two-handed swords are animated in action games (both hands on the hilt throughout, the trunk drives the cut, a quick lift into
+// a held wind-up, the weight shown in a slow carry-through, each cut ending where the next begins): a diagonal cut from over the right shoulder, a rising cut back across, an
+// overhead slam. Impacts at 0.42 / 0.45 / 0.6 s before ATK_PACE (were 0.357 / 0.446 / 0.53): the longer lift of a heavy blade.
 // ATK_PACE: the whole combo plays at this share of the times below (user, 2026-12-10: the strikes felt too fast). Attack-speed gear and buffs still scale on top.
 const ATK_PACE = 0.8;
 const ATK = [
-  { n: 'MG Atk1', hc: 0.53, sp: 0.53 / 0.357, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.357, end: 0.78, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 2.6, r: 3.0 },
-  { n: 'MG Atk2', hc: 0.6, sp: 0.6 / 0.446, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.446, end: 0.80, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 2.4, r: 3.0 },
-  { n: 'MG Atk3', hc: 0.62, sp: 0.62 / 0.53, ea: 0.55, ep: 2.6, rec: 0.55, hit: 0.53, end: 1.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 5.4, lw: [0.56, 0.9], heavy: true, r: 3.8 }];
+  { n: 'MG Atk1', hc: 1.1, sp: 1.1 / 0.42, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.42, end: 0.78, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 2.6, r: 3.0 },
+  { n: 'MG Atk2', hc: 0.73, sp: 0.73 / 0.45, ea: 0.72, ep: 2.2, rec: 0.75, hit: 0.45, end: 0.80, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 2.4, r: 3.0 },
+  { n: 'MG Atk3', hc: 1.33, sp: 1.33 / 0.6, ea: 0.55, ep: 2.6, rec: 0.55, hit: 0.6, end: 1.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 5.4, lw: [0.56, 0.9], heavy: true, r: 3.8 }];
 
 // ---------------- enemies
 const enemies = []; let PACK = null;
@@ -1804,9 +1795,9 @@ function updatePlayer(dt) {
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
   if (acts.has('dodge') && (free || Pl.st === 'atk' || Pl.st === 'hurt')) { Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
-  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('Overhead Slash', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
-  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.set('s2'); Pl.play('Whirlwind', false, 0.1, 0); Pl.cur.time = 0.52; Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
-  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.set('s3'); Pl.play('Leap Slam', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
+  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.set('s1'); Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
+  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.set('s2'); Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
+  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.set('s3'); Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
   // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
   // is on it, so a plain tap used to queue the second strike too.
@@ -1849,7 +1840,8 @@ function updatePlayer(dt) {
     if (Pl.stT >= ROLL_T) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); Pl.lift.rotation.x = Pl.lean.x; Pl.leanImp = 0.26; Pl.lean.x = 0.2; Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.1, 1.1); } }   // comes out of the roll still bent forward and straightens up
   else if (Pl.st === 's1') { const t = Pl.stT, hitR = 1.0 / S1_SP, endR = 1.7 / S1_SP, cut = 0.085, v = t - hitR, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.5) Pl.turn(Pl.aimYaw, dt, 18);
     // The clip is driven by hand: the blade goes up fast and creeps back at the top (the wind-up), comes down in under a tenth of a second, stops dead in the ground, and only then lets go.
-    if (Pl.curName === 'Overhead Slash') { c.timeScale = 0; c.time = t < hitR - cut ? 0.84 * (1 - Math.pow(1 - t / (hitR - cut), 2.4)) : v < 0 ? 0.84 + 0.26 * (1 + v / cut) : 1.10 + 0.05 * (1 - Math.exp(-v / 0.08)) + sm(0.2, endR - hitR, v) * 0.5; }
+    // two-handed text-to-motion clip (2026-12-11): the blade raised to the sky with both hands (0.3-0.7 s), held high, cut down at 1.95-2.2 s into a kneel
+    if (Pl.curName === 'MG Judge') { c.timeScale = 0; c.time = t < hitR - cut ? 0.3 + 1.65 * (1 - Math.pow(1 - t / (hitR - cut), 2.4)) : v < 0 ? 1.95 + 0.25 * (1 + v / cut) : 2.2 + 0.04 * (1 - Math.exp(-v / 0.08)) + sm(0.2, endR - hitR, v) * 0.1; }
     Pl.leanT.set(t < hitR - cut ? -0.11 * sm(0, 0.3, t) : v < 0.2 ? 0.24 : 0, 0, 0);
     if (trail) { trail.target = v > -0.1 && v < 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1;
       if (t > 0.14 && v < -cut && Math.random() < dt * 34) { const q = trail.tipWorld(); cinderAt(q, 1, 0.7, 1.0, 0.55, 0.12); } }   // the raised blade gathers embers
@@ -1858,9 +1850,9 @@ function updatePlayer(dt) {
     Pl.vel.lerp(moveDir.clone().multiplyScalar(3.0 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) { trail.target = t < tl + 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1; }
     // The clip turns five times a second at its own speed, far too fast to follow: every frame showed another random pose. It is driven by hand instead: a quick wind-up, a steady spin of a little over two turns
     // a second (the turns in the clip repeat every 0.2 s, so a longer whirl loops them), the clip's own gathering before the last cut, the cut on the last tick, and a settle.
-    if (Pl.curName === 'Whirlwind') { c.timeScale = 0; const n = Math.max(0, Math.round(((tl - T0) * 0.86 * 0.47 - 0.84) / 0.2)), u = (t - T0) / (tl - T0), v = t - tl; let ct;
-      if (t < T0) ct = 0.52 + 0.48 * (t / T0); else if (v < 0) { ct = (u < 0.86 ? 1.0 + (0.84 + 0.2 * n) * (u / 0.86) : 1.84 + 0.2 * n + 0.32 * Math.pow((u - 0.86) / 0.14, 1.5)) - 0.2 * n; while (ct < 1.0) ct += 0.2; }
-      else ct = 2.16 + 0.15 * (1 - Math.exp(-v / 0.05)) + v * 0.85; c.time = Math.min(ct, c.getClip().duration - 0.01); }
+    // two-handed text-to-motion clip (2026-12-11): it holds the blade out level but turns only half a turn and back, so its arms-out pose is held (with a small sway) and the
+    // body itself is turned, a little over two turns a second, easing in over the wind-up and out after the last cut.
+    if (Pl.curName === 'MG Whirl') { c.timeScale = 0; c.time = 0.42 + 0.05 * Math.sin(t * 9); const spin = t < T0 ? sm(0, T0, t) : t < tl ? 1 : Math.max(0, 1 - (t - tl) / 0.22); Pl.root.rotation.y -= dt * spin * 13.8; }
     { const ry = Pl.root.rotation.y, lz = Pl.vel.x * Math.sin(ry) + Pl.vel.z * Math.cos(ry), lx = Pl.vel.x * Math.cos(ry) - Pl.vel.z * Math.sin(ry); Pl.leanT.set(lz * 0.045, 0, -lx * 0.045); }   // leans the way he drifts
     // the wind: where the blade is, which way it turns; dust and ash dragged round low, embers thrown off along the blade's path
     const th = trail ? Math.atan2(trail.tip.x - Pl.pos.x, trail.tip.z - Pl.pos.z) : -t * 14; let sd = Pl.s2d || -1; if (Pl.sth !== undefined) { const d = Math.atan2(Math.sin(th - Pl.sth), Math.cos(th - Pl.sth)); if (Math.abs(d) > 0.05) sd = d > 0 ? 1 : -1; } Pl.sth = th; Pl.s2d = sd;
@@ -1876,7 +1868,8 @@ function updatePlayer(dt) {
   else if (Pl.st === 's3') { const hitT = 0.98 / 1.3, t = Pl.stT, T0 = 0.17, TA = 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18);
     // Driven by hand: he sinks into a crouch, springs, hangs at the top with the blade overhead, and comes down much faster than he went up. The clip alone lifts him 0.7 m; the arc is added on top.
     const lp = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
-    if (Pl.curName === 'Leap Slam') { c.timeScale = 0; c.time = t < T0 ? 0.42 * Math.sin(lp(0, T0, t) * 1.5708) : t < 0.3 ? 0.42 + 0.2 * lp(T0, 0.3, t) : t < 0.6 ? 0.62 + 0.32 * lp(0.3, 0.6, t) : v < 0 ? 0.94 + 0.23 * lp(0.6, hitT, t) : Math.min(1.54, 1.17 + 0.07 * (1 - Math.exp(-v / 0.05)) + sm(0.14, 0.36, v) * 0.3); }
+    // two-handed text-to-motion clip (2026-12-11): crouch 0-0.2 s, spring 0.2-0.45, rise to 0.9, the slam lands at 1.05, then he drops to a knee
+    if (Pl.curName === 'MG Leap') { c.timeScale = 0; c.time = t < T0 ? 0.2 * Math.sin(lp(0, T0, t) * 1.5708) : t < 0.3 ? 0.2 + 0.25 * lp(T0, 0.3, t) : t < 0.6 ? 0.45 + 0.45 * lp(0.3, 0.6, t) : v < 0 ? 0.9 + 0.15 * lp(0.6, hitT, t) : Math.min(1.3, 1.05 + 0.08 * (1 - Math.exp(-v / 0.05)) + sm(0.14, 0.36, v) * 0.15); }
     if (trail) { trail.target = v > -0.16 && v < 0.08 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1; }
     if (t < hitT) { const to = Pl.leapTo.clone(); const dd = to.clone().sub(Pl.leapFrom); const L = dd.length(); if (L > 1.4) to.addScaledVector(dd.normalize(), -1.2); else to.copy(Pl.leapFrom);
       Pl.pos.lerpVectors(Pl.leapFrom, to, lp(T0, hitT, t)); Pl.pos.y = 0; const H = 1.5 + Math.min(1, L / 7) * 0.7;
@@ -1924,7 +1917,7 @@ const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }
 function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, 0.03); sfx.hurt();
   vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
   if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);
-  if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); Pl.play('Death', false, 0.1, 1.2); Pl.kb.addScaledVector(d, 3.5); Pl.hitFrom(from, 1.6); Pl.dth = 0; onPlayerDeath(); } }
+  if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); Pl.play('MG Death', false, 0.1, 1.0); Pl.kb.addScaledVector(d, 3.5); Pl.hitFrom(from, 1.6); Pl.dth = 0; onPlayerDeath(); } }
 
 // ---------------- enemy AI
 // Enemy attacks keep their impact and end times, but the clip is driven by hand up to the impact: it gathers quickly, hangs in the wind-up so the blow can be read, then snaps through.
@@ -2281,19 +2274,20 @@ const lerpN = (a, b, t) => a + (b - a) * t;
 
 // ---------------- audio routing (master / effects / ambience) + UI sounds
 function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
+// interface sounds: Magnific takes in the same dark, dry set as the game sounds (assets/sfx/ui_*); hover stays silent
 const uiSnd = {
-  open: () => noise(0.16, 380, 900, 0.7, 0.22, 'lowpass'), close: () => noise(0.12, 900, 300, 0.7, 0.16, 'lowpass'),
-  click: () => { tone(0.07, 1400, 900, 0.05, 'triangle'); noise(0.04, 3000, 1800, 1, 0.06); }, hover: () => tone(0.04, 2200, 2000, 0.012, 'sine'),
-  equip: () => { noise(0.16, 2600, 700, 1.2, 0.35); tone(0.22, 240, 120, 0.22, 'triangle'); setTimeout(() => noise(0.08, 4000, 2500, 2, 0.12), 60); },
-  gold: () => { tone(0.12, 1900, 1900, 0.06, 'sine'); setTimeout(() => tone(0.14, 2500, 2500, 0.05, 'sine'), 55); setTimeout(() => tone(0.1, 2200, 2200, 0.04, 'sine'), 110); },
-  pickup: () => { noise(0.1, 1800, 900, 1, 0.16); tone(0.1, 700, 500, 0.06, 'triangle'); },
-  legend: () => { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(1.4, f, f, 0.07, 'sine'), i * 70)); noise(1.2, 6000, 2000, 0.5, 0.08, 'highpass'); },
-  deny: () => { tone(0.16, 120, 90, 0.12, 'square'); },
-  potion: () => { noise(0.3, 600, 1400, 2, 0.2); [0, 90, 180].forEach(d => setTimeout(() => tone(0.08, 500 + Math.random() * 300, 900, 0.05, 'sine'), d)); },
-  level: () => { [262, 330, 392, 523, 659, 784].forEach((f, i) => setTimeout(() => { tone(1.2, f, f, 0.09, 'triangle'); tone(1.2, f * 2, f * 2, 0.03, 'sine'); }, i * 90)); },
-  quest: () => { [[392, 494, 587], [523, 659, 784]].forEach((ch, i) => setTimeout(() => ch.forEach(f => tone(1.6, f, f, 0.07, 'triangle')), i * 260)); },
+  open: () => snd('ui_open', 0.35, 1, 0.05), close: () => snd('ui_close', 0.3, 1, 0.05),
+  click: () => snd('ui_click', 0.25, 1, 0), hover: () => { },
+  equip: () => snd('ui_equip', 0.5, 1, 0.08),
+  gold: () => snd('ui_gold', 0.4, 1, 0.05),
+  pickup: () => snd('ui_pickup', 0.4, 1, 0.05),
+  legend: () => snd('ui_legend', 0.6, 1, 0.3),
+  deny: () => snd('ui_deny', 0.5, 1, 0),
+  potion: () => snd('ui_potion', 0.5, 1, 0.05),
+  level: () => snd('ui_level', 0.6, 1, 0.3),
+  quest: () => snd('ui_quest', 0.55, 1, 0.3),
   bell: () => toll(98, 0.2, 6, 0.55),
-  page: () => noise(0.22, 2200, 600, 0.6, 0.12, 'bandpass') };
+  page: () => snd('ui_page', 0.6, 1, 0.05) };
 
 // ---------------- player state
 const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0, bosses: 0, bestWave: 0, deaths: 0, time: 0, talked: false,
@@ -2867,7 +2861,7 @@ const DLG = { hello: '“Another sword come to the vale… The bell has tolled t
   shop: '“Gold means nothing to the dead. It still means something to me.”', bless: '“Kneel… There. The stone\'s strength is in your arm, for a time. Do not waste it.”', poor: '“You lack the coin, knight.”', bye: '“Go, then. The dead are patient. I am more patient still.”' };
 let sayTimer = 0;
 let DLG_LAST = '';
-function say(t) { DLG_LAST = t; const el = $('#dsay'); clearInterval(sayTimer); const t0 = performance.now(); el.textContent = ''; sayTimer = setInterval(() => { const i = Math.ceil((performance.now() - t0) * 0.09); el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(sayTimer); }, 16); tone(0.5, 98, 92, 0.05, 'sine'); }
+function say(t) { DLG_LAST = t; const el = $('#dsay'); clearInterval(sayTimer); const t0 = performance.now(); el.textContent = ''; sayTimer = setInterval(() => { const i = Math.ceil((performance.now() - t0) * 0.09); el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(sayTimer); }, 16); snd('ui_page', 0.3, 0.9, 0.05); }
 $('#dsay').addEventListener('pointerdown', () => { clearInterval(sayTimer); const o = DLG_LAST; if (o) $('#dsay').textContent = o; });
 function dlgOptions() { const blessP = 60 + PS.level * 15; const opts = [['Who are you?', () => say(DLG.who)], ['What happened to this place?', () => say(DLG.what)], ['Show me your offerings.', () => openPanel('shop')],
     [`Bless my blade. (<span class="coin"></span>${blessP})`, () => { if (hasBuff('bless')) { say('“The stone has already answered you. Come back when it fades.”'); uiSnd.deny(); return; } if (PS.gold < blessP) { say(DLG.poor); uiSnd.deny(); return; } PS.gold -= blessP; addBuff('bless', 120); say(DLG.bless); uiSnd.legend(); feed("King's Blessing: +15% damage for 2 minutes", '#f0cf86'); }], ['Farewell.', () => { say(DLG.bye); setTimeout(() => closePanel('dlg'), 900); }]];
@@ -3021,7 +3015,7 @@ window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt);
   renderer.setRenderTarget(null); wx.forEach(m => scene.remove(m));
   for (const o of scene.children) if (o.isInstancedMesh) STATICS.push(o); for (const o of STATICS) { o.updateMatrixWorld(true); o.traverse(x => { x.matrixAutoUpdate = false; x.matrixWorldAutoUpdate = false; }); }   /* compiled for the HDR target the scene is really drawn into, or every prop recompiles the first time it comes into view */
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

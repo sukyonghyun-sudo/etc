@@ -13,19 +13,20 @@ const lerpN = (a, b, t) => a + (b - a) * t;
 
 // ---------------- audio routing (master / effects / ambience) + UI sounds
 function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
+// interface sounds: Magnific takes in the same dark, dry set as the game sounds (assets/sfx/ui_*); hover stays silent
 const uiSnd = {
-  open: () => noise(0.16, 380, 900, 0.7, 0.22, 'lowpass'), close: () => noise(0.12, 900, 300, 0.7, 0.16, 'lowpass'),
-  click: () => { tone(0.07, 1400, 900, 0.05, 'triangle'); noise(0.04, 3000, 1800, 1, 0.06); }, hover: () => tone(0.04, 2200, 2000, 0.012, 'sine'),
-  equip: () => { noise(0.16, 2600, 700, 1.2, 0.35); tone(0.22, 240, 120, 0.22, 'triangle'); setTimeout(() => noise(0.08, 4000, 2500, 2, 0.12), 60); },
-  gold: () => { tone(0.12, 1900, 1900, 0.06, 'sine'); setTimeout(() => tone(0.14, 2500, 2500, 0.05, 'sine'), 55); setTimeout(() => tone(0.1, 2200, 2200, 0.04, 'sine'), 110); },
-  pickup: () => { noise(0.1, 1800, 900, 1, 0.16); tone(0.1, 700, 500, 0.06, 'triangle'); },
-  legend: () => { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(1.4, f, f, 0.07, 'sine'), i * 70)); noise(1.2, 6000, 2000, 0.5, 0.08, 'highpass'); },
-  deny: () => { tone(0.16, 120, 90, 0.12, 'square'); },
-  potion: () => { noise(0.3, 600, 1400, 2, 0.2); [0, 90, 180].forEach(d => setTimeout(() => tone(0.08, 500 + Math.random() * 300, 900, 0.05, 'sine'), d)); },
-  level: () => { [262, 330, 392, 523, 659, 784].forEach((f, i) => setTimeout(() => { tone(1.2, f, f, 0.09, 'triangle'); tone(1.2, f * 2, f * 2, 0.03, 'sine'); }, i * 90)); },
-  quest: () => { [[392, 494, 587], [523, 659, 784]].forEach((ch, i) => setTimeout(() => ch.forEach(f => tone(1.6, f, f, 0.07, 'triangle')), i * 260)); },
+  open: () => snd('ui_open', 0.35, 1, 0.05), close: () => snd('ui_close', 0.3, 1, 0.05),
+  click: () => snd('ui_click', 0.25, 1, 0), hover: () => { },
+  equip: () => snd('ui_equip', 0.5, 1, 0.08),
+  gold: () => snd('ui_gold', 0.4, 1, 0.05),
+  pickup: () => snd('ui_pickup', 0.4, 1, 0.05),
+  legend: () => snd('ui_legend', 0.6, 1, 0.3),
+  deny: () => snd('ui_deny', 0.5, 1, 0),
+  potion: () => snd('ui_potion', 0.5, 1, 0.05),
+  level: () => snd('ui_level', 0.6, 1, 0.3),
+  quest: () => snd('ui_quest', 0.55, 1, 0.3),
   bell: () => toll(98, 0.2, 6, 0.55),
-  page: () => noise(0.22, 2200, 600, 0.6, 0.12, 'bandpass') };
+  page: () => snd('ui_page', 0.6, 1, 0.05) };
 
 // ---------------- player state
 const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0, bosses: 0, bestWave: 0, deaths: 0, time: 0, talked: false,

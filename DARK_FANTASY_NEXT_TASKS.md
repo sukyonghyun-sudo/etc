@@ -13,6 +13,11 @@ Each item lists what "done" means.
 - [x] Two-handed three-hit combo, impact timing measured, damage windows unchanged
 - [x] One tap = one strike on phones (held button keeps the combo); combo pace slowed to 0.8 (user, 2026-12-10)
 - [x] Pale half-dome of the trail on the wide strike (edge band thinner, ember, dimmer)
+- [x] All sound from Magnific (no synthesised voices): 60 takes, game + UI + ambience (user, 2026-12-11)
+- [x] Greatsword combo regenerated after AAA practice (research in COMBAT_SYSTEM.md), left hand kept on the hilt (sword turns to meet it)
+- [x] Skills (Judgement, Whirlwind, Leap Slam) and Death on two-handed generated clips
+- [ ] Per-weapon movesets when weapon classes land (research → generate → measure, see COMBAT_SYSTEM.md)
+- [ ] Whirlwind: a real looping spin clip (now a held pose turned by code)
 - [x] Phone: portrait view widened; buttons checked in landscape, portrait and after turning the phone
 - [ ] Skills on two-handed clips: Overhead Slash, Whirlwind, Leap Slam, Execution (generate 4 clips, about 1,680 credits)
 - [x] Left hand pinned to the hilt (two-bone IK) for the two-handed clips (2026-12-10, hourly tick)

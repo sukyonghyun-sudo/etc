@@ -41,19 +41,41 @@
    "name": "MG Stop"
   },
   {
-   "src": "mg_atk1",
+   "src": "mg_atk1n",
    "name": "MG Atk1",
-   "from": 0.25
+   "from": 0.6,
+   "to": 3.0
   },
   {
-   "src": "mg_atk2",
+   "src": "mg_atk2r",
    "name": "MG Atk2",
-   "from": 0.6
+   "from": 1.75,
+   "to": 3.6
   },
   {
-   "src": "mg_atk3",
+   "src": "mg_atk3n",
    "name": "MG Atk3",
-   "from": 0.35
+   "from": 0.35,
+   "to": 2.3
+  },
+  {
+   "src": "mg_judge",
+   "name": "MG Judge",
+   "to": 2.5
+  },
+  {
+   "src": "mg_whirl",
+   "name": "MG Whirl",
+   "to": 1.0
+  },
+  {
+   "src": "mg_leap",
+   "name": "MG Leap",
+   "to": 1.5
+  },
+  {
+   "src": "mg_death",
+   "name": "MG Death"
   }
  ],
  "hips": "spine 1_013",

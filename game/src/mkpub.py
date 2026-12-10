@@ -11,6 +11,7 @@ a = "const loadG = f => gl.loadAsync(A + f);"; assert t.count(a) == 1
 t = t.replace(a, "const b64buf = async f => { const s = await (await fetch(A + f + '.txt')).text(); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };\n"
   "const loadG = async f => gl.parseAsync(await b64buf(f), '');\n"
   "const loadHDR = async f => { const d = new HDRLoader().parse(await b64buf(f)); const x = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type); x.colorSpace = THREE.LinearSRGBColorSpace; x.minFilter = x.magFilter = THREE.LinearFilter; x.generateMipmaps = false; x.flipY = true; x.needsUpdate = true; return x; };")
+a = "const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());"; assert t.count(a) == 1; t = t.replace(a, "const loadSnd = f => b64buf('sfx/' + f);")   # sound files travel as base64 like the models
 a = "track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'))"; assert t.count(a) == 1; t = t.replace(a, "track(loadHDR('tex/misty_pines.hdr'))")
 if os.path.exists(OUT): shutil.rmtree(OUT)
 os.makedirs(OUT); open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(t)
@@ -24,6 +25,8 @@ glbs = ['chr2/%s.glb' % n for n in ('warrior', 'stelae', 'king', 'heroanim')] + 
 glbs += ['props/%s.glb' % n for n in names('PROPS')] + ['env/%s.glb' % n for n in names('ENV')]
 for g in glbs: b64(g); b64('m/' + g)
 b64('tex/misty_pines.hdr')
+for f in sorted(os.listdir(os.path.join(G, 'assets', 'sfx'))):
+    if f.endswith('.mp3'): b64('sfx/' + f)
 for n in ('burned_ground_01', 'brown_mud_rocks_01', 'monastery_stone_floor'):
     for s in ('_ch', '_nra', '_1k_ch', '_1k_nra'): put('assets/tex/%s%s.webp' % (n, s), open(os.path.join(G, 'assets', 'tex', n + s + '.webp'), 'rb').read())
 for root, _, fs in os.walk(os.path.join(G, 'lib')):
