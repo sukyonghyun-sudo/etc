@@ -358,6 +358,11 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - QA `tools/qa/gtap.js` (real touch through CDP): 0.1 s tap → 1 strike, 0.25 s tap → 1, two taps → 2, held 2.4 s → 3 (0.45 / 1.23 / 2.12 s). 0 errors. Sheet `DARK_FANTASY_REPORTS/2026-12-10/08_combo_slower_pace.jpg`.
 - Still seen: the pale half-dome of the trail on the wide second strike.
 
+## Trail half-dome (2026-12-10, 23:30, hourly tick)
+- `tools/qa/gdome.js` (trail shown / hidden on the same frame) and `gdome2.js` (shader variants): the pale fan is the trail's hot edge band. The wind-up of the first strike sweeps the tip overhead, and the steel-coloured band along that path read as a pale dome. The dark smear is not the cause.
+- Fix: edge band only on the outer 16% of the ribbon (was 28%), ember-coloured from the start on plain cuts, dimmer (0.07 instead of 0.13); white core line 0.04 instead of 0.1 on plain cuts. Heavy strikes unchanged.
+- Sheet `DARK_FANTASY_REPORTS/2026-12-10/09_trail_no_pale_dome.jpg`: a faint thin arc is left, the pale fill is gone. 0 errors.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.

@@ -1655,11 +1655,11 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
         float nz = vn(vec2(age * 9.0, y * 5.0 + time * 3.0)) * 0.6 + vn(vec2(age * 23.0 - time * 2.0, y * 13.0)) * 0.4;   // ragged, crumbling tail
         float streak = 0.7 + 0.3 * h(vec2(floor(y * 80.0), 3.0));
         float smear = smoothstep(0.05, 0.75, y) * pow(max(1.0 - age, 0.0), 1.5) * streak * f;          // dark steel motion blur
-        float edge = smoothstep(0.72, 1.0, y) * smoothstep(0.0, 0.05, age) * pow(max(1.0 - age, 0.0), 1.8) * f; // hot band along the cutting edge
+        float edge = smoothstep(0.84, 1.0, y) * smoothstep(0.0, 0.05, age) * pow(max(1.0 - age, 0.0), 1.8) * f; // hot band along the cutting edge
         float core = smoothstep(0.9, 1.0, y) * pow(max(1.0 - age, 0.0), 3.2) * f;                        // white-hot line right behind the tip
         edge *= smoothstep(0.12, 0.55, nz + (1.0 - age) * 0.55); smear *= 0.55 + 0.9 * nz; core *= 0.75 + 0.5 * nz;
-        vec3 warm = mix(col * 1.25, vec3(1.25, 0.42, 0.12), smoothstep(0.08, 0.7, age) * (0.55 + 0.45 * heavy)); // steel cools to ember behind the blade
-        vec3 rgb = vec3(0.012, 0.013, 0.017) * smear + warm * edge * edge * (0.13 + 0.23 * heavy) + vec3(0.95, 0.86, 0.74) * core * (0.1 + 0.2 * heavy);   // dimmer for the wide two-handed arcs: a thin hot line, not a pale band   // with the ribbon really on the blade (it used to be drawn metres away), a dull hot line is enough: nothing here reaches the bloom
+        vec3 warm = mix(col * 1.25, vec3(1.25, 0.42, 0.12), max(0.6, smoothstep(0.08, 0.7, age)) * (0.55 + 0.45 * heavy) + 0.4 * (1.0 - heavy)); // steel cools to ember behind the blade; on the plain cuts it is ember from the start (pale steel on the wide arcs read as a pale half-dome)
+        vec3 rgb = vec3(0.012, 0.013, 0.017) * smear + warm * edge * edge * (0.07 + 0.29 * heavy) + vec3(0.95, 0.86, 0.74) * core * (0.04 + 0.26 * heavy);   // dimmer for the wide two-handed arcs: a thin hot line, not a pale band   // with the ribbon really on the blade (it used to be drawn metres away), a dull hot line is enough: nothing here reaches the bloom
         gl_FragColor = vec4(rgb, smear * 0.34 + edge * 0.12); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 9; scene.add(mesh); mesh.visible = false;
   const cr = (p0, p1, p2, p3, t, out) => { const t2 = t * t, t3 = t2 * t; return out.set(0, 0, 0).addScaledVector(p0, -0.5 * t3 + t2 - 0.5 * t).addScaledVector(p1, 1.5 * t3 - 2.5 * t2 + 1).addScaledVector(p2, -1.5 * t3 + 2 * t2 + 0.5 * t).addScaledVector(p3, 0.5 * t3 - 0.5 * t2); };
