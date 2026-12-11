@@ -116,7 +116,31 @@ function calcStats(eq = EQ) {
   o.thunderN = 7 + (legs.has('storm') ? 4 : 0) + rk('storm2'); o.thunderMul = (legs.has('storm') ? 1.4 : 1) * (1 + rk('storm2') * 0.08);
   o.leapR = (legs.has('quake') ? 1.4 : 1) * (1 + rk('quake2') * 0.1); o.leapMul = legs.has('quake') ? 1.35 : 1;
   return o; }
-function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
+// ---------------- gear on the body (user DM 12-11 20:20: armour and weapons should change how the hero looks)
+// The knight has one mesh per part: helmet, body (cuirass), arms (gauntlets), legs (greaves), cloth (tabard) and the greatsword. Each worn slot gives its
+// part the finish of the item: plain iron, blued steel, candle-gold, blood-gold with an ember glow in the metal (the rarity palette of the drops). An empty
+// slot leaves the part tarnished and dark. The cuirass also sets the tabard colour, and each weapon kind has its own blade: a flamberge is long, narrow and
+// wavy, an executioner's sword short and broad, a claymore the longest. Grip and guard are not touched, so both hands still close on the hilt.
+const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { (P[m.name] || (P[m.name] = { meshes: [], mats: [] })).mats.push(m); P[m.name].meshes.push(o); } });
+  for (const k in P) for (const m of P[k].mats) { m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }   // set once at load: a legendary piece only raises the colour, no shader rebuild mid-fight
+  return P; })();
+const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
+const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
+const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], null];   // the ossuary cuirass is bone-pale
+const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
+function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
+  for (const m of P.mats) { m.color.setRGB(f[0] * x[0], f[1] * x[1], f[2] * x[2]); m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
+function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; const o = P.meshes[0], g = o.geometry;
+  if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
+    g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
+    const bi = g.attributes.skinIndex.getX(0); g.userData.toJ = o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix); g.userData.fromJ = g.userData.toJ.clone().invert(); }
+  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A] = BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
+  pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
+function applyGearLook() { paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
+  { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
+  shapeBlade(EQ.weapon ? EQ.weapon.v : 0); }
+function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
 const aspdNow = () => ST.aspd * (hasBuff('lust') ? 1.15 : 1);
@@ -194,7 +218,7 @@ function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s
     Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — 완료`, '#f0cf86'); } });
     if (ch) { uiDirty.quests = true; if (Q.obj.every((o, i) => s.p[i] >= o.need)) completeQuest(Q); } } }
 function completeQuest(Q) { const s = qState(Q.id); s.st = 'done'; const rw = Q.rw; PS.gold += rw.gold; uiSnd.quest();
-  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, wave), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
+  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
   toast('퀘스트 완료', Q.n, `경험치 +${fmt(rw.xp)} · 골드 +${fmt(rw.gold)}${itemTxt}`); gainXP(rw.xp);
   for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('새 퀘스트: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); }
   uiDirty.quests = true; save(); }
@@ -255,12 +279,12 @@ const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apost
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = ENAME[e.kind];
   if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
-  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; } }
+  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); }
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
-  const ilvl = PS.level + w, gm = 1 + ST.goldPct / 100;
+  const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
   const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.boss) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }

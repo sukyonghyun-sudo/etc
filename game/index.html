@@ -283,6 +283,7 @@
   .cell.flash .it{animation:eqf .45s ease-out}
   @keyframes eqf{0%{transform:scale(1.35);filter:brightness(2.2)}100%{transform:none;filter:none}}
   .cell .sl{position:absolute;inset:6px;background:center/contain no-repeat;opacity:.18;filter:grayscale(1)}
+  .cell .up{position:absolute;left:2px;bottom:1px;width:0;height:0;border:5px solid transparent;border-bottom:7px solid #9cc46a;border-top:0;filter:drop-shadow(0 0 2px #000);z-index:3}
   .cell .new{position:absolute;right:2px;top:2px;width:6px;height:6px;transform:rotate(45deg);background:#dbc2a6;box-shadow:none;z-index:3}
   .grid{display:grid;grid-template-columns:repeat(10,38px);gap:3px;justify-content:center}
   .tabs{display:flex;gap:4px;justify-content:center;margin:0 0 9px}
@@ -297,6 +298,14 @@
   /* tooltip */
   #tip,#tip2{position:fixed;z-index:40;width:286px;pointer-events:none;opacity:0;transition:opacity .12s;padding:0 0 10px}
   #tip.on,#tip2.on{opacity:1}
+  #isheet{display:none;position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 16px));max-height:64vh;overflow:auto;overscroll-behavior:contain;padding:14px 0 12px;box-shadow:0 10px 40px rgba(0,0,0,.85),0 0 0 1px rgba(217,180,94,.25)}
+  #isheet.on{display:block}
+  #isheet .tt-eq{top:4px}
+  #isheet .is-a{position:sticky;bottom:-12px;display:flex;gap:10px;padding:12px 14px 0;background:linear-gradient(transparent,#0c0c0d 30%)}
+  #isheet .is-a .btn{flex:1;min-height:46px;padding:0 6px;font-size:14px;display:flex;align-items:center;justify-content:center;text-align:center}
+  #isheet .is-cur{font-size:12px;padding-top:8px}
+  @media (orientation:landscape){#isheet{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;top:max(8px,env(safe-area-inset-top));bottom:max(8px,env(safe-area-inset-bottom));max-height:none;width:min(320px,44vw)}}
+  .cell.sel{box-shadow:inset 0 0 0 2px #d9b45e,0 0 12px rgba(217,180,94,.45)}
   .tt-h{padding:12px 14px 8px;text-align:center;border-bottom:1px solid rgba(115,106,96,.35);background:linear-gradient(180deg,var(--tg,rgba(60,56,50,.25)),transparent)}
   .tt-h b{display:block;font-family:var(--ft);font-weight:700;font-size:16px;letter-spacing:.04em;color:var(--tc);text-shadow:0 1px 2px #000}
   .tt-h i{display:block;font-size:15px;color:#897f73;margin-top:2px}
@@ -607,7 +616,7 @@
       <div class="doll" id="doll"><canvas id="dollc" width="380" height="552"></canvas></div>
       <div class="tabs" id="itabs"><span class="tab on" data-f="all">전체</span><span class="tab" data-f="weapon">무기</span><span class="tab" data-f="armor">방어구</span><span class="tab" data-f="jewel">장신구</span><span class="tab" data-f="new">신규</span></div>
       <div class="grid" id="igrid"></div>
-      <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="isort">정렬</button></span></div>
+      <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="ibest">최적 장착</button> <button class="btn sm" id="isort">정렬</button></span></div>
     </div></div>
   <!-- character -->
   <div class="panel pn" id="p-char"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
@@ -667,7 +676,8 @@
       <p>CC0: Cavan3D의 “Drumgoon Hill Headstone 537”; Poly Haven: 지면 텍스처(Rob Tuytel의 Burned Ground 01, Brown Mud Rocks 01, Amal Kumar의 Monastery Stone Floor), Ulan Cabanilla의 Kite Shield, Benny Weimer의 Gothic Statue, Dario Barresi의 Rock Face 01/02, Jenelle van Heerden·Rico Cilliers의 Namaqualand Cliff 01, Dead Tree Trunk 02, Root Cluster 01, 그리고 HDRI·나무·바위. 서체: Natanael Gama의 Cinzel, Christian Thalmann의 Cormorant Garamond (SIL Open Font License). 엔진: three.js (MIT). 사운드는 브라우저에서 합성합니다.</p></div></div>
 </div>
 
-<div id="tip" class="pn"></div><div id="tip2" class="pn"></div><div id="drag"></div>
+<div id="tip" class="pn"></div><div id="tip2" class="pn"></div>
+<div id="isheet" class="pn"><div class="is-b"></div><div class="is-a"><button class="btn" id="isuse">장착</button><button class="btn" id="isdrop">버리기</button><button class="btn" id="isx">닫기</button></div></div><div id="drag"></div>
 
 <div id="title"><div>
   <h1 class="logo"><img src="assets/tex/ui_logo.webp" alt="ASHEN VALE" draggable="false"></h1><div class="sub">잿빛 골짜기의 파수</div>
@@ -1850,12 +1860,17 @@ const ET = {
   knight: { hp: 820, spd: 2.7, dmg: [62, 86], reach: 2.3, walk: 'Walk', walkSp: 1.13, idle: 'Idle', atks: [{ n: 'Attack1', sp: 1.15, hit: 0.58, end: 0.82 }, { n: 'Attack2', sp: 1.2, hit: 1.0, end: 1.62, heavy: true }, { n: 'Attack3', sp: 1.1, hit: 0.53, end: 1.0 }], death: ['Death'], kbk: 0.4, poise: 150, w: 1, s: [1.0, 1.06], minWave: 2, steel: true },
   boss: { hp: 3600, spd: 2.5, dmg: [90, 130], reach: 3.0, walk: 'Walk', walkSp: 0.82, idle: 'Idle', atks: [{ n: 'Attack1', sp: 1.05, hit: 0.5, end: 0.9 }, { n: 'Attack2', sp: 1.05, hit: 1.18, end: 1.95, heavy: true }], leap: { n: 'Leap', sp: 1.0, hit: 1.09, end: 1.62 }, whirl: { n: 'Whirl', sp: 1.0 }, death: ['Death'], kbk: 0.15, w: 0, s: [1, 1], boss: true, steel: true } };
 let boss = null;
+// Wave scaling (balance pass 2026-12-11). Measured with a test player that wears the better item, drinks below 35 % and spends its points: its damage grew
+// ~9.5x by wave 20 (weapon power follows item level = level + wave) while enemy health grew 2.2x and enemy damage not at all, so from wave 4 nothing could
+// hurt it. Health now grows a little slower than a geared player's damage (time to kill stays about level, the player still feels stronger), and damage
+// grows with the wave so armour and health matter. Boss waves bring fewer of the others so the fight is the knight.
+const WAVE_HP = w => 1 + w * 0.2 + w * w * 0.01, WAVE_DMG = w => 1 + w * 0.2 + w * w * 0.015, WAVE_N = w => 12 + w * 5;
 function spawnEnemy(kind) {
   if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
   const T = ET[kind]; let x, z, tries = 0;
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
   const sc = T.s[0] + RS() * (T.s[1] - T.s[0]); const e = new Actor(T.tpl || kind, x, z, sc);
-  Object.assign(e, { kind, T, hp: T.hp * (1 + wave * 0.06), maxHp: T.hp * (1 + wave * 0.06), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
+  Object.assign(e, { kind, T, hp: T.hp * WAVE_HP(wave), maxHp: T.hp * WAVE_HP(wave), dmgK: WAVE_DMG(wave), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
   e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'ghoul' ? 0.5 : 0.42) * sc;
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
@@ -2183,7 +2198,7 @@ function updateEnemy(e, dt) {
   for (const o of enemies) { if (o === e || !o.alive) continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
   { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { e.lift.position.y = 0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06; }
-  const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor(T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0]));
+  const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
   if (e.st === 'atk') { const A = e.ak;
     if (A.whirl) { // boss: spinning advance with periodic cuts
       e.faceTo(player.pos, dt, 2); const dir = player.pos.clone().sub(e.pos).setY(0); if (dir.length() > 1.2) e.pos.addScaledVector(dir.normalize(), dt * 1.6);
@@ -2208,7 +2223,7 @@ function updateEnemy(e, dt) {
   e.cd -= dt;
   if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
     if (e.cd <= 0 && d < 12) { e.cd = 2.4 + RS(); const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
-      spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: T.dmg, arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
+      spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
     e.play(T.idle, true, 0.2, T.idleSp || 1); return; }
   const reach = T.reach;
   if (e.boss && e.cd <= 0 && d > 4.5 && d < 11) { const L = T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); return; }
@@ -2235,7 +2250,7 @@ function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; ba
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; waveLeft = 12 + wave * 6; waveTimer = 2.4; camPull = 0.8; uiOnWave(); const bw = wave % 3 === 0; banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
+  if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
     for (let i = 0; i < n; i++) { spawnEnemy(); waveLeft--; } PACK = null; }
@@ -2638,7 +2653,31 @@ function calcStats(eq = EQ) {
   o.thunderN = 7 + (legs.has('storm') ? 4 : 0) + rk('storm2'); o.thunderMul = (legs.has('storm') ? 1.4 : 1) * (1 + rk('storm2') * 0.08);
   o.leapR = (legs.has('quake') ? 1.4 : 1) * (1 + rk('quake2') * 0.1); o.leapMul = legs.has('quake') ? 1.35 : 1;
   return o; }
-function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
+// ---------------- gear on the body (user DM 12-11 20:20: armour and weapons should change how the hero looks)
+// The knight has one mesh per part: helmet, body (cuirass), arms (gauntlets), legs (greaves), cloth (tabard) and the greatsword. Each worn slot gives its
+// part the finish of the item: plain iron, blued steel, candle-gold, blood-gold with an ember glow in the metal (the rarity palette of the drops). An empty
+// slot leaves the part tarnished and dark. The cuirass also sets the tabard colour, and each weapon kind has its own blade: a flamberge is long, narrow and
+// wavy, an executioner's sword short and broad, a claymore the longest. Grip and guard are not touched, so both hands still close on the hilt.
+const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { (P[m.name] || (P[m.name] = { meshes: [], mats: [] })).mats.push(m); P[m.name].meshes.push(o); } });
+  for (const k in P) for (const m of P[k].mats) { m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }   // set once at load: a legendary piece only raises the colour, no shader rebuild mid-fight
+  return P; })();
+const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
+const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
+const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], null];   // the ossuary cuirass is bone-pale
+const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
+function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
+  for (const m of P.mats) { m.color.setRGB(f[0] * x[0], f[1] * x[1], f[2] * x[2]); m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
+function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; const o = P.meshes[0], g = o.geometry;
+  if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
+    g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
+    const bi = g.attributes.skinIndex.getX(0); g.userData.toJ = o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix); g.userData.fromJ = g.userData.toJ.clone().invert(); }
+  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A] = BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
+  pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
+function applyGearLook() { paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
+  { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
+  shapeBlade(EQ.weapon ? EQ.weapon.v : 0); }
+function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
 const aspdNow = () => ST.aspd * (hasBuff('lust') ? 1.15 : 1);
@@ -2716,7 +2755,7 @@ function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s
     Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — 완료`, '#f0cf86'); } });
     if (ch) { uiDirty.quests = true; if (Q.obj.every((o, i) => s.p[i] >= o.need)) completeQuest(Q); } } }
 function completeQuest(Q) { const s = qState(Q.id); s.st = 'done'; const rw = Q.rw; PS.gold += rw.gold; uiSnd.quest();
-  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, wave), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
+  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
   toast('퀘스트 완료', Q.n, `경험치 +${fmt(rw.xp)} · 골드 +${fmt(rw.gold)}${itemTxt}`); gainXP(rw.xp);
   for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('새 퀘스트: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); }
   uiDirty.quests = true; save(); }
@@ -2777,12 +2816,12 @@ const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apost
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = ENAME[e.kind];
   if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
-  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; } }
+  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); }
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
-  const ilvl = PS.level + w, gm = 1 + ST.goldPct / 100;
+  const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
   const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.boss) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }
@@ -3008,7 +3047,21 @@ function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classLis
 function showItemTip(it, anchor, o = {}) { tipEl.innerHTML = itemTip(it, o); const r = anchor.getBoundingClientRect(); const [x, y, w] = placeTip(tipEl, r);
   const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base; const cur = o.compare && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
   if (cur) { tip2El.innerHTML = itemTip(cur, { equipped: true }); tip2El.classList.add('on'); const w2 = tip2El.offsetWidth, h2 = tip2El.offsetHeight; let x2 = x < r.left ? x - w2 - 10 : x + w + 10; if (x2 < 8 || x2 + w2 > innerWidth - 8) x2 = x < r.left ? x + w + 10 : x - w2 - 10; tip2El.style.left = clamp(x2, 8, innerWidth - w2 - 8) + 'px'; tip2El.style.top = clamp(y, 8, innerHeight - h2 - 8) + 'px'; } else tip2El.classList.remove('on'); }
-function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; }
+function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; closeSheet(); }
+// Phones: a tapped item opens one card at the bottom (landscape: at the right edge) with its buttons, instead of two floating cards over the bag that
+// stayed until another tap (user 12-11 20:18, iPhone screenshot: "how do I close this"). The card shows the item, what changes if it is worn and which item
+// it replaces; its buttons wear/take off, drop (bag) or sell (shop), or close it. A tap anywhere else closes it too; a double tap still wears the item.
+const sheet = $('#isheet'), sheetUse = $('#isuse'), sheetDrop = $('#isdrop'); let sheetC = null, sheetShop = false;
+function closeSheet() { if (!sheet) return; sheet.classList.remove('on'); sheetC?.classList.remove('sel'); sheetC = null; }
+function openSheet(c, shop = false) { const it = shop ? INV[+c.dataset.i] : cellItem(c); hideTip(); if (!it) return; sheetC = c; sheetShop = shop; c.classList.add('sel'); const eqd = !!c.dataset.s;
+  const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base, cur = !eqd && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
+  sheet.querySelector('.is-b').innerHTML = itemTip(it, { compare: !eqd, equipped: eqd }) + (cur ? `<div class="tt-x is-cur">바꿀 장비: <b style="color:${RAR[cur.rar].c}">${cur.name}</b></div>` : '');
+  sheetUse.textContent = shop ? '판매' : eqd ? '해제' : '장착'; sheetUse.classList.toggle('red', shop); sheetDrop.style.display = shop ? 'none' : ''; sheet.classList.add('on'); sheet.scrollTop = 0; }
+sheetUse.onclick = () => { const c = sheetC, shop = sheetShop; closeSheet(); if (!c) return; if (shop) sellAt(+c.dataset.i); else if (cellItem(c)) useCell(c); };
+sheetDrop.onclick = () => { const c = sheetC; closeSheet(); const it = c && cellItem(c); if (!it || !started) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
+  const L = dropItem(player.pos, it); L.noAuto = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
+$('#isx').onclick = closeSheet;
+addEventListener('pointerdown', e => { if (sheetC && !e.target.closest('#isheet') && !e.target.closest('#p-inv .cell, #sgrid .cell')) closeSheet(); }, true);
 document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'top'); tip2El.classList.remove('on'); } });
 document.addEventListener('pointerout', e => { if (e.target.closest?.('[data-tip]') && !tipPinned) hideTip(); });
 H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.debuff ? '약화 효과' : '강화 효과'}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'top'); });
@@ -3020,7 +3073,17 @@ for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"
 const EQPOS = { helm: [0, 0], chest: [0, 1], gloves: [0, 2], weapon: [0, 3], amulet: [1, 0], ring1: [1, 1], ring2: [1, 2], boots: [1, 3] };
 for (const s of SLOTS) { const c = mkEl('div', 'cell big es', `<div class="sl" style="background-image:url(${slotIcon(s)})"></div><div class="it"></div>`); c.dataset.s = s; const [col, row] = EQPOS[s]; c.style[col ? 'right' : 'left'] = '24px'; c.style.top = (2 + row * 62) + 'px'; $('#doll').appendChild(c); eqCells[s] = c; }
 function setCell(c, it, dim = false) { c.className = c.className.replace(/\s?(r\d|ghost|ok|no|flash)\b/g, ''); if (it) c.classList.add('r' + it.rar); if (dim) c.classList.add('ghost'); const ic = c.querySelector('.it'); ic.style.backgroundImage = it ? `url(${itemIcon(it)})` : ''; const sl = c.querySelector('.sl'); if (sl) sl.style.display = it ? 'none' : '';
-  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); }
+  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); c.querySelector('.up')?.remove(); if (it && !c.dataset.s && c.closest('#p-inv') && isUpgrade(it)) c.insertAdjacentHTML('beforeend', '<i class="up"></i>'); }
+// Inventory convenience (user 12-11 17:19). A small arrow marks bag items that would make the hero stronger overall (strike damage x health / damage taken),
+// so the better piece shows without opening each one; "최적 장착" wears every such piece in turn until nothing in the bag beats what is worn.
+const powerScore = o => avgStrike(o) * o.maxHp / (1 - o.dr);
+const upSlots = it => it.base === 'ring' ? ['ring1', 'ring2'] : SLOTS.includes(it.base) ? [it.base] : [];
+function isUpgrade(it, b0 = powerScore(calcStats(EQ))) { return upSlots(it).some(s => powerScore(calcStats({ ...EQ, [s]: it })) > b0 * 1.005); }
+function equipBest() { let n = 0, guard = 40; while (guard--) { const b0 = powerScore(calcStats(EQ)); let best = null;
+    INV.forEach((it, i) => { if (!it) return; for (const s of upSlots(it)) { const v = powerScore(calcStats({ ...EQ, [s]: it })); if (v > b0 * 1.005 && (!best || v > best.v)) best = { i, s, v }; } });
+    if (!best) break; const it = INV[best.i]; INV[best.i] = EQ[best.s]; EQ[best.s] = it; it.isNew = false; n++; }
+  if (n) { afterEquip(null); feed(`더 좋은 장비 ${n}개를 장착했습니다`, '#cfe0a8'); } else { uiSnd.deny(); feed('가방에 더 좋은 장비가 없습니다', '#a48e68'); } }
+$('#ibest').onclick = equipBest;
 const matchFilter = it => invFilter === 'all' || (invFilter === 'new' ? it.isNew : itemCat(it) === invFilter);
 function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; }
 $('#itabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; invFilter = t.dataset.f; $$('#itabs .tab').forEach(o => o.classList.toggle('on', o === t)); renderInv(); });
@@ -3043,7 +3106,7 @@ addEventListener('pointermove', e => { if (!drag) return; if (!drag.on && Math.h
     for (const s of SLOTS) eqCells[s].classList.toggle('ok', fitsSlot(drag.it, s) && eqCells[s] !== drag.c); }
   if (drag.on) { dragEl.style.left = e.clientX + 'px'; dragEl.style.top = e.clientY + 'px'; } });
 addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; dragEl.style.display = 'none'; d.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no');
-  if (!d.on) { if (IS_TOUCH) { const t = performance.now(); if (lastTap.c === d.c && t - lastTap.t < 380) { useCell(d.c); lastTap.c = null; return; } lastTap = { c: d.c, t }; tipFor(d.c); tipPinned = true; } return; }
+  if (!d.on) { if (IS_TOUCH) { const t = performance.now(); if (lastTap.c === d.c && t - lastTap.t < 380) { useCell(d.c); lastTap.c = null; return; } lastTap = { c: d.c, t }; openSheet(d.c); } return; }
   const tgt = document.elementFromPoint(e.clientX, e.clientY); const tc = tgt?.closest('#p-inv .cell'); const from = d.c;
   if (tc && tc !== from) { const fs = from.dataset.s, ts = tc.dataset.s;
     if (ts) { if (!fitsSlot(d.it, ts)) { uiSnd.deny(); return; } if (fs) { [EQ[fs], EQ[ts]] = [EQ[ts], EQ[fs]]; } else { const i = +from.dataset.i; INV[i] = EQ[ts]; EQ[ts] = d.it; } d.it.isNew = false; afterEquip(ts); return; }
@@ -3151,14 +3214,14 @@ const WARES = () => [{ id: 'pot', n: '치유 물약', d: '체력을 회복합니
   { id: 'jewel', n: '봉인된 성물함 — 장신구', d: '마법 등급 이상의 무작위 반지 또는 목걸이.', icon: itemIcon({ base: 'ring', v: 0, rar: 2 }), price: 260 + PS.level * 30, base: () => pick(['ring', 'amulet']) }];
 function buy(w, row) { if (PS.gold < w.price) { uiSnd.deny(); say(DLG.poor); row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); return; }
   if (w.id === 'pot') { if (PS.potions >= 9) { feed('물약을 더 들 수 없습니다', '#ff8a6a'); uiSnd.deny(); return; } PS.gold -= w.price; PS.potions++; uiSnd.gold(); feed('치유 물약 구매', '#ff8a6a'); }
-  else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, wave) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
+  else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
   renderShop(); save(); }
 function sellAt(i) { const it = INV[i]; if (!it) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
   if (it.rar >= 2) confirmBox('아이템 판매', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 <span class="coin"></span>${fmt(sellValue(it))} 골드에 판매할까요?`, go, '판매'); else go(); }
 const sgrid = $('#sgrid'); const scells = []; for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"></div>'); c.dataset.i = i; sgrid.appendChild(c); scells.push(c); }
-sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) sellAt(+c.dataset.i); });
-sgrid.addEventListener('pointerover', e => { const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
-sgrid.addEventListener('pointerout', hideTip);
+sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; if (IS_TOUCH) { if (INV[+c.dataset.i]) openSheet(c, true); } else sellAt(+c.dataset.i); });   // phones: the card first, then its sell button
+sgrid.addEventListener('pointerover', e => { if (IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
+sgrid.addEventListener('pointerout', () => { if (!IS_TOUCH) hideTip(); });
 $('#sjunk').onclick = () => { let g = 0, n = 0; INV.forEach((it, i) => { if (it && it.rar === 0) { g += sellValue(it); n++; INV[i] = null; } }); if (!n) { feed('판매할 일반 아이템이 없습니다', '#a48e68'); return; } PS.gold += g; uiSnd.gold(); feed(`일반 아이템 ${n}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); renderShop(); save(); };
 function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it, i) => setCell(scells[i], it)); const W = $('#wares'); W.innerHTML = '';
   for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } }
@@ -3208,7 +3271,8 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
   const ld = $('#load'); ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850);
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
   if (IS_TOUCH) document.body.classList.add('touch'); }
-const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; } };
+const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
+  learn, nodeState, TREE, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear
 
 // ---------------- camera: high isometric follow
 const camPos = V3(), camLook = V3(); let camInit = false, camYaw = 0, camRoll = 0;

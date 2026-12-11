@@ -63,7 +63,7 @@
       <div class="doll" id="doll"><canvas id="dollc" width="380" height="552"></canvas></div>
       <div class="tabs" id="itabs"><span class="tab on" data-f="all">전체</span><span class="tab" data-f="weapon">무기</span><span class="tab" data-f="armor">방어구</span><span class="tab" data-f="jewel">장신구</span><span class="tab" data-f="new">신규</span></div>
       <div class="grid" id="igrid"></div>
-      <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="isort">정렬</button></span></div>
+      <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="ibest">최적 장착</button> <button class="btn sm" id="isort">정렬</button></span></div>
     </div></div>
   <!-- character -->
   <div class="panel pn" id="p-char"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
@@ -123,7 +123,8 @@
       <p>CC0: Cavan3D의 “Drumgoon Hill Headstone 537”; Poly Haven: 지면 텍스처(Rob Tuytel의 Burned Ground 01, Brown Mud Rocks 01, Amal Kumar의 Monastery Stone Floor), Ulan Cabanilla의 Kite Shield, Benny Weimer의 Gothic Statue, Dario Barresi의 Rock Face 01/02, Jenelle van Heerden·Rico Cilliers의 Namaqualand Cliff 01, Dead Tree Trunk 02, Root Cluster 01, 그리고 HDRI·나무·바위. 서체: Natanael Gama의 Cinzel, Christian Thalmann의 Cormorant Garamond (SIL Open Font License). 엔진: three.js (MIT). 사운드는 브라우저에서 합성합니다.</p></div></div>
 </div>
 
-<div id="tip" class="pn"></div><div id="tip2" class="pn"></div><div id="drag"></div>
+<div id="tip" class="pn"></div><div id="tip2" class="pn"></div>
+<div id="isheet" class="pn"><div class="is-b"></div><div class="is-a"><button class="btn" id="isuse">장착</button><button class="btn" id="isdrop">버리기</button><button class="btn" id="isx">닫기</button></div></div><div id="drag"></div>
 
 <div id="title"><div>
   <h1 class="logo"><img src="assets/tex/ui_logo.webp" alt="ASHEN VALE" draggable="false"></h1><div class="sub">잿빛 골짜기의 파수</div>

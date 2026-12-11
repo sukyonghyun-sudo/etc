@@ -58,7 +58,21 @@ function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classLis
 function showItemTip(it, anchor, o = {}) { tipEl.innerHTML = itemTip(it, o); const r = anchor.getBoundingClientRect(); const [x, y, w] = placeTip(tipEl, r);
   const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base; const cur = o.compare && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
   if (cur) { tip2El.innerHTML = itemTip(cur, { equipped: true }); tip2El.classList.add('on'); const w2 = tip2El.offsetWidth, h2 = tip2El.offsetHeight; let x2 = x < r.left ? x - w2 - 10 : x + w + 10; if (x2 < 8 || x2 + w2 > innerWidth - 8) x2 = x < r.left ? x + w + 10 : x - w2 - 10; tip2El.style.left = clamp(x2, 8, innerWidth - w2 - 8) + 'px'; tip2El.style.top = clamp(y, 8, innerHeight - h2 - 8) + 'px'; } else tip2El.classList.remove('on'); }
-function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; }
+function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; closeSheet(); }
+// Phones: a tapped item opens one card at the bottom (landscape: at the right edge) with its buttons, instead of two floating cards over the bag that
+// stayed until another tap (user 12-11 20:18, iPhone screenshot: "how do I close this"). The card shows the item, what changes if it is worn and which item
+// it replaces; its buttons wear/take off, drop (bag) or sell (shop), or close it. A tap anywhere else closes it too; a double tap still wears the item.
+const sheet = $('#isheet'), sheetUse = $('#isuse'), sheetDrop = $('#isdrop'); let sheetC = null, sheetShop = false;
+function closeSheet() { if (!sheet) return; sheet.classList.remove('on'); sheetC?.classList.remove('sel'); sheetC = null; }
+function openSheet(c, shop = false) { const it = shop ? INV[+c.dataset.i] : cellItem(c); hideTip(); if (!it) return; sheetC = c; sheetShop = shop; c.classList.add('sel'); const eqd = !!c.dataset.s;
+  const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base, cur = !eqd && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
+  sheet.querySelector('.is-b').innerHTML = itemTip(it, { compare: !eqd, equipped: eqd }) + (cur ? `<div class="tt-x is-cur">바꿀 장비: <b style="color:${RAR[cur.rar].c}">${cur.name}</b></div>` : '');
+  sheetUse.textContent = shop ? '판매' : eqd ? '해제' : '장착'; sheetUse.classList.toggle('red', shop); sheetDrop.style.display = shop ? 'none' : ''; sheet.classList.add('on'); sheet.scrollTop = 0; }
+sheetUse.onclick = () => { const c = sheetC, shop = sheetShop; closeSheet(); if (!c) return; if (shop) sellAt(+c.dataset.i); else if (cellItem(c)) useCell(c); };
+sheetDrop.onclick = () => { const c = sheetC; closeSheet(); const it = c && cellItem(c); if (!it || !started) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
+  const L = dropItem(player.pos, it); L.noAuto = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
+$('#isx').onclick = closeSheet;
+addEventListener('pointerdown', e => { if (sheetC && !e.target.closest('#isheet') && !e.target.closest('#p-inv .cell, #sgrid .cell')) closeSheet(); }, true);
 document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'top'); tip2El.classList.remove('on'); } });
 document.addEventListener('pointerout', e => { if (e.target.closest?.('[data-tip]') && !tipPinned) hideTip(); });
 H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.debuff ? '약화 효과' : '강화 효과'}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'top'); });
@@ -70,7 +84,17 @@ for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"
 const EQPOS = { helm: [0, 0], chest: [0, 1], gloves: [0, 2], weapon: [0, 3], amulet: [1, 0], ring1: [1, 1], ring2: [1, 2], boots: [1, 3] };
 for (const s of SLOTS) { const c = mkEl('div', 'cell big es', `<div class="sl" style="background-image:url(${slotIcon(s)})"></div><div class="it"></div>`); c.dataset.s = s; const [col, row] = EQPOS[s]; c.style[col ? 'right' : 'left'] = '24px'; c.style.top = (2 + row * 62) + 'px'; $('#doll').appendChild(c); eqCells[s] = c; }
 function setCell(c, it, dim = false) { c.className = c.className.replace(/\s?(r\d|ghost|ok|no|flash)\b/g, ''); if (it) c.classList.add('r' + it.rar); if (dim) c.classList.add('ghost'); const ic = c.querySelector('.it'); ic.style.backgroundImage = it ? `url(${itemIcon(it)})` : ''; const sl = c.querySelector('.sl'); if (sl) sl.style.display = it ? 'none' : '';
-  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); }
+  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); c.querySelector('.up')?.remove(); if (it && !c.dataset.s && c.closest('#p-inv') && isUpgrade(it)) c.insertAdjacentHTML('beforeend', '<i class="up"></i>'); }
+// Inventory convenience (user 12-11 17:19). A small arrow marks bag items that would make the hero stronger overall (strike damage x health / damage taken),
+// so the better piece shows without opening each one; "최적 장착" wears every such piece in turn until nothing in the bag beats what is worn.
+const powerScore = o => avgStrike(o) * o.maxHp / (1 - o.dr);
+const upSlots = it => it.base === 'ring' ? ['ring1', 'ring2'] : SLOTS.includes(it.base) ? [it.base] : [];
+function isUpgrade(it, b0 = powerScore(calcStats(EQ))) { return upSlots(it).some(s => powerScore(calcStats({ ...EQ, [s]: it })) > b0 * 1.005); }
+function equipBest() { let n = 0, guard = 40; while (guard--) { const b0 = powerScore(calcStats(EQ)); let best = null;
+    INV.forEach((it, i) => { if (!it) return; for (const s of upSlots(it)) { const v = powerScore(calcStats({ ...EQ, [s]: it })); if (v > b0 * 1.005 && (!best || v > best.v)) best = { i, s, v }; } });
+    if (!best) break; const it = INV[best.i]; INV[best.i] = EQ[best.s]; EQ[best.s] = it; it.isNew = false; n++; }
+  if (n) { afterEquip(null); feed(`더 좋은 장비 ${n}개를 장착했습니다`, '#cfe0a8'); } else { uiSnd.deny(); feed('가방에 더 좋은 장비가 없습니다', '#a48e68'); } }
+$('#ibest').onclick = equipBest;
 const matchFilter = it => invFilter === 'all' || (invFilter === 'new' ? it.isNew : itemCat(it) === invFilter);
 function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; }
 $('#itabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; invFilter = t.dataset.f; $$('#itabs .tab').forEach(o => o.classList.toggle('on', o === t)); renderInv(); });
@@ -93,7 +117,7 @@ addEventListener('pointermove', e => { if (!drag) return; if (!drag.on && Math.h
     for (const s of SLOTS) eqCells[s].classList.toggle('ok', fitsSlot(drag.it, s) && eqCells[s] !== drag.c); }
   if (drag.on) { dragEl.style.left = e.clientX + 'px'; dragEl.style.top = e.clientY + 'px'; } });
 addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; dragEl.style.display = 'none'; d.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no');
-  if (!d.on) { if (IS_TOUCH) { const t = performance.now(); if (lastTap.c === d.c && t - lastTap.t < 380) { useCell(d.c); lastTap.c = null; return; } lastTap = { c: d.c, t }; tipFor(d.c); tipPinned = true; } return; }
+  if (!d.on) { if (IS_TOUCH) { const t = performance.now(); if (lastTap.c === d.c && t - lastTap.t < 380) { useCell(d.c); lastTap.c = null; return; } lastTap = { c: d.c, t }; openSheet(d.c); } return; }
   const tgt = document.elementFromPoint(e.clientX, e.clientY); const tc = tgt?.closest('#p-inv .cell'); const from = d.c;
   if (tc && tc !== from) { const fs = from.dataset.s, ts = tc.dataset.s;
     if (ts) { if (!fitsSlot(d.it, ts)) { uiSnd.deny(); return; } if (fs) { [EQ[fs], EQ[ts]] = [EQ[ts], EQ[fs]]; } else { const i = +from.dataset.i; INV[i] = EQ[ts]; EQ[ts] = d.it; } d.it.isNew = false; afterEquip(ts); return; }
@@ -201,14 +225,14 @@ const WARES = () => [{ id: 'pot', n: '치유 물약', d: '체력을 회복합니
   { id: 'jewel', n: '봉인된 성물함 — 장신구', d: '마법 등급 이상의 무작위 반지 또는 목걸이.', icon: itemIcon({ base: 'ring', v: 0, rar: 2 }), price: 260 + PS.level * 30, base: () => pick(['ring', 'amulet']) }];
 function buy(w, row) { if (PS.gold < w.price) { uiSnd.deny(); say(DLG.poor); row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); return; }
   if (w.id === 'pot') { if (PS.potions >= 9) { feed('물약을 더 들 수 없습니다', '#ff8a6a'); uiSnd.deny(); return; } PS.gold -= w.price; PS.potions++; uiSnd.gold(); feed('치유 물약 구매', '#ff8a6a'); }
-  else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, wave) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
+  else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
   renderShop(); save(); }
 function sellAt(i) { const it = INV[i]; if (!it) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
   if (it.rar >= 2) confirmBox('아이템 판매', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 <span class="coin"></span>${fmt(sellValue(it))} 골드에 판매할까요?`, go, '판매'); else go(); }
 const sgrid = $('#sgrid'); const scells = []; for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"></div>'); c.dataset.i = i; sgrid.appendChild(c); scells.push(c); }
-sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) sellAt(+c.dataset.i); });
-sgrid.addEventListener('pointerover', e => { const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
-sgrid.addEventListener('pointerout', hideTip);
+sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; if (IS_TOUCH) { if (INV[+c.dataset.i]) openSheet(c, true); } else sellAt(+c.dataset.i); });   // phones: the card first, then its sell button
+sgrid.addEventListener('pointerover', e => { if (IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
+sgrid.addEventListener('pointerout', () => { if (!IS_TOUCH) hideTip(); });
 $('#sjunk').onclick = () => { let g = 0, n = 0; INV.forEach((it, i) => { if (it && it.rar === 0) { g += sellValue(it); n++; INV[i] = null; } }); if (!n) { feed('판매할 일반 아이템이 없습니다', '#a48e68'); return; } PS.gold += g; uiSnd.gold(); feed(`일반 아이템 ${n}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); renderShop(); save(); };
 function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it, i) => setCell(scells[i], it)); const W = $('#wares'); W.innerHTML = '';
   for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } }
@@ -258,4 +282,5 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
   const ld = $('#load'); ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850);
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
   if (IS_TOUCH) document.body.classList.add('touch'); }
-const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; } };
+const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
+  learn, nodeState, TREE, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear

@@ -26,7 +26,13 @@ Each item lists what "done" means.
 - [ ] Walk state for a half-pushed stick. Blocked: `MG Walk` is a wary creep at 0.33 m/s planted-foot speed (`tools/qa/gwalkfoot.js`; run 3.04 m/s) and its loop jumps 15 cm; a half-pushed stick moves at about 2 m/s, so it would need 6x playback. Needs one new generated walk clip (420 credits, asked in the DM 2026-12-11)
 - [ ] Enemy motion pass with the same pipeline (templar, paladin, boss share the hero's retarget path)
 - [ ] Weapon system foundation: weapon class on items, model swap in the hand, per-class move table (see `DARK_FANTASY_COMBAT_SYSTEM.md`)
-- [ ] Armour pieces that change the look; new enemies and the first boss per `DARK_FANTASY_BOSS_AND_WAVE.md`
+- [x] Armour and weapons change the look: finish per rarity on each part, tabard per cuirass, blade shape per weapon kind (2026-12-11, user DM 20:20)
+- [ ] Gear look 2: helmet shapes per helm kind (horns, crown, crest), pauldrons; check on a real phone
+- [ ] New enemy kinds and mid-bosses between the boss waves, each with its own pattern (user DM 20:08), per `DARK_FANTASY_BOSS_AND_WAVE.md`
+- [x] Balance pass measured with `tools/qa/gbalance.js` (2026-12-11): enemy health and damage grow with the wave, smaller boss waves, item level fixed
+- [x] Bag on phones: item card with equip/drop/close, shop card with sell; upgrade arrows and "best gear" (2026-12-11, user DM 17:19, 20:18)
+- [ ] Skill convenience: recommended next point, reset cost shown, one-tap learn on phones
+- [ ] Cleaner UI options: research examples and present several (user DM 17:15)
 - [ ] Phone: panel text size in portrait; check on a real phone
 
 ## Combat overhaul (user DM 2026-12-11 01:33, tracking `DARK_FANTASY_COMBAT_OVERHAUL.md`)
