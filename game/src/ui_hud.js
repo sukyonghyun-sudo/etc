@@ -57,7 +57,7 @@ function drawMinimap() { const x = mmx, W = 320, C = W / 2, S = C / 26; const pp
 
 // world-space labels: enemy bars + loot names
 const ebPool = new Map(); const tmpV = V3();
-function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * innerWidth, (1 - tmpV.y) / 2 * innerHeight, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
+function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * VW, (1 - tmpV.y) / 2 * VH, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
 const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
 function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
   for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; if (!(e.hp < e.maxHp || e.elite)) continue; if (!show) continue;
@@ -79,7 +79,7 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
 const portCam = new THREE.PerspectiveCamera(30, 190 / 276, 0.2, 60); let portT = 0;
 function renderPortrait(cv, cw, ch, pos, look, fov) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
   const hid = [...enemies.map(e => e.root), ...LOOT.map(l => l.g)].filter(o => o.visible); hid.forEach(o => o.visible = false); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, cw, ch); renderer.setScissor(0, 0, cw, ch); renderer.setScissorTest(true);
-  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
+  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height); }
 function uiPreRender() { if (performance.now() - portT < 50) return; let did = false;
   if (openP.has('inv')) { const f = player.fwd(), a = Math.sin(performance.now() / 2600) * 0.5; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));

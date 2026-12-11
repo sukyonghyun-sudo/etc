@@ -232,7 +232,7 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
-function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
+function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
 function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>+${fmt(L.amt)} Gold`, '#f0d38b'); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('Healing Draught', '#ff8a6a'); }

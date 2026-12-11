@@ -25,6 +25,7 @@
     --map:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
   html,body{margin:0;height:100%;overflow:hidden;background:#050506;font-family:var(--fb);color:var(--tx);touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block}
+  #gl{position:fixed;left:0;top:0;width:100%;height:100%}   /* the 3D view always covers the whole screen; its resolution is read back from this box */
   button{font:inherit;color:inherit}
   /* ---------- design system ---------- */
   .pn{position:relative;background:var(--grain),linear-gradient(180deg,#161617,#0c0c0d 72%);border:1px solid #000;border-radius:0;
@@ -643,10 +644,14 @@ const DPR = Math.min(devicePixelRatio || 1, 2);
 // so the picture is never upscaled from below native; edges are cleaned by MSAA on the post-processing targets and a light sharpen in the grade pass.
 const PR_FLOOR = Math.min(DPR, IS_TOUCH ? 1.15 : 1);
 const MSAA = Q.has('noaa') ? 0 : !IS_TOUCH ? 4 : HQ ? 2 : 0;
-renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight);
+// The canvas is pinned to the whole screen by CSS (#gl), and the picture is sized from the canvas as laid out, not from innerWidth/innerHeight:
+// an iPhone in landscape could report a window size that did not match the screen, and the picture then filled only a corner (user 12-11 14:39 screenshot).
+let VW = innerWidth, VH = innerHeight;
+renderer.domElement.id = 'gl'; renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
+{ const r = renderer.domElement.getBoundingClientRect(); if (r.width > 8 && r.height > 8) { VW = Math.round(r.width); VH = Math.round(r.height); renderer.setSize(VW, VH, false); } }
 const scene = new THREE.Scene();
 const FOGC = new THREE.Color(0x0a1019);
 scene.background = FOGC; scene.fog = new THREE.FogExp2(FOGC, 0.034);
@@ -671,7 +676,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * 1.55, mist);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;
-const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.3, 140);
+const camera = new THREE.PerspectiveCamera(36, VW / VH, 0.3, 140);
 
 // ---------------------------------------------------------------- loading (with progress)
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
@@ -1016,9 +1021,9 @@ function flash(p, c, peak, life = 0.3) { const f = flashes[flashHead]; flashHead
 function updFlashes() { let tot = 0; for (const f of flashes) { const e = (now - f.t0) / f.life; f.L.intensity = e >= 0 && e < 1 ? f.peak * (1 - e) ** 2 : 0; tot += f.L.intensity; } return tot; }
 // damage numbers
 const numCache = new Map();
-function numTex(txt, col) { const k = txt + col; if (numCache.has(k)) return numCache.get(k); const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+function numTex(txt, col) { const k = txt + col; if (numCache.has(k)) { const t = numCache.get(k); numCache.delete(k); numCache.set(k, t); t.userData.used = now; return t; } const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
   x.font = '700 74px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(8,5,3,.92)'; x.strokeText(txt, 128, 92); x.fillStyle = col; x.fillText(txt, 128, 92);
-  const t = new THREE.CanvasTexture(c); numCache.set(k, t); return t; }
+  const t = new THREE.CanvasTexture(c); t.userData.used = now; numCache.set(k, t); if (numCache.size > 64) for (const [kk, tt] of numCache) { if (numCache.size <= 64 || now - tt.userData.used < 3) break; tt.dispose(); numCache.delete(kk); } return t; }
 const _dnum = [];
 function dmgNum(p, val, col = '#f4ecd8', big = 1) { if (!SETTINGS.nums) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(String(val), col), transparent: true, depthTest: false })); s.renderOrder = 40;
   const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); { let lane = 0; for (let i = _dnum.length - 1; i >= 0; i--) { const q = _dnum[i]; if (now - q.t > 0.4 || now < q.t) { _dnum.splice(i, 1); continue; } if (Math.abs(q.x - base.x) < 1.3 && Math.abs(q.z - base.z) < 1.6) lane = Math.max(lane, q.l + 1); } lane %= 5; _dnum.push({ x: base.x, z: base.z, t: now, l: lane }); base.y += lane * 0.5; if (lane) base.x += lane & 1 ? 0.5 : -0.5; } s.position.copy(base);
@@ -1096,7 +1101,7 @@ const splatTex = (() => { const c = document.createElement('canvas'); c.width = 
   return new THREE.CanvasTexture(c); })();
 const decals = [];
 function bloodDecal(p, s) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splatTex, color: 0x2a0101, roughness: 0.25, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.position.set(p.x, 0.02, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 2; scene.add(m); decals.push({ m, t0: now }); if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); d.m.geometry.dispose(); } }
+  m.position.set(p.x, 0.02, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 2; scene.add(m); decals.push({ m, t0: now }); if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); if (!d.crack) d.m.geometry.dispose(); } }
 
 // Ground fractures for heavy impacts (2026-12-11: the drawn spider lines read as cheap). One textured decal: R the fissures, G a wide blur of them (soot, and the glow's halo),
 // B the cores of the thick fissures. The fractures run out from the centre in about a tenth of a second, fire sits in their cores and dies down, the black fissures stay.
@@ -1113,7 +1118,7 @@ function cracks(p, s, hot = new THREE.Color(1.0, 0.28, 0.05)) {
         float a = clamp(m.r * 0.94 + m.g * 0.42, 0.0, 0.96) * open * fade;
         gl_FragColor = vec4(glow * fade, a); }` }));
   m.position.set(p.x, 0.025, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 3; scene.add(m); decals.push({ m, t0: now, crack: true });
-  if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); } }
+  if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); if (!d.crack) d.m.geometry.dispose(); } }
 
 // ---------------------------------------------------------------- dark-fantasy combat VFX
 // Heavy and grounded: steel sparks, ash and embers, stone debris, dust shockwaves, steel smears, red telegraphs, judgement pillars. No neon.
@@ -1138,7 +1143,7 @@ function updStreaks() { const cp = camera.position; for (let i = 0; i < STK; i++
 const DRK = 700, drkPos = new Float32Array(DRK * 3), drkCol = new Float32Array(DRK * 4), drkSz = new Float32Array(DRK), drkHd = new Float32Array(DRK), drkRk = new Float32Array(DRK * 2), drk = Array.from({ length: DRK }, () => ({ t0: -9, life: 0, p: V3(), v: V3(), g: 0, drag: 0, c: new THREE.Color(), a: 1, sz: 0.1, hd: 0, x: V3() })); let drkHead = 0;
 const drkG = new THREE.BufferGeometry(); drkG.setAttribute('position', new THREE.BufferAttribute(drkPos, 3)); drkG.setAttribute('col', new THREE.BufferAttribute(drkCol, 4)); drkG.setAttribute('sz', new THREE.BufferAttribute(drkSz, 1)); drkG.setAttribute('hd', new THREE.BufferAttribute(drkHd, 1)); drkG.setAttribute('rk', new THREE.BufferAttribute(drkRk, 2));
 // hard particles (hd 1: debris, rubble) are stone fragments cut from a 4x4 atlas, each with its own piece and spin (they were round dark dots); the soft ones are ash and embers
-const drkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: glowTex }, rocks: { value: fxRockTex }, scale: { value: innerHeight } },
+const drkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: glowTex }, rocks: { value: fxRockTex }, scale: { value: VH } },
   vertexShader: 'attribute vec4 col; attribute float sz, hd; attribute vec2 rk; varying vec4 vC; varying float vH; varying vec2 vR; uniform float scale; void main(){ vC = col; vH = hd; vR = rk; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * scale / -mv.z; gl_Position = projectionMatrix * mv; }',
   fragmentShader: `uniform sampler2D map, rocks; varying vec4 vC; varying float vH; varying vec2 vR;
     void main(){ if (vH > 0.5) { vec2 q = gl_PointCoord - 0.5; float c = cos(vR.y), s = sin(vR.y); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y) * 1.36 + 0.5;
@@ -1246,7 +1251,7 @@ const FIRE_GLSL = `
   vec3 fireRamp(float t){ vec3 c = mix(vec3(0.09, 0.008, 0.0), vec3(0.74, 0.10, 0.015), smoothstep(0., .3, t)); c = mix(c, vec3(1.0, 0.40, 0.06), smoothstep(.25, .55, t));
     c = mix(c, vec3(1.0, 0.76, 0.34), smoothstep(.5, .8, t)); return mix(c, vec3(1.0, 0.95, 0.84), smoothstep(.8, 1., t)); }`;
 const FXS = { value: 1 }, FXT = { value: 0 };   // shared uniforms: pixels per metre at one metre from the camera, and the effect clock
-const fxScale = () => { FXS.value = innerHeight * renderer.getPixelRatio() / (2 * Math.tan(36 * Math.PI / 360)); };
+const fxScale = () => { FXS.value = VH * renderer.getPixelRatio() / (2 * Math.tan(36 * Math.PI / 360)); };
 const FIRE_VS = 'attribute vec4 dat; uniform float scale; varying vec4 vD; void main(){ vD = dat; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = dat.y * scale / -mv.z; gl_Position = projectionMatrix * mv; vec4 pb = projectionMatrix * vec4(mv.xy, min(mv.z + dat.y * 0.4, -0.2), 1.); gl_Position.z = pb.z / pb.w * gl_Position.w; }';   // depth is taken a little nearer than the centre: a sprite has one depth for its whole square, and the floor behind a low flame hid its lower half along a hard straight line
 // sprite pool, simulated on the CPU. dat = age 0..1, size in metres, random seed, heat 0..1
 function mkPool(max, mat, order) { const P = { max, n: 0, pos: new Float32Array(max * 3), vel: new Float32Array(max * 3), dat: new Float32Array(max * 4), t: new Float32Array(max), life: new Float32Array(max), s0: new Float32Array(max), s1: new Float32Array(max), up: new Float32Array(max), drag: new Float32Array(max) };
@@ -1625,7 +1630,8 @@ class Actor {
     const k = clamp(1 - (now - this.flashT) / 0.12, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; for (const m of this.mats) m.color.copy(m.userData.c0).lerp(this.flashCol, k * 0.3).multiplyScalar(1 + k * 0.12); } }
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
-  remove() { scene.remove(this.root); }
+  // gone for good: free what this copy owns on the GPU (the bone textures of its skeletons); shared geometry and textures stay, and the materials are kept so their shader programs stay compiled
+  remove() { scene.remove(this.root); this.mx.stopAllAction(); this.mx.uncacheRoot(this.model); this.model.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); }
 }
 
 // ---------------- player: armored greatsword warrior
@@ -2164,17 +2170,17 @@ composer.addPass(new RenderPass(scene, camera));
 // Only the target the scene is drawn into is multisampled; the full-screen passes after it gain nothing from it and each one paid for a resolve.
 // The composer swaps its two targets an odd number of times per frame, so their roles are put back before every frame.
 { const r0 = composer.render.bind(composer); composer.render = dt => { composer.writeBuffer = composer.renderTarget1; composer.readBuffer = composer.renderTarget2; r0(dt); }; }
-if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.blendIntensity = 0.9;
+if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 12 }); ao.blendIntensity = 0.9;
   const noAO = m => !!m && m.transparent && (m.depthWrite === false || m.blending !== THREE.NormalBlending);
   ao._overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { if (!o.visible) return; const m = o.material;
     if (o.isPoints || o.isLine || o.isLine2 || o.isSprite || o === fx || (Array.isArray(m) ? m.some(noAO) : noAO(m))) { o.visible = false; cache.push(o); } }); };
   composer.addPass(ao); }
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.45, 0.92); composer.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45, 0.92); composer.addPass(bloom);
 // a pixel that is not a number (or is absurdly bright) must not get into the bloom chain: the blur would spread it over the whole picture
 { const hp = bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); { float q = texel.r + texel.g + texel.b; if (isnan(q) || !(q < 4000.0)) texel = vec4(0.0); }'); hp.needsUpdate = true; window.__bloomGuard = hp.fragmentShader.includes('isnan'); }
 composer.addPass(new OutputPass());
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, aspect: { value: innerWidth / innerHeight },
-    px: { value: new THREE.Vector2(1 / (innerWidth * DPR), 1 / (innerHeight * DPR)) }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, aspect: { value: VW / VH },
+    px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect; uniform vec2 px; uniform vec4 heat[4]; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
@@ -2210,13 +2216,15 @@ composer.addPass(grade);
 // So: fit on every resize and rotation, again a little later, and twice a second check whether the window and the picture disagree.
 // A fit only happens when something actually differs: setting the canvas size, even to the same value, throws away and re-creates the drawing buffer,
 // and an iPhone that did that over and over ran out of memory and Safari killed the page (user 12-11 13:51: the game from git does not open on the phone).
-// The same window size is refitted at most 3 times, so a canvas that never matches can not start a loop; the visual-viewport event (pinch, toolbar) is not used.
-let fitW = innerWidth, fitH = innerHeight, fitN = 0;
-function fitView() { const w = innerWidth, h = innerHeight, c = renderer.domElement;
-  if (w === fitW && h === fitH) { if (Math.abs(c.clientWidth - w) <= 1 && Math.abs(c.clientHeight - h) <= 1) return; if (++fitN > 3) return; } else fitN = 0;
-  fitW = w; fitH = h; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); syncRes(); }
+// The size is read from the canvas itself (CSS keeps it on the whole screen), so whatever the phone reports, the picture fills the screen; a resize
+// observer on the canvas catches the toolbar and rotation changes that send no resize event. The visual-viewport event (pinch, toolbar) is not used.
+let fitReady = false;   // set once the resolution code below has run (the observer fires its first call early)
+function fitView() { if (!fitReady) return; const r = renderer.domElement.getBoundingClientRect(), w = Math.round(r.width) || innerWidth, h = Math.round(r.height) || innerHeight;
+  if (w < 8 || h < 8 || (w === VW && h === VH && renderer.domElement.width === Math.floor(w * renderer.getPixelRatio()))) return;
+  VW = w; VH = h; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); syncRes(); }
 const fitSoon = () => { fitView(); for (const ms of [120, 350, 800]) setTimeout(fitView, ms); };
 addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSoon);
+if (window.ResizeObserver) new ResizeObserver(() => fitView()).observe(renderer.domElement);
 setInterval(fitView, 500);
 
 // ================================================================ ICONS — every item, skill, status and menu icon is painted here at load (no glyphs, no placeholder images)
@@ -2669,7 +2677,7 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
-function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
+function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
 function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>+${fmt(L.amt)} Gold`, '#f0d38b'); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('Healing Draught', '#ff8a6a'); }
@@ -2790,7 +2798,7 @@ function drawMinimap() { const x = mmx, W = 320, C = W / 2, S = C / 26; const pp
 
 // world-space labels: enemy bars + loot names
 const ebPool = new Map(); const tmpV = V3();
-function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * innerWidth, (1 - tmpV.y) / 2 * innerHeight, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
+function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * VW, (1 - tmpV.y) / 2 * VH, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
 const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
 function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
   for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; if (!(e.hp < e.maxHp || e.elite)) continue; if (!show) continue;
@@ -2812,7 +2820,7 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
 const portCam = new THREE.PerspectiveCamera(30, 190 / 276, 0.2, 60); let portT = 0;
 function renderPortrait(cv, cw, ch, pos, look, fov) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
   const hid = [...enemies.map(e => e.root), ...LOOT.map(l => l.g)].filter(o => o.visible); hid.forEach(o => o.visible = false); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, cw, ch); renderer.setScissor(0, 0, cw, ch); renderer.setScissorTest(true);
-  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
+  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height); }
 function uiPreRender() { if (performance.now() - portT < 50) return; let did = false;
   if (openP.has('inv')) { const f = player.fwd(), a = Math.sin(performance.now() / 2600) * 0.5; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
@@ -3180,11 +3188,12 @@ function frame(dtReal) {
 // is room again. (The scaler this replaces could only climb back above 77 fps, so on a 60 Hz screen one slow moment left the picture at 0.7x for good.)
 let pr = IS_TOUCH ? Math.min(DPR, 1.5) : DPR, ftAvg = 16.7, drT = -2.5, drHold = 0, prMin = PR_FLOOR, prCap = DPR, capT = 0, slowN = 0, upT = 9, fpsT = 0;
 const fpsEl = document.createElement('div'); fpsEl.id = 'fps'; fpsEl.style.display = 'none'; document.getElementById('hud').append(fpsEl);
-function syncRes() { grade.uniforms.px.value.set(1 / (innerWidth * pr), 1 / (innerHeight * pr)); grade.uniforms.aspect.value = innerWidth / innerHeight; dustMat.uniforms.scale.value = drkMat.uniforms.scale.value = innerHeight * pr; fxScale(); }
-function setPR(v) { pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); syncRes(); }
+function syncRes() { grade.uniforms.px.value.set(1 / (VW * pr), 1 / (VH * pr)); grade.uniforms.aspect.value = VW / VH; dustMat.uniforms.scale.value = drkMat.uniforms.scale.value = VH * pr; fxScale(); }
+function setPR(v) { pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(VW, VH, false); composer.setSize(VW, VH); syncRes(); }
 if (pr !== DPR) setPR(pr); else syncRes();
+fitReady = true; fitView();
 function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
-  fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(innerWidth * pr) + '×' + Math.round(innerHeight * pr); }
+  fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
   if (drT < 1) return; drT = 0;
   if (ftAvg > 21.5 && pr > prMin + 0.01) { if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
