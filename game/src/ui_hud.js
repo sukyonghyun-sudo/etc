@@ -72,7 +72,7 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
       L.lab.style.setProperty('--lc', L.kind === 'item' ? RAR[L.item.rar].c : L.kind === 'gold' ? '#f0d38b' : '#ff8a6a'); L.lab.onpointerdown = ev => { ev.stopPropagation(); ev.preventDefault(); if (L.pos.distanceTo(player.pos) < 1.6) pickLoot(L); else walkTo = L; uiSnd.click(); }; H.wl.appendChild(L.lab); }
     L.lab.style.display = vis && !document.body.classList.contains('cine') ? '' : 'none'; if (vis) labs.push([L, sx, sy]); }
   labs.sort((a, b) => a[2] - b[2]); const placed = [];
-  for (const [L, sx, sy0] of labs) { const w = L.w || (L.w = L.lab.offsetWidth) || 90, h = 22; let sy = sy0; for (let k = 0; k < 8; k++) { const hit = placed.find(p => Math.abs(p[0] - sx) < (p[2] + w) / 2 && Math.abs(p[1] - sy) < h); if (!hit) break; sy = hit[1] - h; }
+  for (const [L, sx, sy0] of labs) { const w = L.w || (L.w = L.lab.offsetWidth) || 60, h = 14; let sy = sy0; for (let k = 0; k < 8; k++) { const hit = placed.find(p => Math.abs(p[0] - sx) < (p[2] + w) / 2 && Math.abs(p[1] - sy) < h); if (!hit) break; sy = hit[1] - h; }
     placed.push([sx, sy, w]); L.lab.style.transform = `translate3d(${(sx - w / 2).toFixed(1)}px,${(sy - h).toFixed(1)}px,0)`; } }
 
 // portraits: rendered straight into the main canvas (same lights, fog, tone-mapping), copied out, then the frame is drawn over them

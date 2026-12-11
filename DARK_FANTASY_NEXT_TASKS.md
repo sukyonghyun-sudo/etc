@@ -54,6 +54,7 @@ Each item lists what "done" means.
 - [x] Whole-game review pass 1 (12-11 13:00): autopilot stuck on props, ground-cut floor glows (elite aura, loot), NaN dots on item beams, labels over the HUD, boss cutscene on every retry
 - [x] Combo strikes finish their follow-through before the next one; firmer hit stop; landscape re-fit (12-11 13:10, user DM)
 - [ ] Check the landscape fit on a real phone (user DM 12-11)
+- [x] Loot labels as small frameless text (user Slack DM 12-11 13:05; done 13:30)
 - [ ] Whole-game review pass 2: menus and panels one by one, phone layout in play, a full run by hand-driven inputs
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap

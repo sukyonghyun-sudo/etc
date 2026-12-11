@@ -488,3 +488,10 @@ Method: the autopilot plays in real time (`gaudit.js`, 150–240 s) with a scree
 - Hit feel ("타격감 신경써"): hit stop light 0.065 → 0.085 s, heavy 0.11 → 0.14 s, thrust 0.14 → 0.15 s; camera knock 0.32 → 0.42 (heavy 0.75 → 0.85), zoom kick 0.3 → 0.4.
 - "Mobile landscape looks stretched": not reproducible in the test browser (rotation keeps camera, canvas and buffer at the same 2.164 aspect). Phones send the rotation's resize before the new size is known and send none when the toolbar slides, which leaves the portrait-sized picture in a wide screen. The view now re-fits on resize, rotation and visual-viewport changes, again at 120 / 350 / 800 ms, and every 250 ms if the window and the picture disagree. Test: a stale portrait size forced in landscape is corrected within 0.6 s. Not checked on a real phone.
 - Checks: tap timing, cancel table, enemy reactions, skills, arm reach (170°, 100 %), phone frame time, 0 errors. Frame `DARK_FANTASY_REPORTS/2026-12-11/15_combo_follow_through.jpg`.
+
+## Loot labels: small text, no frame (2026-12-11, 13:30, user Slack DM 13:05: "item and gold labels are needlessly big and get in the way; drop the border, show only small text")
+- Dropped item, gold and potion names were 14 px boxes (dark fill, black border, rarity-coloured outline), about 22 px tall and 64–91 px wide. They are now plain 11 px text in the rarity colour (gold and potions keep their colours) with a soft dark outline for legibility, 13 px tall and 49–116 px wide; the gold coin mark shrank from 12 to 7 px. No background, border or outline box (checked in the computed style).
+- Label stacking step 22 → 14 px to match, so piles stay compact.
+- Clicking a label still walks to the loot and picks it up (13 labels → 10 after one click, the nearby gold and potion auto-picked on the way).
+- New test helper `__dbg.ui.dropAt(x, z, n)` (items, gold and a potion at one spot); not reachable from the game UI.
+- Checks: desktop 1280×720 and phone 844×390 screenshots, skills run 0 errors. Frames `DARK_FANTASY_REPORTS/2026-12-11/16_loot_labels_before_after.jpg`, `16_loot_labels_phone.jpg`.

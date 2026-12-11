@@ -204,9 +204,11 @@
   .eb .st{position:absolute;right:-16px;top:-5px;width:14px;height:14px;background:center/cover;display:none}
   .eb.shock .st{display:block}
   .eb.elite .br{height:5px;box-shadow:0 0 0 1px var(--gd)}
-  .loot{position:absolute;left:0;top:0;transform-origin:50% 100%;padding:1px 8px 2px;white-space:nowrap;font-family:var(--fb);font-weight:700;font-size:14px;background:rgba(8,8,9,.86);border:1px solid #000;
-    box-shadow:0 0 0 1px var(--lc);color:var(--lc);text-shadow:0 1px 2px #000;pointer-events:auto;cursor:pointer;will-change:transform}
-  .loot:hover{background:rgba(28,28,30,.95)}
+  /* dropped items and gold (2026-12-11, user: no frame, small text only): plain small text in the rarity colour with a dark outline for legibility */
+  .loot{position:absolute;left:0;top:0;transform-origin:50% 100%;padding:0 2px;white-space:nowrap;font-family:var(--fb);font-weight:700;font-size:11px;line-height:13px;letter-spacing:.02em;
+    color:var(--lc);text-shadow:0 0 2px #000,0 0 3px #000,0 1px 1px #000;pointer-events:auto;cursor:pointer;will-change:transform;opacity:.92}
+  .loot:hover{opacity:1;filter:brightness(1.25)}
+  .loot .coin{width:7px;height:7px;margin-right:3px;vertical-align:0;box-shadow:0 0 0 1px #000}
   /* ---------- panels ---------- */
   #ov{position:fixed;inset:0;z-index:20;pointer-events:none}
   #dim{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,.78));opacity:0;transition:opacity .25s;pointer-events:none;z-index:19}
