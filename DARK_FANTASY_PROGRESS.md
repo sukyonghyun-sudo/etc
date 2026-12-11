@@ -537,4 +537,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ## UI drafts: painted skill buttons and HUD frames (2026-12-11, 17:15, user Slack DM 14:48 "make the skill buttons and UI as graphics, not code"; 16:04 approved 270 credits for two drafts)
 - Two Magnific images, 80 credits each (160 of the 270 approved): six octagonal forged-iron skill buttons (strike, dash, whirlwind, Judgement, Leap Slam, healing draught) and a sheet of HUD frames (life and mana bar frames, level frame, three menu button frames, a panel frame). Our own prompts; no other game named or copied.
 - A mock-up composited onto a real phone screenshot (picture editing only, not the game) to judge the look before cutting them in: `DARK_FANTASY_REPORTS/2026-12-11/20_ui_draft_*.jpg`.
-- Not in the game yet: waiting for the user's verdict on the look.
+- Put in the game at 17:40 (next section).

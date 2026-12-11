@@ -116,6 +116,20 @@
   .sk .mc{position:absolute;right:5px;top:2px;font-family:var(--fb);font-weight:700;font-size:12px;line-height:1.1;font-variant-numeric:lining-nums;color:#aab7cc;text-shadow:0 1px 1px #000,0 0 3px #000;z-index:3;pointer-events:none}
   .sk .kc,.pslot .kc{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);z-index:3}
   .sk.big{width:60px;height:60px}
+
+  /* Painted action buttons (2026-12-11, user: make the skill buttons and UI as graphics). Each button is one painted image, frame included
+     (assets/ui/sk_*.webp, cut to the octagon of the frame); the cooldown shade and the ready flash sit inside the frame's opening. */
+  #ab .sk::before,#ab .pslot::before{display:none}
+  #ab .sk .ic,#ab .pslot .ic{inset:0;clip-path:none;background-color:transparent;background-size:100% 100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+  #ab .sk.atk .ic{background-image:url(assets/ui/sk_strike.webp)!important}#ab .sk.dash .ic{background-image:url(assets/ui/sk_dash.webp)!important}
+  #ab .sk.s1 .ic{background-image:url(assets/ui/sk_judge.webp)!important}#ab .sk.s2 .ic{background-image:url(assets/ui/sk_whirl.webp)!important}
+  #ab .sk.s3 .ic{background-image:url(assets/ui/sk_leap.webp)!important}#ab .pslot .ic{background-image:url(assets/ui/sk_potion.webp)!important}
+  #ab .sk .cd,#ab .pslot .cd{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%)}
+  #ab .sk.ready::after{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%);opacity:.6}
+  #ab .sk:hover .ic,#ab .pslot:hover .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) brightness(1.12)}
+  #ab .sk.nomana .ic,#ab .pslot.nomana .ic{filter:grayscale(1) brightness(.45)}
+  #ab .sk .mc{top:-7px;right:50%;transform:translateX(50%);font-size:10px;line-height:13px;padding:0 4px;background:rgba(8,8,10,.88);box-shadow:0 0 0 1px #4a3f2e}
+  #ab .pslot .pc{left:50%;transform:translateX(-50%);top:8%}
   .sk:hover .ic,.pslot:hover .ic{filter:saturate(1) brightness(1.15)}
   .sk.press,.pslot.press{transform:translateY(2px)}
   .sk.nomana .ic,.pslot.nomana .ic{filter:grayscale(1) brightness(.42)}
@@ -408,37 +422,58 @@
   body.touch #hud::before{display:none}
   body.touch #vit{left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:auto;transform-origin:0 0;align-items:flex-start}
   body.touch .vh,body.touch .xp{width:224px}body.touch .vbar.hp{width:222px}body.touch .vbar.mp{width:140px}
+  /* Painted bar frames and level badge (12-11): the frame's opening sits exactly on the bar; life numbers inside the bar */
+  .vbar i.fr{display:none}
+  body.touch .vbar{border:0;box-shadow:none;background:#0b0707}
+  body.touch .vbar i.fr{display:block;width:auto;background:center/100% 100% no-repeat;z-index:2;pointer-events:none}
+  body.touch .vbar.hp i.fr{left:-16.8%;right:-15.8%;top:-122%;bottom:-92%;background-image:url(assets/ui/fr_hp.webp)}
+  body.touch .vbar.mp i.fr{left:-13.9%;right:-13.3%;top:-82%;bottom:-86%;background-image:url(assets/ui/fr_mp.webp)}
+  body.touch .vbar.hp{height:16px}body.touch .vbar.hp::after{z-index:1}body.touch .vbar.mp{height:8px}
+  body.touch .vb{position:relative;margin:16px 0 0 30px}
+  body.touch .vh{position:absolute;left:0;top:0;height:16px;margin:0;justify-content:center;align-items:center;z-index:3;pointer-events:none}
+  body.touch .vh .lbl{display:none}body.touch .vh b{font-size:12px;letter-spacing:.04em}
+  body.touch .vr{margin-top:17px;gap:26px}body.touch .vr b{font-size:12px}
+  body.touch .xp{margin-top:12px;width:222px}
+  body.touch #vit .lvl{width:40px;height:53px;margin-top:2px}
+  body.touch #vit .lvl::before,body.touch #vit .lvl::after{display:none}
+  body.touch #vit .lvl{background:url(assets/ui/fr_lvl.webp) center/100% 100% no-repeat}
+  body.touch #vit .lvl span{font-size:19px;padding-top:7px}
+  body.touch #vit.low .vbar.hp{animation:none}body.touch #vit.low .vbar.hp .f{animation:lowhpf 1s steps(2,jump-none) infinite}
+  @keyframes lowhpf{50%{filter:brightness(1.6)}}
   body.touch .xp b{display:none}
   body.touch #buffs{left:calc(max(14px,env(safe-area-inset-left)) + 54px * var(--ui));top:calc(max(12px,env(safe-area-inset-top)) + 66px * var(--ui));bottom:auto;transform-origin:0 0}
   body.touch #ab{inset:0;left:0;bottom:0;transform:none;pointer-events:none}
-  body.touch .slots{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:block;width:226px;height:220px;padding:0}
+  body.touch .slots{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:block;width:240px;height:190px;padding:0}
   body.touch .slots::after,body.touch .sep,body.touch .kc{display:none!important}
-  body.touch .sk::before,body.touch .pslot::before,body.touch .sk .ic,body.touch .pslot .ic,body.touch .sk .cd,body.touch .pslot .cd,body.touch .sk.ready::after{clip-path:var(--oct)}
-  body.touch .slots .sk,body.touch .slots .pslot{position:absolute;width:60px;height:60px}
-  body.touch .slots .sk.atk{width:96px;height:96px;right:0;bottom:0}
-  body.touch .slots .sk.dash{right:106px;bottom:9px}
-  body.touch .slots .sk.s1{right:83px;bottom:77px}
-  body.touch .slots .sk.s2{right:17px;bottom:106px}
-  body.touch .slots .sk.s3{right:166px;bottom:69px}
-  body.touch .slots .pslot{right:84px;bottom:163px;width:56px;height:56px}
-  body.touch .sk .mc{right:50%;transform:translateX(50%);top:6px}
-  body.touch .pslot .pc{left:50%;transform:translateX(-50%);top:5px}
+  /* Phone layout (12-11, user: lay the buttons out nicely): the big strike button in the corner, dash and the three skills on one even arc
+     around it (radius 108 px, 32 degrees apart, from the bottom up to straight above), the potion beside dash. */
+  body.touch .slots .sk,body.touch .slots .pslot{position:absolute;width:54px;height:54px}
+  body.touch .slots .sk.atk{width:92px;height:92px;right:2px;bottom:2px}
+  body.touch .slots .sk.dash{right:128px;bottom:10px}
+  body.touch .slots .sk.s1{right:118px;bottom:68px}
+  body.touch .slots .sk.s2{right:78px;bottom:113px}
+  body.touch .slots .sk.s3{right:21px;bottom:129px}
+  body.touch .slots .pslot{right:188px;bottom:11px;width:46px;height:46px}
+  body.touch .sk .ct{font-size:21px}
+  body.touch #ab .sk .mc{top:auto;bottom:-3px}
+  @media (orientation:portrait){body.touch .slots .pslot{right:25px;bottom:198px}}
   body.touch #mm{width:104px;transform:none;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
   body.touch #mm .ring{width:104px;height:104px}body.touch #mm canvas{width:102px;height:102px}body.touch #mm .zone{display:none}
-  body.touch #mic{top:max(12px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 116px);transform:none;gap:8px}
-  body.touch #mic .mb{width:56px;height:56px}
+  body.touch #mic{top:calc(max(12px,env(safe-area-inset-top)) + 6px);bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 124px);transform:none;gap:16px}
+  body.touch #mic .mb{width:36px;height:36px;border:0;box-shadow:none;background-size:118% 118%}
+  body.touch #mic .mb::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat;pointer-events:none}
+  body.touch #mic .mb.act::after{filter:brightness(1.35)}
   body.touch #mic .mb:not(.menu):not(.inv):not(.view){display:none}
   body.touch #qt{top:calc(max(12px,env(safe-area-inset-top)) + 118px);right:max(14px,env(safe-area-inset-right));width:190px;transform:none}
   body.touch .qo,body.touch .qo .num{font-size:13px}
   body.touch #feed{left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);align-items:center;border:0;padding:0}
-  body.touch #boss{top:max(12px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 278px * var(--ui) + 24px);right:calc(max(14px,env(safe-area-inset-right)) + 270px);width:auto;max-width:460px;margin:0 auto;transform:none;animation-name:bossint}
+  body.touch #boss{top:max(12px,env(safe-area-inset-top));left:calc(max(14px,env(safe-area-inset-left)) + 340px * var(--ui) + 12px);right:calc(max(14px,env(safe-area-inset-right)) + 290px);width:auto;max-width:460px;margin:0 auto;transform:none;animation-name:bossint}
   @keyframes bossint{from{opacity:0;transform:translateY(-10px)}}
   body.touch #boss .n{font-size:11px;letter-spacing:.2em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.touch #boss .t{display:none}
-  @media (max-width:760px){body.touch #boss{left:calc(max(14px,env(safe-area-inset-left)) + 278px * var(--ui) + 18px);right:calc(max(14px,env(safe-area-inset-right)) + 258px)}body.touch #boss .n{font-size:10px;letter-spacing:.08em}body.touch #boss .hpv{font-size:12px}}
+  @media (max-width:760px){body.touch #boss{left:calc(max(14px,env(safe-area-inset-left)) + 336px * var(--ui) + 8px);right:calc(max(14px,env(safe-area-inset-right)) + 282px)}body.touch #boss .n{font-size:10px;letter-spacing:.08em}body.touch #boss .hpv{font-size:12px}}
   body.touch #prompt{bottom:auto;top:34%}
   body.touch #p-inv,body.touch #p-char{left:50%;right:auto;top:50%;translate:-50% -50%;transform-origin:50% 50%}
   @media (max-height:480px){body.touch #qt{display:none}}
-  @media (max-height:350px){body.touch .slots .pslot{right:152px;bottom:140px}}
   body.touch #p-pause{width:520px}body.touch #p-pause .body{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:1fr;column-gap:26px}
   body.touch #p-pause .btn{padding:19px 2px}body.touch #p-pause .btn:nth-child(5){border-bottom:0}
   body.touch .btn{padding-top:13px;padding-bottom:13px}body.touch .btn.sm{padding:10px 14px}
@@ -496,8 +531,8 @@
     <div class="lvl" id="lvl" title="Level"><span>1</span></div>
     <div class="vb">
       <div class="vh"><span class="lbl">Life</span><b class="num" id="ghv"></b></div>
-      <div class="vbar hp" id="ghp"><i class="g"></i><i class="f"></i></div>
-      <div class="vr"><div class="vbar mp" id="gmp"><i class="g"></i><i class="f"></i></div><b class="num" id="gmv"></b></div>
+      <div class="vbar hp" id="ghp"><i class="g"></i><i class="f"></i><i class="fr"></i></div>
+      <div class="vr"><div class="vbar mp" id="gmp"><i class="g"></i><i class="f"></i><i class="fr"></i></div><b class="num" id="gmv"></b></div>
       <div class="xp" id="xp"><i></i><b id="xpt"></b></div>
     </div>
   </div>
