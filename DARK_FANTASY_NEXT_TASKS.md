@@ -250,5 +250,6 @@ Each item lists what "done" means.
 - [x] (12-12 06시 반: whirl and leap carry the weapon's weight and mechanic — mace cracks, scythe drags in; armour sound by weapon; swap motion with embers, ring and stance ease-in) W6 per-weapon skills, hit sounds by weapon and material, equip / swap motion
 - [ ] Phone crash follow-up: waiting for the user's phone model and when it closes (asked 03:4x)
 - [x] (12-12 07시: 6 styles x 8 screens, 48 Magnific mockups, page DARK_FANTASY_REPORTS/2026-12-12/ui_styles/; waiting for the user's pick) UI style proposals (research + Magnific, HTML page)
+- [x] (12-12 07:20) 6-hour report page DARK_FANTASY_REPORTS/2026-12-12/0720.html; next one due about 13:20
 - [ ] Apply the chosen UI style: 9-slice frame pieces, 12 skill icons + 6 rarity frames in one style, OFL serif for titles, inventory as one wide panel, settings with vertical tabs + accessibility, HUD and mobile buttons; every button verified on PC and phone
 - [ ] Queue: new grotesque monsters with their own attacks (Magnific 3D), armour / helmet shapes

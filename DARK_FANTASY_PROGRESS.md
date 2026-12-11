@@ -732,3 +732,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Page: DARK_FANTASY_REPORTS/2026-12-12/ui_styles/index.html (Pages: /etc/DARK_FANTASY_REPORTS/2026-12-12/ui_styles/). Style and screen filters and a lightbox (next, previous, Esc) work; checked with game/tools/qa/gpage.js at desktop and phone width: 54 images, 0 broken, 0 script errors.
 - Recommendation on the page: A for frames, panels, inventory and settings; E for skill icons and the skill window; a light D-like HUD on phones. Waiting for the user's pick before changing the game UI.
 - Credits: 3,120 (48 x 65); total 33,355 of 100,000.
+
+## 2026-12-12 6-hour report 07:20
+- DARK_FANTASY_REPORTS/2026-12-12/0720.html: 01:50-07:20 (rolls P3, phone memory passes 1-2, feet, weapon mastery W1-W6, UI style proposals), what was checked, credits 3,120 (total 33,355), what is left, and the three answers needed from the user (UI style pick, the iPhone reload message, hold-to-charge). Checked in the browser at desktop and phone width: 10 images, 0 broken, 0 script errors.

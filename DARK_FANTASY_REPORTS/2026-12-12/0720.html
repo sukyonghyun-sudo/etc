@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 2026-12-12 07시 보고</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  ul { padding-left: 1.2em; margin: 8px 0; } li { margin: 4px 0; }
+  a { color: #c9a46a; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .tag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 3px; margin-right: 6px; border: 1px solid #4b5a3e; color: var(--text); }
+  .tag.ai { border-color: var(--accent); color: #e0a29a; }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ashen Vale — 6시간 진행 보고</h1>
+  <p class="sub">2026-12-12 01시 50분 → 07시 20분 · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · <a href="aaa_diagnosis.html">이전 보고 (01시 50분, AAA 진단)</a></p>
+
+  <div class="links">
+    <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기 (폰에서 바로 실행)</a>
+    <a href="ui_styles/">UI 스타일 제안 6안 (시안 48장) — 골라 주세요</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_NEXT_TASKS.md">남은 할 일 목록</a>
+  </div>
+
+  <div class="note"><b>답이 필요한 것 3가지</b> (DM으로 짧게 답 주시면 돼요)
+    <ol style="margin:6px 0 0">
+      <li>UI 스타일: 어느 안으로 바꿀지 (추천: 틀은 A 단철 + 스킬 아이콘은 E 성당 창)</li>
+      <li>아이폰이 다시 로딩될 때 뜨는 문구 ('그래픽 리소스 회수' 안내인지, 사파리의 '문제가 반복적으로 발생' 문구인지)</li>
+      <li>공격 버튼을 꾹 눌러 모으는 공격을 넣을지 (지금은 꾹 누르면 연속 공격이 이어져요)</li>
+    </ol></div>
+
+  <h2>받은 지시 (슬랙 DM)</h2>
+  <ul>
+    <li>02:27 — 몬스터 여러 종 추가, 모바일 튕김, UI 스타일 여러 안 제안(Magnific), 낫 손잡이·무기 쥐는 손, 바닥에 박히는 발, "모션과 움직임의 디테일에 집착"</li>
+    <li>02:37 — 무기 마스터리: 무기마다 파지·자세·무게·공격·타격감·스킬·교체 동작이 달라야 함</li>
+    <li>02:47 — 강공격·차지 공격은 버튼을 늘리지 말고 상황에 따라</li>
+    <li>03:41 — 주무시는 동안 알아서 계속, DM은 30분마다 확인</li>
+  </ul>
+
+  <h2>1. 구르기 개선 (AAA 3순위)</h2>
+  <ul>
+    <li>구르기는 2회까지 쌓이고 한 번에 2초씩 다시 차요. 무적은 시작 0.3초만. 공격이 닿는 순간 구르면 <b>완벽 회피</b>(충전이 바로 돌아오고 잠깐 느려짐).</li>
+    <li>연타했을 때 무적 시간 80 % → 21 %. 구르기 버튼 위에 충전 칸 2개.</li>
+    <li>검증하다가 12-10부터 꺼져 있던 <b>적 처치 이펙트와 시체가 넘어가는 연출</b>을 되살렸어요(코드가 주석 안에 들어가 있었음). 앞으로는 빌드할 때마다 이런 코드를 자동으로 경고해요.</li>
+  </ul>
+  <figure><img src="45_p3_roll.jpg" alt="구르기 충전" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>구르기 충전 칸과 완벽 회피</figcaption></figure>
+  <figure><img src="46_kill_fx_restored.jpg" alt="처치 이펙트" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>되살린 처치 이펙트</figcaption></figure>
+
+  <h2>2. 아이폰 튕김 (재로딩)</h2>
+  <ul>
+    <li>아이템 아이콘 텍스처가 아이템이 사라진 뒤에도 GPU에 남던 누수를 고침 (8개 떨어뜨리고 치우면 6개 남던 것 → 0개).</li>
+    <li>폰에서는 돌바닥·균열 텍스처를 압축본으로 (약 8 MB 감소, 화면 차이 0.3/255).</li>
+    <li>데미지 숫자가 매번 새 그림판을 만들지 않고 재사용하도록 바꿈. 다시 로딩되면 왜 다시 불러왔는지 안내하고, 저장된 곳에서 이어 해요.</li>
+    <li>사파리 엔진으로 폰처럼 프레임을 나눠 오래 돌려 봤어요: 가만히·스킬 난사는 메모리가 평평, 적이 계속 생기고 죽을 때만 오르고, 멈추면 다시 내려와 평평해짐 → <b>새는 게 아니라 늦게 치우는 것</b>. 정확한 원인은 폰의 안내 문구를 알려 주시면 좁힐 수 있어요.</li>
+  </ul>
+  <figure><img src="50_reload_reason_notice.png" alt="재로딩 안내" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>다시 불러온 뒤 뜨는 안내</figcaption></figure>
+
+  <h2>3. 발이 바닥에 박히는 문제</h2>
+  <table>
+    <tr><th>캐릭터</th><th>전 (바닥 아래로 들어간 깊이)</th><th>후</th></tr>
+    <tr><td>주인공 대기</td><td class="n">8 cm</td><td class="n">1.4 cm</td></tr>
+    <tr><td>주인공 공격</td><td class="n">32 cm</td><td class="n">9 cm</td></tr>
+    <tr><td>구울 공격</td><td class="n">21 cm</td><td class="n">9 cm</td></tr>
+    <tr><td>기사 공격</td><td class="n">12 cm</td><td class="n">4 cm</td></tr>
+    <tr><td>보스</td><td class="n">9 cm</td><td class="n">2 cm</td></tr>
+  </table>
+  <p>발가락이 발을 따라가고, 발바닥 가장 낮은 점을 매 프레임 재서 몸을 살짝 올려요.</p>
+  <figure><img src="52_feet_before_after.jpg" alt="발 전후" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>발 전후</figcaption></figure>
+
+  <h2>4. 무기 마스터리 W1–W6 (대검·철퇴·낫)</h2>
+  <table>
+    <tr><th>단계</th><th>바뀐 것</th></tr>
+    <tr><td>W1 파지</td><td>무기마다 손잡이 위치가 따로. 낫 가운데 손잡이 제거, 긴 자루를 양손으로. 손가락이 매 프레임 손잡이를 감쌈.</td></tr>
+    <tr><td>W2 자세</td><td>서 있을 때 철퇴는 오른쪽 어깨에 걸치고, 낫은 날을 높이 비스듬히, 대검은 중단 자세.</td></tr>
+    <tr><td>W3 무게</td><td>철퇴는 더 멀리 날리고(구울 3타 1.6 m → 2.9 m) 타격 멈춤 1.45배·낮은 소리·찌그러짐. 낫은 가볍고 빠름(멈춤 0.65배, 즉시 방향 전환)·피가 더 튐.</td></tr>
+    <tr><td>W4 고유 기능</td><td>대검 '기세'(1·2타가 다 맞으면 3타 +30 %), 철퇴 '균열'(맞힐 때마다 6초간 받는 피해 +12 %, 최대 3번, 방패 파괴), 낫 '거두기'(맞힌 적을 앞으로 끌어옴).</td></tr>
+    <tr><td>W5 상황 강공격</td><td>같은 버튼으로: 쓰러진 적 '처형' ×2, 완벽 회피 직후 '반격' ×1.6, 휘청이는 적 '강타' ×1.35.</td></tr>
+    <tr><td>W6 스킬·소리·교체</td><td>회전베기·도약도 무기 무게와 기능을 따름(철퇴는 균열, 낫은 끌어모음). 갑옷 타격음이 무기별. 무기를 바꾸면 새 무기가 손에서 커지며 불티와 쇳소리, 자세를 새로 잡음.</td></tr>
+  </table>
+  <figure><img src="53_w2_stances.jpg" alt="무기별 자세" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>W2 무기별 자세</figcaption></figure>
+  <figure><img src="55_w3_impacts.jpg" alt="무기별 타격" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>W3 무기별 타격 (철퇴는 베인 자국 대신 찌그러짐)</figcaption></figure>
+  <figure><img src="56_w4_weapon_mechanics.jpg" alt="무기 고유 기능" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>W4 기세·균열·거두기</figcaption></figure>
+  <figure><img src="57_w5_context_heavies.jpg" alt="상황 강공격" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>W5 처형·반격·강타</figcaption></figure>
+  <figure><img src="58_w6_swap_and_weapon_skills.jpg" alt="무기 교체" loading="lazy"><figcaption><span class="tag">실제 게임 화면</span>W6 무기 교체 동작과 무기별 스킬</figcaption></figure>
+
+  <h2>5. UI 스타일 제안 6안</h2>
+  <p>지금 UI의 문제 6가지, 장르 조사, Magnific 시안 48장(6가지 스타일 × 8개 화면), 비교표와 추천을 한 페이지에 모았어요: <a href="ui_styles/">UI 스타일 제안 열기</a>.</p>
+  <figure><img src="ui_styles/img/A_inv.jpg" alt="A 단철 인벤토리 시안" loading="lazy"><figcaption><span class="tag ai">AI 시안 (Magnific)</span>A 단철 — 인벤토리 시안. 실제 적용은 고르신 뒤에 조각을 새로 만들어서 해요.</figcaption></figure>
+
+  <h2>확인한 것</h2>
+  <table>
+    <tr><th>검사</th><th>결과</th></tr>
+    <tr><td>스킬·캔슬·터치 회귀 검사 (변경마다)</td><td>오류 0, 모든 터치 버튼 동작</td></tr>
+    <tr><td>무기 수치 검사 (W3–W6 탐침)</td><td>위 표의 수치 그대로, 변경 후에도 이전 단계 수치 유지</td></tr>
+    <tr><td>발 높이 (전 캐릭터)</td><td>위 표</td></tr>
+    <tr><td>사파리 엔진 메모리 (대기·스킬·적 생성·전투)</td><td>적이 계속 생길 때만 오르고 멈추면 내려옴</td></tr>
+    <tr><td>UI 제안 페이지 (PC·폰 크기)</td><td>필터·크게 보기 동작, 깨진 이미지 0, 오류 0</td></tr>
+  </table>
+
+  <h2>Magnific 크레딧</h2>
+  <p>이번 6시간: 3,120 (UI 시안 48장 × 65). 누적 <b>33,355 / 100,000</b>.</p>
+
+  <h2>남은 일</h2>
+  <ul>
+    <li>UI 스타일 적용 (고르신 뒤): 프레임 조각, 스킬 아이콘 12개 + 등급 테두리 6개, 제목 글꼴, 인벤토리·설정 재배치, HUD와 모바일 버튼</li>
+    <li>새 기괴한 몬스터 여러 종 (각자 공격 방식, Magnific 3D)</li>
+    <li>갑옷·헬멧 모양 바꾸기 (색만이 아니라 형태)</li>
+    <li>무기 마스터리 남은 것: 무기별 콤보 갈래, 새 무기 종류 (도끼·창 등)</li>
+    <li>AAA 개선 P4–P13 (적 공격 예고·빈틈 등)</li>
+  </ul>
+</main>
+</body>
+</html>

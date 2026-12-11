@@ -56,3 +56,4 @@
 - 12-12 W5: no clip changes. Contextual heavy strikes reuse the posed strike with a deeper drop (execute +0.24 m, punish +0.1, riposte +0.06) and the heavy timing of hit stop and trail.
 - 12-12 W6: no clip changes. Weapon swap: the new weapon's holder scales from 0.25 to 1 over 0.35 s (ease-out back, peak 1.07) and the weapon stance blend restarts from 0, so the hero brings the new weapon up into its stance over about 0.25 s.
 - 12-12 UI style proposals: no clip changes (concept images only; the report page has no animation beyond its lightbox).
+- 12-12 07:20 6-hour report: no clip changes.
