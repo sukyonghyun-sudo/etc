@@ -49,3 +49,4 @@
 - 12-12 phone memory pass: no animation changes.
 - 12-12 W1: no clip changes. New procedural layer on the hero: fingers close round the weapon handle every frame (wrapHands; joints bend about the knuckle line until they touch the handle), left wrist placed by a per-weapon mirrored grip (gripL) in posed strikes, the thrust and the clip grip pin.
 - 12-12 phone reloads pass 2: no animation changes.
+- 12-12 W1 rest (feet): no clip changes. Hero toes now follow the posed foot (toeRel / toesFollow; they are skinned to root-hung IK handles). New ground contact for every character (groundFix): sampled soles keep the body out of the floor (raise up to 12 cm, eased down), the hero's toes tip up about the ankle when still under.

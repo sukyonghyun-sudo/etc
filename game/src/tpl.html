@@ -738,7 +738,7 @@ const TPL = {}, ANISO = Math.min(IS_TOUCH ? 4 : 8, renderer.capabilities.getMaxA
 // Procedural pose layer: bone offsets applied on top of the clips (the flinch that runs up the spine when a blow lands, the tuck of the dodge roll).
 // They are undone before the next mixer update, because the mixer only rewrites a bone when its animated value changes.
 const _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pq3 = new THREE.Quaternion(), _pv1 = V3(), _pv2 = V3(), _pm1 = new THREE.Matrix4(), _pm2 = new THREE.Matrix4(), _pax = V3(), _piv = V3(), UPV = V3(0, 1, 0);
-const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Quaternion(), _pm3 = new THREE.Matrix4(), _t0 = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), _t3 = new THREE.Matrix4(), _t4 = new THREE.Matrix4(), _t5 = new THREE.Matrix4(),
+const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Quaternion(), _pm3 = new THREE.Matrix4(), _toeM = new THREE.Matrix4(), _gfV = V3(), _gfA = V3(), _gfD = V3(), _gfX = V3(), _t0 = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), _t3 = new THREE.Matrix4(), _t4 = new THREE.Matrix4(), _t5 = new THREE.Matrix4(),
   _tf = V3(), _tl = V3(), _td = V3(), _tj = V3(), _tx = V3(), _tz = V3(), _ts = V3(), _tp = V3(), _tc = V3(), _tw = V3(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _gq = new THREE.Quaternion(), _gv = V3(), _gu = V3(), _gm = new THREE.Matrix4();
 const _sh = V3(), _sm = V3();
 // The thrust (third strike). ch / ex: where the right hand holds the hilt, from the right shoulder, in the hero's own frame (left, up, forward), then the blade's lean (left, up) off straight ahead,
@@ -775,7 +775,7 @@ function handBones(model, s) { const by = {}; model.traverse(o => { if (o.isBone
   return f.every(c => c.every(Boolean)) && th.every(Boolean) ? { f, th, sg: 0 } : null; }
 const _wa = V3(), _wd = V3(), _wj = V3(), _we = V3(), _wv = V3(), _wk = V3(), _wq = new THREE.Quaternion();
 function findRig(model) { let head = null, sword = null; const B = {}; model.traverse(o => { const n = o.name; if (!sword && /^Greatsword_joint/i.test(n)) sword = o; if (!o.isBone) return; if (!head && /^(mixamorig)?headx?_?\d*$/i.test(n)) head = o;
-    const m = /^(leg2?[LR]|foot[LR]|coreIK|spine_2|upperarm[LR]|arm[LR]|palm[LR])_\d+$/.exec(n); if (m) B[m[1]] = o; });
+    const m = /^(leg2?[LR]|foot[LR]|toe[LR]|coreIK|spine_2|upperarm[LR]|arm[LR]|palm[LR])_\d+$/.exec(n); if (m) B[m[1]] = o; });
   if (!head || !head.parent || !head.parent.isBone || !head.parent.parent || !head.parent.parent.isBone) return null;
   return { head, neck: head.parent, chest: head.parent.parent, sword, tk: B.legL && B.legR && B.leg2L && B.leg2R ? B : null }; }
 function template(name, height) { const g = G[name]; g.animations.forEach(a => a.tracks = a.tracks.filter(t => !t.name.endsWith('.morphTargetInfluences')));
@@ -910,20 +910,51 @@ class Actor {
   // flat the knees straighten to 155 deg, each only as far as keeps the foot above the ground.
   deathLegs() { const t = this.rig && this.rig.tk, r = this.rig; if (!t || !this.cur || this.curName !== 'MG Death') return; const ct = this.cur.time;
     const w = sm(0.9, 1.15, ct) * (1 - sm(1.95, 2.25, ct)), wl = sm(2.45, 3.0, ct); if (w < 0.001 && wl < 0.001) return; const KM = w > 0.001 ? 0.85 : 2.7, wk = w > 0.001 ? w : wl;
-    const [A, B, C, N, E] = this._dl || (this._dl = [V3(), V3(), V3(), V3(), V3()]); this.root.updateMatrixWorld(true); const Y = o => o.matrixWorld.elements[13];
+    const [A, B, C, N, E] = this._dl || (this._dl = [V3(), V3(), V3(), V3(), V3()]); this.root.updateMatrixWorld(true); this.toeRel(t); const Y = o => o.matrixWorld.elements[13];
     const D = w > 0.001 ? Math.max(0, Math.min(Math.min(Y(t.leg2L), Y(t.leg2R)) - 0.08, Math.min(Y(t.footL), Y(t.footR)) - 0.05, t.palmL ? Y(t.palmL) - 0.06 : 9, t.palmR ? Y(t.palmR) - 0.06 : 9, Y(r.head) - 0.2) * w) : 0;
     for (const [h, k, f] of [[t.legL, t.leg2L, t.footL], [t.legR, t.leg2R, t.footR]]) { A.setFromMatrixPosition(h.matrixWorld); B.setFromMatrixPosition(k.matrixWorld); C.setFromMatrixPosition(f.matrixWorld); A.sub(B); C.sub(B); const ang = A.angleTo(C); if (ang >= KM) continue;
       N.crossVectors(A, C).normalize(); let q = (KM - ang) * wk; for (let i = 0; i < 6 && B.y + E.copy(C).applyAxisAngle(N, q).y - D < 0.05; i++) q *= 0.6; this._rot(k, N, q); k.updateMatrixWorld(true); }
-    if (D > 0) { this.myD = D; this.model.position.y = this.my - D; } }
+    if (D > 0) { this.myD = D; this.model.position.y = this.my - D; } this.root.updateMatrixWorld(true); this.toesFollow(t); }
+  // Toes (12-12, user: characters sink a little into the floor). The hero's toes are skinned to toeL / toeR, IK handles hung from the root, not from the foot,
+  // so every leg pose made here (the planted feet of a swing, the drop onto the front leg, the wider run stride, the roll, the death kneel) left them where the clip
+  // had them: they stretched off the foot and sank up to 30 cm into the floor. Each frame the clip's toe-to-foot relation is read before the legs are posed and
+  // the toes are put back on the posed foot by it.
+  toeRel(t) { if (!t || !t.toeL || !t.toeR) return; const R = this._toeR || (this._toeR = [new THREE.Matrix4(), new THREE.Matrix4()]);
+    R[0].copy(t.footL.matrixWorld).invert().multiply(t.toeL.matrixWorld); R[1].copy(t.footR.matrixWorld).invert().multiply(t.toeR.matrixWorld); this._toeOK = true; }
+  toesFollow(t) { if (!this._toeOK) return; this._toeOK = false; const R = this._toeR;
+    for (let i = 0; i < 2; i++) { const f = i ? t.footR : t.footL; f.updateWorldMatrix(true, false); this._setWorld(i ? t.toeR : t.toeL, _toeM.multiplyMatrices(f.matrixWorld, R[i])); } }
+  // Ground contact (12-12, user: characters sink a little into the floor). Measured (tools/qa/gfeet.js): the hero's soles stood 3-5 cm in the floor through his
+  // idle and his toes 6-8 cm; the ghoul's feet went 21 cm under in its attacks, the knight's 12. The sole of each foot is sampled (the lowest few vertices of
+  // every bone named foot / toe / ball, skinned as drawn) and the body is raised by however far the lowest one is under the ground, at once when it sinks, easing
+  // back down when it comes up (capped at 12 cm, so a clip that kneels or crawls keeps its shape). The hero's heels set the height; a toe still under after that
+  // is tipped up about the ankle. Enemies are measured every third frame, the hero every frame; a corpse, a rising spawn and the floating apostate are left alone.
+  feetInit() { const G = this._gf = [], v = V3(); this.model.updateMatrixWorld(true);
+    this.model.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const q = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, B = o.skeleton.bones, by = new Map();
+      for (let i = 0; i < q.count; i++) { let m = 0, bi = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > m) { m = w; bi = si.getComponent(i, c); } } if (m < 0.5 || !/foot|toe|ball/i.test(B[bi].name)) continue;
+        v.fromBufferAttribute(q, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.matrixWorld); (by.get(bi) || by.set(bi, []).get(bi)).push([v.y, i]); }
+      for (const [bi, L] of by) { if (L.length < 8) continue; L.sort((a, b) => a[0] - b[0]); const lo = L.filter(x => x[0] < L[0][0] + 0.02), n = Math.min(6, lo.length), vi = [];
+        for (let k = 0; k < n; k++) vi.push(lo[Math.floor(k * lo.length / n)][1]); G.push({ o, vi, b: B[bi], toe: /toe|ball/i.test(B[bi].name) }); } });
+    return G; }
+  _gLow(g, v) { let lo = 9; for (const i of g.vi) { v.fromBufferAttribute(g.o.geometry.attributes.position, i); g.o.applyBoneTransform(i, v); v.applyMatrix4(g.o.matrixWorld); if (v.y < lo) { lo = v.y; if (g.P) g.P.copy(v); } } return lo; }
+  groundFix(dt) { if (!this.rig) return; const G = this._gf || this.feetInit(); if (!G.length) return; const hero = this === player, v = _gfV;
+    let tg = 0, meas = hero || (this._gfN = ((this._gfN || 0) + 1) % 3) === 0;
+    if (this.st === 'dead' || this.st === 'spawn' || (this.T && this.T.float) || this.lift.position.y < -0.05) meas = false;
+    else if (meas) { this.model.updateMatrixWorld(true); const y0 = this.pos.y; let lo = 9; for (const g of G) if (!hero || !g.toe) lo = Math.min(lo, this._gLow(g, v)); tg = clamp(y0 - lo, 0, 0.12); }
+    if (meas || this.st === 'dead' || this.st === 'spawn' || (this.T && this.T.float)) this.gl = tg > (this.gl || 0) ? tg : (this.gl || 0) + (tg - (this.gl || 0)) * Math.min(1, dt * 6);
+    if (this.gl > 1e-4) { this.model.position.y += this.gl; this.glA = this.gl; }
+    if (hero && meas && this.st !== 'dead') { if (this.gl > 1e-4) this.model.updateMatrixWorld(true); const t = this.rig.tk;
+      for (const g of G) { if (!g.toe) continue; g.P = g.P || V3(); let tot = 0; for (let it = 0; it < 2; it++) { const lo = this._gLow(g, v) - this.pos.y; if (lo > -0.004) break; const f = /L/.test(g.b.name.replace(/^toe/i, '').slice(0, 1)) ? t && t.footL : t && t.footR; if (!f) break;
+          _gfA.setFromMatrixPosition(f.matrixWorld); _gfD.copy(g.P).sub(_gfA).setY(0); const d = _gfD.length(); if (d < 0.07) break; _gfD.divideScalar(d); _gfX.crossVectors(_gfD, UPV).normalize();   // a foot up on its toes (the tip under the ankle) is left as it is
+          const q = Math.min(0.35 - tot, (0.004 - lo) / d); if (q < 0.01) break; tot += q; this._rot(g.b, _gfX, q, _gfA); g.b.updateMatrixWorld(true); } } } }
   poseUndo() { const P = this._px; for (let i = 0; i < P.length; i++) { const b = P[i], u = b.userData; b.quaternion.copy(u.q0); b.position.copy(u.p0); b.scale.copy(u.s0); } P.length = 0; }
-  poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
+  poseApply(dt) { const r = this.rig, fl = this.fl; if (this.glA) { this.model.position.y -= this.glA; this.glA = 0; } if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
     const sv = this === player && this.swK > 0.003 && this.swS && !th && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR && r.tk.footL && r.tk.footR;
     const gp = this === player && !th && !sv && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
     if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (!on && rk < 0.003 && !st && !th && !gp && !sv) { if (this === player) this.wrapHands(r); return; }
     if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
-    this.root.updateMatrixWorld(true);
+    this.root.updateMatrixWorld(true); this.toeRel(r.tk);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
     // The run clip is a short-stepped jog (its planted foot travels at about 1.7 m/s). The thighs are swung wider so the stride covers the ground the hero really moves over,
     // the hips drop by what the wider stride lifts the lower foot, so the planted foot stays on the ground, and the chest turns against the legs.
@@ -940,7 +971,7 @@ class Actor {
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
     if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK));
-    if (gp) this.poseGripL(r); if (this === player) this.wrapHands(r); }
+    if (gp) this.poseGripL(r); if (this === player) this.wrapHands(r); this.toesFollow(r.tk); }
   // W1 (12-12): the fingers close round the handle. Each joint of each finger bends about the line of the knuckles, only as far as brings the next joint onto the
   // handle's surface (or past its nearest point to it), from the knuckle out, so the hand wraps whatever the handle's thickness; the thumb folds over the other way.
   // A left hand that has let go of the handle relaxes into a loose half-curl instead.
@@ -972,7 +1003,7 @@ class Actor {
     this.lean.x += ((this.leanT?.x || 0) - this.lean.x) * Math.min(1, dt * 8); this.lean.z += ((this.leanT?.z || 0) - this.lean.z) * Math.min(1, dt * 8);
     this.lift.rotation.x = this.fdir.z * fk + this.lean.x + this.rollA; this.lift.rotation.z = -this.fdir.x * fk + this.lean.z;
     const jd = dt > 0 && this.freeze > 0 ? 0.035 * Math.min(1, this.freeze / 0.07) : 0; this.model.position.x = jd ? (Math.random() - .5) * 2 * jd : 0; this.model.position.z = jd ? (Math.random() - .5) * 2 * jd : 0;   // hit-stop judder
-    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this.st === 'dead' && this === player) this.deathLegs(); }
+    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this.st === 'dead' && this === player) this.deathLegs(); this.groundFix(Math.max(dt, DTR * 0.5)); }
     const k = clamp(1 - (now - this.flashT) / 0.12, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; for (const m of this.mats) m.color.copy(m.userData.c0).lerp(this.flashCol, k * 0.3).multiplyScalar(1 + k * 0.12); } }
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
