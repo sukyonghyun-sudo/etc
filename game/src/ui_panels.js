@@ -40,7 +40,7 @@ function deltaRows(it) { const s = it.base === 'ring' ? (!EQ.ring1 ? 'ring1' : !
     ['마나', a.maxMana, b.maxMana], ['이동 속도', a.move * 100, b.move * 100, '%'], ['적중 시 체력 회복', a.lifeHit, b.lifeHit], ['재사용 대기시간 감소', a.cdr, b.cdr, '%'], ['초당 체력 회복', a.regen, b.regen]];
   const out = R.filter(r => Math.abs(r[2] - r[1]) >= 0.5).map(([n, x0, x1, u = '']) => { const d = x1 - x0; return `<div class="tt-d ${d > 0 ? 'up' : 'dn'}">${n} ${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}${u}</div>`; });
   return out.length ? `<div class="tt-x" style="padding-top:8px">장착 시</div>${out.join('')}` : ''; }
-function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<div class="tt-eq">장착 중</div>' : '') + `<div class="tt-h" style="--tc:${R.c};--tg:${hexA(R.c, .2)};--tg2:${hexA(R.c, it.rar >= 2 ? .7 : .2)}"><b>${it.name}</b><i>${R.n} ${SLOT_NAME[it.base === 'ring' ? 'ring1' : it.base]}</i></div>`;
+function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<div class="tt-eq">장착 중</div>' : '') + `<div class="tt-h" style="--tc:${R.c};--tg:${hexA(R.c, .2)};--tg2:${hexA(R.c, it.rar >= 2 ? .7 : .2)}"><b>${it.name}</b><i>${R.n} ${it.base === 'weapon' ? WC_NAME[wcOf(it)] : SLOT_NAME[it.base === 'ring' ? 'ring1' : it.base]}</i></div>`;
   if (it.power) h += `<div class="tt-m">${it.power}<small>무기 공격력</small></div>`; if (it.armor) h += `<div class="tt-m">${it.armor}<small>방어력</small></div>`;
   for (const a of it.aff) h += `<div class="tt-a">${AFF[a.k].t(a.v)}</div>`; if (it.leg) h += `<div class="tt-l">${LEG[it.leg].t}</div>`;
   if (o.compare) h += deltaRows(it);

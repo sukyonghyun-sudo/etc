@@ -25,7 +25,8 @@ Each item lists what "done" means.
 - [ ] Backhand (second strike): less spin
 - [ ] Walk state for a half-pushed stick. Blocked: `MG Walk` is a wary creep at 0.33 m/s planted-foot speed (`tools/qa/gwalkfoot.js`; run 3.04 m/s) and its loop jumps 15 cm; a half-pushed stick moves at about 2 m/s, so it would need 6x playback. Needs one new generated walk clip (420 credits, asked in the DM 2026-12-11)
 - [ ] Enemy motion pass with the same pipeline (templar, paladin, boss share the hero's retarget path)
-- [ ] Weapon system foundation: weapon class on items, model swap in the hand, per-class move table (see `DARK_FANTASY_COMBAT_SYSTEM.md`)
+- [x] Weapon system foundation: weapon kind on items (mace, scythe), model on the sword joint, per-kind move table (2026-12-11, user DM 20:24)
+- [ ] More weapon kinds (one-handed sword + shield, axe, spear) and per-kind skill/dodge variants
 - [x] Armour and weapons change the look: finish per rarity on each part, tabard per cuirass, blade shape per weapon kind (2026-12-11, user DM 20:20)
 - [ ] Gear look 2: helmet shapes per helm kind (horns, crown, crest), pauldrons; check on a real phone
 - [ ] New enemy kinds and mid-bosses between the boss waves, each with its own pattern (user DM 20:08), per `DARK_FANTASY_BOSS_AND_WAVE.md`

@@ -132,7 +132,24 @@ function icPotion(x, col = '#d0180c') { x.save(); x.translate(64, 66);
 function icGold(x) { x.save(); x.translate(64, 74); const coins = [[-22, 14], [0, 18], [22, 14], [-12, 4], [12, 4], [0, -6], [-26, 0], [26, -2], [-6, -16], [10, -14]];
   for (const [cx, cy] of coins) { x.save(); icShadow(x); x.beginPath(); x.ellipse(cx, cy, 14, 7, 0, 0, 7); x.fillStyle = '#5a3c08'; x.fill(); x.restore(); x.beginPath(); x.ellipse(cx, cy - 2, 14, 7, 0, 0, 7); x.fillStyle = icRG(x, cx - 4, cy - 5, 1, 16, [[0, '#fff3b8'], [0.4, '#e7b545'], [1, '#7a4e0c']]); x.fill(); icInk(x, 1.4); x.beginPath(); x.ellipse(cx, cy - 2, 8, 3.6, 0, 0, 7); x.strokeStyle = 'rgba(120,70,10,.7)'; x.lineWidth = 1.2; x.stroke(); }
   x.restore(); }
-const ITEM_DRAW = { weapon: icSword, helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
+// maces (v 5-8) and scythes (v 9-11), drawn like the swords: diagonal, haft in dark wood with leather bands, metal by rarity
+function icHaft(x, y0, y1, w = 7) { x.beginPath(); x.roundRect(-w / 2, y0, w, y1 - y0, 2); x.fillStyle = icLG(x, -w / 2, 0, w / 2, 0, [[0, '#1a0f08'], [0.5, '#5a3a22'], [1, '#140b06']]); x.fill(); icInk(x, 1.6);
+  x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.2; for (let y = y1 - 22; y < y1 - 2; y += 4) { x.beginPath(); x.moveTo(-w / 2, y); x.lineTo(w / 2, y + 2.5); x.stroke(); } }
+function icMace(x, v, r) { const m = icMET[r]; x.save(); x.translate(58, 64); x.rotate(Math.PI / 4); icHaft(x, -18, 50, 10);
+  x.beginPath(); x.arc(0, 53, 7, 0, 7); x.fillStyle = icRG(x, -2, 51, 1, 9, [[0, m[0]], [1, m[3]]]); x.fill(); icInk(x, 1.6);
+  const head = () => { x.beginPath(); const n = v === 7 ? 10 : 7, R0 = v === 7 ? 15 : 12, R1 = v === 7 ? 27 : 25; for (let i = 0; i <= n * 2; i++) { const t = i / (n * 2) * Math.PI * 2, rr = i % 2 ? R0 : R1; x.lineTo(Math.sin(t) * rr * (v === 6 ? 0.8 : 1), -34 + Math.cos(t) * rr); } x.closePath(); };
+  x.save(); icShadow(x); head(); x.fillStyle = icSteel(x, -20, 0, 20, 0, m); x.fill(); x.restore(); head(); icInk(x, 2.2);
+  x.beginPath(); x.moveTo(-4, -56); x.lineTo(0, v === 8 ? -72 : -66); x.lineTo(4, -56); x.closePath(); x.fillStyle = icSteel(x, -3, 0, 3, 0, m); x.fill(); icInk(x, 1.4);
+  x.beginPath(); x.roundRect(-8, -16, 16, 7, 2); x.fillStyle = icSteel(x, 0, -16, 0, -9, m); x.fill(); icInk(x, 1.4);
+  if (r === 3) icEmber(x, () => { x.beginPath(); x.arc(0, -34, 7, 0, 7); x.stroke(); }); x.restore(); }
+function icScythe(x, v, r) { const m = icMET[r]; x.save(); x.translate(70, 68); x.rotate(Math.PI / 4); icHaft(x, -44, 46, 8);
+  x.beginPath(); x.roundRect(4, 2, 12, 5, 2); x.fillStyle = icLG(x, 0, 0, 12, 0, [[0, '#2a1a10'], [1, '#5a3a22']]); x.fill(); icInk(x, 1.2);   // the side grip
+  const L = v === 10 ? 60 : v === 11 ? 48 : 54; const blade = () => { x.beginPath(); x.moveTo(4, -46); x.quadraticCurveTo(-L * 0.55, -64, -L, -26); x.quadraticCurveTo(-L * 0.5, -46, 4, -34); x.closePath(); };
+  x.save(); icShadow(x); blade(); x.fillStyle = icSteel(x, -L, -50, 0, -40, m); x.fill(); x.restore(); blade(); icInk(x, 2);
+  x.beginPath(); x.moveTo(-L + 4, -28); x.quadraticCurveTo(-L * 0.5, -44, 0, -35); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; x.stroke();
+  x.beginPath(); x.roundRect(-6, -48, 12, 14, 2); x.fillStyle = icSteel(x, 0, -48, 0, -34, m); x.fill(); icInk(x, 1.4);
+  if (r === 3) icEmber(x, () => { x.beginPath(); x.moveTo(-L + 6, -28); x.quadraticCurveTo(-L * 0.5, -44, -2, -36); x.stroke(); }); x.restore(); }
+const ITEM_DRAW = { weapon: (x, v, r) => v >= 9 ? icScythe(x, v, r) : v >= 5 ? icMace(x, v, r) : icSword(x, v, r), helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
 const itemIcon = it => icon(`it-${it.base}-${it.v}-${it.rar}`, x => ITEM_DRAW[it.base](x, it.v, it.rar));
 const potionIcon = () => icon('potion-i', x => icPotion(x)); const goldIcon = () => icon('gold-i', icGold);
 const slotIcon = s => icon('slot-' + s, x => { x.globalAlpha = 0.9; ITEM_DRAW[s.replace(/\d/, '')](x, 0, 0); });

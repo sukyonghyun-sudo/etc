@@ -33,6 +33,8 @@ const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0,
   skills: { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }, q: {} };
 const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
 const INV_N = 60, INV = new Array(INV_N).fill(null);
+const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
+const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
@@ -42,7 +44,7 @@ player.mana = 100;
 const RAR = [{ n: '일반', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: '마법', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
   { n: '희귀', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: '전설', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
 const BASES = {
-  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개'] },
+  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개', '철퇴', '플랜지 철퇴', '모닝스타', '파문의 망치', '전쟁 낫', '수확자의 낫', '묘지기의 낫'] },   // v 0-4 greatswords, 5-8 maces, 9-11 scythes (weapon kinds 12-11)
   helm: { cat: 'armor', names: ['통투구', '바서닛', '뿔 달린 면갑', '텅 빈 왕관'], a: 0.8 },
   chest: { cat: 'armor', names: ['사슬 갑옷', '판금 흉갑', '납골당 갑옷', '성전기사 갑주'], a: 1.4 },
   gloves: { cat: 'armor', names: ['건틀릿', '강철 손아귀', '뼈 주먹'], a: 0.55 },
@@ -134,12 +136,14 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
     g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
     const bi = g.attributes.skinIndex.getX(0); g.userData.toJ = o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix); g.userData.fromJ = g.userData.toJ.clone().invert(); }
-  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A] = BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
+  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A, SH = 0] = BLADE_WC[kind] || BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; v.x += SH * (v.y - 0.3); }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
+const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [1.0, 1, 0, -0.5] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source)
 function applyGearLook() { paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
   { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
-  shapeBlade(EQ.weapon ? EQ.weapon.v : 0); }
+  const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
+  shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }
 function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);

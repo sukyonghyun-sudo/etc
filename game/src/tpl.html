@@ -96,7 +96,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -1007,6 +1007,30 @@ const ATK = [
     sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.13, tw: 0.62, hy: 0.36, pit: [-0.08, 0.42], drop: 0.15, lead: 'L', step: [0.2, 0.36], rear: [-0.2, -0.2], xr: [0.8, 0.997, 0.985], tl: 0.3, gy: -0.06 } },
   { n: 'MG Atk3', hit: 0.46, end: 0.8, chain: 0.3, move: 0.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 7.2, lw: [0.35, 0.9], heavy: true, r: 3.9, cone: 0.75, push: [0, 1],
     sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.22, 0.6], drop: 0.2, lead: 'L', step: [0.2, 0.44], rear: [-0.2, -0.24], xr: [0.84, 0.997, 0.985], tl: 0.3, gy: -0.06 } }];
+// Weapon kinds (user DM 12-11 20:24: maces, scythes, each with its own attacks). Same posed-swing machinery as the greatsword (ATK.sw), other arcs and timing.
+// Mace: slow and crushing. A diagonal smash from over the right shoulder, a flat sweep back from the left, a two-handed overhead slam into the ground; shorter
+// reach, more damage, heavier knock-back. Scythe: reaping. Wide flat sweeps right to left and back with the longest reach, then a turning reap that cuts all round.
+const ATK_GS = ATK.slice();
+const ATK_MACE = [
+  { ...ATK_GS[2], hit: 0.38, end: 0.66, chain: 0.22, move: 0.2, dmg: [128, 172], r: 3.0, cone: 0.95, lunge: 5.0, lw: [0.2, 0.85], push: [0.3, 1], sw: { ...ATK_GS[2].sw, a: [0, -0.5, 1], b: [-0.55, 0.85, 0], aw: 150, af: -40, tB: 0.12, tC: 0.12, lead: 'R', step: [-0.16, 0.36], rear: [0.28, -0.16] } },
+  { ...ATK_GS[1], hit: 0.36, end: 0.62, chain: 0.2, dmg: [120, 160], r: 3.1, cone: 1.35, lunge: 4.6, sw: { ...ATK_GS[1].sw, a: [0, -0.2, 1], b: [1, 0.15, 0], aw: 115, af: -105, tB: 0.12 } },
+  { ...ATK_GS[2], hit: 0.58, end: 0.95, chain: 0.32, dmg: [290, 390], r: 3.3, cone: 0.85, lunge: 6.0, lw: [0.4, 0.92], sw: { ...ATK_GS[2].sw, a: [0, -0.75, 1], aw: 178, af: -4, tB: 0.15, drop: 0.26 } }];
+const ATK_SCY = [
+  { ...ATK_GS[0], hit: 0.27, end: 0.5, chain: 0.16, dmg: [86, 118], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [-1, 0.1], sw: { ...ATK_GS[0].sw, a: [0, -0.22, 1], b: [-1, 0.12, 0], aw: 125, af: -125, tB: 0.1, tC: 0.15 } },
+  { ...ATK_GS[1], hit: 0.27, end: 0.5, chain: 0.16, dmg: [90, 124], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [1, 0.1], sw: { ...ATK_GS[1].sw, a: [0, -0.22, 1], b: [1, 0.12, 0], aw: 125, af: -130, tB: 0.1, tC: 0.15 } },
+  { ...ATK_GS[1], hit: 0.42, end: 0.78, chain: 0.3, move: 0.3, dmg: [180, 250], r: 4.3, cone: 3.15, arc: 3.0, lunge: 3.0, heavy: true, push: [1, 0.3], sw: { ...ATK_GS[1].sw, a: [0, -0.25, 1], b: [1, 0.1, 0], aw: 170, af: -175, tB: 0.13, tC: 0.2, tw: 0.9, hy: 0.6 } }];
+const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
+// The models (generated with Magnific, see the asset catalogue) hang from the greatsword's own joint, grip at its origin and the head along +Y like the blade, so
+// the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
+// weapon's head (gear look, ui_sys.js) so the ribbon follows the mace head or the scythe's point.
+const WPN = { kind: 'gs', m: {} };
+{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+  for (const k in SPEC) { const [n, y0, y1, rot] = SPEC[k], src = P[n]; if (!j || !src) continue; const g = src.scene.clone(true); g.rotation.y = rot; g.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
+    holder.visible = false; j.add(holder); WPN.m[k] = holder; } }
+function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]);
+  for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
 const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world

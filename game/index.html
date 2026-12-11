@@ -777,7 +777,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -1817,6 +1817,30 @@ const ATK = [
     sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.13, tw: 0.62, hy: 0.36, pit: [-0.08, 0.42], drop: 0.15, lead: 'L', step: [0.2, 0.36], rear: [-0.2, -0.2], xr: [0.8, 0.997, 0.985], tl: 0.3, gy: -0.06 } },
   { n: 'MG Atk3', hit: 0.46, end: 0.8, chain: 0.3, move: 0.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 7.2, lw: [0.35, 0.9], heavy: true, r: 3.9, cone: 0.75, push: [0, 1],
     sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.22, 0.6], drop: 0.2, lead: 'L', step: [0.2, 0.44], rear: [-0.2, -0.24], xr: [0.84, 0.997, 0.985], tl: 0.3, gy: -0.06 } }];
+// Weapon kinds (user DM 12-11 20:24: maces, scythes, each with its own attacks). Same posed-swing machinery as the greatsword (ATK.sw), other arcs and timing.
+// Mace: slow and crushing. A diagonal smash from over the right shoulder, a flat sweep back from the left, a two-handed overhead slam into the ground; shorter
+// reach, more damage, heavier knock-back. Scythe: reaping. Wide flat sweeps right to left and back with the longest reach, then a turning reap that cuts all round.
+const ATK_GS = ATK.slice();
+const ATK_MACE = [
+  { ...ATK_GS[2], hit: 0.38, end: 0.66, chain: 0.22, move: 0.2, dmg: [128, 172], r: 3.0, cone: 0.95, lunge: 5.0, lw: [0.2, 0.85], push: [0.3, 1], sw: { ...ATK_GS[2].sw, a: [0, -0.5, 1], b: [-0.55, 0.85, 0], aw: 150, af: -40, tB: 0.12, tC: 0.12, lead: 'R', step: [-0.16, 0.36], rear: [0.28, -0.16] } },
+  { ...ATK_GS[1], hit: 0.36, end: 0.62, chain: 0.2, dmg: [120, 160], r: 3.1, cone: 1.35, lunge: 4.6, sw: { ...ATK_GS[1].sw, a: [0, -0.2, 1], b: [1, 0.15, 0], aw: 115, af: -105, tB: 0.12 } },
+  { ...ATK_GS[2], hit: 0.58, end: 0.95, chain: 0.32, dmg: [290, 390], r: 3.3, cone: 0.85, lunge: 6.0, lw: [0.4, 0.92], sw: { ...ATK_GS[2].sw, a: [0, -0.75, 1], aw: 178, af: -4, tB: 0.15, drop: 0.26 } }];
+const ATK_SCY = [
+  { ...ATK_GS[0], hit: 0.27, end: 0.5, chain: 0.16, dmg: [86, 118], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [-1, 0.1], sw: { ...ATK_GS[0].sw, a: [0, -0.22, 1], b: [-1, 0.12, 0], aw: 125, af: -125, tB: 0.1, tC: 0.15 } },
+  { ...ATK_GS[1], hit: 0.27, end: 0.5, chain: 0.16, dmg: [90, 124], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [1, 0.1], sw: { ...ATK_GS[1].sw, a: [0, -0.22, 1], b: [1, 0.12, 0], aw: 125, af: -130, tB: 0.1, tC: 0.15 } },
+  { ...ATK_GS[1], hit: 0.42, end: 0.78, chain: 0.3, move: 0.3, dmg: [180, 250], r: 4.3, cone: 3.15, arc: 3.0, lunge: 3.0, heavy: true, push: [1, 0.3], sw: { ...ATK_GS[1].sw, a: [0, -0.25, 1], b: [1, 0.1, 0], aw: 170, af: -175, tB: 0.13, tC: 0.2, tw: 0.9, hy: 0.6 } }];
+const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
+// The models (generated with Magnific, see the asset catalogue) hang from the greatsword's own joint, grip at its origin and the head along +Y like the blade, so
+// the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
+// weapon's head (gear look, ui_sys.js) so the ribbon follows the mace head or the scythe's point.
+const WPN = { kind: 'gs', m: {} };
+{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+  for (const k in SPEC) { const [n, y0, y1, rot] = SPEC[k], src = P[n]; if (!j || !src) continue; const g = src.scene.clone(true); g.rotation.y = rot; g.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
+    holder.visible = false; j.add(holder); WPN.m[k] = holder; } }
+function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]);
+  for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
 const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world
@@ -2453,7 +2477,24 @@ function icPotion(x, col = '#d0180c') { x.save(); x.translate(64, 66);
 function icGold(x) { x.save(); x.translate(64, 74); const coins = [[-22, 14], [0, 18], [22, 14], [-12, 4], [12, 4], [0, -6], [-26, 0], [26, -2], [-6, -16], [10, -14]];
   for (const [cx, cy] of coins) { x.save(); icShadow(x); x.beginPath(); x.ellipse(cx, cy, 14, 7, 0, 0, 7); x.fillStyle = '#5a3c08'; x.fill(); x.restore(); x.beginPath(); x.ellipse(cx, cy - 2, 14, 7, 0, 0, 7); x.fillStyle = icRG(x, cx - 4, cy - 5, 1, 16, [[0, '#fff3b8'], [0.4, '#e7b545'], [1, '#7a4e0c']]); x.fill(); icInk(x, 1.4); x.beginPath(); x.ellipse(cx, cy - 2, 8, 3.6, 0, 0, 7); x.strokeStyle = 'rgba(120,70,10,.7)'; x.lineWidth = 1.2; x.stroke(); }
   x.restore(); }
-const ITEM_DRAW = { weapon: icSword, helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
+// maces (v 5-8) and scythes (v 9-11), drawn like the swords: diagonal, haft in dark wood with leather bands, metal by rarity
+function icHaft(x, y0, y1, w = 7) { x.beginPath(); x.roundRect(-w / 2, y0, w, y1 - y0, 2); x.fillStyle = icLG(x, -w / 2, 0, w / 2, 0, [[0, '#1a0f08'], [0.5, '#5a3a22'], [1, '#140b06']]); x.fill(); icInk(x, 1.6);
+  x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1.2; for (let y = y1 - 22; y < y1 - 2; y += 4) { x.beginPath(); x.moveTo(-w / 2, y); x.lineTo(w / 2, y + 2.5); x.stroke(); } }
+function icMace(x, v, r) { const m = icMET[r]; x.save(); x.translate(58, 64); x.rotate(Math.PI / 4); icHaft(x, -18, 50, 10);
+  x.beginPath(); x.arc(0, 53, 7, 0, 7); x.fillStyle = icRG(x, -2, 51, 1, 9, [[0, m[0]], [1, m[3]]]); x.fill(); icInk(x, 1.6);
+  const head = () => { x.beginPath(); const n = v === 7 ? 10 : 7, R0 = v === 7 ? 15 : 12, R1 = v === 7 ? 27 : 25; for (let i = 0; i <= n * 2; i++) { const t = i / (n * 2) * Math.PI * 2, rr = i % 2 ? R0 : R1; x.lineTo(Math.sin(t) * rr * (v === 6 ? 0.8 : 1), -34 + Math.cos(t) * rr); } x.closePath(); };
+  x.save(); icShadow(x); head(); x.fillStyle = icSteel(x, -20, 0, 20, 0, m); x.fill(); x.restore(); head(); icInk(x, 2.2);
+  x.beginPath(); x.moveTo(-4, -56); x.lineTo(0, v === 8 ? -72 : -66); x.lineTo(4, -56); x.closePath(); x.fillStyle = icSteel(x, -3, 0, 3, 0, m); x.fill(); icInk(x, 1.4);
+  x.beginPath(); x.roundRect(-8, -16, 16, 7, 2); x.fillStyle = icSteel(x, 0, -16, 0, -9, m); x.fill(); icInk(x, 1.4);
+  if (r === 3) icEmber(x, () => { x.beginPath(); x.arc(0, -34, 7, 0, 7); x.stroke(); }); x.restore(); }
+function icScythe(x, v, r) { const m = icMET[r]; x.save(); x.translate(70, 68); x.rotate(Math.PI / 4); icHaft(x, -44, 46, 8);
+  x.beginPath(); x.roundRect(4, 2, 12, 5, 2); x.fillStyle = icLG(x, 0, 0, 12, 0, [[0, '#2a1a10'], [1, '#5a3a22']]); x.fill(); icInk(x, 1.2);   // the side grip
+  const L = v === 10 ? 60 : v === 11 ? 48 : 54; const blade = () => { x.beginPath(); x.moveTo(4, -46); x.quadraticCurveTo(-L * 0.55, -64, -L, -26); x.quadraticCurveTo(-L * 0.5, -46, 4, -34); x.closePath(); };
+  x.save(); icShadow(x); blade(); x.fillStyle = icSteel(x, -L, -50, 0, -40, m); x.fill(); x.restore(); blade(); icInk(x, 2);
+  x.beginPath(); x.moveTo(-L + 4, -28); x.quadraticCurveTo(-L * 0.5, -44, 0, -35); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; x.stroke();
+  x.beginPath(); x.roundRect(-6, -48, 12, 14, 2); x.fillStyle = icSteel(x, 0, -48, 0, -34, m); x.fill(); icInk(x, 1.4);
+  if (r === 3) icEmber(x, () => { x.beginPath(); x.moveTo(-L + 6, -28); x.quadraticCurveTo(-L * 0.5, -44, -2, -36); x.stroke(); }); x.restore(); }
+const ITEM_DRAW = { weapon: (x, v, r) => v >= 9 ? icScythe(x, v, r) : v >= 5 ? icMace(x, v, r) : icSword(x, v, r), helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
 const itemIcon = it => icon(`it-${it.base}-${it.v}-${it.rar}`, x => ITEM_DRAW[it.base](x, it.v, it.rar));
 const potionIcon = () => icon('potion-i', x => icPotion(x)); const goldIcon = () => icon('gold-i', icGold);
 const slotIcon = s => icon('slot-' + s, x => { x.globalAlpha = 0.9; ITEM_DRAW[s.replace(/\d/, '')](x, 0, 0); });
@@ -2570,6 +2611,8 @@ const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0,
   skills: { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }, q: {} };
 const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
 const INV_N = 60, INV = new Array(INV_N).fill(null);
+const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
+const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
@@ -2579,7 +2622,7 @@ player.mana = 100;
 const RAR = [{ n: '일반', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: '마법', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
   { n: '희귀', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: '전설', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
 const BASES = {
-  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개'] },
+  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개', '철퇴', '플랜지 철퇴', '모닝스타', '파문의 망치', '전쟁 낫', '수확자의 낫', '묘지기의 낫'] },   // v 0-4 greatswords, 5-8 maces, 9-11 scythes (weapon kinds 12-11)
   helm: { cat: 'armor', names: ['통투구', '바서닛', '뿔 달린 면갑', '텅 빈 왕관'], a: 0.8 },
   chest: { cat: 'armor', names: ['사슬 갑옷', '판금 흉갑', '납골당 갑옷', '성전기사 갑주'], a: 1.4 },
   gloves: { cat: 'armor', names: ['건틀릿', '강철 손아귀', '뼈 주먹'], a: 0.55 },
@@ -2671,12 +2714,14 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
     g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
     const bi = g.attributes.skinIndex.getX(0); g.userData.toJ = o.skeleton.boneInverses[bi].clone().multiply(o.bindMatrix); g.userData.fromJ = g.userData.toJ.clone().invert(); }
-  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A] = BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
+  const pos = g.attributes.position; if (g.userData.kind === kind) return; g.userData.kind = kind; const [L, W, A, SH = 0] = BLADE_WC[kind] || BLADE[kind] || BLADE[0], p0 = g.userData.p0, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; v.x += SH * (v.y - 0.3); }   /* above the guard and ricasso */ v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
+const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [1.0, 1, 0, -0.5] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source)
 function applyGearLook() { paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
   { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
-  shapeBlade(EQ.weapon ? EQ.weapon.v : 0); }
+  const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
+  shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }
 function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
@@ -3029,7 +3074,7 @@ function deltaRows(it) { const s = it.base === 'ring' ? (!EQ.ring1 ? 'ring1' : !
     ['마나', a.maxMana, b.maxMana], ['이동 속도', a.move * 100, b.move * 100, '%'], ['적중 시 체력 회복', a.lifeHit, b.lifeHit], ['재사용 대기시간 감소', a.cdr, b.cdr, '%'], ['초당 체력 회복', a.regen, b.regen]];
   const out = R.filter(r => Math.abs(r[2] - r[1]) >= 0.5).map(([n, x0, x1, u = '']) => { const d = x1 - x0; return `<div class="tt-d ${d > 0 ? 'up' : 'dn'}">${n} ${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}${u}</div>`; });
   return out.length ? `<div class="tt-x" style="padding-top:8px">장착 시</div>${out.join('')}` : ''; }
-function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<div class="tt-eq">장착 중</div>' : '') + `<div class="tt-h" style="--tc:${R.c};--tg:${hexA(R.c, .2)};--tg2:${hexA(R.c, it.rar >= 2 ? .7 : .2)}"><b>${it.name}</b><i>${R.n} ${SLOT_NAME[it.base === 'ring' ? 'ring1' : it.base]}</i></div>`;
+function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<div class="tt-eq">장착 중</div>' : '') + `<div class="tt-h" style="--tc:${R.c};--tg:${hexA(R.c, .2)};--tg2:${hexA(R.c, it.rar >= 2 ? .7 : .2)}"><b>${it.name}</b><i>${R.n} ${it.base === 'weapon' ? WC_NAME[wcOf(it)] : SLOT_NAME[it.base === 'ring' ? 'ring1' : it.base]}</i></div>`;
   if (it.power) h += `<div class="tt-m">${it.power}<small>무기 공격력</small></div>`; if (it.armor) h += `<div class="tt-m">${it.armor}<small>방어력</small></div>`;
   for (const a of it.aff) h += `<div class="tt-a">${AFF[a.k].t(a.v)}</div>`; if (it.leg) h += `<div class="tt-l">${LEG[it.leg].t}</div>`;
   if (o.compare) h += deltaRows(it);
