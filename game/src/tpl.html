@@ -1462,10 +1462,10 @@ function updatePlayer(dt) {
     if (nk) { Pl.qA = nk; Pl.qT = 0.3; } else if (Pl.qT > 0) { Pl.qT -= dt; if (Pl.qT > 0) acts.add(Pl.qA); } }
   // Cancel windows (research: roll and skills before the contact or a little after it, the next blow about 0.2 s after it, free movement about 0.3 s after it).
   const v1 = Pl.stT - S1_HIT, v3 = Pl.stT - S3_HIT, sEnd = Pl.st === 's2' && Pl.s2End && Pl.stT - Pl.s2EndT > 0.1;
-  const free = Pl.st === 'idle' || Pl.st === 'run', aT = Pl.atkT || 0, a0 = ATK[Pl.combo];
+  const free = Pl.st === 'idle' || Pl.st === 'run', aT = Pl.atkT || 0, a0 = curAtk(Pl);
   const cancel = free || Pl.st === 'atk' && (aT < a0.hit - 0.04 || aT > a0.hit) || Pl.st === 's1' && v1 > 0.22 || Pl.st === 's3' && v3 > 0.2 || sEnd;
   const canRoll = free || Pl.st === 'atk' || Pl.st === 'hurt' || Pl.st === 's1' && (v1 < -0.12 || v1 > 0.15) || Pl.st === 's3' && v3 > 0.15 || Pl.st === 's2' && Pl.stT > 0.25;
-  { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
+  { const a = curAtk(Pl), on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
   { const on = (Pl.st === 'atk' || Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
@@ -1492,7 +1492,7 @@ function updatePlayer(dt) {
     else if (!(moving && Pl.st === 'run')) { if (Pl.st !== 'idle') Pl.set('idle'); if (!stopping && !(Pl.hitAnim > 0)) Pl.play(IDLE_CLIP, true, 0.25); }   // coming out of a strike, a roll or a skill into a run, he stays in the run while he picks up speed
   } else if (Pl.st === 'atk') {
     Pl.hold = Math.max(0, (Pl.hold || 0) - dt); Pl.atkT += dt * Pl.ak * (Pl.hold > 0 ? 0.06 : 1);   // the blade stops dead in what it hits for a moment (set in doSwing)
-    const a = ATK[Pl.combo], at = Pl.atkT, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, wph().turn);
+    const a = curAtk(Pl), at = Pl.atkT, u = Math.min(1, at / a.hit); Pl.vel.multiplyScalar(Math.exp(-dt * 8)); if (at < a.hit && Pl.aimYaw !== undefined) Pl.turn(Pl.aimYaw, dt, wph().turn);
     // The clip is driven by hand: it gathers, cuts at a speed the eye can follow, carries through and settles slowly.
     if (Pl.swOn) swingPose(Pl, a, at);
     else if (Pl.curName === a.n) { const c = Pl.cur, v = at - a.hit, pk = a.sp * (a.ea + (1 - a.ea) * a.ep); c.timeScale = 0;
@@ -1576,7 +1576,20 @@ const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8,
 const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.5], rear: [-0.22, -0.34], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
 const swCan = Pl => { const r = Pl.rig; return !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); };
 const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
+// W5 (12-12, WEAPON MASTERY; user DM 02:47: heavy blows by situation, no new buttons, not something the player must do). The same attack button gives a heavy
+// version of the strike in its place when the moment calls for it: a foe lying on the ground in reach is EXECUTED (x2, the blade driven low into it); right after
+// a perfect dodge the strike is a RIPOSTE (x1.6, within 1.2 s); a foe reeling from a stagger or with its shield broken is PUNISHED (x1.35). A heavy version has
+// the heavy strike's weight everywhere (hit stop, knock-back, the stagger it causes, trail, sound, camera) and its name is shown as it starts.
+const CTX = { exec: { n: '처형', mul: 2, drop: 0.24, col: '#d8603a' }, rip: { n: '반격', mul: 1.6, drop: 0.06, col: '#e8c27a' }, pun: { n: '강타', mul: 1.35, drop: 0.1, col: '#d89a5a' } };
+const curAtk = Pl => Pl.ctxA || ATK[Pl.combo];
+function atkContext(Pl, a) { const y = Pl.aimYaw ?? Pl.root.rotation.y, fx = Math.sin(y), fz = Math.cos(y); let best = null, bk = null;
+  for (const e of nearestEnemies(Pl.pos, (a.r || 3) + 0.4)) { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.6 && (dx * fx + dz * fz) / l < 0.35) continue;
+    const k = e.st === 'down' ? 'exec' : e.st === 'hit' && (e.hitDur >= 0.55 || e.gb > 0) ? 'pun' : null; if (k && (!bk || k === 'exec')) { bk = k; best = e; } }
+  if (now - (Pl.pdAt ?? -9) < 1.2 && bk !== 'exec') { bk = 'rip'; Pl.pdAt = -9; }
+  return bk; }
+function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a0 = ATK[Pl.combo], C = k && CTX[k];
+  Pl.ctxA = C ? { ...a0, heavy: true, ctx: k, dmg: [a0.dmg[0] * C.mul, a0.dmg[1] * C.mul], sw: a0.sw ? { ...a0.sw, drop: (a0.sw.drop || 0) + C.drop } : a0.sw } : null; const a = curAtk(Pl);
+  if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); swingPose(Pl, a, 0); }
@@ -1637,7 +1650,7 @@ function doSwing(a) { const Pl = player; let hits = 0; const f = Pl.fwd();
 const SWP = { h: V3(), d: V3(), ph: V3(), pd: V3(), pL: 0, on: false, q: V3(), hq: V3(), dq: V3(), log: null };
 const SWEEP_IN = 0.8, SWEEP_OUT = 0.8, SWEEP_TIP = 0.3, SWEEP_PAD = 0.2;   // the live part of the cut (fractions of tB before the impact / tC after it), the smear past the tip, and padding on the body
 function swingSweep() { const Pl = player; if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
-  const a = ATK[Pl.combo], at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
+  const a = curAtk(Pl), at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
   if (!live) { SWP.on = false; return; }
   const tip = trail.tipWorld(); SWP.h.setFromMatrixPosition(Pl.rig.tk.palmR.matrixWorld); const L = tip.distanceTo(SWP.h) + SWEEP_TIP; SWP.d.subVectors(tip, SWP.h).normalize();
   if (!SWP.on) { SWP.ph.copy(SWP.h); SWP.pd.copy(SWP.d); SWP.pL = L; }
@@ -1784,7 +1797,7 @@ const banEl = document.getElementById('banner'); let banT = 0;
 const bossEl = document.getElementById('boss'), bfEl = document.getElementById('bf');
 let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
 // A blow that would have landed inside the roll's safe window (once per roll): the charge comes back, a beat of slow motion, a pale mark where it missed.
-function perfectDodge() { const Pl = player; Pl.pdDone = true; Pl.pdN = (Pl.pdN || 0) + 1; if (Pl.rolls < ROLL_N) { Pl.rolls++; if (Pl.rolls >= ROLL_N) Pl.rollCd = 0; }
+function perfectDodge() { const Pl = player; Pl.pdDone = true; Pl.pdAt = now; Pl.pdN = (Pl.pdN || 0) + 1; if (Pl.rolls < ROLL_N) { Pl.rolls++; if (Pl.rolls >= ROLL_N) Pl.rollCd = 0; }
   slowmoT = Math.max(slowmoT, 0.22); dmgNum(Pl.pos, '회피', '#d8cdb8', 0.85); chroma = Math.max(chroma, 0.35); sfx.whoosh(1.5); }
 function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }

@@ -703,3 +703,13 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Scythe, reap (끌어옴): bodies it hits are dragged toward the hero's front over 0.22 s, a third of the way on strikes 1 and 2 and all the way on the wide strike 3 (a dragged body staggers instead of being knocked down, so it lands in front of the hero); knight, warden and bosses do not move. Measured: ghoul 2.82 m from the hero's front before strike 3, 0 m after; a knight is not dragged.
 - The weapon tooltip has a line saying what the weapon does (WC_TRAIT in ui_sys.js), checked by hovering a weapon of each kind in the inventory.
 - Screens: DARK_FANTASY_REPORTS/2026-12-12/56_w4_weapon_mechanics.jpg. Probe: game/tools/qa/gw4.js. Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start, errors 0. The combo chains per weapon (W4's second half) and new weapon kinds are still to do.
+
+## 2026-12-12 WEAPON MASTERY W5: heavy strikes by situation, no new button
+- User DM 02:47: heavy and charged blows should come from the situation, with no extra buttons, and not be something the player is forced to do. The attack button now gives a heavy version of the next strike when the moment calls for it (atkContext / CTX / curAtk in tpl.html):
+  - 처형 (execute): a foe lying on the ground within reach in front: x2 damage, the blade driven 24 cm lower.
+  - 반격 (riposte): within 1.2 s of a perfect dodge: x1.6.
+  - 강타 (punish): a foe reeling from a stagger (0.55 s or longer) or with its shield broken: x1.35.
+  The heavy version carries the heavy strike's weight everywhere (hit stop 0.14 s instead of 0.085, knock-back, stagger force, the bright heavy trail, the heavy whoosh, the camera), and its name rises over the hero as it starts. With the button held (P1 chain) a strike-3 knock-down is followed by an execute on its own.
+- Measured (game/tools/qa/gw5.js, greatsword strike 1 on a ghoul): plain 136 (range 100-138), execute 210 (range 200-276), riposte 212 (160-221), punish 170 (135-186); hit stop 0.085 vs 0.140. Frames: DARK_FANTASY_REPORTS/2026-12-12/57_w5_context_heavies.jpg.
+- Not done: a hold-to-charge attack. Holding the button already chains the combo (P1), so a charge on the same button would change that; left for the user to decide.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start, gw4 momentum unchanged, errors 0.

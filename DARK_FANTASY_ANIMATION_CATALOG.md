@@ -53,3 +53,4 @@
 - 12-12 W2: no clip changes. New procedural layer poseStance (STANCE data per weapon): mace shoulder rest, scythe slanted high port, eased over 0.25 s on MG Idle / MG Stop; greatsword keeps the clip guard.
 - 12-12 W3: no clip changes. Turn rate into a wind-up per weapon (WPHYS.turn: gs 22, mace 11, scythe 30); hit stop on the hero's weapon and in the victims scaled per weapon.
 - 12-12 W4: no clip changes. A scythe-dragged enemy is moved by a timed drag (Actor.rp, 0.22 s) and staggers instead of playing the knock-down fall.
+- 12-12 W5: no clip changes. Contextual heavy strikes reuse the posed strike with a deeper drop (execute +0.24 m, punish +0.1, riposte +0.06) and the heavy timing of hit stop and trail.
