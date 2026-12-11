@@ -7,7 +7,9 @@ const uiPaused = () => started && openP.size > 0;
 function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector('.body'); P.style.setProperty('--fit', 1); P.style.maxHeight = 'none'; if (b) b.style.maxHeight = 'none';
   const h = P.offsetHeight, w = P.offsetWidth; P.style.maxHeight = ''; if (b) b.style.maxHeight = '';
   const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
-  P.style.setProperty('--fit', Math.max(0.55, Math.min(1, ui, (innerHeight - 20) / h, (innerWidth - 20) / w)).toFixed(3)); }
+  // a phone held upright gets full-width panels that scroll instead of a whole panel shrunk to fit the height (12-11: text was unreadably small)
+  const port = IS_TOUCH && innerHeight > innerWidth;
+  P.style.setProperty('--fit', Math.max(0.55, Math.min(1, port ? 1 : ui, port ? 1 : (innerHeight - 20) / h, (innerWidth - 12) / w)).toFixed(3)); }
 addEventListener('resize', () => { for (const n of openP) fitPanel(PNL[n]); });
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }

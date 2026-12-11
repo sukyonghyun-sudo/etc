@@ -492,6 +492,23 @@
     #p-dead h1{font-size:clamp(28px,9vh,54px)}#p-dead p{font-size:17px;margin:6px 0 16px}
   }
 
+
+  /* ================= phone held upright (12-11, user: make portrait work properly) =================
+     Panels take the screen width and scroll inside instead of shrinking; two-column panels stack; the message line sits above the buttons. */
+  @media (orientation:portrait){
+    body.touch .panel:not(#p-dead){width:calc(100vw - 16px)!important;max-width:none}
+    body.touch .panel .body{padding:0 12px 14px}
+    body.touch .hd{padding:14px 14px 8px}
+    body.touch #p-inv .grid{grid-template-columns:repeat(10,32px)}body.touch #p-inv .cell{width:32px;height:32px}
+    body.touch .sk-wrap{grid-template-columns:1fr;gap:10px}body.touch .tree{height:400px}body.touch .sd{min-height:0}
+    body.touch .ql{grid-template-columns:1fr;gap:10px;min-height:0}
+    body.touch .shop{grid-template-columns:1fr}body.touch .shop .grid{grid-template-columns:repeat(8,34px)}
+    body.touch .row{font-size:15px;gap:10px}body.touch .row>:first-child{flex:1;min-width:0}body.touch input[type=range]{width:120px}
+    body.touch #p-pause .body{column-gap:14px}
+    body.touch .dl{grid-template-columns:72px 1fr;gap:12px;padding:14px}body.touch .pt{width:72px;height:72px}
+    body.touch #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 280px);max-width:88vw;text-align:center}
+  }
+
 /* ================= vellum pages: quest details, the Stone King's words, credits ================= */
 :root{--blood:#6e160f;--blood2:#a8261a;--ink:#26190f;--parch:#c8b38a;
   --leather:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .06' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23l)'/%3E%3C/svg%3E");
