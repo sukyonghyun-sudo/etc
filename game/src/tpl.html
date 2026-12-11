@@ -1109,7 +1109,7 @@ function killEnemy(e, d) { const lying = e.st === 'down' && !e.kdR; e.alive = fa
   const T = e.T; if (T.death && !lying) e.play(T.death[Math.floor(RS() * T.death.length)], false, 0.08, T.steel ? 1.3 : 1.18);   // killed where he lies: he stays down e.kb.multiplyScalar(1.6); e.dd = d.clone(); e.thud = 0;
   if (e.kind !== 'apostate') { blood(e.pos.clone().add(V3(0, 1, 0)), 40, d, 4.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.6), e.boss ? 4 : 1.4 + RS()); }
   else { ash(e.pos.clone().add(V3(0, 1.4, 0)), 60, d); burst(e.pos.clone().add(V3(0, 1.4, 0)), 30, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 1.0, 1); flash(e.pos.clone().add(V3(0, 1.5, 0)), 0xff3020, 24, 0.4); }
-  if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('THE FORGOTTEN KNIGHT FALLS', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); } }
+  if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); } }
 
 {{INPUT}}
 // ---------------- autopilot (preview)
@@ -1416,7 +1416,7 @@ function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; ba
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; waveLeft = 12 + wave * 6; waveTimer = 2.4; camPull = 0.8; uiOnWave(); const bw = wave % 3 === 0; banner(bw ? 'WAVE ' + wave + ' — THE FORGOTTEN KNIGHT' : 'WAVE ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
+  if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; waveLeft = 12 + wave * 6; waveTimer = 2.4; camPull = 0.8; uiOnWave(); const bw = wave % 3 === 0; banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
     for (let i = 0; i < n; i++) { spawnEnemy(); waveLeft--; } PACK = null; }

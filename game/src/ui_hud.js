@@ -1,5 +1,5 @@
 // ================================================================ HUD
-const ordinal = n => ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'][n - 1] || n + 'th';
+const ordinal = n => (['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'][n - 1] || n) + ' 번째';
 const NPC_POS = V3(-12.5, 0, -3), NPC_STAND = V3(-11, 0, -3); let NPCCAM = V3(-9.8, 2.7, -3), NPCLOOK = V3(-12.5, 2.35, -3);
 // the Stone King's rune circle + spirit light (permanent, added before shader warm-up)
 const runeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 8;
@@ -69,7 +69,7 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
   // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
   { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
   const onHud = (x, y) => hudBoxes.r.some(r => x > r.left - 50 && x < r.right + 50 && y > r.top - 6 && y < r.bottom + 22);
-  const labs = []; for (const L of LOOT) { const [sx, sy, vis0] = toScreen(L.pos, 0.85), vis = vis0 && !onHud(sx, sy); if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} Gold` : L.kind === 'potion' ? 'Healing Draught' : L.item.name);
+  const labs = []; for (const L of LOOT) { const [sx, sy, vis0] = toScreen(L.pos, 0.85), vis = vis0 && !onHud(sx, sy); if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} 골드` : L.kind === 'potion' ? '치유 물약' : L.item.name);
       L.lab.style.setProperty('--lc', L.kind === 'item' ? RAR[L.item.rar].c : L.kind === 'gold' ? '#f0d38b' : '#ff8a6a'); L.lab.onpointerdown = ev => { ev.stopPropagation(); ev.preventDefault(); if (L.pos.distanceTo(player.pos) < 1.6) pickLoot(L); else walkTo = L; uiSnd.click(); }; H.wl.appendChild(L.lab); }
     L.lab.style.display = vis && !document.body.classList.contains('cine') ? '' : 'none'; if (vis) labs.push([L, sx, sy]); }
   labs.sort((a, b) => a[2] - b[2]); const placed = [];
@@ -106,7 +106,7 @@ function uiFrame(dt, paused) {
   if (mf < ghost.mp) { ghost.mp = Math.max(mf, ghost.mp - dt * 0.5); } else ghost.mp = mf;
   setW(H.hpf, hf); setW(H.hpg, ghost.hp); setW(H.mpf, mf); setW(H.mpg, ghost.mp); H.vit.classList.toggle('low', hf < 0.3 && Pl.st !== 'dead');
   setT(H.ghv, `${fmt(Pl.hp)} / ${fmt(Pl.maxHp)}`); setT(H.gmv, `${fmt(Pl.mana)} / ${fmt(ST.maxMana)}`);
-  const xf = PS.xp / xpNeed(PS.level); setW(H.xp, xf); setT(H.xpt, `LEVEL ${PS.level} · ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))} XP`); setT(H.lvl, '' + PS.level);
+  const xf = PS.xp / xpNeed(PS.level); setW(H.xp, xf); setT(H.xpt, `레벨 ${PS.level} · 경험치 ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))}`); setT(H.lvl, '' + PS.level);
   // the button of the move being played glows (12-11, user: show which button is pressed and active); a skill on cooldown is dimmed under its sweep
   for (const s of actEls) s.classList.toggle('act', s.dataset.a === Pl.st);
   for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.s.classList.toggle('cool', cd > 0); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
@@ -119,9 +119,9 @@ function uiFrame(dt, paused) {
   if (uiDirty.skills && openP.has('skill')) renderSkills(); uiDirty.skills = false;
   if (uiDirty.inv && openP.has('inv')) renderInv(); if (uiDirty.inv && openP.has('shop')) renderShop(); uiDirty.inv = false;
   // minimap removed at the user's request (the M map panel stays)
-  const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? 'The vigil begins' : wave === 0 ? 'The vigil begins' : (alive + waveLeft > 0 ? `${ordinal(wave)} Tolling · ${alive + waveLeft} remain` : 'The bell gathers breath…');
+  const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? '파수가 시작된다' : wave === 0 ? '파수가 시작된다' : (alive + waveLeft > 0 ? `웨이브 ${wave} · 남은 적 ${alive + waveLeft}` : '종이 숨을 고른다…');
   if (boss) { const f = Math.max(0, boss.hp / boss.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, boss.hp))} / ${fmt(boss.maxHp)}`; }
-  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = 'Speak with the Stone King';
+  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt);
   vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${Math.max(vignHit * .6, low).toFixed(2)})`;
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }

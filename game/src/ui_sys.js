@@ -34,46 +34,46 @@ const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0,
 const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
 const INV_N = 60, INV = new Array(INV_N).fill(null);
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
-const SLOT_NAME = { helm: 'Helm', amulet: 'Amulet', chest: 'Chest Armor', gloves: 'Gloves', weapon: 'Two-Handed Sword', ring1: 'Ring', ring2: 'Ring', boots: 'Boots' };
+const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
 player.mana = 100;
 
 // ---------------- items
-const RAR = [{ n: 'Common', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: 'Magic', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
-  { n: 'Rare', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: 'Legendary', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
+const RAR = [{ n: '일반', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: '마법', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
+  { n: '희귀', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: '전설', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
 const BASES = {
-  weapon: { cat: 'weapon', names: ['Greatsword', 'Flamberge', "Executioner's Blade", 'Claymore', 'Grave Cleaver'] },
-  helm: { cat: 'armor', names: ['Great Helm', 'Bascinet', 'Horned Visage', 'Hollow Crown'], a: 0.8 },
-  chest: { cat: 'armor', names: ['Hauberk', 'Plate Cuirass', 'Ossuary Mail', 'Templar Harness'], a: 1.4 },
-  gloves: { cat: 'armor', names: ['Gauntlets', 'Iron Grips', 'Bone Fists'], a: 0.55 },
-  boots: { cat: 'armor', names: ['Sabatons', 'Grave Treads', 'Iron Greaves'], a: 0.6 },
-  ring: { cat: 'jewel', names: ['Ring', 'Band', 'Signet', 'Loop'] },
-  amulet: { cat: 'jewel', names: ['Amulet', 'Pendant', 'Reliquary', 'Talisman'] } };
+  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개'] },
+  helm: { cat: 'armor', names: ['통투구', '바서닛', '뿔 달린 면갑', '텅 빈 왕관'], a: 0.8 },
+  chest: { cat: 'armor', names: ['사슬 갑옷', '판금 흉갑', '납골당 갑옷', '성전기사 갑주'], a: 1.4 },
+  gloves: { cat: 'armor', names: ['건틀릿', '강철 손아귀', '뼈 주먹'], a: 0.55 },
+  boots: { cat: 'armor', names: ['사바톤', '무덤 장화', '강철 각반'], a: 0.6 },
+  ring: { cat: 'jewel', names: ['반지', '가락지', '인장 반지', '고리'] },
+  amulet: { cat: 'jewel', names: ['목걸이', '펜던트', '성물함', '호부'] } };
 const AFF = {
-  dmgPct: { t: v => `+${v}% Damage`, r: [5, 16], s: ['weapon', 'amulet', 'ring', 'gloves'] },
-  aspd: { t: v => `+${v}% Attack Speed`, r: [4, 10], s: ['weapon', 'gloves', 'ring', 'amulet'] },
-  crit: { t: v => `+${v}% Critical Strike Chance`, r: [2, 6], s: ['helm', 'gloves', 'ring', 'amulet'] },
-  critDmg: { t: v => `+${v}% Critical Strike Damage`, r: [12, 38], s: ['weapon', 'ring', 'amulet', 'gloves'] },
-  armor: { t: v => `+${v} Armor`, r: [18, 50], s: ['helm', 'chest', 'gloves', 'boots', 'amulet'], flat: 1 },
-  maxHp: { t: v => `+${v} Maximum Life`, r: [50, 180], s: ['helm', 'chest', 'boots', 'amulet', 'ring'], flat: 1 },
-  maxMana: { t: v => `+${v} Maximum Mana`, r: [8, 24], s: ['helm', 'amulet', 'ring', 'chest'] },
-  lifeHit: { t: v => `+${v} Life per Hit`, r: [4, 12], s: ['weapon', 'gloves', 'ring'], flat: 1 },
-  regen: { t: v => `+${v} Life per Second`, r: [3, 10], s: ['chest', 'helm', 'amulet'], flat: 1 },
-  manaHit: { t: v => `+${v} Mana per Hit`, r: [1, 3], s: ['weapon', 'amulet', 'ring'] },
-  cdr: { t: v => `-${v}% Cooldown Duration`, r: [3, 8], s: ['helm', 'amulet', 'ring'] },
-  move: { t: v => `+${v}% Movement Speed`, r: [4, 10], s: ['boots'] },
-  gold: { t: v => `+${v}% Gold Found`, r: [10, 30], s: ['helm', 'ring', 'amulet', 'boots'] } };
+  dmgPct: { t: v => `피해 +${v}%`, r: [5, 16], s: ['weapon', 'amulet', 'ring', 'gloves'] },
+  aspd: { t: v => `공격 속도 +${v}%`, r: [4, 10], s: ['weapon', 'gloves', 'ring', 'amulet'] },
+  crit: { t: v => `치명타 확률 +${v}%`, r: [2, 6], s: ['helm', 'gloves', 'ring', 'amulet'] },
+  critDmg: { t: v => `치명타 피해 +${v}%`, r: [12, 38], s: ['weapon', 'ring', 'amulet', 'gloves'] },
+  armor: { t: v => `방어력 +${v}`, r: [18, 50], s: ['helm', 'chest', 'gloves', 'boots', 'amulet'], flat: 1 },
+  maxHp: { t: v => `최대 체력 +${v}`, r: [50, 180], s: ['helm', 'chest', 'boots', 'amulet', 'ring'], flat: 1 },
+  maxMana: { t: v => `최대 마나 +${v}`, r: [8, 24], s: ['helm', 'amulet', 'ring', 'chest'] },
+  lifeHit: { t: v => `적중 시 체력 회복 +${v}`, r: [4, 12], s: ['weapon', 'gloves', 'ring'], flat: 1 },
+  regen: { t: v => `초당 체력 회복 +${v}`, r: [3, 10], s: ['chest', 'helm', 'amulet'], flat: 1 },
+  manaHit: { t: v => `적중 시 마나 회복 +${v}`, r: [1, 3], s: ['weapon', 'amulet', 'ring'] },
+  cdr: { t: v => `재사용 대기시간 -${v}%`, r: [3, 8], s: ['helm', 'amulet', 'ring'] },
+  move: { t: v => `이동 속도 +${v}%`, r: [4, 10], s: ['boots'] },
+  gold: { t: v => `골드 획득량 +${v}%`, r: [10, 30], s: ['helm', 'ring', 'amulet', 'boots'] } };
 const LEG = {
-  storm: { base: 'weapon', name: 'Verdict of the Pyre', v: 1, t: 'Judgement calls holy fire down on 4 additional foes, and its pillars deal 40% more damage.' },
-  dervish: { base: 'boots', name: 'Treads of the Dervish', v: 1, t: 'Whirlwind lasts 60% longer.' },
-  quake: { base: 'gloves', name: 'Fists of the Earthbreaker', v: 2, t: 'Leap Slam strikes a 40% larger area and deals 35% more damage.' },
-  leech: { base: 'ring', name: 'Bloodthirst Signet', v: 2, t: 'Your strikes heal you for 3% of the damage they deal.' },
-  warden: { base: 'amulet', name: "Grave Warden's Reliquary", v: 2, t: 'Every kill shortens all skill cooldowns by 0.6 seconds.' },
-  bulwark: { base: 'chest', name: 'The Unbroken Vow', v: 3, t: 'While above half Life, all damage taken is reduced by 20%.' },
-  crown: { base: 'helm', name: 'Crown of the Hollow', v: 3, t: 'Critical strikes restore 4 Mana.' } };
-const PRE = ['Grim', 'Bitter', 'Mournful', 'Ashen', 'Sepulchral', 'Blighted', 'Vigilant', 'Hallowed', 'Wrathful', 'Pale'];
-const RW1 = ['Bone', 'Grave', 'Dusk', 'Ash', 'Dread', 'Raven', 'Corpse', 'Bleak', 'Hollow', 'Iron', 'Shroud', 'Wraith'];
-const RW2 = { weapon: ['Lament', 'Reaver', 'Sorrow', 'Edge', 'Bane', 'Hunger'], helm: ['Visage', 'Gaze', 'Mask', 'Crest'], chest: ['Shell', 'Carapace', 'Bulwark', 'Mantle'], gloves: ['Grasp', 'Fists', 'Clutch', 'Knuckle'], boots: ['Stride', 'March', 'Tread', 'Path'], ring: ['Coil', 'Loop', 'Spiral', 'Knot'], amulet: ['Heart', 'Eye', 'Charm', 'Ward'] };
+  storm: { base: 'weapon', name: '화형대의 판결', v: 1, t: '심판이 적 4명에게 성화를 더 내리고, 불기둥의 피해가 40% 증가합니다.' },
+  dervish: { base: 'boots', name: '데르비시의 발걸음', v: 1, t: '회오리베기의 지속시간이 60% 늘어납니다.' },
+  quake: { base: 'gloves', name: '대지파괴자의 주먹', v: 2, t: '도약 내려찍기의 범위가 40% 넓어지고 피해가 35% 증가합니다.' },
+  leech: { base: 'ring', name: '피에 굶주린 인장', v: 2, t: '공격으로 입힌 피해의 3%만큼 체력을 회복합니다.' },
+  warden: { base: 'amulet', name: '묘지기의 성물함', v: 2, t: '적을 처치할 때마다 모든 스킬의 재사용 대기시간이 0.6초 줄어듭니다.' },
+  bulwark: { base: 'chest', name: '깨지지 않는 서약', v: 3, t: '체력이 절반을 넘는 동안 받는 모든 피해가 20% 줄어듭니다.' },
+  crown: { base: 'helm', name: '공허의 왕관', v: 3, t: '치명타가 적중하면 마나를 4 회복합니다.' } };
+const PRE = ['음산한', '쓰라린', '애도하는', '잿빛', '묘혈의', '역병 든', '잠들지 않는', '축성된', '분노한', '창백한'];
+const RW1 = ['뼈', '무덤', '황혼', '잿더미', '공포', '까마귀', '시체', '황야', '공허', '강철', '수의', '망령'];
+const RW2 = { weapon: ['비가', '약탈자', '비탄', '칼날', '파멸', '굶주림'], helm: ['얼굴', '응시', '가면', '볏'], chest: ['껍데기', '외피', '방벽', '망토'], gloves: ['손아귀', '주먹', '움켜쥠', '너클'], boots: ['걸음', '행군', '발자국', '길'], ring: ['똬리', '고리', '나선', '매듭'], amulet: ['심장', '눈', '부적', '수호'] };
 let itemSeq = 1;
 function makeItem(base, rar, ilvl, leg = null) {
   const B = BASES[base], L = leg ? LEG[leg] : null; const v = L ? L.v % B.names.length : Math.floor(RS() * B.names.length);
@@ -86,9 +86,9 @@ function makeItem(base, rar, ilvl, leg = null) {
   for (let i = 0; i < n && pool.length; i++) { const k = pool.splice(Math.floor(RS() * pool.length), 1)[0], A = AFF[k]; const sc = A.flat ? 1 + ilvl * 0.06 : 1 + ilvl * 0.015;
     it.aff.push({ k, v: Math.max(1, Math.round(lerpN(A.r[0], A.r[1], RS()) * sc * (rar === 3 ? 1.15 : 1))) }); }
   if (L) { it.leg = leg; it.name = L.name; }
-  else if (rar === 0) it.name = (ilvl < 2 && RS() < 0.6 ? pick(['Worn', 'Rusted', 'Chipped', 'Tarnished']) + ' ' : '') + B.names[v];
+  else if (rar === 0) it.name = (ilvl < 2 && RS() < 0.6 ? pick(['낡은', '녹슨', '이 빠진', '빛바랜']) + ' ' : '') + B.names[v];
   else if (rar === 1) it.name = pick(PRE) + ' ' + B.names[v];
-  else it.name = pick(RW1) + ' ' + pick(RW2[base]);
+  else it.name = pick(RW1) + '의 ' + pick(RW2[base]);
   return it; }
 function rollRarity(bonus = 0) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
 function rollItem(ilvl, bonus = 0, base = null, minRar = 0) { base = base || pick(['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet', 'weapon', 'chest']);
@@ -126,28 +126,28 @@ const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1
 
 // ---------------- skills
 const SK = {
-  atk: { n: 'Cleave', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: 'Primary', d: () => `A three-strike greatsword chain. The third strike lands as a heavy cleave and grants <b>Bloodlust</b> (+15% attack speed). Each hit restores <b>${ST.manaHit.toFixed(1)}</b> Mana.`, dmg: () => `${Math.round(119 * rankMul('strike'))}% · ${Math.round(131 * rankMul('strike'))}% · ${Math.round(258 * rankMul('strike'))}% weapon damage` },
-  dodge: { n: 'Dash', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: 'Movement', d: () => 'Lunge forward, passing through enemy blows unharmed. Cancels attacks and recovery.' },
-  s1: { n: 'Judgement', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: 'Zeal', d: () => `Raise your blade and call pillars of holy fire down upon up to <b>${ST.thunderN}</b> foes ahead. Each pillar deals <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b> weapon damage and splashes nearby enemies.` },
-  s2: { n: 'Whirlwind', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: 'Wrath', d: () => `Spin in a storm of steel for <b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}s</b>, striking everything around you for <b>${Math.round(70 * rankMul('s2'))}%</b> weapon damage four times per second. You can move while spinning.` },
-  s3: { n: 'Leap Slam', icon: 'leap', key: 'R', node: 's3', cost: 25, cd: 8, type: 'Bulwark', d: () => `Leap onto the nearest foe and shatter the ground, dealing up to <b>${Math.round(320 * rankMul('s3') * ST.leapMul)}%</b> weapon damage in a <b>${(5.5 * ST.leapR).toFixed(1)}m</b> radius and hurling enemies away.` },
-  pot: { n: 'Healing Draught', icon: 'potion', key: '1', type: 'Consumable', d: () => `Instantly restore <b>30%</b> of your Life, then a further <b>25%</b> over 5 seconds. Buy more from the Stone King.` } };
+  atk: { n: '기본 공격', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: '기본', d: () => `대검으로 세 번 연속 벱니다. 세 번째는 묵직한 내려베기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다. 적중할 때마다 마나를 <b>${ST.manaHit.toFixed(1)}</b> 회복합니다.`, dmg: () => `무기 피해의 ${Math.round(119 * rankMul('strike'))}% · ${Math.round(131 * rankMul('strike'))}% · ${Math.round(258 * rankMul('strike'))}%` },
+  dodge: { n: '대시', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: '이동', d: () => '앞으로 몸을 날려 적의 공격을 피해 없이 빠져나갑니다. 공격 동작과 경직을 끊을 수 있습니다.' },
+  s1: { n: '심판', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: '열성', d: () => `검을 치켜들어 전방의 적 최대 <b>${ST.thunderN}</b>명에게 성화의 불기둥을 내립니다. 불기둥마다 <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b>의 무기 피해를 주고, 주변 적에게도 피해가 번집니다.` },
+  s2: { n: '회오리베기', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: '분노', d: () => `<b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 강철의 폭풍처럼 회전하며, 초당 4번 주변의 모든 적에게 <b>${Math.round(70 * rankMul('s2'))}%</b>의 무기 피해를 줍니다. 회전하는 동안 이동할 수 있습니다.` },
+  s3: { n: '도약 내려찍기', icon: 'leap', key: 'R', node: 's3', cost: 25, cd: 8, type: '방벽', d: () => `가장 가까운 적에게 뛰어올라 땅을 내려찍습니다. 반경 <b>${(5.5 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${Math.round(320 * rankMul('s3') * ST.leapMul)}%</b>의 무기 피해를 주고 멀리 날려 버립니다.` },
+  pot: { n: '치유 물약', icon: 'potion', key: '1', type: '소모품', d: () => `즉시 체력의 <b>30%</b>를 회복하고, 이어서 5초 동안 <b>25%</b>를 더 회복합니다. 돌의 왕에게서 살 수 있습니다.` } };
 const skillCost = k => Math.max(10, SK[k].cost - ((PS.skills[k] || 1) - 1) * 2);
 const skillCD = k => SK[k].cd * (1 - ST.cdr / 100);
 const canCast = k => player.cds[k] <= 0 && player.mana >= skillCost(k);
 function trySkill(k) { if (player.cds[k] > 0) { denySkill(k, 'cd'); return false; } const c = skillCost(k); if (player.mana < c) { denySkill(k, 'mana'); return false; }
   player.mana -= c; player.cds[k] = skillCD(k); player.CD[k] = player.cds[k]; return true; }
-let denyT = 0; function denySkill(k, why) { if (now - denyT < 0.4) return; denyT = now; uiSnd.deny(); const s = $('.sk.' + k); if (s) { s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny'); } if (why === 'mana') feed('Not enough mana', '#7f9dff'); }
+let denyT = 0; function denySkill(k, why) { if (now - denyT < 0.4) return; denyT = now; uiSnd.deny(); const s = $('.sk.' + k); if (s) { s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny'); } if (why === 'mana') feed('마나가 부족합니다', '#7f9dff'); }
 const TREE = [
-  { id: 'strike', col: 0, row: 0, max: 5, act: 'atk' }, { id: 'trance', col: 0, row: 1, max: 3, n: 'Battle Trance', icon: 'trance', d: r => `+${r * 4}% attack speed.`, nx: r => `+${(r + 1) * 4}% attack speed` },
-  { id: 'exec', col: 0, row: 2, max: 3, n: 'Executioner', icon: 'exec', d: r => `+${r * 2.5}% critical strike chance and +${r * 10}% critical strike damage.`, nx: r => `+${(r + 1) * 2.5}% crit chance, +${(r + 1) * 10}% crit damage` },
-  { id: 's1', col: 1, row: 0, max: 5, act: 's1' }, { id: 'font', col: 1, row: 1, max: 3, n: 'Static Font', icon: 'font', d: r => `+${(r * 1.2).toFixed(1)} Mana per second and +${(r * 0.5).toFixed(1)} Mana per hit.`, nx: r => `+${((r + 1) * 1.2).toFixed(1)} Mana/s, +${((r + 1) * 0.5).toFixed(1)} Mana per hit` },
-  { id: 'storm2', col: 1, row: 2, max: 3, n: 'Kindled Choir', icon: 'storm2', d: r => `Judgement strikes ${r} more ${r === 1 ? 'foe' : 'foes'} and deals +${r * 8}% damage.`, nx: r => `+${r + 1} targets, +${(r + 1) * 8}% damage` },
-  { id: 's2', col: 2, row: 0, max: 5, act: 's2' }, { id: 'oath', col: 2, row: 1, max: 3, n: 'Blood Oath', icon: 'oath', d: r => `+${r * 6}% maximum Life and +${r * 3} Life per hit.`, nx: r => `+${(r + 1) * 6}% Life, +${(r + 1) * 3} Life per hit` },
-  { id: 'iron', col: 2, row: 2, max: 3, n: 'Iron Skin', icon: 'iron', d: r => `+${r * 12}% Armor.`, nx: r => `+${(r + 1) * 12}% Armor` },
-  { id: 's3', col: 3, row: 0, max: 5, act: 's3' }, { id: 'quake2', col: 3, row: 1, max: 3, n: 'Aftershock', icon: 'quake2', d: r => `Leap Slam radius +${r * 10}%.`, nx: r => `+${(r + 1) * 10}% radius` },
-  { id: 'vigil', col: 3, row: 2, max: 3, n: 'Ceaseless Vigil', icon: 'vigil', d: r => `Skill cooldowns are ${r * 4}% shorter.`, nx: r => `-${(r + 1) * 4}% cooldowns` }];
-const TREE_COLS = ['STEEL', 'ZEAL', 'WRATH', 'BULWARK'];
+  { id: 'strike', col: 0, row: 0, max: 5, act: 'atk' }, { id: 'trance', col: 0, row: 1, max: 3, n: '전투 무아지경', icon: 'trance', d: r => `공격 속도 +${r * 4}%.`, nx: r => `공격 속도 +${(r + 1) * 4}%` },
+  { id: 'exec', col: 0, row: 2, max: 3, n: '처형인', icon: 'exec', d: r => `치명타 확률 +${r * 2.5}%, 치명타 피해 +${r * 10}%.`, nx: r => `치명타 확률 +${(r + 1) * 2.5}%, 치명타 피해 +${(r + 1) * 10}%` },
+  { id: 's1', col: 1, row: 0, max: 5, act: 's1' }, { id: 'font', col: 1, row: 1, max: 3, n: '고요한 샘', icon: 'font', d: r => `초당 마나 회복 +${(r * 1.2).toFixed(1)}, 적중 시 마나 회복 +${(r * 0.5).toFixed(1)}.`, nx: r => `초당 마나 +${((r + 1) * 1.2).toFixed(1)}, 적중 시 마나 +${((r + 1) * 0.5).toFixed(1)}` },
+  { id: 'storm2', col: 1, row: 2, max: 3, n: '불붙은 성가대', icon: 'storm2', d: r => `심판이 적을 ${r}명 더 공격하고, 피해가 ${r * 8}% 증가합니다.`, nx: r => `대상 +${r + 1}, 피해 +${(r + 1) * 8}%` },
+  { id: 's2', col: 2, row: 0, max: 5, act: 's2' }, { id: 'oath', col: 2, row: 1, max: 3, n: '피의 서약', icon: 'oath', d: r => `최대 체력 +${r * 6}%, 적중 시 체력 회복 +${r * 3}.`, nx: r => `체력 +${(r + 1) * 6}%, 적중 시 체력 +${(r + 1) * 3}` },
+  { id: 'iron', col: 2, row: 2, max: 3, n: '강철 피부', icon: 'iron', d: r => `방어력 +${r * 12}%.`, nx: r => `방어력 +${(r + 1) * 12}%` },
+  { id: 's3', col: 3, row: 0, max: 5, act: 's3' }, { id: 'quake2', col: 3, row: 1, max: 3, n: '여진', icon: 'quake2', d: r => `도약 내려찍기 범위 +${r * 10}%.`, nx: r => `범위 +${(r + 1) * 10}%` },
+  { id: 'vigil', col: 3, row: 2, max: 3, n: '끝없는 파수', icon: 'vigil', d: r => `스킬 재사용 대기시간이 ${r * 4}% 짧아집니다.`, nx: r => `재사용 대기시간 -${(r + 1) * 4}%` }];
+const TREE_COLS = ['강철', '열성', '분노', '방벽'];
 const ROW_LVL = [1, 3, 6];
 function nodeState(N) { const r = PS.skills[N.id] || 0; const lvlOk = PS.level >= ROW_LVL[N.row]; const parent = TREE.find(o => o.col === N.col && o.row === N.row - 1); const parOk = !parent || (PS.skills[parent.id] || 0) >= 1;
   return { r, lvlOk, parOk, can: PS.pts > 0 && lvlOk && parOk && r < N.max }; }
@@ -155,7 +155,7 @@ function learn(id) { const N = TREE.find(n => n.id === id), s = nodeState(N); if
 function respec() { let n = 0; for (const N of TREE) { const base = N.act ? 1 : 0; n += Math.max(0, (PS.skills[N.id] || 0) - base); PS.skills[N.id] = base; } PS.pts += n; recalc(); uiDirty.skills = true; save(); }
 
 // ---------------- buffs
-const BUFFS = []; const BUFF_DEF = { chill: { n: 'Cursed', d: 'A heretic\'s hex weighs on you. Movement speed reduced by 30%.', debuff: true }, lust: { n: 'Bloodlust', d: '+15% attack speed.' }, regen: { n: 'Restoration', d: 'Regenerating 5% of maximum Life per second.' }, bless: { n: "King's Blessing", d: '+15% damage dealt.' } };
+const BUFFS = []; const BUFF_DEF = { chill: { n: '저주', d: '이단자의 저주가 몸을 짓누릅니다. 이동 속도 30% 감소.', debuff: true }, lust: { n: '피의 갈망', d: '공격 속도 +15%.' }, regen: { n: '회복', d: '매초 최대 체력의 5%를 회복합니다.' }, bless: { n: '왕의 축복', d: '주는 피해 +15%.' } };
 function addBuff(k, dur) { const b = BUFFS.find(o => o.k === k); if (b) { b.t = Math.max(b.t, dur); b.dur = Math.max(b.dur, dur); } else { BUFFS.push({ k, t: dur, dur }); uiDirty.buffs = true; } }
 function tickBuffs(dt) { for (let i = BUFFS.length - 1; i >= 0; i--) { const b = BUFFS[i]; b.t -= dt; if (b.k === 'regen') player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * dt); if (b.t <= 0) { BUFFS.splice(i, 1); uiDirty.buffs = true; } } }
 
@@ -168,8 +168,8 @@ function mitigate(n) { let k = 1 - ST.dr; if (ST.legs.has('bulwark') && player.h
 function uiRegen(dt) { player.hp = Math.min(player.maxHp, player.hp + ST.regen * dt); player.mana = Math.min(ST.maxMana, player.mana + ST.manaRegen * dt); tickBuffs(dt); PS.time += dt;
   if (potCd > 0) potCd -= dt; }
 let potCd = 0;
-function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0) return; if (PS.potions <= 0) { uiSnd.deny(); feed('No draughts left — the Stone King sells them', '#ff8a6a'); return; }
-  if (player.hp >= player.maxHp - 1 && !hasBuff('chill')) { feed('Already at full Life', '#d3ccbd'); return; }
+function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0) return; if (PS.potions <= 0) { uiSnd.deny(); feed('물약이 없습니다 — 돌의 왕에게서 살 수 있습니다', '#ff8a6a'); return; }
+  if (player.hp >= player.maxHp - 1 && !hasBuff('chill')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
   PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); const ci = BUFFS.findIndex(b => b.k === 'chill'); if (ci >= 0) BUFFS.splice(ci, 1); uiDirty.buffs = true;
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
 
@@ -180,23 +180,23 @@ function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMa
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
   burst(p.clone().add(V3(0, 0.3, 0)), 70, new THREE.Color(2.2, 1.5, 0.5), 2.0, 8, 1.5, -3); cinderAt(p.clone().add(V3(0, 0.4, 0)), 46, 2.2, 5, 1.6, 1.1); glowFX(p.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.75, 0.52, 0.2), 3.4, 0.55);
   flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 20, 0.7);
-  uiSnd.level(); toast('LEVEL ' + PS.level, PS.pts > 1 ? `${PS.pts} skill points await — press K` : 'A skill point awaits — press K', `+70 LIFE · +4 MANA · +3% DAMAGE`); uiDirty.skills = true; save(); }
+  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — K를 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
 
 // ---------------- quests
 const QUESTS = [
-  { id: 'q0', n: 'A Voice Among the Graves', d: 'A weathered statue of a king stands west of the ossuary altar, and the fallen give it a wide berth. Something stirs within the stone.', obj: [{ t: 'Speak with the Stone King', k: 'talk', need: 1 }], rw: { xp: 60, gold: 60 } },
-  { id: 'q1', n: 'The Fallen Crusade', d: 'The crusade that marched into Ashen Vale never came home. Its templars rise again in rusted mail, and worse things crawl from the graves beside them. Put the fallen back into the earth before they overrun the ossuary.', obj: [{ t: 'Slay the fallen', k: 'kills', need: 40 }], rw: { xp: 320, gold: 160 } },
-  { id: 'q2', n: 'Heretics of the Vale', d: 'Hooded apostates drift among the stones, chanting the rite that keeps the dead from rest. Silence them and the curse will weaken.', obj: [{ t: 'Silence apostates', k: 'wraith', need: 8 }], rw: { xp: 420, gold: 220, item: 2 } },
-  { id: 'q3', n: 'The Forgotten Knight', d: 'The crusade\'s last commander swore he would not rest until the vale was cleansed. He answers the third tolling of the bell. Hold the vale until he comes, then end him.', obj: [{ t: 'Endure until the third tolling', k: 'wave', need: 3 }, { t: 'Slay the Forgotten Knight', k: 'boss', need: 1 }], rw: { xp: 900, gold: 500, item: 3 } },
-  { id: 'q4', n: 'The Endless Vigil', d: 'The bell will not fall silent. The Forgotten Knight returns with every third tolling, stronger each time. Hold the vale for as long as you can stand.', obj: [{ t: 'Endure until the ninth tolling', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
+  { id: 'q0', n: '무덤 사이의 목소리', d: '납골당 제단 서쪽에 풍화된 왕의 석상이 서 있고, 망자들은 그 곁을 멀찍이 비켜 간다. 돌 속에서 무언가가 꿈틀거린다.', obj: [{ t: '돌의 왕과 대화하기', k: 'talk', need: 1 }], rw: { xp: 60, gold: 60 } },
+  { id: 'q1', n: '쓰러진 십자군', d: '잿빛 골짜기로 진군한 십자군은 끝내 돌아오지 못했다. 그 성전기사들이 녹슨 갑옷을 걸친 채 다시 일어나고, 더 끔찍한 것들이 곁의 무덤에서 기어 나온다. 망자들이 납골당을 집어삼키기 전에 흙으로 돌려보내라.', obj: [{ t: '망자 처치', k: 'kills', need: 40 }], rw: { xp: 320, gold: 160 } },
+  { id: 'q2', n: '골짜기의 이단자들', d: '두건 쓴 배교자들이 비석 사이를 떠돌며 망자의 안식을 막는 의식을 읊조린다. 그들을 침묵시키면 저주도 약해질 것이다.', obj: [{ t: '배교자 처치', k: 'wraith', need: 8 }], rw: { xp: 420, gold: 220, item: 2 } },
+  { id: 'q3', n: '잊혀진 기사', d: '십자군의 마지막 지휘관은 골짜기가 정화될 때까지 쉬지 않겠다고 맹세했다. 그는 세 번째 종소리에 응답한다. 그가 올 때까지 골짜기를 지키고, 그를 끝장내라.', obj: [{ t: '웨이브 3까지 버티기', k: 'wave', need: 3 }, { t: '잊혀진 기사 처치', k: 'boss', need: 1 }], rw: { xp: 900, gold: 500, item: 3 } },
+  { id: 'q4', n: '끝나지 않는 파수', d: '종은 멈추지 않는다. 잊혀진 기사는 세 번째 종소리마다 더 강해져 돌아온다. 버틸 수 있는 데까지 골짜기를 지켜라.', obj: [{ t: '웨이브 9까지 버티기', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
 function qState(id) { return PS.q[id] || (PS.q[id] = { st: QUESTS.find(q => q.id === id).after ? 'locked' : 'active', p: QUESTS.find(q => q.id === id).obj.map(() => 0) }); }
 function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active') continue; let ch = false;
-    Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — complete`, '#f0cf86'); } });
+    Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — 완료`, '#f0cf86'); } });
     if (ch) { uiDirty.quests = true; if (Q.obj.every((o, i) => s.p[i] >= o.need)) completeQuest(Q); } } }
 function completeQuest(Q) { const s = qState(Q.id); s.st = 'done'; const rw = Q.rw; PS.gold += rw.gold; uiSnd.quest();
-  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, wave), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n.toUpperCase() + ' ITEM'; }
-  toast('QUEST COMPLETE', Q.n, `+${fmt(rw.xp)} XP · +${fmt(rw.gold)} GOLD${itemTxt}`); gainXP(rw.xp);
-  for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('New quest: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); }
+  let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, wave), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
+  toast('퀘스트 완료', Q.n, `경험치 +${fmt(rw.xp)} · 골드 +${fmt(rw.gold)}${itemTxt}`); gainXP(rw.xp);
+  for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('새 퀘스트: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); }
   uiDirty.quests = true; save(); }
 
 // ---------------- loot on the ground
@@ -234,9 +234,9 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
 function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
-function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>+${fmt(L.amt)} Gold`, '#f0d38b'); }
-  else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('Healing Draught', '#ff8a6a'); }
-  else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('Your pack is full', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
+function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>골드 +${fmt(L.amt)}`, '#f0d38b'); }
+  else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }
+  else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
   removeLoot(L); uiDirty.hud = true; return true; }
 function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; const age = now - L.t0; const pop = Math.min(1, age * 4);
     L.sp.position.y = 0.32 + Math.sin(now * 2.2 + L.pos.x) * 0.05 + (1 - pop) * 0.8 * Math.sin(pop * Math.PI); if (L.beam) L.beam.material.uniforms.t.value = now;
@@ -249,13 +249,13 @@ function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo 
 
 // ---------------- kill / spawn / wave hooks
 const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650 };
-const ELITE_N = ['Mordrak', 'Ysolde', 'Gaunt Teodric', 'Hesk', 'Old Varrow', 'Brannoch', 'Sister Ilse', 'Corvin'];
-const ELITE_T = ['the Unburied', 'Gravebound', 'the Bonewright', 'of the Ninth Bell', 'the Pale', 'Who Was Hanged'];
-const ENAME = { templar: 'Fallen Templar', ghoul: 'Grave Ghoul', apostate: 'Hooded Apostate', knight: 'Oathless Paladin', boss: 'The Forgotten Knight' };
+const ELITE_N = ['모드락', '이졸데', '수척한 테오드릭', '헤스크', '늙은 바로우', '브래녹', '일제 수녀', '코빈'];
+const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아홉 번째 종의', '창백한', '목매달린'];
+const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사' };
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = ENAME[e.kind];
-  if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = pick(ELITE_N) + ' ' + pick(ELITE_T); e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
+  if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
-  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `THE FORGOTTEN KNIGHT · ${['', 'RISEN', 'UNENDING', 'ETERNAL'][Math.min(3, k)]}` : 'THE FORGOTTEN KNIGHT'; } }
+  if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); }
@@ -268,13 +268,13 @@ function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 
 function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); uiSnd.bell(); uiDirty.hud = true; save(); }
 let bossPhase = 0;
 function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; return; } const f = b.hp / b.maxHp;
-  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('HIS OATH BURNS', 1.8); shock(b.pos, 8, 0.9, 0.8); ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('The Forgotten Knight is enraged — he strikes faster', '#ff8a6a'); }
-  if (bossPhase < 2 && f < 0.25) { bossPhase = 2; banner('THE FALLEN ANSWER HIS CALL', 1.8); sfx.roar(); for (let i = 0; i < 4; i++) setTimeoutGame(0.3 * i, () => spawnEnemy(i === 3 ? 'ghoul' : 'templar')); } }
+  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('그의 맹세가 불타오른다', 1.8); shock(b.pos, 8, 0.9, 0.8); ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('잊혀진 기사가 격노했습니다 — 공격이 빨라집니다', '#ff8a6a'); }
+  if (bossPhase < 2 && f < 0.25) { bossPhase = 2; banner('망자들이 그의 부름에 응한다', 1.8); sfx.roar(); for (let i = 0; i < 4; i++) setTimeoutGame(0.3 * i, () => spawnEnemy(i === 3 ? 'ghoul' : 'templar')); } }
 
 // ---------------- death / revive
 let deadT = -1;
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
-  $('#dtx').innerHTML = `The vale claims another soul.${lost ? ` &nbsp;<span class="coin"></span>${fmt(lost)} gold was lost.` : ''}`;
+  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}`;
   setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
@@ -290,6 +290,6 @@ function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.s
   for (const Q of QUESTS) qState(Q.id); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
 function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {};
   PS.skills = { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }; INV.fill(null); for (const s of SLOTS) EQ[s] = null;
-  EQ.weapon = makeItem('weapon', 0, 0); EQ.weapon.name = 'Worn Greatsword'; EQ.weapon.v = 0; EQ.weapon.power = 100; EQ.weapon.isNew = false;
-  EQ.chest = makeItem('chest', 0, 0); EQ.chest.name = 'Tattered Hauberk'; EQ.chest.v = 0; EQ.chest.isNew = false;
+  EQ.weapon = makeItem('weapon', 0, 0); EQ.weapon.name = '낡은 대검'; EQ.weapon.v = 0; EQ.weapon.power = 100; EQ.weapon.isNew = false;
+  EQ.chest = makeItem('chest', 0, 0); EQ.chest.name = '해진 사슬 갑옷'; EQ.chest.v = 0; EQ.chest.isNew = false;
   for (const Q of QUESTS) qState(Q.id); recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }

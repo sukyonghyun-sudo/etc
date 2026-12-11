@@ -70,6 +70,7 @@ The templar's rig was auto-generated with Mixamo-style bone names by its author.
 | HDRI `misty_pines` | Poly Haven | CC0 |
 | env/: pines (card LODs), rock sets, boulder, shrub, fern, stump, dead tree | Poly Haven | CC0 |
 | Cinzel (Natanael Gama), Cormorant Garamond (Christian Thalmann) | Google Fonts | SIL OFL 1.1 |
+| Nanum Myeongjo Regular / Bold / ExtraBold (Sandoll Communications, for NAVER), subset to the Hangul the game uses (`game/src/fonts_ko.css`, made by `game/tools/kfont.py`) | Google Fonts repository `ofl/nanummyeongjo` (github.com/google/fonts), 2026-12-11 | SIL OFL 1.1 (subsetting and embedding allowed; not sold on its own) |
 | three.js r187 + add-ons | three.js | MIT |
 | Sound effects, UI sounds and ambience: `assets/sfx/*.mp3`, 60 takes in 37 kinds (swings, steel on armour, flesh, clang, armoured steps, roll, falls, grunts, ghoul groans, deaths, boss tread and roar, impacts, cracks, magic, fire, fireball, bell, wind/drone/brazier/boss loops, distant battle; menu open/close/click, equip, gold, pickup, relic, deny, potion, level, quest, page) | Generated with Magnific (ElevenLabs sound effects) on the user's Magnific Pro plan, 2026-12-11, from our own text prompts; trimmed and loudness-normalised with ffmpeg | Generated content, Magnific/Freepik paid-plan terms (commercial use allowed for paid-plan output; **have legal confirm before a commercial release**). 765 credits |
 | Stone-hall reverb | An impulse response generated at runtime (a reverb setting, no sound of its own) | Own work |

@@ -58,7 +58,9 @@ Each item lists what "done" means.
 - [x] iPhone page killed by Safari (canvas re-created over and over by the landscape fit) fixed (user Slack DM 12-11 13:51; 14:1x). Confirm on the user's iPhone
 - [x] iPhone: picture filling only a corner in landscape; page restarting during play (GPU memory growing without end: damage-number textures, dead enemies' bone textures) (user Slack DM 12-11 14:39–14:56; 15:50). Confirm on the user's iPhone
 - [x] Next-wave banner small and high (DM 14:39), no reload when returning to the title (DM 14:48), Maximum resolution setting (DM 14:53) (16:20)
-- [ ] Korean text and a fitting Korean font, OFL only (DM 14:53)
+- [x] Korean text and a fitting Korean font, OFL only (DM 14:53, 17:19): ~450 strings, Nanum Myeongjo subset (19:30)
+- [ ] Items in old saves keep their English names (names are made when an item drops); rename on load if wanted
+- [ ] Phone: character and skill panel text too small (do with the portrait pass)
 - [x] UI and skill buttons as painted art (DM 14:48, 17:12 "put them in, lay the buttons out nicely, smaller top buttons"): six painted buttons, bar/level/menu frames, arc layout on phones (17:40)
 - [x] No page zoom while playing on iPhone (DM 17:43): gesture events, multi-finger moves and off-button double taps cancelled, zoom snaps back (18:10)
 - [x] Pressed / in use / cooldown shown on the buttons, wider button spacing (DM 17:44) (18:10)
