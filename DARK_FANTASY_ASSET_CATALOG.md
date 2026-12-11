@@ -76,6 +76,17 @@ The templar's rig was auto-generated with Mixamo-style bone names by its author.
 | VFX textures (glow, shock ring, sparks, ash, debris, judgement fire) | Procedural, generated at runtime | Own work |
 | UI icons | Painted procedurally on canvas (`ui_icons.js`) | Own work |
 
+### Generated images (2026-12-11)
+
+| Asset | Source | Licence |
+|---|---|---|
+| `assets/tex/fx_crack.webp` (ground fracture decal, 1024², channels: fissures / blur / thick cores) | **AI-generated**: two images made with Magnific image generation on the user's Magnific Pro plan from our own text prompt (top-down cracked stone with glowing fissures), converted to masks with PIL | Generated content, Magnific/Freepik paid-plan terms (commercial use allowed for paid-plan output; **have legal confirm before a commercial release**) |
+| `assets/tex/fx_rocks.webp` (16 stone fragments, 512² atlas) | **AI-generated**, same as above (prompt: scattered broken stone chips on black), cut and packed with PIL | Same |
+| `assets/tex/ui_logo.webp` (title wordmark "ASHEN VALE", forged iron with thorns and embers, 1400×404 with transparency) | **AI-generated**, same as above (prompt: our own game title in gothic iron lettering), black background keyed out with PIL | Same. The lettering is our own title; no font file was copied |
+| Not used: two painted title key-art images (knight on a rock, cathedral, red sun) | **AI-generated**, same as above | Left out at the user's request (12-11); kept only in the git-ignored work folder |
+
+8 images, 1,080 credits (135 each).
+
 ## Removed from the game (2026-12-09 rebuild)
 
 The user rejected these as low quality or off-style. They are no longer loaded and no longer credited:

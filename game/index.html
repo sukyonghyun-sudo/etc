@@ -137,6 +137,7 @@
   .mb .kc{position:absolute;left:50%;top:-18px;transform:translateX(-50%)}
   .mb .dot{position:absolute;right:-5px;bottom:-5px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;font-family:var(--fb);font-weight:700;font-size:12px;line-height:13px;text-align:center;font-variant-numeric:lining-nums;color:#f3e9dc;background:var(--red);box-shadow:0 0 0 1px #000;display:none}
   .mb.on .dot{display:block}
+  .mb.act{box-shadow:0 0 0 1px var(--bz2),0 0 10px rgba(224,183,102,.28)}
   /* map + quests: top-right */
   #mm{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));width:160px;transform:scale(var(--ui));transform-origin:100% 0}
   #mm .ring{position:relative;width:160px;height:160px;background:linear-gradient(160deg,#9a8660,#4a3f2e 50%,#2f2a21);clip-path:var(--map)}
@@ -373,22 +374,24 @@
   #p-pause .btn:hover{box-shadow:none;padding-left:18px}#p-pause .btn:hover::before{width:10px}
   #p-pause .btn.red{background:none;color:#c9675a}
   /* title */
-  #title{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:flex-start;padding-left:max(7vw,40px);background:linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.6) 38%,rgba(0,0,0,0) 68%);transition:opacity .8s}
+  /* Title (2026-12-11, user: use the forged wordmark, leave the painted key art out): the wordmark at the top centre, the menu low in the centre, the live scene between them */
+  #title{position:fixed;inset:0;z-index:18;display:none;justify-content:center;background:radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 80%),linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.34) 30%,rgba(0,0,0,.1) 50%,rgba(0,0,0,.74) 76%,rgba(0,0,0,.94));transition:opacity .8s}
   #title.on{display:flex}
   #title.out{opacity:0;pointer-events:none}
-  #title>div:first-child{padding-left:26px;border-left:1px solid var(--bz)}
-  .logo{font-family:var(--ft);font-weight:700;font-size:clamp(42px,7.2vw,96px);letter-spacing:.1em;line-height:.98;margin:0;color:#dcd4c6;text-shadow:0 3px 0 rgba(0,0,0,.55);animation:tin 1.4s ease-out}
-  .sub{font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.46em;color:var(--mu);margin:16px 0 30px 2px;animation:tin 1.9s ease-out}
-  .sub::before{content:'';display:inline-block;width:28px;height:2px;margin-right:14px;vertical-align:middle;background:var(--red)}
+  #title>div:first-child{display:flex;flex-direction:column;align-items:center;width:100%;box-sizing:border-box;padding:clamp(14px,5vh,56px) 20px clamp(34px,6vh,60px)}
+  .logo{margin:0;animation:tin 1.4s ease-out}
+  .logo img{display:block;width:clamp(300px,52vw,800px);max-height:36vh;height:auto;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.8));user-select:none}   /* the wordmark as forged iron (generated image, see the asset catalog) */
+  .sub{font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.46em;padding-left:.46em;color:var(--mu);margin:6px 0 0;animation:tin 1.9s ease-out;text-shadow:0 1px 4px #000}
+  .sub::before,.sub::after{content:'';display:inline-block;width:28px;height:2px;margin:0 14px;vertical-align:middle;background:var(--red)}
   @keyframes tin{from{opacity:0;transform:translateY(8px)}}
-  .tm{width:290px;display:flex;flex-direction:column;animation:tin 2.2s ease-out}
-  .tm .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.32);box-shadow:none;padding:12px 2px;font-size:13px;letter-spacing:.26em}
-  .tm .btn:first-child{border-top:1px solid rgba(110,92,64,.32)}
-  .tm .btn::before{top:50%;bottom:auto;height:1px}
-  .tm .btn:hover{box-shadow:none;padding-left:20px}.tm .btn:hover::before{width:12px}
-  .tm .btn .lbl{float:right;font-size:9px;letter-spacing:.16em;margin-top:3px}
-  .ver{position:absolute;left:max(7vw,40px);bottom:18px;font-family:var(--ft);font-size:9px;letter-spacing:.24em;color:var(--dm)}
-  .hint{margin-top:22px;font-size:14px;line-height:1.7;color:#7d766b}
+  .tm{width:300px;margin-top:auto;display:flex;flex-direction:column;animation:tin 2.2s ease-out}
+  .tm .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.36);box-shadow:none;padding:12px 2px;font-size:13px;letter-spacing:.26em;text-align:center;text-shadow:0 1px 4px #000}
+  .tm .btn:first-child{border-top:1px solid rgba(110,92,64,.36)}
+  .tm .btn::before{display:none}
+  .tm .btn:hover{box-shadow:none;background:linear-gradient(90deg,rgba(138,26,16,0),rgba(138,26,16,.22),rgba(138,26,16,0))}
+  .tm .btn .lbl{display:block;float:none;font-size:9px;letter-spacing:.16em;margin-top:4px}
+  .ver{position:absolute;right:24px;bottom:14px;font-family:var(--ft);font-size:9px;letter-spacing:.24em;color:var(--dm)}
+  .hint{margin-top:16px;font-size:13px;line-height:1.7;color:#8a8275;text-align:center;text-shadow:0 1px 3px #000}
   body.touch .hint{display:none}
   #load{position:fixed;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#050506;z-index:60;font-family:var(--ft);font-weight:700;letter-spacing:.4em;font-size:12px;color:var(--mu)}
   #load .b{width:220px;height:2px;background:#1c1c1e}#load .b div{height:100%;width:0;background:var(--bz2);transition:width .2s}
@@ -421,7 +424,7 @@
   body.touch #mm .ring{width:104px;height:104px}body.touch #mm canvas{width:102px;height:102px}body.touch #mm .zone{display:none}
   body.touch #mic{top:max(12px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 116px);transform:none;gap:8px}
   body.touch #mic .mb{width:56px;height:56px}
-  body.touch #mic .mb:not(.menu):not(.inv){display:none}
+  body.touch #mic .mb:not(.menu):not(.inv):not(.view){display:none}
   body.touch #qt{top:calc(max(12px,env(safe-area-inset-top)) + 118px);right:max(14px,env(safe-area-inset-right));width:190px;transform:none}
   body.touch .qo,body.touch .qo .num{font-size:13px}
   body.touch #feed{left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);align-items:center;border:0;padding:0}
@@ -440,7 +443,7 @@
 
   @media (max-width:900px) and (pointer:fine){#qt{display:none}}
   @media (max-height:560px){
-    .logo{font-size:clamp(32px,11vh,60px)}.sub{margin:8px 0 14px 2px;font-size:10px}.tm{width:260px}.tm .btn{padding:8px 2px}
+    .logo img{width:clamp(220px,40vw,440px);max-height:25vh}.sub{margin:0;font-size:9px}.tm{width:260px}.tm .btn{padding:6px 2px;font-size:12px}#title>div:first-child{padding-top:8px;padding-bottom:26px}
     .ver{left:auto;right:max(16px,env(safe-area-inset-right));bottom:10px}
     #title{align-items:center}
     #p-inv{width:884px}
@@ -515,6 +518,7 @@
     <div class="mb skl" data-p="skill" data-icon="m-skill" title="Skills (K)"><span class="dot" id="spd"></span><span class="kc keycap">K</span></div>
     <div class="mb qst" data-p="quest" data-icon="m-quest" title="Quests (L)"><span class="kc keycap">L</span></div>
     <div class="mb map" data-p="map" data-icon="m-map" title="Map (M)"><span class="kc keycap">M</span></div>
+    <div class="mb view" data-act="view" data-icon="m-view" title="Camera: close view / high view (V)"><span class="kc keycap">V</span></div>
     <div class="mb menu" data-p="pause" data-icon="m-menu" title="Menu (Esc)"><span class="dot"></span><span class="kc keycap">ESC</span></div>
   </div>
   <div id="stick"><div id="knob"></div></div>
@@ -592,7 +596,7 @@
 <div id="tip" class="pn"></div><div id="tip2" class="pn"></div><div id="drag"></div>
 
 <div id="title"><div>
-  <h1 class="logo">ASHEN<br>VALE</h1><div class="sub">A VIGIL IN THE HOLLOW</div>
+  <h1 class="logo"><img src="assets/tex/ui_logo.webp" alt="ASHEN VALE" draggable="false"></h1><div class="sub">A VIGIL IN THE HOLLOW</div>
   <div class="tm">
     <button class="btn" id="tcont">Continue <span class="lbl" id="tcinfo"></span></button>
     <button class="btn" id="tnew">New Vigil</button>
@@ -673,6 +677,7 @@ const tl = new THREE.TextureLoader();
 let nDone = 0, nAll = 0; const lb = document.getElementById('lb');
 const track = p => { nAll++; return p.then(v => { nDone++; lb.style.width = (nDone / nAll * 100).toFixed(0) + '%'; return v; }); };
 const loadG = f => gl.loadAsync(A + f);
+const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(f => tl.loadAsync(A + 'tex/' + f)));   // impact fractures and stone fragments (generated images, see the asset catalog)
 const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const GM = MOB ? 'm/' : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king'];
@@ -1091,43 +1096,55 @@ const decals = [];
 function bloodDecal(p, s) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splatTex, color: 0x2a0101, roughness: 0.25, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.position.set(p.x, 0.02, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 2; scene.add(m); decals.push({ m, t0: now }); if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); d.m.geometry.dispose(); } }
 
-// ground cracks for heavy impacts: dark scorched fissures + glowing magma layer
-const crackTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); const r = rng(77);
-  x.strokeStyle = '#fff'; x.lineCap = 'round';
-  const branch = (px, py, a, len, w, d) => { x.lineWidth = w; x.beginPath(); x.moveTo(px, py); let cx = px, cy = py; const n = 6;
-    for (let i = 0; i < n; i++) { a += (r() - .5) * 0.7; cx += Math.cos(a) * len / n; cy += Math.sin(a) * len / n; x.lineTo(cx, cy); if (d < 3 && r() < 0.35) { x.stroke(); branch(cx, cy, a + (r() - .5) * 1.6, len * 0.5, w * 0.6, d + 1); x.lineWidth = w; x.beginPath(); x.moveTo(cx, cy); } } x.stroke(); };
-  for (let i = 0; i < 11; i++) branch(256, 256, i / 11 * 6.28 + r() * 0.4, 150 + r() * 90, 3.8, 0);
-  x.globalCompositeOperation = 'destination-in'; const fd = x.createRadialGradient(256, 256, 40, 256, 256, 250); fd.addColorStop(0, 'rgba(255,255,255,1)'); fd.addColorStop(0.5, 'rgba(255,255,255,.8)'); fd.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = fd; x.fillRect(0, 0, 512, 512); x.globalCompositeOperation = 'source-over';   // fissures thin out and die away from the centre
-  const g = x.createRadialGradient(256, 256, 0, 256, 256, 60); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
-  return new THREE.CanvasTexture(c); })();
+// Ground fractures for heavy impacts (2026-12-11: the drawn spider lines read as cheap). One textured decal: R the fissures, G a wide blur of them (soot, and the glow's halo),
+// B the cores of the thick fissures. The fractures run out from the centre in about a tenth of a second, fire sits in their cores and dies down, the black fissures stay.
+const [fxCrackTex, fxRockTex] = await fxTexP; fxRockTex.colorSpace = THREE.SRGBColorSpace; fxCrackTex.anisotropy = 4;
+const crackGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function cracks(p, s, hot = new THREE.Color(1.0, 0.28, 0.05)) {
-  const dark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: crackTex, color: 0x000000, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-  const glow = new THREE.Mesh(dark.geometry, new THREE.MeshBasicMaterial({ map: crackTex, color: hot, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
-  const ry = RS() * 6.28; for (const m of [dark, glow]) { m.position.set(p.x, 0.025, p.z); m.rotation.y = ry; m.scale.setScalar(s); m.renderOrder = 3; scene.add(m); }
-  decals.push({ m: dark, t0: now, crack: true }); transient(glow, 1.8, (o, e) => { o.material.opacity = (1 - e) ** 2 * (0.42 + 0.18 * Math.sin(e * 40)); });
+  const m = new THREE.Mesh(crackGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { map: { value: fxCrackTex }, hot: { value: hot }, t: { value: 0 }, fade: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D map; uniform vec3 hot; uniform float t, fade; varying vec2 vUv;
+      void main(){ vec3 m = texture2D(map, vUv).rgb; float r = length(vUv - 0.5) * 2.0, open = (1.0 - smoothstep(t * 9.0 - 0.3, t * 9.0, r)) * (1.0 - smoothstep(0.8, 0.98, r));
+        float heat = exp(-t * 2.2) * (0.78 + 0.22 * sin(t * 29.0 + r * 11.0)), near = 1.0 - 0.75 * smoothstep(0.1, 0.8, r);
+        vec3 glow = hot * (m.b * 2.2 + m.r * 0.5 + m.g * 0.22) * heat * near * open;
+        float a = clamp(m.r * 0.94 + m.g * 0.42, 0.0, 0.96) * open * fade;
+        gl_FragColor = vec4(glow * fade, a); }` }));
+  m.position.set(p.x, 0.025, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 3; scene.add(m); decals.push({ m, t0: now, crack: true });
   if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); } }
 
 // ---------------------------------------------------------------- dark-fantasy combat VFX
 // Heavy and grounded: steel sparks, ash and embers, stone debris, dust shockwaves, steel smears, red telegraphs, judgement pillars. No neon.
-const STK = 420, stkPos = new Float32Array(STK * 6), stkCol = new Float32Array(STK * 6), stk = Array.from({ length: STK }, () => ({ t0: -9, life: 0, p: V3(), v: V3(), c: new THREE.Color() })); let stkHead = 0;
-const stkG = new THREE.BufferGeometry(); stkG.setAttribute('position', new THREE.BufferAttribute(stkPos, 3)); stkG.setAttribute('color', new THREE.BufferAttribute(stkCol, 3));
-{ const L = new THREE.LineSegments(stkG, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); L.frustumCulled = false; L.renderOrder = 10; scene.add(L); }
+const STK = 420, stkPos = new Float32Array(STK * 12), stkCol = new Float32Array(STK * 12), stk = Array.from({ length: STK }, () => ({ t0: -9, life: 0, p: V3(), v: V3(), c: new THREE.Color() })); let stkHead = 0;
+// each streak is a thin ribbon turned to the camera: full width and brightest at the head, a point at the tail, soft across (one-pixel lines made every burst a hard white asterisk)
+const stkG = new THREE.BufferGeometry(); stkG.setAttribute('position', new THREE.BufferAttribute(stkPos, 3)); stkG.setAttribute('col', new THREE.BufferAttribute(stkCol, 3));
+{ const sd = new Float32Array(STK * 4), ix = []; for (let i = 0; i < STK; i++) { sd.set([-1, 1, -1, 1], i * 4); const a = i * 4; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } stkG.setAttribute('sd', new THREE.BufferAttribute(sd, 1)); stkG.setIndex(ix);
+  const L = new THREE.Mesh(stkG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'attribute vec3 col; attribute float sd; varying vec3 vC; varying float vS; void main(){ vC = col; vS = sd; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec3 vC; varying float vS; void main(){ float w = 1.0 - abs(vS); gl_FragColor = vec4(vC * w * w * 1.6, 1.0); }' })); L.frustumCulled = false; L.renderOrder = 10; scene.add(L); }
 function sparks(pos, dir, k = 1, quiet = false) { const n = Math.round(22 * k); for (let i = 0; i < n; i++) { const s = stk[stkHead]; stkHead = (stkHead + 1) % STK; s.t0 = now; s.life = 0.18 + RS() * 0.38; s.p.copy(pos);
     const a = RS() * 6.28, sp = dir ? 2 + RS() * 5 : 3 + RS() * 9, f = dir ? 3 + RS() * 9 : 0; s.v.set(Math.cos(a) * sp + (dir ? dir.x * f : 0), 0.6 + RS() * 6, Math.sin(a) * sp + (dir ? dir.z * f : 0)); s.c.setRGB(3.0, 1.35 + RS() * 0.8, 0.42); }   // thrown along the cut
   glowFX(pos, new THREE.Color(0.8, 0.45, 0.2), 0.34 * k, 0.06); flash(dir ? pos.clone().addScaledVector(dir, -0.55) : pos, 0xffb060, 2.2 * k, 0.09); if (!quiet) sfx.clang(); }
-function updStreaks() { for (let i = 0; i < STK; i++) { const s = stk[i], e = now - s.t0, o = i * 6; if (e < 0 || e > s.life) { stkPos[o + 1] = stkPos[o + 4] = -50; continue; } const k = 1 - e / s.life;
-    const x = s.p.x + s.v.x * e, y = Math.max(0.03, s.p.y + s.v.y * e - 6 * e * e), z = s.p.z + s.v.z * e, vy = s.v.y - 12 * e;
-    stkPos[o] = x; stkPos[o + 1] = y; stkPos[o + 2] = z; stkPos[o + 3] = x - s.v.x * 0.028; stkPos[o + 4] = y - vy * 0.028; stkPos[o + 5] = z - s.v.z * 0.028;
-    stkCol[o] = s.c.r * k; stkCol[o + 1] = s.c.g * k * k; stkCol[o + 2] = s.c.b * k * k; stkCol[o + 3] = s.c.r * k * 0.25; stkCol[o + 4] = s.c.g * k * 0.1; stkCol[o + 5] = 0; }
-  stkG.attributes.position.needsUpdate = true; stkG.attributes.color.needsUpdate = true; }
+function updStreaks() { const cp = camera.position; for (let i = 0; i < STK; i++) { const s = stk[i], e = now - s.t0, o = i * 12; if (e < 0 || e > s.life) { stkPos[o + 1] = stkPos[o + 4] = stkPos[o + 7] = stkPos[o + 10] = -50; continue; } const k = 1 - e / s.life;
+    const x = s.p.x + s.v.x * e, y = Math.max(0.03, s.p.y + s.v.y * e - 6 * e * e), z = s.p.z + s.v.z * e, vy = s.v.y - 12 * e, L = 0.03, tx = x - s.v.x * L, ty = y - vy * L, tz = z - s.v.z * L;
+    const cx = cp.x - x, cy = cp.y - y, cz = cp.z - z; let px = vy * cz - s.v.z * cy, py = s.v.z * cx - s.v.x * cz, pz = s.v.x * cy - vy * cx; const w = 0.026 * (0.45 + 0.55 * k) / (Math.hypot(px, py, pz) || 1); px *= w; py *= w; pz *= w;
+    stkPos[o] = x - px; stkPos[o + 1] = y - py; stkPos[o + 2] = z - pz; stkPos[o + 3] = x + px; stkPos[o + 4] = y + py; stkPos[o + 5] = z + pz;
+    stkPos[o + 6] = tx - px * 0.2; stkPos[o + 7] = ty - py * 0.2; stkPos[o + 8] = tz - pz * 0.2; stkPos[o + 9] = tx + px * 0.2; stkPos[o + 10] = ty + py * 0.2; stkPos[o + 11] = tz + pz * 0.2;
+    const r = s.c.r * k, g = s.c.g * k * k, b = s.c.b * k * k; stkCol[o] = stkCol[o + 3] = r; stkCol[o + 1] = stkCol[o + 4] = g; stkCol[o + 2] = stkCol[o + 5] = b; stkCol[o + 6] = stkCol[o + 9] = r * 0.22; stkCol[o + 7] = stkCol[o + 10] = g * 0.1; stkCol[o + 8] = stkCol[o + 11] = 0; }
+  stkG.attributes.position.needsUpdate = true; stkG.attributes.col.needsUpdate = true; }
 // dark particles (ash flakes, embers, stone chunks): alpha-blended, per-particle colour/size/hardness
-const DRK = 700, drkPos = new Float32Array(DRK * 3), drkCol = new Float32Array(DRK * 4), drkSz = new Float32Array(DRK), drkHd = new Float32Array(DRK), drk = Array.from({ length: DRK }, () => ({ t0: -9, life: 0, p: V3(), v: V3(), g: 0, drag: 0, c: new THREE.Color(), a: 1, sz: 0.1, hd: 0, x: V3() })); let drkHead = 0;
-const drkG = new THREE.BufferGeometry(); drkG.setAttribute('position', new THREE.BufferAttribute(drkPos, 3)); drkG.setAttribute('col', new THREE.BufferAttribute(drkCol, 4)); drkG.setAttribute('sz', new THREE.BufferAttribute(drkSz, 1)); drkG.setAttribute('hd', new THREE.BufferAttribute(drkHd, 1));
-const drkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: glowTex }, scale: { value: innerHeight } },
-  vertexShader: 'attribute vec4 col; attribute float sz, hd; varying vec4 vC; varying float vH; uniform float scale; void main(){ vC = col; vH = hd; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * scale / -mv.z; gl_Position = projectionMatrix * mv; }',
-  fragmentShader: 'uniform sampler2D map; varying vec4 vC; varying float vH; void main(){ float t = texture2D(map, gl_PointCoord).a; t = mix(t, smoothstep(0.18, 0.32, t), vH); gl_FragColor = vec4(vC.rgb, t * vC.a); }' });
+const DRK = 700, drkPos = new Float32Array(DRK * 3), drkCol = new Float32Array(DRK * 4), drkSz = new Float32Array(DRK), drkHd = new Float32Array(DRK), drkRk = new Float32Array(DRK * 2), drk = Array.from({ length: DRK }, () => ({ t0: -9, life: 0, p: V3(), v: V3(), g: 0, drag: 0, c: new THREE.Color(), a: 1, sz: 0.1, hd: 0, x: V3() })); let drkHead = 0;
+const drkG = new THREE.BufferGeometry(); drkG.setAttribute('position', new THREE.BufferAttribute(drkPos, 3)); drkG.setAttribute('col', new THREE.BufferAttribute(drkCol, 4)); drkG.setAttribute('sz', new THREE.BufferAttribute(drkSz, 1)); drkG.setAttribute('hd', new THREE.BufferAttribute(drkHd, 1)); drkG.setAttribute('rk', new THREE.BufferAttribute(drkRk, 2));
+// hard particles (hd 1: debris, rubble) are stone fragments cut from a 4x4 atlas, each with its own piece and spin (they were round dark dots); the soft ones are ash and embers
+const drkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: glowTex }, rocks: { value: fxRockTex }, scale: { value: innerHeight } },
+  vertexShader: 'attribute vec4 col; attribute float sz, hd; attribute vec2 rk; varying vec4 vC; varying float vH; varying vec2 vR; uniform float scale; void main(){ vC = col; vH = hd; vR = rk; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * scale / -mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: `uniform sampler2D map, rocks; varying vec4 vC; varying float vH; varying vec2 vR;
+    void main(){ if (vH > 0.5) { vec2 q = gl_PointCoord - 0.5; float c = cos(vR.y), s = sin(vR.y); q = vec2(c * q.x - s * q.y, s * q.x + c * q.y) * 1.36 + 0.5;
+        if (q.x < 0.03 || q.x > 0.97 || q.y < 0.03 || q.y > 0.97) discard; float ci = floor(vR.x + 0.5); vec4 t = texture2D(rocks, (vec2(mod(ci, 4.0), floor(ci / 4.0)) + q) * 0.25);
+        if (t.a < 0.04) discard; gl_FragColor = vec4(t.rgb * vC.rgb, t.a * vC.a); }
+      else { float t = texture2D(map, gl_PointCoord).a; gl_FragColor = vec4(vC.rgb, t * vC.a); } }` });
 { const P = new THREE.Points(drkG, drkMat); P.frustumCulled = false; P.renderOrder = 7; scene.add(P); }
-function drkEmit(n, f) { for (let i = 0; i < n; i++) { const s = drk[drkHead]; drkHead = (drkHead + 1) % DRK; s.t0 = now; s.x.set(0, 0, 0); s.hot = 0; f(s, i); } }
+function drkEmit(n, f) { for (let i = 0; i < n; i++) { const s = drk[drkHead]; drkHead = (drkHead + 1) % DRK; s.t0 = now; s.x.set(0, 0, 0); s.hot = 0; s.rc = Math.floor(Math.random() * 16); s.ra = Math.random() * 6.283; s.rs = (Math.random() - 0.5) * 11; f(s, i); } }
 // white-hot bits of steel and stone: they arc, bounce and cool from yellow to dull red on the ground
 function shards(pos, dir, n = 8, spd = 1) { drkEmit(n, s => { const a = RS() * 6.28, v = (1 + RS() * 3.5) * spd, f = dir ? (2 + RS() * 5) * spd : 0; s.life = 0.6 + RS() * 0.8; s.p.copy(pos);
   s.v.set(Math.cos(a) * v + (dir ? dir.x * f : 0), 1.5 + RS() * 4.5 * spd, Math.sin(a) * v + (dir ? dir.z * f : 0)); s.g = 15; s.drag = 0.5; s.hd = 0; s.hot = 1; s.c.setRGB(3.2, 1.5, 0.45); s.a = 1; s.sz = 0.045 + RS() * 0.04; }); }
@@ -1135,12 +1152,12 @@ function ash(pos, n, dir) { drkEmit(n, s => { const ember = RS() < 0.2; s.life =
   s.v.set((RS() - .5) * 1.8 + (dir ? dir.x * 1.6 : 0), 0.5 + RS() * 1.5, (RS() - .5) * 1.8 + (dir ? dir.z * 1.6 : 0)); s.g = -0.35; s.drag = 1.4; s.hd = 0;
   if (ember) { s.c.setRGB(2.4, 0.75, 0.2); s.a = 1; s.sz = 0.06 + RS() * 0.04; } else { s.c.setRGB(0.05, 0.045, 0.045); s.a = 0.8; s.sz = 0.14 + RS() * 0.14; } }); }
 function debris(pos, n, spd = 1) { drkEmit(n, s => { const a = RS() * 6.28, v = (2.5 + RS() * 4.5) * spd; s.life = 0.7 + RS() * 0.6; s.p.copy(pos).add(V3(0, 0.1, 0)); s.v.set(Math.cos(a) * v, 3 + RS() * 5 * spd, Math.sin(a) * v); s.g = 16; s.drag = 0.3; s.hd = 1;
-  const g = 0.07 + RS() * 0.06; s.c.setRGB(g, g * 0.93, g * 0.85); s.a = 1; s.sz = 0.06 + RS() * 0.1; }); }
+  const g = 0.3 + RS() * 0.3; s.c.setRGB(g, g * 0.95, g * 0.9); s.a = 1; s.sz = 0.06 + RS() * 0.1; }); }
 function updDark(dt) { for (let i = 0; i < DRK; i++) { const s = drk[i], e = now - s.t0; if (e < 0 || e > s.life) { drkPos[i * 3 + 1] = -50; drkCol[i * 4 + 3] = 0; continue; } const k = e / s.life;
     s.v.multiplyScalar(Math.exp(-s.drag * dt)); s.v.y -= s.g * dt; s.x.addScaledVector(s.v, dt); let y = s.p.y + s.x.y; if (y < 0.03) { y = 0.03; s.x.y = 0.03 - s.p.y; const fr = s.hot ? 0.65 : 0.4; s.v.set(s.v.x * fr, Math.abs(s.v.y) * (s.hot ? 0.5 : 0.25), s.v.z * fr); }
     drkPos[i * 3] = s.p.x + s.x.x; drkPos[i * 3 + 1] = y; drkPos[i * 3 + 2] = s.p.z + s.x.z; const h = 1 - k; if (s.hot) { drkCol[i * 4] = s.c.r * (0.25 + 0.75 * h); drkCol[i * 4 + 1] = s.c.g * h * h; drkCol[i * 4 + 2] = s.c.b * h * h * h; } else { drkCol[i * 4] = s.c.r; drkCol[i * 4 + 1] = s.c.g; drkCol[i * 4 + 2] = s.c.b; }
-    drkCol[i * 4 + 3] = s.a * (s.hot ? 1 - sm(0.8, 1, k) : s.hd ? 1 - sm(0.75, 1, k) : Math.sin(Math.min(1, k * 1.3) * Math.PI)); drkSz[i] = s.sz; drkHd[i] = s.hd; }
-  for (const k of ['position', 'col', 'sz', 'hd']) drkG.attributes[k].needsUpdate = true; }
+    drkCol[i * 4 + 3] = s.a * (s.hot ? 1 - sm(0.8, 1, k) : s.hd ? 1 - sm(0.75, 1, k) : Math.sin(Math.min(1, k * 1.3) * Math.PI)); drkSz[i] = s.sz * (s.hd ? 2.1 : 1); drkHd[i] = s.hd; drkRk[i * 2] = s.rc; drkRk[i * 2 + 1] = s.ra + s.rs * Math.min(e, 0.9); }
+  for (const k of ['position', 'col', 'sz', 'hd', 'rk']) drkG.attributes[k].needsUpdate = true; }
 // dust shockwave: a dark ground-hugging ring of dust with a faint hot rim
 const shockTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const g = x.createRadialGradient(128, 128, 40, 128, 128, 128);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.62, 'rgba(255,255,255,.25)'); g.addColorStop(0.86, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); })();
@@ -1196,14 +1213,14 @@ function dustWave(p, r, n = 18, c = 0.12, a0 = 0, arc = 6.283) { for (let i = 0;
     smokeDir(p.x + Math.sin(a) * 0.45, 0.1 + Math.random() * 0.12, p.z + Math.cos(a) * 0.45, Math.sin(a) * v, 0.12 + Math.random() * 0.4, Math.cos(a) * v, s, 2.7, 0.5 + Math.random() * 0.45, c * (0.8 + Math.random() * 0.4), 0.36); } }
 // lumps of stone thrown up by a heavy landing: bigger and slower than debris()
 function rubble(p, n, spd = 1) { drkEmit(n, s => { const a = Math.random() * 6.283, v = (1.5 + Math.random() * 4) * spd; s.life = 0.9 + Math.random() * 0.6; s.p.copy(p).add(V3(Math.cos(a) * 0.4, 0.15, Math.sin(a) * 0.4)); s.v.set(Math.cos(a) * v, (4.5 + Math.random() * 5.5) * spd, Math.sin(a) * v); s.g = 19; s.drag = 0.2; s.hd = 1;
-  const g = 0.045 + Math.random() * 0.05; s.c.setRGB(g, g * 0.93, g * 0.85); s.a = 1; s.sz = 0.13 + Math.random() * 0.15; }); }
+  const g = 0.3 + Math.random() * 0.3; s.c.setRGB(g, g * 0.95, g * 0.9); s.a = 1; s.sz = 0.13 + Math.random() * 0.15; }); }
 // judgement: a pillar of holy fire with a burning cross-shaped scar
 const pillarMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { t: { value: 0 }, k: { value: 1 } },
   vertexShader: 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vF = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
   fragmentShader: `uniform float t, k; varying vec2 vUv; varying float vF; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     void main(){ float y = vUv.y; float fl = n(vec2(vUv.x * 9.0, y * 3.0 - t * 5.0)) * 0.6 + n(vec2(vUv.x * 21.0, y * 7.0 - t * 9.0)) * 0.4;
-      float a = pow(max(1.0 - y, 0.0), 1.6) * smoothstep(0.0, 0.06, y) * (0.3 + fl) * k * pow(vF, 1.4) * 0.55; vec3 c = mix(vec3(0.75, 0.1, 0.03), vec3(1.5, 0.78, 0.3), pow(max(1.0 - y, 0.0), 2.5) * fl); gl_FragColor = vec4(c * a, 1.0); }` });
+      float a = pow(max(1.0 - y, 0.0), 1.6) * smoothstep(0.0, 0.06, y) * (0.3 + fl) * k * pow(max(vF, 1e-4), 1.4) * 0.55;   /* max(): at the column's silhouette the interpolated facing term can dip a hair below zero, pow() of that is not a number, and the pixel came out black (dashed black lines down both sides of every pillar) */ vec3 c = mix(vec3(0.75, 0.1, 0.03), vec3(1.5, 0.78, 0.3), pow(max(1.0 - y, 0.0), 2.5) * fl); gl_FragColor = vec4(c * a, 1.0); }` });
 const pillarGeo = new THREE.CylinderGeometry(0.3, 0.55, 4.6, 20, 1, true).translate(0, 2.3, 0);
 function judgement(p, i) { const m = new THREE.Mesh(pillarGeo, pillarMat()); m.position.set(p.x, 0, p.z); m.renderOrder = 9;
   transient(m, 0.9, (o, e) => { o.material.uniforms.t.value = now; o.material.uniforms.k.value = sm(0, 0.06, e) * (1 - sm(0.3, 1, e)); o.scale.set(1.3 + e * 0.5, 0.35 + sm(0, 0.12, e) * 0.8, 1.3 + e * 0.5); });
@@ -1484,8 +1501,8 @@ class Actor {
   _rotQ(b, q) { if (!this._px.includes(b)) this._save(b); b.parent.updateWorldMatrix(true, false); b.parent.matrixWorld.decompose(_pv1, _pq1, _pv2); b.quaternion.premultiply(_pq3.copy(_pq1).invert().multiply(q).multiply(_pq1)); }   // turn a bone by a rotation given in world space
   _setWorld(n, M) { if (!this._px.includes(n)) this._save(n); n.parent.updateWorldMatrix(true, false); _pm3.copy(n.parent.matrixWorld).invert().multiply(M).decompose(n.position, n.quaternion, n.scale); }
   // Two-bone reach: the upper bone a and the lower bone b (whose far end is the node e) are turned so the end lands on W, bending toward the pole. Returns how far short it falls.
-  _reach(a, b, e, W, pole) { const [S, E, H, N, P, K, T] = _ik; e.updateWorldMatrix(true, false); S.setFromMatrixPosition(a.matrixWorld); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
-    const l1 = S.distanceTo(E), l2 = E.distanceTo(H); N.copy(W).sub(S); const D = N.length(), d = clamp(D, Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.985); N.multiplyScalar(1 / Math.max(D, 1e-5));
+  _reach(a, b, e, W, pole, mx = 0.985) { const [S, E, H, N, P, K, T] = _ik; e.updateWorldMatrix(true, false); S.setFromMatrixPosition(a.matrixWorld); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
+    const l1 = S.distanceTo(E), l2 = E.distanceTo(H); N.copy(W).sub(S); const D = N.length(), d = clamp(D, Math.abs(l1 - l2) + 0.01, (l1 + l2) * mx); N.multiplyScalar(1 / Math.max(D, 1e-5));
     const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); P.copy(pole).addScaledVector(N, -pole.dot(N)).normalize(); K.copy(S).addScaledVector(N, x).addScaledVector(P, h);   // where the elbow goes
     this._rotQ(a, _ikQ.setFromUnitVectors(E.sub(S).normalize(), T.copy(K).sub(S).normalize())); e.updateWorldMatrix(true, false); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
     T.copy(S).addScaledVector(N, d).sub(E).normalize(); this._rotQ(b, _ikQ.setFromUnitVectors(H.sub(E).normalize(), T)); return D - d; }
@@ -1521,24 +1538,31 @@ class Actor {
       _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25).normalize();
       _td.copy(_tw).sub(_tx).normalize(); _tz.crossVectors(_td, _sm).addScaledVector(_sm, 0.2 * sg); _tp.lerp(_tz, k);
       this._reach(a, b, e, _tw, _tp); e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq2); this._rotQ(e, _tq2.invert().premultiply(_tq)); }
-    const tw = S.tw * k; if (t.coreIK) this._rot(t.coreIK, UPV, tw * 0.4); this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, S.pit * k); this._rot(r.neck, UPV, -tw * 0.45);
+    const tw = S.tw * k, pt = S.pit * k; if (t.coreIK) { this._rot(t.coreIK, UPV, tw * 0.4); this._rot(t.coreIK, _tl, pt * 0.45); } this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, pt * (t.coreIK ? 0.65 : 1)); this._rot(r.neck, UPV, -tw * 0.45); this._rot(r.neck, _tl, -pt * 0.45);   // the body leans into the cut from the waist (it stood upright, even leaning back, over a deep lunge); the head stays on the target
     sw.updateWorldMatrix(true, false); sw.matrixWorld.decompose(_pv1, _tq, _pv2);   // where the clip has the sword (blended from at the start and the end)
     _td.copy(S.d); _tx.copy(S.x).addScaledVector(_td, -S.x.dot(_td)).normalize(); _tz.crossVectors(_tx, _td).normalize(); _tq2.setFromRotationMatrix(_t4.makeBasis(_tx, _td, _tz));
     t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
     _ts.setFromMatrixPosition(t.upperarmR.matrixWorld); _tc.setFromMatrixPosition(t.upperarmL.matrixWorld);
-    const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.985, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
+    const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.999, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
     // Where the right hand goes. The old point was fixed to the feet, and the trunk leans half a metre into a cut, so the hands ended up against the chest with both elbows
     // folded on the impact (user 12-11: the arms must be thrown out, not tucked in). Now it is measured from the shoulders as they are this frame: out from the chest along
     // S.hd until the right arm is S.xr of its full length. The left hand slides up the long hilt (S.gy) so that arm can straighten as well.
     const xk = (S.xk || 0) * k; _t2.fromArray(THR.gR); _t3.fromArray(THR.gL); if (xk > 0 && S.gy !== undefined) _t3.elements[13] += (S.gy - _t3.elements[13]) * xk;
-    _sh.copy(S.h); if (xk > 0) { _sm.copy(_ts).add(_tc).multiplyScalar(0.5); _sm.y -= 0.06; _tp.copy(_sm).sub(_ts); const b = _tp.dot(S.hd), c = _tp.lengthSq() - (S.xr * rR) ** 2;
-      _sm.addScaledVector(S.hd, Math.max(0.05, -b + Math.sqrt(Math.max(0, b * b - c)))); _sh.lerp(_sm, xk); }
+    // 12-11 (user: the arms must go out to their full length): 96 % of an arm's length is still an elbow bent 30 degrees, and only the right arm was held to it. Now BOTH
+    // arms are S.xr of their length: the right hand lies on the circle where the sphere round the right shoulder meets the sphere round the left shoulder moved by the
+    // hilt's hand-to-hand offset, at the point of that circle farthest along S.hd.
+    _sh.copy(S.h); if (xk > 0) { _tx.setFromMatrixPosition(_t3).sub(_tz.setFromMatrixPosition(_t2)).multiply(_pv2).applyQuaternion(_tq2); _td.copy(_tc).sub(_tx);
+      _tz.copy(_td).sub(_ts); const Dn = _tz.length() || 1e-4; _tz.multiplyScalar(1 / Dn); const ra = S.xr * rR, rb = S.xr * rL, hh = (Dn * Dn + ra * ra - rb * rb) / (2 * Dn), q2 = ra * ra - hh * hh;
+      _tp.copy(S.hd).addScaledVector(_tz, -S.hd.dot(_tz)); if (_tp.lengthSq() < 0.04) _tp.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)); _tp.normalize();
+      if (q2 > 4e-4) _sm.copy(_ts).addScaledVector(_tz, hh).addScaledVector(_tp, Math.sqrt(q2));
+      else { _sm.copy(_ts).add(_tc).multiplyScalar(0.5); _sm.y -= 0.06; _tp.copy(_sm).sub(_ts); const b = _tp.dot(S.hd), c = _tp.lengthSq() - ra * ra; _sm.addScaledVector(S.hd, Math.max(0.05, -b + Math.sqrt(Math.max(0, b * b - c)))); }
+      _sh.lerp(_sm, xk); }
     _tp.setFromMatrixPosition(_t2).multiply(_pv2).applyQuaternion(_tq2); _tj.copy(_sh).sub(_tp);   // the sword's origin, so the right hand's grip lands on that point
     _t4.compose(_tj, _tq2, _pv2);
     for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
     _pv1.lerp(_tj, k); _tq.slerp(_tq2, k); _t4.compose(_pv1, _tq, _pv2); this._setWorld(sw, _t4);
-    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]));
-    _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(THR.poleL[0]).addScaledVector(UPV, THR.poleL[1]).addScaledVector(_tf, THR.poleL[2])); }
+    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]), 0.999);
+    _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(THR.poleL[0]).addScaledVector(UPV, THR.poleL[1]).addScaledVector(_tf, THR.poleL[2]), 0.999); }
   // The generated two-handed clips put the left hand 13-25 cm off the hilt (the source body is not the hero's). When the clip has it near, the wrist is moved onto the idle
   // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
   poseGripL(r) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); _t3.fromArray(THR.gL); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
@@ -1620,7 +1644,7 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
   const pickTip = () => { const ch = player.pos.clone().add(V3(0, 1.3, 0)); tipI = vw(A, V3()).distanceTo(ch) > vw(B, V3()).distanceTo(ch) ? A : B; baseI = baseFor[tipI]; };
   var vw = (i, out) => { sm.getVertexPosition(i, out); return out.applyMatrix4(sm.matrixWorld); };
   const refresh = () => { player.root.updateMatrixWorld(true); sm.skeleton.update(); };
-  const N = 56, SUB = 3, M = (N - 1) * SUB + 1, LIFE = 0.17; const hist = [], _d0 = V3(), _d1 = V3(), _dq = new THREE.Quaternion(), _dq0 = new THREE.Quaternion(); const pos = new Float32Array(M * 2 * 3), uv = new Float32Array(M * 2 * 2), al = new Float32Array(M * 2), idx = [];   // LIFE short: the two-handed cuts turn the whole body, and a longer record of the blade drew a full pale fan
+  const N = 64, SUB = 3, M = (N - 1) * SUB + 1, LIFE = 0.24; const hist = [], _d0 = V3(), _d1 = V3(), _dq = new THREE.Quaternion(), _dq0 = new THREE.Quaternion(); const pos = new Float32Array(M * 2 * 3), uv = new Float32Array(M * 2 * 2), al = new Float32Array(M * 2), idx = [];   // LIFE short: the two-handed cuts turn the whole body, and a longer record of the blade drew a full pale fan
   for (let i = 0; i < M - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('al', new THREE.BufferAttribute(al, 1)); g.setIndex(idx);
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { col: { value: new THREE.Color(0.72, 0.76, 0.84) }, amt: { value: 0 }, time: { value: 0 }, heavy: { value: 0 } },
@@ -1628,16 +1652,20 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
     fragmentShader: `uniform vec3 col; uniform float amt, time, heavy; varying vec2 vUv; varying float vA;
       float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
       float vn(vec2 p){ vec2 i = floor(p), q = fract(p); q = q * q * (3. - 2. * q); return mix(mix(h(i), h(i + vec2(1, 0)), q.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), q.x), q.y); }
-      void main(){ float age = vUv.x, y = vUv.y; float f = amt * vA * (1.0 - smoothstep(0.7, 1.0, age));
-        float nz = vn(vec2(age * 9.0, y * 5.0 + time * 3.0)) * 0.6 + vn(vec2(age * 23.0 - time * 2.0, y * 13.0)) * 0.4;   // ragged, crumbling tail
-        float streak = 0.7 + 0.3 * h(vec2(floor(y * 80.0), 3.0));
-        float smear = smoothstep(0.05, 0.75, y) * pow(max(1.0 - age, 0.0), 1.5) * streak * f;          // dark steel motion blur
-        float edge = smoothstep(0.84, 1.0, y) * smoothstep(0.0, 0.05, age) * pow(max(1.0 - age, 0.0), 1.8) * f; // hot band along the cutting edge
-        float core = smoothstep(0.9, 1.0, y) * pow(max(1.0 - age, 0.0), 3.2) * f;                        // white-hot line right behind the tip
-        edge *= smoothstep(0.12, 0.55, nz + (1.0 - age) * 0.55); smear *= 0.55 + 0.9 * nz; core *= 0.75 + 0.5 * nz;
-        vec3 warm = mix(col * 1.25, vec3(1.25, 0.42, 0.12), max(0.6, smoothstep(0.08, 0.7, age)) * (0.55 + 0.45 * heavy) + 0.4 * (1.0 - heavy)); // steel cools to ember behind the blade; on the plain cuts it is ember from the start (pale steel on the wide arcs read as a pale half-dome)
-        vec3 rgb = vec3(0.012, 0.013, 0.017) * smear + warm * edge * edge * (0.07 + 0.29 * heavy) + vec3(0.95, 0.86, 0.74) * core * (0.04 + 0.26 * heavy);   // dimmer for the wide two-handed arcs: a thin hot line, not a pale band   // with the ribbon really on the blade (it used to be drawn metres away), a dull hot line is enough: nothing here reaches the bloom
-        gl_FragColor = vec4(rgb, smear * 0.34 + edge * 0.12); }` });
+      // A crescent left where the blade passed (user reference 2026-12-11: sharp slash arcs with a bright cutting edge that break up into streaks): pointed at the blade,
+      // widest just behind it, thinning to a line along the tip's path; a bright line on the cutting edge, an ember body brushed into streaks along the sweep, eaten away
+      // from the inside as it ages. Steel-white and ember, never a pale filled fan (that read as a half-dome).
+      void main(){ float age = vUv.x, y = vUv.y; float f = amt * vA, head = smoothstep(0.0, 0.06, age), fade = 1.0 - smoothstep(0.72, 1.0, age);
+        float y0 = mix(0.12, 0.93, pow(max(age, 0.0), 0.62)), b = clamp((y - y0) / (1.0 - y0), 0.0, 1.0);          // 0 at the crescent's inner edge, 1 on the cutting edge
+        float st = vn(vec2(age * 5.0 - time * 1.2, y * 44.0)) * 0.62 + vn(vec2(age * 13.0, y * 120.0)) * 0.38;   // streaks along the sweep
+        float er = smoothstep(age * 1.3 - 0.2, age * 1.3 + 0.16, st * 0.72 + b * 0.5);                  // breaks up from the inside out
+        float body = b * b * er * (0.3 + 0.7 * smoothstep(0.42, 0.7, st)) * head * fade * f;                 // the body is made of streaks, not a wash
+        float edge = smoothstep(0.72, 0.96, b) * head * pow(max(1.0 - age, 0.0), 1.3) * (0.6 + 0.4 * er) * f;
+        float core = smoothstep(0.9, 1.0, b) * head * pow(max(1.0 - age, 0.0), 2.4) * f;
+        float dark = b * (1.0 - 0.7 * b) * head * pow(max(1.0 - age, 0.0), 1.5) * (0.5 + 0.8 * st) * f;  // dark steel blur inside the crescent
+        vec3 ember = mix(vec3(1.3, 0.47, 0.13), vec3(0.5, 0.06, 0.02), smoothstep(0.1, 0.85, age));
+        vec3 rgb = vec3(0.012, 0.013, 0.017) * dark + ember * body * (0.32 + 0.3 * heavy) + mix(col, ember, 0.45) * edge * (0.5 + 0.45 * heavy) + vec3(1.0, 0.9, 0.76) * core * (1.0 + 0.8 * heavy);
+        gl_FragColor = vec4(rgb, dark * 0.3 + body * 0.06); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 9; scene.add(mesh); mesh.visible = false;
   const cr = (p0, p1, p2, p3, t, out) => { const t2 = t * t, t3 = t2 * t; return out.set(0, 0, 0).addScaledVector(p0, -0.5 * t3 + t2 - 0.5 * t).addScaledVector(p1, 1.5 * t3 - 2.5 * t2 + 1).addScaledVector(p2, -1.5 * t3 + 2 * t2 + 0.5 * t).addScaledVector(p3, 0.5 * t3 - 0.5 * t2); };
   // The ribbon is a record of where the blade has been: every sample keeps the strength it was drawn with (how far the trail was switched on, how fast the tip moved) and its own time,
@@ -1689,11 +1717,11 @@ const ATK_PACE = 1.0;
 // comes up to rear afterwards. Each cut ends where the next one starts: low left → flat back-hand sweep to the right shoulder → up over the head and down.
 const ATK = [
   { n: 'MG Atk1', hit: 0.30, end: 0.55, chain: 0.13, move: 0.2, dmg: [100, 138], arc: 2.0, tilt: 0.4, dir: 1, lunge: 5.6, lw: [0.15, 0.85], r: 3.3, cone: 1.1, push: [1, 0.25],
-    sw: { a: [0, -0.18, 1], b: [-0.6, 0.8, 0], aw: 150, af: -100, cock: 0.55, pv: [-0.06, 1.3, 0.1], ew: 0.24, eh: 0.62, ef: 0.5, tB: 0.11, tC: 0.2, tw: 0.62, hy: 0.32, pit: [-0.1, 0.2], drop: 0.09, lead: 'L', step: [0.26, 0.45], rear: [-0.22, -0.3], xr: [0.6, 0.97, 0.9], tl: 0.5, gy: -0.06 } },
+    sw: { a: [0, -0.18, 1], b: [-0.6, 0.8, 0], aw: 150, af: -100, cock: 0.55, pv: [-0.06, 1.3, 0.1], ew: 0.24, eh: 0.62, ef: 0.5, tB: 0.11, tC: 0.2, tw: 0.62, hy: 0.32, pit: [-0.14, 0.5], drop: 0.14, lead: 'R', step: [-0.16, 0.36], rear: [0.28, -0.16], xr: [0.78, 0.997, 0.985], tl: 0.5, gy: -0.06 } },
   { n: 'MG Atk2', hit: 0.28, end: 0.53, chain: 0.13, move: 0.2, dmg: [112, 150], arc: 2.3, tilt: -0.1, dir: -1, lunge: 5.2, lw: [0.15, 0.85], r: 3.4, cone: 1.55, push: [-1, 0.2],
-    sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.22, tw: 0.62, hy: 0.36, pit: [0, 0.14], drop: 0.12, lead: 'R', step: [-0.18, 0.5], rear: [0.3, -0.18], xr: [0.7, 0.97, 0.9], tl: 0.3, gy: -0.06 } },
+    sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.22, tw: 0.62, hy: 0.36, pit: [-0.08, 0.42], drop: 0.15, lead: 'L', step: [0.2, 0.36], rear: [-0.2, -0.2], xr: [0.8, 0.997, 0.985], tl: 0.3, gy: -0.06 } },
   { n: 'MG Atk3', hit: 0.46, end: 0.8, chain: 0.3, move: 0.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 7.2, lw: [0.35, 0.9], heavy: true, r: 3.9, cone: 0.75, push: [0, 1],
-    sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.16, 0.34], drop: 0.17, lead: 'L', step: [0.24, 0.62], rear: [-0.2, -0.42], xr: [0.8, 0.97, 0.9], tl: 0.3, gy: -0.06 } }];
+    sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.22, 0.6], drop: 0.2, lead: 'L', step: [0.2, 0.44], rear: [-0.2, -0.24], xr: [0.84, 0.997, 0.985], tl: 0.3, gy: -0.06 } }];
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
 const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world
@@ -1715,15 +1743,15 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   // the arms: cocked through the wind-up, thrown out in the first half of the cut so they are straight well before the contact, held out through it, eased a little after.
   // the chest: it turns with the blade, and W.tl more (the right shoulder, the upper hand's, driven forward) from the end of the wind-up to just after the contact
-  { const X = W.xr || [0.6, 0.97, 0.9]; S.xr = ph < 1 ? X[0] : ph < 2 ? X[0] + (X[1] - X[0]) * sm(0, 0.55, ph - 1) : X[1] + (X[2] - X[1]) * sm(0.4, 1, ph - 2); S.xk = ph < 1 ? wA : 1; S.gy = W.gy; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd); }
+  { const X = W.xr || [0.6, 0.97, 0.9]; S.xr = ph < 1 ? X[0] : ph < 2 ? X[0] + (X[1] - X[0]) * sm(0, 0.4, ph - 1) : X[1] + (X[2] - X[1]) * sm(0.5, 1, ph - 2); S.xk = ph < 1 ? wA : 1; S.gy = W.gy; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd); }
   const tg = ph < 1 ? 0.5 * sm(0.7, 1, ph) : ph < 2 ? 0.5 + 0.5 * sm(0, 0.4, ph - 1) : 1 - sm(0.2, 1, ph - 2);
   S.tw = clamp(W.tw * az * (ph < 1 ? wA : 1) + (W.tl || 0) * tg, -1.1, 1.1); S.yaw = yaw; S.drop = drop; S.pit = ph < 1 ? W.pit[0] * wA : ph < 2 ? W.pit[0] + (W.pit[1] - W.pit[0]) * (ph - 1) : W.pit[1] * (1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at));
   // feet: the front one steps in during the wind-up and the cut, landing just before the impact (the stamp is the weight of the blow); the rear one comes up after it
   const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(Pl.st === 's3' ? pf[k].y : Math.min(pf[k].y, ANK_Y));   // a foot caught in the air (on its toes in a clip, mid-step in the last cut) comes down onto the ground
-  const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit + 0.1, hit + 0.38, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
+  const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit - 0.05, hit + 0.17, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
   ft(ld, W.step[0], W.step[1], oL).sub(pf[ld]).multiplyScalar(s1).add(pf[ld]); oL.y += 0.11 * Math.sin(Math.PI * s1);
   ft(rr, W.rear[0], W.rear[1], oR).sub(pf[rr]).multiplyScalar(s2).add(pf[rr]); oR.y += 0.06 * Math.sin(Math.PI * s2);
-  { const dx = oR.x - Pl.pos.x, dz = oR.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.72) { oR.x = Pl.pos.x + dx * 0.72 / l; oR.z = Pl.pos.z + dz * 0.72 / l; } }   // a rear foot left too far behind is dragged along
+  { const dx = oR.x - Pl.pos.x, dz = oR.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.38) { oR.x = Pl.pos.x + dx * 0.38 / l; oR.z = Pl.pos.z + dz * 0.38 / l; } }   // a rear foot left too far behind is dragged along
   return S; }
 
 
@@ -1748,7 +1776,7 @@ function spawnEnemy(kind) {
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
   ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
-  if (T.float) { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0.5, 0.045, 0.03), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.scale.set(2.4, 1.0, 1); g.position.y = 0.1; e.root.add(g); }
+  // (the floating apostate had a glow sprite at its feet: an upright card at floor level, so the ground and the steps cut it into a hard-edged patch; removed)
   if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); startCine(e); }
   uiOnSpawn(e); enemies.push(e); return e;
 }
@@ -1958,8 +1986,8 @@ function updatePlayer(dt) {
   else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
 }
 // The cut of Judgement and the landing strike of Leap as posed slams (same fields as ATK.sw; hit: seconds from the switch out of the clip to the impact)
-const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.11, tC: 0.07, tw: 0.5, hy: 0.25, pit: [-0.2, 0.46], drop: 0.2, lead: 'L', step: [0.24, 0.72], rear: [-0.2, -0.46], xr: [0.85, 0.97, 0.93], tl: 0.3, gy: -0.06 } };
-const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.6], rear: [-0.22, -0.5], xr: [0.85, 0.97, 0.94], tl: 0.3, gy: -0.06 } };
+const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.11, tC: 0.07, tw: 0.5, hy: 0.25, pit: [-0.2, 0.46], drop: 0.2, lead: 'L', step: [0.24, 0.55], rear: [-0.2, -0.3], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
+const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.5], rear: [-0.22, -0.34], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
 const swCan = Pl => { const r = Pl.rig; return !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); };
 const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
 function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0;
@@ -1975,7 +2003,7 @@ function swBegin(Pl) { const r = Pl.rig; if (Pl.curName !== IDLE_CLIP) Pl.play(I
 // spin starts, turns a little over two turns a second with the blade held level at full reach in front of the right shoulder and the chest a little ahead of the hips,
 // the feet stepping round under him (a foot steps whenever the turn has carried it 0.28 m off its place, never both at once), and at the end the body brakes while the
 // blade carries on round to the right (the last cut). t: time in the skill, tl: the last cut.
-const WH = { T0: 0.18, ramp: 0.2, w: 13.8, coil: [125, 0, 0.36, 0.7, 0.7, 0.6, -0.06], spin: [-58, -8, 0.62, -0.72, 0.985, 0.92, 0.045], fin: [-150, -14, 0.5, -0.95, 0.97, 0.75, -0.02], pv: [-0.04, 1.26, 0.06], drop: 0.15, feet: { L: [0.21, 0.12], R: [-0.21, -0.1] } };
+const WH = { T0: 0.18, ramp: 0.2, w: 13.8, coil: [125, 0, 0.36, 0.7, 0.8, 0.6, -0.06], spin: [-58, -8, 0.62, -0.72, 0.997, 0.92, 0.045], fin: [-150, -14, 0.5, -0.95, 0.99, 0.75, -0.02], pv: [-0.04, 1.26, 0.06], drop: 0.15, feet: { L: [0.21, 0.12], R: [-0.21, -0.1] } };
 function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = WH; let L, wA = 1, om;
   const mix = (A, B, u) => A.map((v, i) => v + (B[i] - v) * u);
   if (t < C.T0) { wA = 1 - Math.pow(1 - t / C.T0, 2.4); L = C.coil; om = 0; }
@@ -2011,7 +2039,7 @@ function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = near
   const at = ts.length ? ts : [1, 2, 3].map(i => ({ pos: Pl.pos.clone().addScaledVector(f, i * 2.6), alive: false }));
   smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), Pl.root.rotation.y, 3.0, 2.5, 0, -1, 0.24, 1, { vert: [-0.25] });   // the cut itself: an upright arc from over the head down into the ground ahead
   // the blade stops in the ground: grit and sparks thrown forward, the floor splits, and the fire runs out from there along the ground to each target
-  const p0 = Pl.pos.clone().addScaledVector(f, 1.9); dustWave(p0, 2.4, 10, 0.12, Math.atan2(f.x, f.z), 2.6); debris(p0, 12, 0.9); cracks(p0, 1.7, new THREE.Color(1.1, 0.3, 0.06)); kick(0.5, 0.07, f); punch = Math.max(punch, 0.7); sfx.thud();
+  const p0 = Pl.pos.clone().addScaledVector(f, 1.9); dustWave(p0, 2.4, 10, 0.12, Math.atan2(f.x, f.z), 2.6); debris(p0, 12, 0.9); cracks(p0, 2.8, new THREE.Color(1.1, 0.3, 0.06)); kick(0.5, 0.07, f); punch = Math.max(punch, 0.7); sfx.thud();
   for (let k = 0; k < 16; k++) { const a = Math.atan2(f.x, f.z) + (Math.random() - .5) * 1.5, sp = 6 + Math.random() * 10; streak(p0.x, 0.15, p0.z, Math.sin(a) * sp, 1 + Math.random() * 4, Math.cos(a) * sp, 0.18 + Math.random() * 0.22); }
   at.forEach((e, i) => { const p = e.pos.clone(); const dist = Math.hypot(p.x - p0.x, p.z - p0.z), delay = 0.06 + dist * 0.035;   // the pillars go up in the order the fire reaches them
     for (let k = 1, n = Math.floor(dist / 0.8); k < n; k++) { const q = p0.clone().lerp(p, k / n).setY(0.1); setTimeoutGame(0.03 + k / n * (delay - 0.03), () => { flameAt(q, 1, 0.5, 1.3, 0.2, 0.9); streak(q.x, 0.1, q.z, (Math.random() - .5) * 2, 3 + Math.random() * 4, (Math.random() - .5) * 2, 0.2 + Math.random() * 0.15); if (k % 2) smokeDir(q.x, 0.12, q.z, (Math.random() - .5), 0.5, (Math.random() - .5), 0.22, 2.4, 0.5, 0.1, 0.3); }); }
@@ -2023,9 +2051,9 @@ function leapSlam() { const Pl = player; const p = Pl.pos.clone().addScaledVecto
   glowFX(p.clone().add(V3(0, 0.25, 0)), new THREE.Color(0.42, 0.15, 0.04), 1.05, .12);   // a low ember glow; the old 1.7 m one stacked with the sparks and the light into a white blob
   // weight, not fireworks: a wave of dust running out low along the ground, a column of it standing over the crater, lumps of the floor thrown up, grit streaking outwards, fire only in the cracks
   dustWave(p, 6.0 * ST.leapR, HQ ? 30 : 16, 0.16); dustWave(p, 2.8, 10, 0.12); smoke(p, 7, { spread: 1.8, rise: 1.5, size: 0.8, grow: 2.4, life: 1.9, alpha: 0.4, col: [0.13, 0.12, 0.115] });
-  burst(p.clone().add(V3(0, .3, 0)), 18, new THREE.Color(1.5, 0.5, .13), 7, 6, .8); debris(p, 40, 1.2); rubble(p, HQ ? 16 : 9); ash(p.clone().add(V3(0, 0.5, 0)), 20);
-  for (let k = 0; k < 30; k++) { const a = Math.random() * 6.283, sp = 8 + Math.random() * 11; streak(p.x + Math.cos(a) * 0.5, 0.12, p.z + Math.sin(a) * 0.5, Math.cos(a) * sp, 0.6 + Math.random() * 3.5, Math.sin(a) * sp, 0.18 + Math.random() * 0.25, 2.8, 1.1, 0.32); }
-  flash(p.clone().add(V3(0, 0.7, 0)), 0xff7a2e, 6, .4); kick(1.25, 0.12); camVel.y -= 2.2 * SETTINGS.shake; zoomKick = 1; chroma = 0.8; punch = 1; sfx.boom(); sfx.crack(); cracks(p, 7.5 * ST.leapR);
+  burst(p.clone().add(V3(0, .3, 0)), 18, new THREE.Color(1.5, 0.5, .13), 7, 6, .8); debris(p, 28, 1.2); rubble(p, HQ ? 16 : 9); shards(p.clone().setY(0.2), null, HQ ? 14 : 8, 1.5); ash(p.clone().add(V3(0, 0.5, 0)), 20);
+  for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, sp = 6 + Math.random() * 11, r0 = 0.3 + Math.random() * 0.7; streak(p.x + Math.cos(a) * r0, 0.12, p.z + Math.sin(a) * r0, Math.cos(a) * sp, 0.8 + Math.random() * 4.5, Math.sin(a) * sp, 0.16 + Math.random() * 0.28, 2.2, 0.8, 0.22); }
+  flash(p.clone().add(V3(0, 0.7, 0)), 0xff7a2e, 6, .4); kick(1.25, 0.12); camVel.y -= 2.2 * SETTINGS.shake; zoomKick = 1; chroma = 0.8; punch = 1; sfx.boom(); sfx.crack(); cracks(p, 6.4 * ST.leapR);
   for (let k = 0, n = HQ ? 10 : 5; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.5, r = 0.5 + Math.random() * 1.7; flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 0.55, 1.5, 0.3, 0.6); }   // cooler, smaller tongues: at heat 0.9 they read as pale cream puffs cinderAt(p.clone().setY(0.5), HQ ? 40 : 18, 6, 4.5, 2.0, 0.6); heatAdd(p.clone().setY(0.8), 2.6, 0.6);
   const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(p, LR)) { const d = e.pos.distanceTo(p) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', p, { kb: 13 * (1 - d / 7), col: '#ffb45a', big: 1.2, mul: ST.leapMul }); } }
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
@@ -2377,6 +2405,10 @@ const SKILL_ICON = {
   'm-map': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); x.beginPath(); x.arc(0, 0, 40, 0, 7); x.strokeStyle = icTRIM[2]; x.lineWidth = 3; x.stroke(); x.beginPath(); x.arc(0, 0, 33, 0, 7); x.strokeStyle = 'rgba(200,160,100,.4)'; x.lineWidth = 1.5; x.stroke();
     for (let k = 0; k < 4; k++) { x.save(); x.rotate(k * Math.PI / 2); x.beginPath(); x.moveTo(0, -44); x.lineTo(8, -8); x.lineTo(0, 0); x.lineTo(-8, -8); x.closePath(); x.fillStyle = k === 0 ? '#c9361f' : '#e8d6ac'; x.fill(); icInk(x, 1.6); x.restore(); }
     x.save(); x.rotate(Math.PI / 4); for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.moveTo(0, -26); x.lineTo(5, -5); x.lineTo(-5, -5); x.closePath(); x.fillStyle = '#a68a5a'; x.fill(); } x.restore(); x.restore(); icVig(x, 0.5); },
+  // camera view: an eye (close view / high view)
+  'm-view': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); x.beginPath(); x.moveTo(-46, 0); x.quadraticCurveTo(0, -42, 46, 0); x.quadraticCurveTo(0, 42, -46, 0); x.closePath(); x.fillStyle = icLG(x, 0, -30, 0, 30, [[0, '#f6e2b0'], [1, '#8a6332']]); x.fill(); icInk(x, 2.2);
+    x.beginPath(); x.arc(0, 0, 19, 0, 7); x.fillStyle = '#1a1009'; x.fill(); x.beginPath(); x.arc(0, 0, 19, 0, 7); x.strokeStyle = 'rgba(0,0,0,.85)'; x.lineWidth = 2; x.stroke(); x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fillStyle = '#c9361f'; x.fill(); x.beginPath(); x.arc(-6, -7, 4, 0, 7); x.fillStyle = 'rgba(255,240,210,.85)'; x.fill();
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 50, -30); x.lineTo(s * 50, -46); x.lineTo(s * 34, -46); x.moveTo(s * 50, 30); x.lineTo(s * 50, 46); x.lineTo(s * 34, 46); x.strokeStyle = '#e0b766'; x.lineWidth = 4; x.stroke(); } x.restore(); icVig(x, 0.5); },
   'm-menu': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); for (const y of [-22, 0, 22]) { x.beginPath(); x.roundRect(-30, y - 5, 60, 10, 4); x.fillStyle = icLG(x, 0, y - 5, 0, y + 5, [[0, '#f6e2b0'], [1, '#8a6332']]); x.fill(); icInk(x, 1.8);
     for (const s of [-1, 1]) { x.save(); x.translate(s * 38, y); x.rotate(Math.PI / 4); x.fillStyle = '#e0b766'; x.fillRect(-4, -4, 8, 8); x.restore(); } } x.restore(); icVig(x, 0.5); },
   'boss-em': x => { x.save(); x.translate(64, 70); x.scale(0.9, 0.9); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 20, -16); x.bezierCurveTo(s * 50, -20, s * 56, -44, s * 44, -60); x.bezierCurveTo(s * 40, -40, s * 30, -32, s * 22, -2); x.closePath(); x.fillStyle = icLG(x, s * 20, 0, s * 50, -60, [[0, '#3a0a04'], [1, '#e8c69a']]); x.fill(); icInk(x, 2); }
@@ -2829,7 +2861,10 @@ document.addEventListener('click', e => { if (e.target.closest?.('.btn,.tab,.opt
 $$('[data-icon]').forEach(e => { const k = e.dataset.icon; e.style.backgroundImage = `url(${skillIcon(k)})`; });
 $('#boss').insertAdjacentHTML('afterbegin', `<div class="em" style="background-image:url(${skillIcon('boss-em')})"></div>`);
 $('#boss .bar').prepend($('#boss .em'));
-$$('.mb').forEach(b => b.addEventListener('click', () => togglePanel(b.dataset.p)));
+// the camera button switches between the close view and the high view (same as V and the Settings row); it stays lit while the close view is on
+function toggleView() { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); }
+$('.mb.view').classList.toggle('act', !!SETTINGS.nearcam);
+$$('.mb').forEach(b => b.addEventListener('click', () => b.dataset.act === 'view' ? toggleView() : togglePanel(b.dataset.p)));
 
 // ---------------- tooltips
 const tipEl = $('#tip'), tip2El = $('#tip2'); let tipPinned = false;
@@ -2962,7 +2997,7 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
   ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
-function renderSettings() { const b = $('#setb'); b.innerHTML = ''; for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
+function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam); for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };
       const w = mkEl('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px'; w.append(i, v); r.append(w); }
@@ -3024,7 +3059,7 @@ addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 
   if (openP.has('dlg') && /^[1-5]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
   if (openP.has('conf') && k === 'enter') { $('#cfy').click(); return; }
   if (k === 'escape') { if (drag) { drag.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no'); drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
-  if (k === 'v') { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); return; }   // close view / high view
+  if (k === 'v') { toggleView(); return; }   // close view / high view
   if (openP.has('conf')) return;   // nothing opens underneath a question that is waiting for an answer
   if (k === 'tab') { e.preventDefault(); togglePanel('map'); return; }
   const P = { i: 'inv', b: 'inv', c: 'char', k: 'skill', l: 'quest', m: 'map' }[k]; if (P) { togglePanel(P); return; }
@@ -3106,7 +3141,7 @@ function frame(dtReal) {
   for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); windU.value = now; scene.fog.near = now; smkMat.uniforms.time.value = now;
   rays.children.forEach(r => r.material.opacity = r.userData.o0 * (0.7 + 0.3 * Math.sin(now * 0.35 + r.userData.ph)));
   mists.forEach((m, i) => { m.material.map.offset.set(now * 0.006 * (i + 1), now * 0.004 * (i % 2 ? -1 : 1)); m.position.x = player.pos.x * 0.0; });
-  for (const d of decals) { const e = now - d.t0; if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
+  for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1; continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
   punch = Math.max(0, punch - dtReal * 8); grade.uniforms.punch.value = punch;
   chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = vignHit * 0.5; grade.uniforms.time.value = now % 10;
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);

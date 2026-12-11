@@ -5,10 +5,10 @@ const { open } = require('./lib'); const fs = require('fs'), path = require('pat
 const out = process.argv[2], SC = process.argv[3] || 'combo', NF = +(process.argv[4] || 60), EV = +(process.argv[5] || 2);
 (async () => { fs.mkdirSync(out, { recursive: true }); const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart', width: 1200, height: 600 });
   await p.evaluate(() => { const P = __dbg.player; __dbg.holdWaves(); for (const e of __dbg.enemies.splice(0)) e.remove(); P.maxHp = P.hp = 1e7; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.root.rotation.y = 0; P.st = 'idle'; P.mp = P.maxMp = 1e4; for (const k in P.cds) P.cds[k] = 0; });
-  await step(20);
+  await step(20); await p.evaluate(z => { window.__zoom = z; }, +(process.env.ZOOM || 1));   // ZOOM=2: the game-view camera twice as far (whole arcs in frame)
   const draw = async (file) => p.evaluate(() => { const T = __dbg.THREE, R = __dbg.renderer, P = __dbg.player, S = __dbg.scene, c = new T.PerspectiveCamera(38, 1, 0.1, 80), W = R.domElement.width, H = R.domElement.height;
       const h = P.pos.clone().add(new T.Vector3(0, 0.9, 0.6)); R.setScissorTest(true); R.autoClear = true;
-      const views = [[new T.Vector3(1.9, 4.2, 3.9), 0], [new T.Vector3(4.6, 1.0, 0.6), 1]];
+      const Z = window.__zoom || 1, views = [[new T.Vector3(1.9 * Z, 4.2 * Z, 3.9 * Z), 0], [new T.Vector3(4.6, 1.0, 0.6), 1]];
       for (const [off, i] of views) { c.position.copy(h).add(off); c.lookAt(h); c.aspect = (W / 2) / H; c.updateProjectionMatrix(); R.setViewport(i * W / 2, 0, W / 2, H); R.setScissor(i * W / 2, 0, W / 2, H); R.render(S, c); }
       R.setScissorTest(false); R.setViewport(0, 0, W, H); }).then(() => p.screenshot({ path: file, clip: { x: 0, y: 40, width: 1200, height: 500 } }));
   const act = SC === 'whirl' ? 's2' : 'atk', SEQ = SC.includes('@') ? SC.split(',').map(x => { const [k, t] = x.split('@'); return [k, Math.round(+t * 30)]; }) : null; let n = 0;   // seq mode: "s1@0,dodge@0.65" = presses at those times

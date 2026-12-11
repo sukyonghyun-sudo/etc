@@ -128,6 +128,7 @@
   .mb .kc{position:absolute;left:50%;top:-18px;transform:translateX(-50%)}
   .mb .dot{position:absolute;right:-5px;bottom:-5px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;font-family:var(--fb);font-weight:700;font-size:12px;line-height:13px;text-align:center;font-variant-numeric:lining-nums;color:#f3e9dc;background:var(--red);box-shadow:0 0 0 1px #000;display:none}
   .mb.on .dot{display:block}
+  .mb.act{box-shadow:0 0 0 1px var(--bz2),0 0 10px rgba(224,183,102,.28)}
   /* map + quests: top-right */
   #mm{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));width:160px;transform:scale(var(--ui));transform-origin:100% 0}
   #mm .ring{position:relative;width:160px;height:160px;background:linear-gradient(160deg,#9a8660,#4a3f2e 50%,#2f2a21);clip-path:var(--map)}
@@ -364,22 +365,24 @@
   #p-pause .btn:hover{box-shadow:none;padding-left:18px}#p-pause .btn:hover::before{width:10px}
   #p-pause .btn.red{background:none;color:#c9675a}
   /* title */
-  #title{position:fixed;inset:0;z-index:18;display:none;align-items:center;justify-content:flex-start;padding-left:max(7vw,40px);background:linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.6) 38%,rgba(0,0,0,0) 68%);transition:opacity .8s}
+  /* Title (2026-12-11, user: use the forged wordmark, leave the painted key art out): the wordmark at the top centre, the menu low in the centre, the live scene between them */
+  #title{position:fixed;inset:0;z-index:18;display:none;justify-content:center;background:radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 80%),linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.34) 30%,rgba(0,0,0,.1) 50%,rgba(0,0,0,.74) 76%,rgba(0,0,0,.94));transition:opacity .8s}
   #title.on{display:flex}
   #title.out{opacity:0;pointer-events:none}
-  #title>div:first-child{padding-left:26px;border-left:1px solid var(--bz)}
-  .logo{font-family:var(--ft);font-weight:700;font-size:clamp(42px,7.2vw,96px);letter-spacing:.1em;line-height:.98;margin:0;color:#dcd4c6;text-shadow:0 3px 0 rgba(0,0,0,.55);animation:tin 1.4s ease-out}
-  .sub{font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.46em;color:var(--mu);margin:16px 0 30px 2px;animation:tin 1.9s ease-out}
-  .sub::before{content:'';display:inline-block;width:28px;height:2px;margin-right:14px;vertical-align:middle;background:var(--red)}
+  #title>div:first-child{display:flex;flex-direction:column;align-items:center;width:100%;box-sizing:border-box;padding:clamp(14px,5vh,56px) 20px clamp(34px,6vh,60px)}
+  .logo{margin:0;animation:tin 1.4s ease-out}
+  .logo img{display:block;width:clamp(300px,52vw,800px);max-height:36vh;height:auto;object-fit:contain;filter:drop-shadow(0 8px 22px rgba(0,0,0,.8));user-select:none}   /* the wordmark as forged iron (generated image, see the asset catalog) */
+  .sub{font-family:var(--ft);font-weight:700;font-size:11px;letter-spacing:.46em;padding-left:.46em;color:var(--mu);margin:6px 0 0;animation:tin 1.9s ease-out;text-shadow:0 1px 4px #000}
+  .sub::before,.sub::after{content:'';display:inline-block;width:28px;height:2px;margin:0 14px;vertical-align:middle;background:var(--red)}
   @keyframes tin{from{opacity:0;transform:translateY(8px)}}
-  .tm{width:290px;display:flex;flex-direction:column;animation:tin 2.2s ease-out}
-  .tm .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.32);box-shadow:none;padding:12px 2px;font-size:13px;letter-spacing:.26em}
-  .tm .btn:first-child{border-top:1px solid rgba(110,92,64,.32)}
-  .tm .btn::before{top:50%;bottom:auto;height:1px}
-  .tm .btn:hover{box-shadow:none;padding-left:20px}.tm .btn:hover::before{width:12px}
-  .tm .btn .lbl{float:right;font-size:9px;letter-spacing:.16em;margin-top:3px}
-  .ver{position:absolute;left:max(7vw,40px);bottom:18px;font-family:var(--ft);font-size:9px;letter-spacing:.24em;color:var(--dm)}
-  .hint{margin-top:22px;font-size:14px;line-height:1.7;color:#7d766b}
+  .tm{width:300px;margin-top:auto;display:flex;flex-direction:column;animation:tin 2.2s ease-out}
+  .tm .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.36);box-shadow:none;padding:12px 2px;font-size:13px;letter-spacing:.26em;text-align:center;text-shadow:0 1px 4px #000}
+  .tm .btn:first-child{border-top:1px solid rgba(110,92,64,.36)}
+  .tm .btn::before{display:none}
+  .tm .btn:hover{box-shadow:none;background:linear-gradient(90deg,rgba(138,26,16,0),rgba(138,26,16,.22),rgba(138,26,16,0))}
+  .tm .btn .lbl{display:block;float:none;font-size:9px;letter-spacing:.16em;margin-top:4px}
+  .ver{position:absolute;right:24px;bottom:14px;font-family:var(--ft);font-size:9px;letter-spacing:.24em;color:var(--dm)}
+  .hint{margin-top:16px;font-size:13px;line-height:1.7;color:#8a8275;text-align:center;text-shadow:0 1px 3px #000}
   body.touch .hint{display:none}
   #load{position:fixed;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#050506;z-index:60;font-family:var(--ft);font-weight:700;letter-spacing:.4em;font-size:12px;color:var(--mu)}
   #load .b{width:220px;height:2px;background:#1c1c1e}#load .b div{height:100%;width:0;background:var(--bz2);transition:width .2s}
@@ -412,7 +415,7 @@
   body.touch #mm .ring{width:104px;height:104px}body.touch #mm canvas{width:102px;height:102px}body.touch #mm .zone{display:none}
   body.touch #mic{top:max(12px,env(safe-area-inset-top));bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 116px);transform:none;gap:8px}
   body.touch #mic .mb{width:56px;height:56px}
-  body.touch #mic .mb:not(.menu):not(.inv){display:none}
+  body.touch #mic .mb:not(.menu):not(.inv):not(.view){display:none}
   body.touch #qt{top:calc(max(12px,env(safe-area-inset-top)) + 118px);right:max(14px,env(safe-area-inset-right));width:190px;transform:none}
   body.touch .qo,body.touch .qo .num{font-size:13px}
   body.touch #feed{left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);align-items:center;border:0;padding:0}
@@ -431,7 +434,7 @@
 
   @media (max-width:900px) and (pointer:fine){#qt{display:none}}
   @media (max-height:560px){
-    .logo{font-size:clamp(32px,11vh,60px)}.sub{margin:8px 0 14px 2px;font-size:10px}.tm{width:260px}.tm .btn{padding:8px 2px}
+    .logo img{width:clamp(220px,40vw,440px);max-height:25vh}.sub{margin:0;font-size:9px}.tm{width:260px}.tm .btn{padding:6px 2px;font-size:12px}#title>div:first-child{padding-top:8px;padding-bottom:26px}
     .ver{left:auto;right:max(16px,env(safe-area-inset-right));bottom:10px}
     #title{align-items:center}
     #p-inv{width:884px}

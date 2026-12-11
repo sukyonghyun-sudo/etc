@@ -45,9 +45,13 @@ Each item lists what "done" means.
 - [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding
 - [x] Arms at full reach at contact (12-11 11:00, user chat): 3-hit combo right arm 8/52/31 → 96 % of arm length, Whirl both arms 65/67 → 86–99/96–97 % (`gextend.js`)
 - [x] Judgement contact pose, Leap landing strike, death screen timing; knees no longer fold inward in a deep lunge (12-11 12:00, `glegs.js`)
-- [ ] Ground-impact effects (Leap and Judgement: thin gold crack lines, straight white spark lines, black dots) look cheap (user chat 12-11): rebuild with real textures
+- [x] Ground-impact effects rebuilt with a textured fracture decal, a stone-fragment atlas and ribbon sparks; slash trail as a crescent (12-11 12:20)
+- [x] Both arms fully straight at contact, lean from the waist, narrower stance (12-11 12:20, `gextend.js`, `glegs.js`)
+- [x] Black dashed lines beside the Judgement pillars (NaN in the pillar shader) and the apostate's cut floor glow (12-11 12:20)
+- [x] Camera view button on the HUD, desktop and touch (12-11 12:20)
 - [ ] HUD, skill buttons and system panels: polish so they do not look generated (user chat 12-11)
-- [ ] Title screen design draft after the user's reference image (user chat 12-11)
+- [x] Title: forged wordmark in place of the lettering, without the painted key art (user chat 12-11)
+- [ ] Whole-game review pass (user chat 12-11 12:1x: check the whole game properly and improve it)
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps
