@@ -39,6 +39,11 @@ Each item lists what "done" means.
 - [x] Balance pass measured with `tools/qa/gbalance.js` (2026-12-11): enemy health and damage grow with the wave, smaller boss waves, item level fixed
 - [x] Bag on phones: item card with equip/drop/close, shop card with sell; upgrade arrows and "best gear" (2026-12-11, user DM 17:19, 20:18)
 - [ ] Skill convenience: recommended next point, reset cost shown, one-tap learn on phones
+- [x] Skill learn "restarts the game" (DM 12-11 23:29): reload mid-play resumes the saved game; no 3D drawing behind full-screen menus; no resolution climb while paused (12-12)
+- [ ] Confirm on a real iPhone that the reload no longer happens when learning skills; if it still does, cut texture memory further
+- [x] Phone HUD overlaps (DM 23:35 screenshot): boss bar, buffs, banner, level-up text laid out for portrait and landscape (12-12)
+- [x] Menu structure (DM 23:29): own skill button on phones, menu grouped 모험 / 시스템 (12-12)
+- [ ] Menu stage 2: tabs across the hero screens (character / bag / skills / quests / map) to move between them without the menu
 - [ ] Cleaner UI options: research examples and present several (user DM 17:15)
 - [ ] Phone: panel text size in portrait; check on a real phone
 

@@ -403,6 +403,9 @@
   #p-pause{width:280px}#p-pause .body{gap:0;padding-top:0}
   #p-pause .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.28);box-shadow:none;padding:11px 2px}
   #p-pause .btn:last-child{border-bottom:0}
+  /* the menu in two groups (12-12, user: skills sat in one list with save and quit): what the hero has (character, bag, skills, quests, map) and the game itself */
+  #p-pause .grp{display:flex;flex-direction:column}#p-pause .gl{margin:14px 2px 2px;font-size:10px;color:#8a7650}
+  #p-pause .btn.rs{border-bottom:1px solid rgba(110,92,64,.5)}
   #p-pause .btn::before{top:50%;bottom:auto;height:1px}
   #p-pause .btn:hover{box-shadow:none;padding-left:18px}#p-pause .btn:hover::before{width:10px}
   #p-pause .btn.red{background:none;color:#c9675a}
@@ -457,7 +460,7 @@
   body.touch #vit.low .vbar.hp{animation:none}body.touch #vit.low .vbar.hp .f{animation:lowhpf 1s steps(2,jump-none) infinite}
   @keyframes lowhpf{50%{filter:brightness(1.6)}}
   body.touch .xp b{display:none}
-  body.touch #buffs{left:calc(max(14px,env(safe-area-inset-left)) + 54px * var(--ui));top:calc(max(12px,env(safe-area-inset-top)) + 66px * var(--ui));bottom:auto;transform-origin:0 0}
+  body.touch #buffs{left:calc(max(14px,env(safe-area-inset-left)) + 54px * var(--ui));top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui));bottom:auto;transform-origin:0 0}
   body.touch #ab{inset:0;left:0;bottom:0;transform:none;pointer-events:none}
   body.touch .slots{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:block;width:240px;height:190px;padding:0}
   body.touch .slots::after,body.touch .sep,body.touch .kc{display:none!important}
@@ -479,7 +482,7 @@
   body.touch #mic .mb{width:36px;height:36px;border:0;box-shadow:none;background-size:118% 118%}
   body.touch #mic .mb::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat;pointer-events:none}
   body.touch #mic .mb.act::after{filter:brightness(1.35)}
-  body.touch #mic .mb:not(.menu):not(.inv):not(.view){display:none}
+  body.touch #mic .mb:not(.menu):not(.inv):not(.view):not(.skl){display:none}   /* skills have their own button (12-12), with the unspent points on it */
   body.touch #qt{top:calc(max(12px,env(safe-area-inset-top)) + 118px);right:max(14px,env(safe-area-inset-right));width:190px;transform:none}
   body.touch .qo,body.touch .qo .num{font-size:13px}
   body.touch #feed{left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);align-items:center;border:0;padding:0}
@@ -491,7 +494,9 @@
   body.touch #p-inv,body.touch #p-char{left:50%;right:auto;top:50%;translate:-50% -50%;transform-origin:50% 50%}
   @media (max-height:480px){body.touch #qt{display:none}}
   body.touch #p-pause{width:520px}body.touch #p-pause .body{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:1fr;column-gap:26px}
-  body.touch #p-pause .btn{padding:19px 2px}body.touch #p-pause .btn:nth-child(5){border-bottom:0}
+  body.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;grid-auto-flow:row}
+  body.touch #p-pause .grp.adv{grid-column:1;grid-row:1/3}body.touch #p-pause .btn.rs{grid-column:2;grid-row:1;align-self:end}body.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
+  body.touch #p-pause .btn{padding:17px 2px}
   body.touch .btn{padding-top:13px;padding-bottom:13px}body.touch .btn.sm{padding:10px 14px}
   body.touch .x{width:34px;height:34px;right:8px;top:8px}
 
@@ -521,6 +526,15 @@
     body.touch #p-pause .body{column-gap:14px}
     body.touch .dl{grid-template-columns:72px 1fr;gap:12px;padding:14px}body.touch .pt{width:72px;height:72px}
     body.touch #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 280px);max-width:88vw;text-align:center}
+    /* top of the screen held upright (12-12, user screenshot: the boss bar was squeezed to a sliver next to the buttons, its numbers broke over three
+       lines, and the buff icons sat on the XP line): the buttons stand in a column on the right edge, the buffs go under the XP line, and a boss's
+       bar takes the width under them, its name and numbers on one line above it */
+    body.touch #mic{flex-direction:column;gap:12px;top:calc(max(12px,env(safe-area-inset-top)) + 4px)}body.touch #mic .mb.menu{order:-1}
+    body.touch #buffs{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui));left:calc(max(14px,env(safe-area-inset-left)) + 51px * var(--ui))}
+    body.touch #boss{top:calc(max(12px,env(safe-area-inset-top)) + 150px * var(--ui));left:max(14px,env(safe-area-inset-left));right:calc(max(14px,env(safe-area-inset-right)) + 50px);max-width:none;margin:0}
+    body.touch #boss .n{font-size:11px;max-width:58%}body.touch #boss .hpv{top:auto;bottom:calc(100% + 6px);font-size:12px}
+    body.touch #banner{top:calc(max(12px,env(safe-area-inset-top)) + 150px * var(--ui) + 34px);max-width:calc(100vw - 124px)}
+    body.touch #toast{width:calc(100vw - 124px);top:max(180px,21%)}body.touch .ts{white-space:normal;word-break:keep-all;padding:12px 10px;background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent)}body.touch .ts p{font-size:15px}
   }
 
 /* ================= vellum pages: quest details, the Stone King's words, credits ================= */

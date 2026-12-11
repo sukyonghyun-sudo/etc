@@ -130,3 +130,6 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 | Reference | Licence | What was done with it |
 |---|---|---|
 | "Fireball FX Editor", `https://haruyoshi1818.github.io/my_hobby/` (GitHub `haruyoshi1818/my_hobby`) | **None stated.** The repository holds only `README.md` and `index.html`; the GitHub API reports no licence | The user named it as the quality target for the fireball. It was read to see how the effect is built (a ray-marched volume for the head, particle pools for flame, smoke and embers, a heat-distortion pass). No code, shader text, texture or parameter set was copied: without a licence it may not be reused. The game's fire (`FIRE_GLSL`, the flame and cinder pools, the ray-marched comet, the blast and the heat haze in `game/src/tpl.html`) was written from scratch. If the page is the user's own work, its code could be used directly once they say so |
+
+## 2026-12-12
+- No new assets. Menu and HUD changes are CSS/HTML only; the skill button uses the existing painted `m-skill` icon and `assets/ui/fr_btn.webp` frame.

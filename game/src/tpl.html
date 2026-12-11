@@ -1733,7 +1733,7 @@ function frame(dtReal) {
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
   if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0; }
-  uiPreRender(); composer.render();
+  uiPreRender(); if (!uiCover) composer.render();
 }
 // ---------------- resolution scaling and frame pacing
 // The render resolution moves between PR_FLOOR and DPR in steps of 1/8: down when the frame time shows the GPU cannot hold it, back up when there
@@ -1756,7 +1756,7 @@ function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT +
   else if (ftAvg > 36 && prMin > 0.76) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
-function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25) dynRes(dt); requestAnimationFrame(loop); }
+function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
 window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); };
 // Texture memory without touching the picture (2026-12-11: on the iPhone Safari kept killing the page). The models bring 192 textures of 512x512; 28 of
 // them are byte-for-byte copies of others (the pines' bark, trunks and twigs come once per tree model), and every one kept its decoded image in memory
@@ -1778,7 +1778,8 @@ const TEXSLIM = { merged: 0, kept: 0 };
   for (const t of comp) t.onUpdate = function () { this.mipmaps = this.mipmaps.map(m => ({ width: m.width, height: m.height, data: null })); this.onUpdate = null; };
   TEXSLIM.compressed = comp.size; }
 // A phone can take the GPU away from a page (backgrounded, memory pressure). The page then has nothing to redraw from, so when the GPU comes back
-// the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all).
+// the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all). The reload
+// goes straight back into the game (uiBoot reads the play flag), not to the title.
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side

@@ -38,3 +38,6 @@
 ## 리타깃 도구
 - `game/tools/retarget.mjs`: Fikso 세트 → 다른 모델.
 - `game/tools/retarget_mg.mjs`: SMPL-H(Magnific/Meshy) → 주인공. 세계공간 델타, 바닥 보정, 루프 닫기, 손가락은 대기 그립 유지, 양손일 때 칼 방향 = 왼손→오른손.
+
+## 2026-12-12
+- No animation changes (HUD layout, menu groups and the reload fix only).

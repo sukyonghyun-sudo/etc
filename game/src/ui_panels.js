@@ -3,6 +3,12 @@ const PNL = {}; $$('.panel').forEach(p => PNL[p.id.slice(2)] = p);
 const openP = new Set(); let zTop = 10, backToPause = false;
 const SIDE = new Set(['inv', 'char']);
 const uiPaused = () => started && openP.size > 0;
+// A menu that covers the whole phone screen (user DM 12-11 23:29: learning a skill "restarted the game" on the iPhone; Safari drops a page that uses too
+// much memory and reloads it, which lands on the title): behind such a panel the 3D picture is not drawn at all, and the resolution scaler does not climb
+// while the game is paused (a paused frame is cheap, so it used to raise the resolution and reallocate every render target in the menu).
+let uiCover = false, coverT = 0;
+function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
+addEventListener('resize', () => { if (openP.size) setTimeout(updCover, 200); });
 // scale each panel so it always fits the viewport (short phones, small windows) without clipping
 function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector('.body'); P.style.setProperty('--fit', 1); P.style.maxHeight = 'none'; if (b) b.style.maxHeight = 'none';
   const h = P.offsetHeight, w = P.offsetWidth; P.style.maxHeight = ''; if (b) b.style.maxHeight = '';
@@ -13,8 +19,8 @@ function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector(
 addEventListener('resize', () => { for (const n of openP) fitPanel(PNL[n]); });
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }
-  openP.add(n); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; }
-function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0);
+  openP.add(n); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; clearTimeout(coverT); coverT = setTimeout(updCover, 380); }
+function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0); clearTimeout(coverT); uiCover = false; if (openP.size) coverT = setTimeout(updCover, 380);
   if (n === 'inv') { INV.forEach(it => it && (it.isNew = false)); $('.mb.inv').classList.remove('on'); }
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
@@ -50,7 +56,7 @@ function skillTip(k) { const S = SK[k]; if (!S) return ''; const N = S.node, r =
   if (k === 's1' || k === 's2' || k === 's3') h += `<div class="tt-m" style="font-size:15px">${skillCost(k)}<small>마나</small> &nbsp; ${skillCD(k).toFixed(1)}초<small>재사용 대기</small></div>`;
   if (k === 'pot') h += `<div class="tt-m" style="font-size:15px">${PS.potions}<small>보유 (최대 9)</small></div>`;
   h += `<div class="tt-f" style="font-style:normal;color:#ddd0b5;font-size:16px;padding-top:8px">${S.d()}</div>`; if (S.dmg) h += `<div class="tt-x" style="color:#cdb68a">${S.dmg()}</div>`;
-  h += `<div class="tt-x">키: ${S.key}${N ? ' · 스킬 창(K)에서 랭크 올리기' : ''}</div>`; return h; }
+  h += `<div class="tt-x">키: ${S.key}${N ? (IS_TOUCH ? ' · 스킬 창에서 랭크 올리기' : ' · 스킬 창(K)에서 랭크 올리기') : ''}</div>`; return h; }
 function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classList.add('on'); const w = el.offsetWidth, h = el.offsetHeight;
   if (side === 'top') { const x = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8), y = clamp(r.top - h - 14, 8, innerHeight - h - 8); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y, w]; }
   let x = side === 'right' || (side === 'auto' && r.left - w - 14 < 8) ? r.right + 14 : r.left - w - 14; x = clamp(x, 8, innerWidth - w - 8);
@@ -242,7 +248,7 @@ $('#drev').onclick = () => revive(); $('#dquit').onclick = () => toTitle();
 // Back to the title in place (user 12-11: declining to continue after a death loaded the whole game again). The game is saved, the field is cleared
 // (enemies, orbs, loot), the hero stands up where the title shows him, and the title's Continue / New Vigil start from the save as on a fresh load.
 let bootPos = null, bootRy = 0;
-function toTitle() { save(); for (const n of [...openP]) closePanel(n, true); const Pl = player;
+function toTitle() { save(); try { sessionStorage.removeItem('av_play'); } catch (er) { } for (const n of [...openP]) closePanel(n, true); const Pl = player;
   for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
   for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
   Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
@@ -271,6 +277,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventL
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
 function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; }
   sfxOn(); ambience(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
+  try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게임을 시작할까요? 저장된 진행 상황을 덮어씁니다.', () => beginPlay(false), '시작'); else beginPlay(false); };
@@ -281,6 +288,10 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
   { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); }
   const ld = $('#load'); ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850);
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
+  // The page was reloaded in the middle of play (the phone took the GPU away, or Safari dropped the page for memory): straight back into the saved game
+  // instead of the title, which looked like the game had started over. Sound needs a touch on phones, so it starts with the first one.
+  { let back = false; try { back = sessionStorage.getItem('av_play') === '1'; } catch (er) { } if (back && !started && readSave()) { beginPlay(true); feed('화면이 다시 불러와져 저장된 곳에서 이어 합니다', '#a48e68');
+      const un = () => { sfxOn(); ambience(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
   if (IS_TOUCH) document.body.classList.add('touch'); }
 const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
-  learn, nodeState, TREE, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear
+  learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear

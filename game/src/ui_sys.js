@@ -208,7 +208,7 @@ function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMa
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
   burst(p.clone().add(V3(0, 0.3, 0)), 70, new THREE.Color(2.2, 1.5, 0.5), 2.0, 8, 1.5, -3); cinderAt(p.clone().add(V3(0, 0.4, 0)), 46, 2.2, 5, 1.6, 1.1); glowFX(p.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.75, 0.52, 0.2), 3.4, 0.55);
   flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 20, 0.7);
-  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — K를 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
+  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — ${IS_TOUCH ? '스킬 버튼을' : 'K를'} 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
 
 // ---------------- quests
 const QUESTS = [
