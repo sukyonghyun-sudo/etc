@@ -42,3 +42,4 @@
 ## 2026-12-12
 - No animation changes (HUD layout, menu groups and the reload fix only).
 - Tabs across the hero screens: no animation changes.
+- 12-12 diagnosis: no clips changed. Animation findings (posed combo over idle, no walk blend, turn-in-place foot skate, enemies without hit clips) are in DARK_FANTASY_AAA_DIAGNOSIS.md §4 and §11.

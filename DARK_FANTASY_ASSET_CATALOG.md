@@ -134,3 +134,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 ## 2026-12-12
 - No new assets. Menu and HUD changes are CSS/HTML only; the skill button uses the existing painted `m-skill` icon and `assets/ui/fr_btn.webp` frame.
 - Tabs across the hero screens: CSS/HTML only, no new assets.
+- 12-12 diagnosis: no assets added. Asset findings (KTX2 phone set 58 MB vs WebP 25 MB, 1k uncompressed ground textures on phones) are in DARK_FANTASY_AAA_DIAGNOSIS.md §17.

@@ -221,3 +221,20 @@ Each item lists what "done" means.
 ## Phase 4/5
 
 - [ ] Stage 2 only after Stage 1 is final.
+
+## AAA evolution (user DM 2026-12-12 00:38), order from DARK_FANTASY_AAA_DIAGNOSIS.md §22
+- [x] Step 1: whole-project diagnosis report (12-12 01:xx)
+- [ ] P1 combat foundation repair: code inside comments (tpl 999, 1495, 1500), mace strike-1 heavy flag, combo wraps after strike 3, hurt world-freeze only on big hits
+- [ ] P2 blade sweep = hit detection for basic strikes
+- [ ] P3 dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
+- [ ] P4 enemy warnings, recovery windows, ring slots
+- [ ] P5 boss fairness: stagger gauge/break, whirl wind-up, floor warnings, new move per phase
+- [ ] P6 scripted wave compositions, behaviour-based difficulty (cap HP/damage growth)
+- [ ] P7 hit-reaction clips, light-hit stun rule, poise
+- [ ] P8 readability and materials: rim light, metal IBL, LUT, vignette, combat text, fixed shadow camera
+- [ ] P9 sound: positional, ducking, music (explore/combat/boss/stingers)
+- [ ] P10 weapons: axe, spear, sword+shield, per-weapon dodge/skills
+- [ ] P11 growth: skill-changing legendaries, affix tiers, tree choices, reroll
+- [ ] P12 tech: load retry/two-stage load, instancing, phone light cap, GC/DOM writes, split files
+- [ ] P13 animation clips: 3-strike combo, walk, turn in place
+- [ ] Ask the user for a real-iPhone `?fps` screenshot
