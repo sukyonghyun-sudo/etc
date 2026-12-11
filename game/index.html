@@ -37,6 +37,12 @@
   .cn{position:absolute;width:12px;height:12px;border:solid var(--gd);border-width:1px 0 0 1px;pointer-events:none;z-index:3}
   .cn.tl{left:-5px;top:-5px}.cn.tr{right:-5px;top:-5px;transform:scaleX(-1)}.cn.bl{left:-5px;bottom:-5px;transform:scaleY(-1)}.cn.br{right:-5px;bottom:-5px;transform:scale(-1,-1)}
   .hd{font-family:var(--ft);font-weight:700;letter-spacing:0.091em;text-transform:uppercase;text-align:left;font-size:13px;margin:0;padding:18px 22px 10px;color:var(--bone)}
+  .htabs{display:flex;gap:2px;padding:12px 44px 0 14px}   /* the hero's screens as tabs (12-12) */
+  .htabs .ht{flex:1 1 0;min-width:0;position:relative;background:none;border:0;border-bottom:2px solid transparent;padding:7px 2px 8px;font-family:var(--ft);font-weight:700;font-size:12px;letter-spacing:.06em;color:#7d7466;cursor:pointer;white-space:nowrap;transition:color .15s}
+  .htabs .ht:hover{color:#cdb68a}.htabs .ht.on{color:var(--bone);border-bottom-color:var(--red);cursor:default}
+  .htabs .hpt:empty{display:none}.htabs .hpt{display:inline-block;margin-left:4px;min-width:14px;padding:0 3px;background:var(--red);color:#f3e9dc;font-size:10px;line-height:14px;border-radius:1px;vertical-align:1px}
+  .htabs+.rule::after{display:none}   /* the lit tab is the mark */
+  body.touch .htabs{padding:10px 46px 0 8px}body.touch .htabs .ht{font-size:13px;padding:10px 1px 11px}
   .rule{position:relative;height:1px;margin:0 22px 14px;background:linear-gradient(90deg,var(--bz2),rgba(110,92,64,.22) 70%,transparent)}
   .rule::after{content:'';position:absolute;left:0;top:-1px;width:26px;height:3px;background:var(--red)}
   .x{position:absolute;right:12px;top:12px;width:24px;height:24px;cursor:pointer;z-index:4;border:1px solid #000;background:#131314;box-shadow:0 0 0 1px var(--ir)}
@@ -3180,7 +3186,7 @@ function uiFrame(dt, paused) {
   for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.s.classList.toggle('cool', cd > 0); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
-  H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); 
+  H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); for (const e of $$('.htabs .hpt')) e.textContent = PS.pts > 0 ? PS.pts : ''; 
   if (uiDirty.buffs) { uiDirty.buffs = false; renderBuffs(); } for (const b of BUFFS) if (b.el) { b.el.querySelector('i').style.setProperty('--p', ((1 - b.t / b.dur) * 100).toFixed(1) + '%'); b.el.querySelector('b').textContent = b.t >= 10 ? Math.ceil(b.t) + 's' : b.t.toFixed(1); }
   if (uiDirty.quests) { uiDirty.quests = false; renderTracker(); if (openP.has('quest')) renderQuestLog(); }
   if (uiDirty.stats && openP.has('char')) renderChar(); uiDirty.stats = false;
@@ -3225,6 +3231,12 @@ function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
 $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanel(b.closest('.panel').id.slice(2)); }));
+// Tabs across the hero's screens (12-12, menu stage 2; ARPGs such as Diablo IV move between character, bag, skills, quests and map in one strip): the
+// heading of each of the five panels becomes the strip, the open screen lit; a tab closes this screen and opens that one. Unspent points show on 스킬.
+const HTABS = [['char', '캐릭터'], ['inv', '가방'], ['skill', '스킬'], ['quest', '퀘스트'], ['map', '지도']];
+for (const [n] of HTABS) { const P = PNL[n], hd = P.querySelector('.hd'); const nav = mkEl('nav', 'htabs', HTABS.map(([k, t]) => `<button class="ht${k === n ? ' on' : ''}" data-go="${k}">${t}${k === 'skill' ? '<b class="hpt"></b>' : ''}</button>`).join(''));
+  nav.setAttribute('aria-label', '화면'); hd.replaceWith(nav);
+  nav.addEventListener('click', e => { const b = e.target.closest('.ht'); if (!b || b.dataset.go === n) return; const back = backToPause; closePanel(n, true); openPanel(b.dataset.go, back); uiSnd.click(); }); }
 function confirmBox(title, text, yes, label = '확인') { $('#cft').textContent = title; $('#cfp').innerHTML = text; $('#cfy').textContent = label; openPanel('conf');
   $('#cfy').onclick = () => { closePanel('conf', true); yes(); }; $('#cfn').onclick = () => closePanel('conf'); }
 document.addEventListener('pointerover', e => { if (e.target.closest?.('.btn,.tab,.opt,.ware,.mb') && !e.target.closest('.btn')?.disabled) uiSnd.hover(); });

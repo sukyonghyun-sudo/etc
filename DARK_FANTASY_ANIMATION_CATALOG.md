@@ -41,3 +41,4 @@
 
 ## 2026-12-12
 - No animation changes (HUD layout, menu groups and the reload fix only).
+- Tabs across the hero screens: no animation changes.

@@ -133,3 +133,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 
 ## 2026-12-12
 - No new assets. Menu and HUD changes are CSS/HTML only; the skill button uses the existing painted `m-skill` icon and `assets/ui/fr_btn.webp` frame.
+- Tabs across the hero screens: CSS/HTML only, no new assets.

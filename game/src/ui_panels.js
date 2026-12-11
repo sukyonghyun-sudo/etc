@@ -25,6 +25,12 @@ function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
 $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanel(b.closest('.panel').id.slice(2)); }));
+// Tabs across the hero's screens (12-12, menu stage 2; ARPGs such as Diablo IV move between character, bag, skills, quests and map in one strip): the
+// heading of each of the five panels becomes the strip, the open screen lit; a tab closes this screen and opens that one. Unspent points show on 스킬.
+const HTABS = [['char', '캐릭터'], ['inv', '가방'], ['skill', '스킬'], ['quest', '퀘스트'], ['map', '지도']];
+for (const [n] of HTABS) { const P = PNL[n], hd = P.querySelector('.hd'); const nav = mkEl('nav', 'htabs', HTABS.map(([k, t]) => `<button class="ht${k === n ? ' on' : ''}" data-go="${k}">${t}${k === 'skill' ? '<b class="hpt"></b>' : ''}</button>`).join(''));
+  nav.setAttribute('aria-label', '화면'); hd.replaceWith(nav);
+  nav.addEventListener('click', e => { const b = e.target.closest('.ht'); if (!b || b.dataset.go === n) return; const back = backToPause; closePanel(n, true); openPanel(b.dataset.go, back); uiSnd.click(); }); }
 function confirmBox(title, text, yes, label = '확인') { $('#cft').textContent = title; $('#cfp').innerHTML = text; $('#cfy').textContent = label; openPanel('conf');
   $('#cfy').onclick = () => { closePanel('conf', true); yes(); }; $('#cfn').onclick = () => closePanel('conf'); }
 document.addEventListener('pointerover', e => { if (e.target.closest?.('.btn,.tab,.opt,.ware,.mb') && !e.target.closest('.btn')?.disabled) uiSnd.hover(); });

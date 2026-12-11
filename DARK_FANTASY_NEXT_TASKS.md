@@ -43,7 +43,7 @@ Each item lists what "done" means.
 - [ ] Confirm on a real iPhone that the reload no longer happens when learning skills; if it still does, cut texture memory further
 - [x] Phone HUD overlaps (DM 23:35 screenshot): boss bar, buffs, banner, level-up text laid out for portrait and landscape (12-12)
 - [x] Menu structure (DM 23:29): own skill button on phones, menu grouped 모험 / 시스템 (12-12)
-- [ ] Menu stage 2: tabs across the hero screens (character / bag / skills / quests / map) to move between them without the menu
+- [x] Menu stage 2: tabs across the hero screens (character / bag / skills / quests / map) to move between them without the menu (12-12 00:4x)
 - [ ] Cleaner UI options: research examples and present several (user DM 17:15)
 - [ ] Phone: panel text size in portrait; check on a real phone
 
