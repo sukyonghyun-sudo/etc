@@ -239,3 +239,13 @@ Each item lists what "done" means.
 - [ ] P12 tech: load retry/two-stage load, instancing, phone light cap, GC/DOM writes, split files
 - [ ] P13 animation clips: 3-strike combo, walk, turn in place
 - [ ] Ask the user for a real-iPhone `?fps` screenshot
+
+## WEAPON MASTERY (user DM 12-12 02:37 + 02:47; replaces the old 'more weapon kinds' item)
+- [~] W1 grip sockets per weapon (hero done 12-12: per-weapon GRIP data, mirrored left hand, finger wrap, scythe side grip removed, scythe trail on its point; left: enemy grips, feet sinking): handle position and length, both hands' places and spacing, wrist angle, fingers wrapped; scythe without the middle handle (long snath held two-handed); hands stay on the grip through every swing and skill (frame checks, several camera angles). Enemy weapon grips checked the same way. Feet sinking into the floor fixed.
+- [ ] W2 stance per weapon: guard idle and movement posture by weight and centre of mass
+- [ ] W3 physical values per weapon (weight, length, centre of mass, turning inertia, acceleration, deceleration, impact energy, recoil, reach, recovery) wired to the posed swing timing, hit stop, knock-back, stagger, sound and effects
+- [ ] W4 per-weapon combo and one unique mechanic each (mace: breaks guards and armour; scythe: drags enemies in; greatsword: ...); new weapons (axe, spear, sword and shield, twin blades) on the same data
+- [ ] W5 heavy / charge attacks without extra buttons: hold attack to charge, a heavy finisher by context (staggered target, end of the chain)
+- [ ] W6 per-weapon skills, hit sounds by weapon and material, equip / swap motion
+- [ ] Phone crash follow-up: waiting for the user's phone model and when it closes (asked 03:4x)
+- [ ] Queue after weapons: UI style proposals (research + Magnific, HTML page), new grotesque monsters with their own attacks (Magnific 3D), armour / helmet shapes
