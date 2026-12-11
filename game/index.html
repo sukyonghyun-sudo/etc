@@ -78,6 +78,11 @@
   #banner::before{margin-bottom:.4em}#banner::after{margin-top:.4em}
   #banner:empty::before,#banner:empty::after{display:none}
   #banner[style*="opacity: 1"]{transform:none}
+  /* phones (user DM 19:39: the wave sign is still too big): one small line under the top edge, no rules, a faint dark band behind it for contrast */
+  body.touch #banner{top:calc(max(10px,env(safe-area-inset-top)) + 4px);left:50%;right:auto;transform:translateX(-50%);width:auto;padding:3px 12px;font-size:11px;font-weight:400;letter-spacing:.06em;text-indent:0;white-space:nowrap;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,.45),transparent 75%)}
+  body.touch #banner::before,body.touch #banner::after{display:none}
+  body.touch #feed .fi,body.touch #feed>*{font-size:13px}
   /* vitals: bottom-left */
   #vit{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px;transform:scale(var(--ui));transform-origin:0 100%}
   #vit .lvl{pointer-events:auto;position:relative;width:42px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;isolation:isolate}

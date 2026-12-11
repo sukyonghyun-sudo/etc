@@ -558,3 +558,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ## Portrait layout (2026-12-11, 20:00, user DM 17:19 "make it show properly in portrait too")
 - `fitPanel`: on a touch screen held upright the panel is not shrunk to the height or by the interface scale; it takes `100vw - 16px` and its body scrolls. Skill tree / details, quest list / details and the shop stack into one column; inventory cells 32 px (10 across fit 374 px); settings rows wrap-free with 120 px sliders; NPC portrait 72 px; the feed line moves above the action buttons.
 - QA: every panel in 390x844 portrait (`25_portrait_panels_*.jpg`), `gtouch.js` landscape/portrait/rotate 0 errors, `gskills.js` 0 errors. Landscape layout unchanged (same code path).
+
+## Smaller wave sign on phones (2026-12-11, 20:20, user DM 19:39 "the wave sign is still too big")
+- `body.touch #banner`: one 11 px line at the top centre under the safe area, no rule lines, faint radial dark band; the box went from 844x26 to 66x21 (measured on a real wave change, `26_wave_sign_phone.png`). Feed lines on phones 13 px.
