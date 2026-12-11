@@ -226,7 +226,7 @@ Each item lists what "done" means.
 - [x] Step 1: whole-project diagnosis report (12-12 01:xx)
 - [x] P1 combat foundation repair (12-12 01:xx): code inside comments (tpl 999, 1495, 1500), mace strike-1 heavy flag, combo wraps after strike 3, hurt world-freeze only on big hits
 - [x] P2 (12-12 02:xx) blade sweep = hit detection for basic strikes
-- [x] P3 (12-12 03:xx) dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
+- [x] P3 (12-12 03:xx) dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
 - [ ] USER 12-12 01:51 (next): armour and helmets change shape, not only colour: helmet models per helmet kind on the head bone, then rigid armour pieces (pauldrons, chest plate, gauntlets, greaves, cloak) per chest/glove/boot item (Magnific 3D, checked on screen)
 - [ ] P4 enemy warnings, recovery windows, ring slots
 - [ ] P5 boss fairness: stagger gauge/break, whirl wind-up, floor warnings, new move per phase
@@ -255,5 +255,5 @@ Each item lists what "done" means.
 - [ ] Queue: new grotesque monsters with their own attacks (Magnific 3D), armour / helmet shapes
 - [x] (12-12 08시: 부푼 망자 — slam, swell-and-burst, bursts on death, bile pool and debuff; 4,140 credits) First new grotesque monster
 - [ ] Next grotesque monsters: a chain flagellant that drags the hero in, then others with their own attacks; armour / helmet shapes
-- [x] (12-12 09시: 사슬 고행자 — hooked chain that drags the hero in (roll to dodge or snap it), flail lash, self-whipping frenzy; 4,680 credits) Second grotesque monster
+- [x] (12-12 08시 반: 사슬 고행자 — hooked chain that drags the hero in (roll to dodge or snap it), flail lash, self-whipping frenzy; 4,680 credits) Second grotesque monster
 - [ ] More grotesque monsters (ideas: a crawling choir of fused bodies that screams to stun, a gravedigger that buries the hero's feet, a hanged thing that drops from above); armour / helmet shapes
