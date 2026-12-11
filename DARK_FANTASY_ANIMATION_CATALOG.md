@@ -32,6 +32,7 @@
 | ghoul | 모델 자체 22클립 | |
 | apostate | 절차 동작(떠다님) | |
 | bellringer (종지기) | Magnific 생성(12-11): Meshy 자동 리그 + 문장으로 만든 동작 5개 — Idle(구부정하게 숨 고르기 4 s), Walk(절뚝이는 걸음 3 s, 제자리화, 0.63 m/s → 2.1배), Ring(종을 머리 위로 들어 세 번 흔듦 3.5 s, 울림 1.5/2.1/2.7 s), Attack(어깨 뒤로 감았다 대각으로 내려침 2.5 s, 타격 1.05 s), Death(무릎 꿇고 앞으로 엎어짐 3 s) | `tools/mergeclips.mjs`로 한 파일에 합침. 타격·울림 시각은 오른손 높이·속도를 재서 맞춤 |
+| warden (묘지 파수병) | Magnific 생성(12-11): Meshy 자동 리그 + 문장으로 만든 동작 5개 — Idle(방패 세우고 숨 고르기 4 s), Walk(무겁게 걷기 3 s, 제자리화), Bash(방패로 앞을 밀쳐냄 2.5 s, 타격 0.9 s), Attack(식칼을 들어 내려침 2.5 s, 타격 1.2 s), Death(무릎 꿇고 쓰러짐 3 s, 이동 포함) | `tools/mergeclips.mjs`로 합침. 방패는 `tools/rigidpart.mjs`로 왼손 뼈에 단단히 묶고, 게임에서 `shieldHold()`가 왼손을 몸 기준 기본 자세 회전으로 고정해 방패가 늘 서 있음. 타격 시각은 손 높이·속도를 재서 맞춤 |
 
 ## 리타깃 도구
 - `game/tools/retarget.mjs`: Fikso 세트 → 다른 모델.

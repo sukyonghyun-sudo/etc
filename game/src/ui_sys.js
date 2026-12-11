@@ -189,7 +189,7 @@ function tickBuffs(dt) { for (let i = BUFFS.length - 1; i >= 0; i--) { const b =
 
 // ---------------- combat hooks
 function hitE(e, mn, mx, sk, from, o = {}) { if (!e.alive) return 0; const crit = RS() * 100 < ST.crit; const dmg = Math.max(1, Math.floor((mn + RS() * (mx - mn)) * dmgNow() * rankMul(sk) * (o.mul || 1) * (crit ? 1 + ST.critDmg / 100 : 1)));
-  hurtEnemy(e, dmg, from, { ...o, col: crit ? '#ffd451' : o.col || '#f4ecd8', big: (o.big || 1) * (crit ? 1.35 : 1) });
+  hurtEnemy(e, dmg, from, { ...o, sk, col: crit ? '#ffd451' : o.col || '#f4ecd8', big: (o.big || 1) * (crit ? 1.35 : 1) });
   const Pl = player; Pl.hp = Math.min(Pl.maxHp, Pl.hp + ST.lifeHit + (ST.legs.has('leech') ? dmg * 0.03 : 0)); Pl.mana = Math.min(ST.maxMana, Pl.mana + (sk === 'strike' ? ST.manaHit : ST.manaHit * 0.25) + (crit && ST.legs.has('crown') ? 4 : 0));
   return dmg; }
 function mitigate(n) { let k = 1 - ST.dr; if (ST.legs.has('bulwark') && player.hp > player.maxHp * 0.5) k *= 0.8; return Math.max(1, Math.round(n * k)); }
@@ -276,10 +276,10 @@ let walkTo = null;
 function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (!LOOT.includes(walkTo) || l < 0.4) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
 
 // ---------------- kill / spawn / wave hooks
-const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34 };
+const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48 };
 const ELITE_N = ['모드락', '이졸데', '수척한 테오드릭', '헤스크', '늙은 바로우', '브래녹', '일제 수녀', '코빈'];
 const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아홉 번째 종의', '창백한', '목매달린'];
-const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기' };
+const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병' };
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
@@ -290,7 +290,7 @@ function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e
   if (e.boss) { PS.bosses++; questEvent('boss'); }
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
-  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
+  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
   if (e.mb) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((90 + w * 25) * gm) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.boss) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }

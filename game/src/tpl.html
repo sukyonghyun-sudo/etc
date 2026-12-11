@@ -93,7 +93,7 @@ const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f);
 const KTX = MOB && !Q.has('noktx');
 if (KTX) gl.setKTX2Loader(new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer));
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
-const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer'];
+const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
   'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe'];
@@ -753,7 +753,7 @@ function template(name, height) { const g = G[name]; g.animations.forEach(a => a
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3(); g.scene.traverse(m => { if (m.isMesh && m.visible && !/greatsword/i.test(m.name)) b.expandByObject(m, true); }); const k = height / (b.max.y - b.min.y);
   TPL[name] = { g, k, y: -b.min.y * k }; }
 G.warrior.animations.push(...all[all.length - 1].animations); // retargeted text-to-motion clips (MG Run, MG Walk ...)
-template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05);
+template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05); template('warden', 2.2);
 function collide(p, r) { for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } }
   const d = Math.hypot(p.x, p.z); if (d > ARENA) { p.x *= ARENA / d; p.z *= ARENA / d; } }
 // Hands and the templar's shield arm. The enemies' motion was made for a two-handed greatsword: the templar held his shield like a tray and every hand stood open.
@@ -868,6 +868,11 @@ class Actor {
   applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
     for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); }
     const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); } }   // the sword goes where the hand is
+  // The warden's coffin-lid shield is bound rigidly to his left hand (tools/rigidpart.mjs); the generated clips turn that wrist freely, which swung the lid out
+  // flat like a plank. The hand is held at its rest-pose turn against the body every frame, so the lid stays upright and facing forward wherever the arm takes it.
+  shieldHold() { const s = this._sh !== undefined ? this._sh : (this._sh = (() => { let h = null, sk = null; this.model.traverse(o => { if (o.isBone && o.name === 'LeftHand') h = o; if (o.isSkinnedMesh) sk = o; }); if (!h || !sk) return null;
+      const q = new THREE.Quaternion(); sk.skeleton.boneInverses[sk.skeleton.bones.indexOf(h)].clone().invert().decompose(V3(), q, V3()); return { h, sk, q }; })()); if (!s) return;
+    s.h.parent.updateWorldMatrix(true, false); s.sk.matrixWorld.decompose(_gv, _gq, _gu); _gq.multiply(s.q); s.h.parent.matrixWorld.decompose(_gv, _tq, _gu); s.h.quaternion.copy(_tq.invert().multiply(_gq)); }
   poseUndo() { const P = this._px; for (let i = 0; i < P.length; i++) { const b = P[i], u = b.userData; b.quaternion.copy(u.q0); b.position.copy(u.p0); b.scale.copy(u.s0); } P.length = 0; }
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
@@ -896,7 +901,7 @@ class Actor {
     if (gp) this.poseGripL(r); }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
-    this.applyFix(dt);
+    this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.0012, dt)); }
     if (this.alive) collide(this.pos, this.rad);
     this.flinch = Math.max(0, this.flinch - dt * 3.0); const fk = Math.sin(Math.min(1, this.flinch) * Math.PI * 0.5) * 0.34 + Math.max(0, Math.min(1, this.flinch - 1)) * 0.24;   // a heavy blow (flinch above 1) folds the body further
@@ -1073,7 +1078,11 @@ const ET = {
   apostate: { hp: 170, spd: 2.4, dmg: [40, 56], reach: 9, idle: 'RunFast', idleSp: 0.1, ranged: true, kbk: 1, w: 2, s: [0.95, 1.0], minWave: 2, float: true },
   knight: { hp: 820, spd: 2.7, dmg: [62, 86], reach: 2.3, walk: 'Walk', walkSp: 1.13, idle: 'Idle', atks: [{ n: 'Attack1', sp: 1.15, hit: 0.58, end: 0.82 }, { n: 'Attack2', sp: 1.2, hit: 1.0, end: 1.62, heavy: true }, { n: 'Attack3', sp: 1.1, hit: 0.53, end: 1.0 }], death: ['Death'], kbk: 0.4, poise: 150, w: 1, s: [1.0, 1.06], minWave: 2, steel: true },
   boss: { hp: 3600, spd: 2.5, dmg: [90, 130], reach: 3.0, walk: 'Walk', walkSp: 0.82, idle: 'Idle', atks: [{ n: 'Attack1', sp: 1.05, hit: 0.5, end: 0.9 }, { n: 'Attack2', sp: 1.05, hit: 1.18, end: 1.95, heavy: true }], leap: { n: 'Leap', sp: 1.0, hit: 1.09, end: 1.62 }, whirl: { n: 'Whirl', sp: 1.0 }, death: ['Death'], kbk: 0.15, w: 0, s: [1, 1], boss: true, steel: true },
-  bellringer: { hp: 210, spd: 1.35, dmg: [34, 48], reach: 1.9, walk: 'Walk', walkSp: 2.1, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.25, hit: 1.05, end: 2.0 }], bell: { n: 'Ring', sp: 1.1, toll: [1.5, 2.1, 2.7], end: 3.4 }, death: ['Death'], kbk: 1, w: 1.3, s: [0.97, 1.04], minWave: 3 } };
+  bellringer: { hp: 210, spd: 1.35, dmg: [34, 48], reach: 1.9, walk: 'Walk', walkSp: 2.1, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.25, hit: 1.05, end: 2.0 }], bell: { n: 'Ring', sp: 1.1, toll: [1.5, 2.1, 2.7], end: 3.4 }, death: ['Death'], kbk: 1, w: 1.3, s: [0.97, 1.04], minWave: 3 },
+  // 묘지 파수병 (grave warden, 2026-12-11): rusted plate and a coffin-lid tower shield, a butcher's cleaver. Generated like the bell-ringer. guard: light blows from the front
+  // glance off the shield (20 %); three in a row and he answers with a shield bash; from the side or back, or while he swings the cleaver, blows land in full; the
+  // heavy third strike from the front breaks the guard and staggers him for 2.4 s.
+  warden: { hp: 520, spd: 1.85, dmg: [50, 68], reach: 2.1, walk: 'Walk', walkSp: 2.3, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.2, hit: 1.2, end: 2.05 }, { n: 'Bash', sp: 1.3, hit: 0.9, end: 1.7, bash: true }], death: ['Death'], kbk: 0.45, poise: 130, w: 1.2, s: [1.0, 1.05], minWave: 4, steel: true, guard: true } };
 let boss = null;
 // Wave scaling (balance pass 2026-12-11). Measured with a test player that wears the better item, drinks below 35 % and spends its points: its damage grew
 // ~9.5x by wave 20 (weapon power follows item level = level + wave) while enemy health grew 2.2x and enemy damage not at all, so from wave 4 nothing could
@@ -1160,7 +1169,7 @@ function spawnEnemy(kind, mbId) {
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
   const sc = (T.s[0] + RS() * (T.s[1] - T.s[0])) * (mbId ? MB[mbId].s : 1); const e = new Actor(T.tpl || kind, x, z, sc);
   Object.assign(e, { kind, T, hp: T.hp * WAVE_HP(wave), maxHp: T.hp * WAVE_HP(wave), dmgK: WAVE_DMG(wave), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
-  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
+  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'warden' ? 0.62 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
@@ -1176,11 +1185,20 @@ let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that
 // turn every blow into a stagger) / (weight x poise). Under 1.2 a flinch and a short shove; to 2.6 a
 // stagger (hit animation, thrown off balance, 0.55 s before he fights again); above, he is hurled back leaning far over and takes 0.85 s to recover. The shove goes
 // the way the blade travelled (a sweep throws bodies sideways), the trunk twists with it, and heavy bodies (knight, boss) barely move.
-const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9 };
+const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9, warden: 2.0 };
 const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
-function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, sdir = null } = {}) {
+let guardSeen = false;
+function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, sdir = null, sk = '' } = {}) {
   if (!e.alive || e.st === 'spawn' && e.stT < 0.5) return;
+  let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
+  if (e.T.guard && !(e.gb > 0) && e.st !== 'spawn' && e.st !== 'down' && !(e.st === 'atk' && !e.ak?.bash) && (sk === 'strike' || sk === 's2')) { const v = from.clone().sub(e.pos).setY(0).normalize();
+    if (e.fwd().dot(v) > 0.34) { const sp = e.pos.clone().addScaledVector(e.fwd(), 0.7).add(V3(0, 1.3, 0));
+      if (force >= 2) { gbrk = true; e.gb = 2.4; e.gdN = 0; sfx.clang(); sfx.crack(); sparks(sp, v.clone().negate(), 2); shards(sp, v.clone().negate(), 16); debris(sp, 10); kick(0.35, 0.06); dmgNum(e.pos, '방패 깨짐', '#ffb070', 1.1); }
+      else { dmg = Math.max(1, Math.floor(dmg * 0.2)); e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(0.8, 0.8, 0.85); dmgNum(e.pos, dmg, '#9a958c', 0.8); sfx.clang(); sparks(sp, v.clone().negate(), 0.9); e.kb.addScaledVector(v, -1.2); e.freeze = 0.06;
+        if (!guardSeen) { guardSeen = true; feed('묘지 파수병이 방패로 막습니다 — 옆이나 뒤를 치거나, 3타 강타로 방패를 깨세요', '#d8c49a'); }
+        e.gdN = (e.gdN || 0) + 1; if (e.gdN >= 3) { e.gdN = 0; e.bashNext = true; e.cd = Math.min(e.cd, 0.15); }
+        if (e.hp <= 0) killEnemy(e, v.clone().negate()); return; } } }
   if (_hfxT !== now) { _hfxT = now; _hfxN = 0; } const lite = ++_hfxN > 2;   // only the first two hits of a frame get the big flash; the rest keep blood, sparks and numbers
   e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(1, 0.92, 0.85); dmgNum(e.pos, dmg, col, big * (e.boss ? 1.25 : 1));
   const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = MASS[e.kind] || 1, I = force * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss || e.mb ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
@@ -1198,6 +1216,7 @@ function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash
   else if (tier === 2 && KD[e.kind] && e.st !== 'spawn' && e.st !== 'down') { e.set('down'); e.kd = KD[e.kind]; e.kdF = 0; e.kdR = 0; { const c = chestAt(e); e.kdS = c.clone(); e.kdA = c.sub(e.kd.fc); e.kdB = null; } e.play(e.kd.fall[0], false, 0.06, 0); e.cur.time = e.kd.fall[1]; dustWave(e.pos, 0.9, 4, 0.12); if (e.kind === 'ghoul' && RS() < 0.6) sfx.groan(); }   // a hurled body goes down and gets up again
   else if (!e.boss && !e.mb && e.st !== 'spawn' && e.st !== 'down' && (tier || e.st !== 'atk' && dmg > (T.poise || 60)) && !(e.st === 'atk' && e.ak?.heavy && tier < 2)) { e.set('hit'); e.hitDur = [0.3, 0.55, 0.85][tier]; if (tier === 2) { dustWave(e.pos, 0.9, 4, 0.12); puff(e.pos.clone().addScaledVector(pd, 0.4), 4, 1.6, 0.7); } if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
   else if (!e.boss && !e.mb && e.st === 'atk' && e.st !== 'down' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); e.hitDur = 0; if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
+  if (gbrk && e.alive && e.st !== 'down') { e.set('hit'); e.hitDur = 1.3; e.play(T.idle, true, 0.08, 0.4); e.leanT.set(-0.25, 0, 0); }
 }
 // Knock-down: [clip, from, to, seconds]. The fall runs the clip from the moment the legs go to the moment the body is down; the rise is the ghoul's crawl up out of
 // the ground, or the templar's fall run backwards faster. hold: seconds on the ground.
@@ -1466,6 +1485,7 @@ function updateEnemy(e, dt) {
       const u = Math.min(1, (t - t1) / G[3]); e.cur.timeScale = 0; e.cur.time = G[1] + (G[2] - G[1]) * (u * u * (3 - 2 * u));
       if (u >= 1) { const L = V3(e.lift.position.x, 0, e.lift.position.z); kdShift(e, L.add(K.re).sub(e.kdS), e.kdS.clone().sub(K.re), 0.2); e.set('chase'); } }
     return; }
+  if (e.gb > 0 && (e.gb -= dt) > 0 && Math.random() < dt * 4) puff(e.pos, 1, 0.8, 0.5);   // guard down
   if (e.bellT > 0) { if (Math.random() < dt * 5) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * .6, 0.6 + Math.random() * 1.2, (Math.random() - .5) * .6)), 1, 0.4, 1.2, 1.0, 0.15); if ((e.bellT -= dt) <= 0) e.spd /= 1.35; }   // quickened by the bell
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
@@ -1492,7 +1512,7 @@ function updateEnemy(e, dt) {
         ringFX(p, new THREE.Color(2.2, .5, .2), .5, R + 0.6, .5); puff(p, e.boss ? 16 : 8, e.boss ? 3 : 2); kick(e.boss ? .75 : .35, .05); sfx.boom();
         if (e.boss) { for (let k = 0, n = HQ ? 14 : 7; k < n; k++) { const a = k / n * 6.283, r = R * (0.45 + Math.random() * 0.45); flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 1.0, 1.9, 0.3, 0.9); } cinderAt(p.clone().setY(0.5), 26, 5, 4, 2, 0.6); heatAdd(p.clone().setY(0.8), 2.4, 0.6); punch = Math.max(punch, 0.7); } cracks(p, e.boss ? 5 : e.mb ? 4 : 3, new THREE.Color(2.6, 0.5, 0.15)); debris(p, e.boss ? 26 : e.mb ? 20 : 12);
         if (player.pos.distanceTo(p) < R) hurtPlayer(Math.floor(dmgRoll() * (A.leap ? 1.2 : 1)), e.pos); }
-      else { if (T.steel) enemySwing(e); if (d < T.reach + 0.7 && e.fwd().dot(player.pos.clone().sub(e.pos).setY(0).normalize()) > 0.2) hurtPlayer(dmgRoll(), e.pos); } }
+      else { if (T.steel && !A.bash) enemySwing(e); if (d < T.reach + 0.7 && e.fwd().dot(player.pos.clone().sub(e.pos).setY(0).normalize()) > 0.2) { hurtPlayer(Math.floor(dmgRoll() * (A.bash ? 0.7 : 1)), e.pos); if (A.bash && player.st !== 'dead') { player.kb.addScaledVector(e.fwd(), 7); sfx.thud(); kick(0.3, 0.05); } } } }
     if (e.stT > A.end / A.sp) e.set('chase'); return; }
   if (player.st === 'dead') { e.play(T.idle, true, 0.3, T.idleSp || 1); return; }
   e.cd -= dt * (e.bellT > 0 ? 1.4 : 1);
@@ -1511,7 +1531,7 @@ function updateEnemy(e, dt) {
           if (e.stkN >= 5 && d > 9) { e.pos.copy(player.pos).addScaledVector(dir.clone().normalize(), -9); e.stkN = 0; } } else e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
       if (e.sideT > 0) { e.sideT -= dt; const sa = e.sideS * 1.25, sc = Math.cos(sa), sn = Math.sin(sa), sx = dir.x; dir.x = sx * sc - dir.z * sn; dir.z = sx * sn + dir.z * sc; }
       e.vel.lerp(dir.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd) * clamp(e.vel.length() / e.spd, 0.4, 1.1)); e.leanT.set(e.kind === 'ghoul' ? 0.13 : 0.05, 0, 0); }
-  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : pick(T.atks); e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, 0.1, e.ak.sp * (e.enraged ? 1.15 : 1)); if (e.ak.heavy) telegraph(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1); }
+  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : e.bashNext ? T.atks.find(a => a.bash) : T.guard ? T.atks[RS() < 0.65 ? 0 : 1] : pick(T.atks); e.bashNext = false; e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, 0.1, e.ak.sp * (e.enraged ? 1.15 : 1)); if (e.ak.heavy) telegraph(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1); }
 }
 function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b = orbs[i]; b.t += dt; b.o.position.addScaledVector(b.v, dt); if (Math.random() < 0.6) burst(b.o.position, 1, new THREE.Color(1.6, 0.2, 0.1), 0.4, 0.2, 0.4, 0);
   const hit = b.o.position.distanceTo(player.pos.clone().add(V3(0, 1, 0))) < 0.8; if (hit || b.t > 2.5) { if (hit) { if (player.iframe <= 0) addBuff('chill', 3); hurtPlayer(b.dmg, b.o.position); burst(b.o.position, 20, new THREE.Color(1.8, 0.25, 0.12), 3, 2, 0.5); ash(b.o.position, 10, b.v.clone().normalize()); } scene.remove(b.o); orbs.splice(i, 1); } } }
@@ -1718,7 +1738,7 @@ const TEXSLIM = { merged: 0, kept: 0 };
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
-{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
+{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
   updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1)))]; wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
   renderer.setRenderTarget(composer.renderTarget2); await renderer.compileAsync(scene, camera);

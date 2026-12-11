@@ -31,7 +31,9 @@ Each item lists what "done" means.
 - [ ] Gear look 2: helmet shapes per helm kind (horns, crown, crest), pauldrons; check on a real phone
 - [x] Mid-bosses between the boss waves: 구울 군주 (pounce, pack), 피의 수도원장 (volleys, blink, raised dead, ring of fire), 고대 처형인 (charge, execution) (2026-12-11, user DM 20:08)
 - [x] New enemy kind with its own model and moves: 종지기 bell-ringer (support: tolls quicken foes, raises ghouls), Magnific/Meshy model + rig + 5 clips (2026-12-11, user DM 20:08)
-- [ ] More new enemy kinds with their own models: a shield-bearer (blocks from the front, turn him or break the guard), a crawling corpse-eater (low, fast, leaps); same pipeline (~4,000 credits each)
+- [x] Second new enemy kind: 묘지 파수병 grave warden (tower shield blocks light blows from the front; side/back hits land, the heavy third strike breaks the guard; shield bash) (2026-12-11, user DM 20:08)
+- [ ] More new enemy kinds with their own models: a crawling corpse-eater (low, fast, leaps); same pipeline (~4,000 credits each)
+- [ ] Balance probe with the bell-ringer and the grave warden in the waves
 - [x] Balance pass measured with `tools/qa/gbalance.js` (2026-12-11): enemy health and damage grow with the wave, smaller boss waves, item level fixed
 - [x] Bag on phones: item card with equip/drop/close, shop card with sell; upgrade arrows and "best gear" (2026-12-11, user DM 17:19, 20:18)
 - [ ] Skill convenience: recommended next point, reset cost shown, one-tap learn on phones
