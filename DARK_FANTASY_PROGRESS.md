@@ -482,3 +482,9 @@ Method: the autopilot plays in real time (`gaudit.js`, 150–240 s) with a scree
 - Boss entrance cutscene replayed on every retry after a death (three times in one run): it now plays once per boss wave; a retry starts the fight at once with the boss bar.
 - Not changed, noted: dropped loot piles up only because the autopilot never walks over it (gold and potions are picked up within 1.6 m).
 - Checks: tap timing, skills, phone frame time (5–13 ms), 3-minute review run, 0 errors. Frame `DARK_FANTASY_REPORTS/2026-12-11/14_floor_glows_fixed.png`.
+
+## Combo follow-through, hit feel, landscape fit (2026-12-11, 12:40–13:10, user DM)
+- "In a combo the attack animation does not seem to play to the end": the next strike began 0.13 s after each hit while the follow-through was set to take 0.20–0.22 s, so the blade was pulled back into the next wind-up mid-arc. Follow-through now 0.13 s and the next strike starts 0.18 s after the hit: the arc completes and holds about 0.05 s. Combo hits 0.30 / 0.75 / 1.35 s → 0.30 / 0.77 / 1.42 s.
+- Hit feel ("타격감 신경써"): hit stop light 0.065 → 0.085 s, heavy 0.11 → 0.14 s, thrust 0.14 → 0.15 s; camera knock 0.32 → 0.42 (heavy 0.75 → 0.85), zoom kick 0.3 → 0.4.
+- "Mobile landscape looks stretched": not reproducible in the test browser (rotation keeps camera, canvas and buffer at the same 2.164 aspect). Phones send the rotation's resize before the new size is known and send none when the toolbar slides, which leaves the portrait-sized picture in a wide screen. The view now re-fits on resize, rotation and visual-viewport changes, again at 120 / 350 / 800 ms, and every 250 ms if the window and the picture disagree. Test: a stale portrait size forced in landscape is corrected within 0.6 s. Not checked on a real phone.
+- Checks: tap timing, cancel table, enemy reactions, skills, arm reach (170°, 100 %), phone frame time, 0 errors. Frame `DARK_FANTASY_REPORTS/2026-12-11/15_combo_follow_through.jpg`.
