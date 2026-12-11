@@ -272,7 +272,7 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 let deadT = -1;
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
   $('#dtx').innerHTML = `The vale claims another soul.${lost ? ` &nbsp;<span class="coin"></span>${fmt(lost)} gold was lost.` : ''}`;
-  setTimeout(() => { if (AUTO) { revive(); return; } openPanel('dead'); }, 2200); }
+  setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
   waveLeft = 0; waveTimer = 2.5; wave = Math.max(0, wave - 1); Pl.pos.set(0, 0, 2); ringFX(Pl.pos, new THREE.Color(2, 1.6, 0.6), 0.3, 3, 0.8, 0.1); burst(Pl.pos.clone().add(V3(0, 1, 0)), 50, new THREE.Color(2.4, 2, 1), 2, 6, 1.2, -2); deadT = -1; save(); }

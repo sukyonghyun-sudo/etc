@@ -1513,9 +1513,13 @@ class Actor {
   // and hips turn with it, the body sinks onto a front foot that steps in and plants on the impact, and both arms are solved onto the hilt. S: world-space targets for this frame.
   poseSwing(r, S, k) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry));
-    for (const [a, b, e, T] of [[t.legL, t.leg2L, t.footL, S.fL], [t.legR, t.leg2R, t.footR, S.fR]]) {   // legs: each ankle onto its target, the knee bent the way the clip bends it, the sole kept as it was
+    // legs: each ankle onto its target, the sole kept as it was. The knee is a hinge: it bends in the hips' fore-and-aft plane (up and forward for a leg stepped far out in front,
+    // down and forward for one trailing behind) and a little outward. Taken from the clip's knee instead, a deep lunge folded the front knee inward under the body (legs crossed).
+    { const hy = ry + (S.yaw || 0) * k; _sm.set(Math.cos(hy), 0, -Math.sin(hy)); }
+    for (const [a, b, e, T, sg] of [[t.legL, t.leg2L, t.footL, S.fL, 1], [t.legR, t.leg2R, t.footR, S.fR, -1]]) {
       e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq); _tw.setFromMatrixPosition(e.matrixWorld).lerp(T, k);
-      _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25);
+      _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25).normalize();
+      _td.copy(_tw).sub(_tx).normalize(); _tz.crossVectors(_td, _sm).addScaledVector(_sm, 0.2 * sg); _tp.lerp(_tz, k);
       this._reach(a, b, e, _tw, _tp); e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq2); this._rotQ(e, _tq2.invert().premultiply(_tq)); }
     const tw = S.tw * k; if (t.coreIK) this._rot(t.coreIK, UPV, tw * 0.4); this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, S.pit * k); this._rot(r.neck, UPV, -tw * 0.45);
     sw.updateWorldMatrix(true, false); sw.matrixWorld.decompose(_pv1, _tq, _pv2);   // where the clip has the sword (blended from at the start and the end)
@@ -1690,6 +1694,7 @@ const ATK = [
     sw: { a: [0, -0.08, 1], b: [1, -0.3, 0], aw: 125, af: -130, cock: 0.55, pv: [-0.04, 1.28, 0.1], ew: 0.3, eh: 0.64, ef: 0.42, tB: 0.11, tC: 0.22, tw: 0.62, hy: 0.36, pit: [0, 0.14], drop: 0.12, lead: 'R', step: [-0.18, 0.5], rear: [0.3, -0.18], xr: [0.7, 0.97, 0.9], tl: 0.3, gy: -0.06 } },
   { n: 'MG Atk3', hit: 0.46, end: 0.8, chain: 0.3, move: 0.3, dmg: [215, 300], arc: 1.8, tilt: 1.3, dir: 1, lunge: 7.2, lw: [0.35, 0.9], heavy: true, r: 3.9, cone: 0.75, push: [0, 1],
     sw: { a: [0, -0.55, 1], b: [0, 1, 0], aw: 160, af: -12, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.13, tC: 0.08, tw: 0.5, hy: 0.25, pit: [-0.16, 0.34], drop: 0.17, lead: 'L', step: [0.24, 0.62], rear: [-0.2, -0.42], xr: [0.8, 0.97, 0.9], tl: 0.3, gy: -0.06 } }];
+const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
 const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world
 const toHero = (ry, v, out) => out.set(Math.cos(ry) * v.x - Math.sin(ry) * v.z, v.y, Math.sin(ry) * v.x + Math.cos(ry) * v.z);
@@ -1714,7 +1719,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   const tg = ph < 1 ? 0.5 * sm(0.7, 1, ph) : ph < 2 ? 0.5 + 0.5 * sm(0, 0.4, ph - 1) : 1 - sm(0.2, 1, ph - 2);
   S.tw = clamp(W.tw * az * (ph < 1 ? wA : 1) + (W.tl || 0) * tg, -1.1, 1.1); S.yaw = yaw; S.drop = drop; S.pit = ph < 1 ? W.pit[0] * wA : ph < 2 ? W.pit[0] + (W.pit[1] - W.pit[0]) * (ph - 1) : W.pit[1] * (1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at));
   // feet: the front one steps in during the wind-up and the cut, landing just before the impact (the stamp is the weight of the blow); the rear one comes up after it
-  const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(pf[k].y);
+  const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(Pl.st === 's3' ? pf[k].y : Math.min(pf[k].y, ANK_Y));   // a foot caught in the air (on its toes in a clip, mid-step in the last cut) comes down onto the ground
   const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit + 0.1, hit + 0.38, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
   ft(ld, W.step[0], W.step[1], oL).sub(pf[ld]).multiplyScalar(s1).add(pf[ld]); oL.y += 0.11 * Math.sin(Math.PI * s1);
   ft(rr, W.rear[0], W.rear[1], oR).sub(pf[rr]).multiplyScalar(s2).add(pf[rr]); oR.y += 0.06 * Math.sin(Math.PI * s2);
@@ -1849,13 +1854,13 @@ function updatePlayer(dt) {
   const cancel = free || Pl.st === 'atk' && (aT < a0.hit - 0.04 || aT > a0.hit) || Pl.st === 's1' && v1 > 0.22 || Pl.st === 's3' && v3 > 0.2 || sEnd;
   const canRoll = free || Pl.st === 'atk' || Pl.st === 'hurt' || Pl.st === 's1' && (v1 < -0.12 || v1 > 0.15) || Pl.st === 's3' && v3 > 0.15 || Pl.st === 's2' && Pl.stT > 0.25;
   { const a = ATK[Pl.combo], on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
-  { const on = (Pl.st === 'atk' || Pl.st === 's2') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
+  { const on = (Pl.st === 'atk' || Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
   if (acts.has('dodge') && canRoll) { Pl.qT = 0; Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
-  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
+  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.swOn = false; Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
   else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.qT = 0; Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); if (Pl.swOn) { swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
-  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
+  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.swOn = false; Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
   // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
   // is on it, so a plain tap used to queue the second strike too.
@@ -1901,7 +1906,9 @@ function updatePlayer(dt) {
     // The clip is driven by hand: the blade goes up fast and creeps back at the top (the wind-up), comes down in under a tenth of a second, stops dead in the ground, and only then lets go.
     // two-handed text-to-motion clip (2026-12-11): the blade raised to the sky with both hands (0.3-0.7 s), held high, cut down at 1.95-2.2 s into a kneel
     if (Pl.curName === 'MG Judge') { c.timeScale = 0; c.time = t < hitR - cut ? 0.3 + 1.65 * (1 - Math.pow(1 - t / (hitR - cut), 2.4)) : v < 0 ? 1.95 + 0.25 * (1 + v / cut) : 2.2 + 0.04 * (1 - Math.exp(-v / 0.08)) + sm(0.2, endR - hitR, v) * 0.1; }
-    Pl.leanT.set(t < hitR - cut ? -0.11 * sm(0, 0.3, t) : v < 0.2 ? 0.24 : 0, 0, 0);
+    // the cut itself is posed like the combo's slam (the clip's cut ended in a crawl with the blade under the body): from the raised blade, both arms thrown out and down, a long step in, the body dropped onto the front leg
+    if (!Pl.swOn && t >= hitR - JUDGE.hit && Pl.curName === 'MG Judge' && swCan(Pl)) { Pl.swOn = true; swBegin(Pl); } if (Pl.swOn) swingPose(Pl, JUDGE, t - (hitR - JUDGE.hit));
+    Pl.leanT.set(t < hitR - cut ? -0.11 * sm(0, 0.3, t) : v < 0.2 ? (Pl.swOn ? 0.1 : 0.24) : 0, 0, 0);
     if (trail) { trail.target = v > -0.1 && v < 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1;
       if (t > 0.14 && v < -cut && Math.random() < dt * 34) { const q = trail.tipWorld(); cinderAt(q, 1, 0.7, 1.0, 0.55, 0.12); } }   // the raised blade gathers embers
     if (!Pl.s1Done && t >= hitR) { Pl.s1Done = true; thunderSlash(); } if (t > endR || moving && v > 0.3) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
@@ -1943,9 +1950,17 @@ function updatePlayer(dt) {
       if (t > TA && Math.random() < dt * 40) cinderAt(Pl.pos.clone().setY(Pl.airY + 1.2), 1, 0.8, 0.5, 0.6, 0.5);
       Pl.leanT.set(t < T0 ? 0.2 : t < TA ? -0.16 : 0.34, 0, 0); }
     else { Pl.airY = 0; Pl.lift.position.y = 0; Pl.leanT.set(v < 0.2 ? 0.12 : 0, 0, 0); }
+    // the landing strike is posed too (the clip landed flat with the blade still beside the head): the blade comes over and down as he falls, the feet come down under him
+    if (!Pl.swOn && t >= hitT - LEAP.hit && Pl.curName === 'MG Leap' && swCan(Pl)) { Pl.swOn = true; swBegin(Pl); }
+    if (Pl.swOn) { const ry = Pl.root.rotation.y, pf = Pl.swFeet, y = ANK_Y + Pl.airY + 0.28 * (1 - sm(hitT - LEAP.hit, hitT - 0.02, t)); toWorld(ry, 0.2, 0, 0.05, pf.L).add(Pl.pos).setY(y); toWorld(ry, -0.2, 0, -0.3, pf.R).add(Pl.pos).setY(y);
+      swingPose(Pl, LEAP, t - (hitT - LEAP.hit)).h.y += Pl.airY; if (Pl.leanT.x > 0.12) Pl.leanT.x = 0.12; }
     if (!Pl.s3Done && t > hitT) { Pl.s3Done = true; leapSlam(); } if (t > 1.45 / 1.3 || moving && v > 0.28) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
   else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
 }
+// The cut of Judgement and the landing strike of Leap as posed slams (same fields as ATK.sw; hit: seconds from the switch out of the clip to the impact)
+const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.11, tC: 0.07, tw: 0.5, hy: 0.25, pit: [-0.2, 0.46], drop: 0.2, lead: 'L', step: [0.24, 0.72], rear: [-0.2, -0.46], xr: [0.85, 0.97, 0.93], tl: 0.3, gy: -0.06 } };
+const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.6], rear: [-0.22, -0.5], xr: [0.85, 0.97, 0.94], tl: 0.3, gy: -0.06 } };
+const swCan = Pl => { const r = Pl.rig; return !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); };
 const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
 function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
@@ -2017,7 +2032,7 @@ const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }
 function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, 0.03); sfx.hurt();
   vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
   if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);
-  if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); Pl.play('MG Death', false, 0.1, 1.0); Pl.kb.addScaledVector(d, 3.5); Pl.hitFrom(from, 1.6); Pl.dth = 0; onPlayerDeath(); } }
+  if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); Pl.play('MG Death', false, 0.1, 1.3); Pl.kb.addScaledVector(d, 3.5); Pl.hitFrom(from, 1.6); Pl.dth = 0; onPlayerDeath(); } }
 
 // ---------------- enemy AI
 // Enemy attacks keep their impact and end times, but the clip is driven by hand up to the impact: it gathers quickly, hangs in the wind-up so the blow can be read, then snaps through.
@@ -2643,7 +2658,7 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 let deadT = -1;
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
   $('#dtx').innerHTML = `The vale claims another soul.${lost ? ` &nbsp;<span class="coin"></span>${fmt(lost)} gold was lost.` : ''}`;
-  setTimeout(() => { if (AUTO) { revive(); return; } openPanel('dead'); }, 2200); }
+  setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
   waveLeft = 0; waveTimer = 2.5; wave = Math.max(0, wave - 1); Pl.pos.set(0, 0, 2); ringFX(Pl.pos, new THREE.Color(2, 1.6, 0.6), 0.3, 3, 0.8, 0.1); burst(Pl.pos.clone().add(V3(0, 1, 0)), 50, new THREE.Color(2.4, 2, 1), 2, 6, 1.2, -2); deadT = -1; save(); }

@@ -44,7 +44,10 @@ Each item lists what "done" means.
 - [x] Slash marks, sparks, blood and floor stains follow the blade's travel (12-11 06:20)
 - [ ] Combo follow-ups: watch it in play for wrist twist and foot sliding
 - [x] Arms at full reach at contact (12-11 11:00, user chat): 3-hit combo right arm 8/52/31 → 96 % of arm length, Whirl both arms 65/67 → 86–99/96–97 % (`gextend.js`)
-- [ ] Judgement contact pose (kneels with the blade close to the body), Leap landing strike (blade still beside the head at impact), death screen covers the fall (motion audit 12-11)
+- [x] Judgement contact pose, Leap landing strike, death screen timing; knees no longer fold inward in a deep lunge (12-11 12:00, `glegs.js`)
+- [ ] Ground-impact effects (Leap and Judgement: thin gold crack lines, straight white spark lines, black dots) look cheap (user chat 12-11): rebuild with real textures
+- [ ] HUD, skill buttons and system panels: polish so they do not look generated (user chat 12-11)
+- [ ] Title screen design draft after the user's reference image (user chat 12-11)
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps
