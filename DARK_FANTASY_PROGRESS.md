@@ -735,3 +735,18 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ## 2026-12-12 6-hour report 07:20
 - DARK_FANTASY_REPORTS/2026-12-12/0720.html: 01:50-07:20 (rolls P3, phone memory passes 1-2, feet, weapon mastery W1-W6, UI style proposals), what was checked, credits 3,120 (total 33,355), what is left, and the three answers needed from the user (UI style pick, the iPhone reload message, hold-to-charge). Checked in the browser at desktop and phone width: 10 images, 0 broken, 0 script errors.
+
+## 2026-12-12 New enemy: 부푼 망자 (bloated dead), user DM 02:27 "grotesque monsters, each with its own attack"
+- Model, rig and five clips made with Magnific (concept B of two, Meshy image-to-3D, Meshy rig, five text-to-motion clips applied to the rig): Idle, Walk, Attack, Swell, Death. Merged with `tools/mergeclips.mjs`, resampled, meshopt + webp 1024 (535 KB), phones 512 (479 KB, KTX2 743 KB).
+- Hit time from the motion (`tools/qa/gbloatclip.js`, hand height and reach through the clip): Attack raises both fists overhead by 0.8 s and slams them down at 1.0 s (hit 1.02, recovered by 2.1); Swell convulses at 1.9-2.1 s, so it is played at 1.25x over the 1.6 s swell and bursts on the convulsion.
+- Behaviour (`bloatThink` / `bloatAct` / `bloatTick` / `bloatPop` / `updBile` in tpl.html): slow (1.55 m/s), 250 health, poise 110, mass 2.2, radius 0.62; from wave 3, at most two alive.
+  - Close in: both fists and the belly slam down (a shove like the warden's bash, dust and bile on the ground).
+  - With the hero within 3 m (sooner below 60 % health): swells for 1.6 s (the body grows wider than tall, green flashes, gurgling, bile drips), then bursts. A heavy blow knocks it out of the swell; it can swell again 3 s later.
+  - Killed, it heaves once more and bursts 0.55 s after it falls, then the corpse sags.
+  - The burst hurts the hero (x1.4, less at the edge) and every other enemy within 3 m (25 % of their health), shoves, and leaves a bile pool for 4.5 s: a 'bile' debuff (담즙, move speed -30 %, own icon) while inside and 1.5 % of the hero's health every 0.5 s. A potion clears it like the curse.
+  - First-sighting hints in the feed for the swell and the pool.
+- Colours: dull olive bile (no neon), the gore dark red; the pool is the blood splat in dark olive (no floor circle).
+- Checked (`tools/qa/gbloat.js`, game camera; `genemy.js` close-ups): slam starts at 1.87 m, hits 1.03 s later, shoves the hero to 2.66 m; swell 1.6 s, scale 1.13 mid-swell, burst hurt the hero 44 and a ghoul 1.5 m off 100, bile on, one pool; killed, it burst 0.93 s after the blow (0.55 s plus the last-of-wave slow motion), 3 s in the pool cost 71 of 1,000 health with bile on; pools gone after 5 s; errors 0.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start in landscape / portrait / after turning, errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/59_bloated_dead.jpg.
+- Credits: 4,140 (2 concept images 160, model 1,160, rig 120, 5 motions 2,100, applying them 600); total 37,495 of 100,000.

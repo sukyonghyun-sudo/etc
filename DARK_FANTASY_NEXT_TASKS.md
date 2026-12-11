@@ -253,3 +253,5 @@ Each item lists what "done" means.
 - [x] (12-12 07:20) 6-hour report page DARK_FANTASY_REPORTS/2026-12-12/0720.html; next one due about 13:20
 - [ ] Apply the chosen UI style: 9-slice frame pieces, 12 skill icons + 6 rarity frames in one style, OFL serif for titles, inventory as one wide panel, settings with vertical tabs + accessibility, HUD and mobile buttons; every button verified on PC and phone
 - [ ] Queue: new grotesque monsters with their own attacks (Magnific 3D), armour / helmet shapes
+- [x] (12-12 08시: 부푼 망자 — slam, swell-and-burst, bursts on death, bile pool and debuff; 4,140 credits) First new grotesque monster
+- [ ] Next grotesque monsters: a chain flagellant that drags the hero in, then others with their own attacks; armour / helmet shapes
