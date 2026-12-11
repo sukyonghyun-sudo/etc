@@ -20,7 +20,7 @@ const CASES = [
 (async () => { const { b, p, errs, step } = await open({ query: '?fixed&nostart' });
   for (const [name, a0, seq, hold] of CASES) {
     await p.evaluate(() => { const P = __dbg.player; __dbg.holdWaves(); for (const e of __dbg.enemies.splice(0)) e.remove(); P.maxHp = P.hp = 1e7; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.root.rotation.y = 0; P.st = 'idle'; P.combo = 0; P.mp = P.maxMp = P.mana = 1e4; for (const k in P.cds) P.cds[k] = 0; P.qT = 0;
-      __dbg.spawnEnemy('ghoul', new __dbg.THREE.Vector3(0, 0, 3)); });
+      __dbg.spawnEnemy('ghoul').pos.set(0, 0, 3);   /* spawnEnemy's 2nd argument is the mid-boss id since 12-11 */ });
     await step(15); await p.evaluate(() => { for (const e of __dbg.enemies) { e.hp = e.maxHp = 1e7; } });
     const log = []; let t = 0, prev = '', i = 0, held = false, s1d = false, s3d = false;
     await p.evaluate(a => __dbg.press(a), a0);
