@@ -658,6 +658,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -732,7 +733,12 @@ const track = p => { nAll++; return p.then(v => { nDone++; lb.style.width = (nDo
 const loadG = f => gl.loadAsync(A + f);
 const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(f => tl.loadAsync(A + 'tex/' + f)));   // impact fractures and stone fragments (generated images, see the asset catalog)
 const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const GM = MOB ? 'm/' : '';
+// Phones load the same models with GPU-compressed textures (assets/k/, KTX2 / Basis UASTC, made by tools/ktx_build.mjs from assets/m/). The
+// transcoder turns them into the phone's own format (ASTC on iPhones), a quarter of the memory of plain RGBA at the same size; textures that
+// would lose detail stayed WebP. ?noktx loads the old set.
+const KTX = MOB && !Q.has('noktx');
+if (KTX) gl.setKTX2Loader(new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer));
+const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
@@ -3286,7 +3292,12 @@ const TEXSLIM = { merged: 0, kept: 0 };
     if (c0) { for (const [m, k] of uses) m[k] = c0; t.dispose(); TEXSLIM.merged++; } else canon.set(key, t); }
   const refs = new Map(); for (const t of canon.values()) refs.set(t.image, (refs.get(t.image) || 0) + 1);   // the loader can hand one decoded image to several textures: it is let go of after the last of them is uploaded
   for (const t of canon.values()) t.onUpdate = function () { const im = this.image, n = (refs.get(im) || 1) - 1; refs.set(im, n); this.onUpdate = null; if (n <= 0 && im && im.close) im.close(); };
-  TEXSLIM.kept = canon.size; }
+  TEXSLIM.kept = canon.size;
+  // GPU-compressed (KTX2) textures keep their whole mip chain in script memory after it has gone to the GPU; let go of it once uploaded
+  const comp = new Set(); const cv2 = o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) { const t = m[k]; if (t && t.isCompressedTexture) comp.add(t); } };
+  scene.traverse(cv2); for (const n in TPL) TPL[n].g.scene.traverse(cv2);
+  for (const t of comp) t.onUpdate = function () { this.mipmaps = this.mipmaps.map(m => ({ width: m.width, height: m.height, data: null })); this.onUpdate = null; };
+  TEXSLIM.compressed = comp.size; }
 // A phone can take the GPU away from a page (backgrounded, memory pressure). The page then has nothing to redraw from, so when the GPU comes back
 // the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all).
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });

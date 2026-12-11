@@ -65,7 +65,8 @@ Each item lists what "done" means.
 - [ ] Painted panel frame (inventory, character, skills, settings) from the same sheet; cleaner, more intuitive UI options after researching examples (DM 17:15)
 - [ ] Game balancing pass; inventory and skill convenience features; portrait layout pass; everything in Korean (DM 17:19)
 - [x] Memory map at load (GPU process 1,033–1,057 MB on a 3x phone, textures ≈ 340 MB); merged duplicate textures; decoded copies released; lost GPU context handled (16:40–17:10)
-- [ ] KTX2 / Basis compressed textures: user said yes (DM 17:13: install the tools on D: yourself)
+- [x] KTX2 / Basis UASTC textures for the phone models (assets/k/), 177 of 222 texture uses; GPU process -26 % in the 3x phone test (18:50)
+- [ ] KTX2 follow-ups: desktop set (assets/ full-size) if wanted; terrain WebP textures (tex/*_1k) not converted yet; phone download grew 23 → 55 MB
 - [ ] Quality-preserving optimisation with before/after numbers (DM 14:54, 15:03 directive): baseline on one scene and camera, FPS avg and 1 % low, frame time, memory, draw calls, before/after pictures
 - [ ] Whole-game review pass 2: menus and panels one by one, phone layout in play, a full run by hand-driven inputs
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
