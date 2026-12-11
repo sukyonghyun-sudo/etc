@@ -35,6 +35,7 @@ const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
 const INV_N = 60, INV = new Array(INV_N).fill(null);
 const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
 const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
+const WC_TRAIT = { gs: '기세 — 1·2타가 모두 맞으면 3타 피해 +30 %, 더 멀리 날림', mace: '갑옷 균열 — 맞힐 때마다 6초간 받는 피해 +12 % (최대 3번), 쉽게 비틀거림 · 방패를 깸', scythe: '거두기 — 맞힌 적을 앞으로 끌어옴 (3타는 끝까지, 무거운 적 제외)' };   // W4 (12-12): what the weapon alone does (strikeE in tpl.html)
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));

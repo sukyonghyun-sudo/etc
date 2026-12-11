@@ -1860,6 +1860,7 @@ class Actor {
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
     this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.0012, dt)); }
+    if (this.rp && dt > 0) { const k = Math.min(1, dt / this.rp.t); this.pos.x += (this.rp.x - this.pos.x) * k; this.pos.z += (this.rp.z - this.pos.z) * k; this.rp.t -= dt; if (this.rp.t <= 0) this.rp = null; }   // W4: dragged by the scythe to a point, over 0.22 s, whatever else shoves it
     if (this.alive) collide(this.pos, this.rad);
     this.flinch = Math.max(0, this.flinch - dt * 3.0); const fk = Math.sin(Math.min(1, this.flinch) * Math.PI * 0.5) * 0.34 + Math.max(0, Math.min(1, this.flinch - 1)) * 0.24;   // a heavy blow (flinch above 1) folds the body further
     this.lean.x += ((this.leanT?.x || 0) - this.lean.x) * Math.min(1, dt * 8); this.lean.z += ((this.leanT?.z || 0) - this.lean.z) * Math.min(1, dt * 8);
@@ -2202,19 +2203,20 @@ const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, be
 const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
 let guardSeen = false;
-function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', sdir = null, sk = '' } = {}) {
+function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '' } = {}) {
   if (!e.alive || e.st === 'spawn' && e.stT < 0.5) return;
   let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
   if (e.T.guard && !(e.gb > 0) && e.st !== 'spawn' && e.st !== 'down' && !(e.st === 'atk' && !e.ak?.bash) && (sk === 'strike' || sk === 's2')) { const v = from.clone().sub(e.pos).setY(0).normalize();
     if (e.fwd().dot(v) > 0.34) { const sp = e.pos.clone().addScaledVector(e.fwd(), 0.7).add(V3(0, 1.3, 0));
-      if (force >= 2) { gbrk = true; e.gb = 2.4; e.gdN = 0; sfx.clang(); sfx.crack(); sparks(sp, v.clone().negate(), 2); shards(sp, v.clone().negate(), 16); debris(sp, 10); kick(0.35, 0.06); dmgNum(e.pos, '방패 깨짐', '#ffb070', 1.1); }
+      if (force >= 2 || wk === 'mace') { gbrk = true; e.gb = 2.4; e.gdN = 0; sfx.clang(); sfx.crack(); sparks(sp, v.clone().negate(), 2); shards(sp, v.clone().negate(), 16); debris(sp, 10); kick(0.35, 0.06); dmgNum(e.pos, '방패 깨짐', '#ffb070', 1.1); }
       else { dmg = Math.max(1, Math.floor(dmg * 0.2)); e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(0.8, 0.8, 0.85); dmgNum(e.pos, dmg, '#9a958c', 0.8); sfx.clang(); sparks(sp, v.clone().negate(), 0.9); e.kb.addScaledVector(v, -1.2); e.freeze = 0.06;
-        if (!guardSeen) { guardSeen = true; feed('묘지 파수병이 방패로 막습니다 — 옆이나 뒤를 치거나, 3타 강타로 방패를 깨세요', '#d8c49a'); }
+        if (!guardSeen) { guardSeen = true; feed('묘지 파수병이 방패로 막습니다 — 옆이나 뒤를 치거나, 3타 강타나 철퇴로 방패를 깨세요', '#d8c49a'); }
         e.gdN = (e.gdN || 0) + 1; if (e.gdN >= 3) { e.gdN = 0; e.bashNext = true; e.cd = Math.min(e.cd, 0.15); }
         if (e.hp <= 0) killEnemy(e, v.clone().negate()); return; } } }
   if (_hfxT !== now) { _hfxT = now; _hfxN = 0; } const lite = ++_hfxN > 2;   // only the first two hits of a frame get the big flash; the rest keep blood, sparks and numbers
+  const sund = now < (e.sundU || 0) ? e.sund || 0 : 0; if (sund) dmg = Math.round(dmg * (1 + SUNDER_K * sund));   // W4: the mace's cracks in the armour
   e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(1, 0.92, 0.85); dmgNum(e.pos, dmg, col, big * (e.boss ? 1.25 : 1));
-  const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = MASS[e.kind] || 1, I = force * fk * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss || e.mb ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
+  const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = (MASS[e.kind] || 1) / (1 + 0.25 * sund), I = force * fk * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss || e.mb ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
   let tw = 0; const pd = d.clone(); if (sdir) { pd.multiplyScalar(0.55).addScaledVector(sdir, 0.85).normalize(); tw = d.x * sdir.z - d.z * sdir.x; }   // shoved the way the blade went
   e.kb.addScaledVector(pd, kb * 1.3 * (e.T.kbk ?? 1) * [0.5, 0.85, 0.95][tier]); e.react = tier;
   const hp = e.pos.clone().add(V3(0, (e.boss ? 2.4 : 1.15 * (e.mb ? e.mb.s : 1)), 0)); const T = e.T;
@@ -2230,7 +2232,7 @@ function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash
   if (e.kind !== 'apostate') { blood(hp, (e.boss ? 30 : T.steel ? 10 : 18) * (tier === 2 ? 1.6 : 1) * (wk === 'scythe' ? 1.35 : 1), pd, 3.5 + tier); if (!T.steel || big > 1.1) smoke(hp, 3, { col: [0.3, 0.02, 0.02], alpha: 0.38, rise: 0.15, size: 0.22, grow: 2.4, life: 0.55, spread: 1.2, y: 0 }); if (RS() < 0.35 + 0.3 * tier + (wk === 'scythe' ? 0.2 : 0)) bloodDecal(e.pos.clone().addScaledVector(pd, 0.8 + RS()), 0.5 + RS() * 0.5); } else { ash(hp, 16, pd); burst(hp, 10, new THREE.Color(1.6, 0.2, 0.12), 3, 2, 0.6, 1); }
   e.freeze = (big > 1.1 ? 0.17 : 0.115) * (tier ? 1.15 : 1) * (sk === 'strike' ? Math.max(0.7, (WPHYS[wk] || WPHYS.gs).hold) : 1); puff(e.pos, tier ? 5 : 3, tier ? 1.8 : 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : e.mb ? 0.5 : tier === 2 ? 2.1 : tier ? 1.45 : clamp(dmg / 120, 0.6, 1.0) * (big > 1.1 ? 1.3 : 1), pd, tw); if (!lite) glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') { const pr = (WPHYS[wk] || WPHYS.gs).pitch; snd('flesh', 0.55, pr, 0.05); } else if (fx === 'blunt') { snd('flesh', 0.5, 0.7, 0.06); snd('thud', 0.5, 1.15, 0.12); }
   if (e.hp <= 0) killEnemy(e, d);
-  else if (tier === 2 && KD[e.kind] && e.st !== 'spawn' && e.st !== 'down') { e.set('down'); e.kd = KD[e.kind]; e.kdF = 0; e.kdR = 0; { const c = chestAt(e); e.kdS = c.clone(); e.kdA = c.sub(e.kd.fc); e.kdB = null; } e.play(e.kd.fall[0], false, 0.06, 0); e.cur.time = e.kd.fall[1]; dustWave(e.pos, 0.9, 4, 0.12); if (e.kind === 'ghoul' && RS() < 0.6) sfx.groan(); }   // a hurled body goes down and gets up again
+  else if (tier === 2 && KD[e.kind] && !(reap && (MASS[e.kind] || 1) < 2) && e.st !== 'spawn' && e.st !== 'down') { e.set('down'); e.kd = KD[e.kind]; e.kdF = 0; e.kdR = 0; { const c = chestAt(e); e.kdS = c.clone(); e.kdA = c.sub(e.kd.fc); e.kdB = null; } e.play(e.kd.fall[0], false, 0.06, 0); e.cur.time = e.kd.fall[1]; dustWave(e.pos, 0.9, 4, 0.12); if (e.kind === 'ghoul' && RS() < 0.6) sfx.groan(); }   // a hurled body goes down and gets up again
   else if (!e.boss && !e.mb && e.st !== 'spawn' && e.st !== 'down' && (tier || e.st !== 'atk' && dmg > (T.poise || 60)) && !(e.st === 'atk' && e.ak?.heavy && tier < 2)) { e.set('hit'); e.hitDur = [0.3, 0.55, 0.85][tier]; if (tier === 2) { dustWave(e.pos, 0.9, 4, 0.12); puff(e.pos.clone().addScaledVector(pd, 0.4), 4, 1.6, 0.7); } if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
   else if (!e.boss && !e.mb && e.st === 'atk' && e.st !== 'down' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); e.hitDur = 0; if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
   if (gbrk && e.alive && e.st !== 'down') { e.set('hit'); e.hitDur = 1.3; e.play(T.idle, true, 0.08, 0.4); e.leanT.set(-0.25, 0, 0); }
@@ -2429,7 +2431,7 @@ const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8,
 const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.5], rear: [-0.22, -0.34], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
 const swCan = Pl => { const r = Pl.rig; return !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); };
 const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
+function startAttack() { const Pl = player, a = ATK[Pl.combo]; if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); swingPose(Pl, a, 0); }
@@ -2464,7 +2466,19 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
     if (f.s >= 0) { out.lerpVectors(f.from, rest, sm(0, 1, f.s)); out.y += 0.09 * Math.sin(Math.PI * f.s); } else out.copy(f.p); }
   return S; }
 // A body struck by the strike a (armour rings only when armour was hit; flesh is heard per body in hurtEnemy).
-function strikeE(a, e) { const W = wph(); hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { kb: (a.thrust ? 17 : a.heavy ? 14 : 7) * W.kb, force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk, wk: WPN.kind, fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true; }
+// W4 (12-12, WEAPON MASTERY): one thing only each weapon does.
+//  greatsword - momentum: when the first two strikes of a chain both land, the third comes down with the weight of the chain behind it: +30 % damage, thrown harder.
+//  mace - sunder: every strike cracks the foe's armour for 6 s, up to 3 cracks; each crack lets every blow (strikes, skills, fire) do 12 % more and stagger more easily.
+//         Its strikes also break the cemetery warden's coffin-lid shield, which the blades only glance off.
+//  scythe - reap: the curved blade hooks bodies and drags them in to the hero's front (a third of the way on the first two strikes, all the way on the wide third);
+//         the heavy ones (knight, warden, boss) do not move.
+const SUNDER_T = 6, SUNDER_K = 0.12, MOM_K = 1.3, REAP = [0.35, 0.35, 1];
+function strikeE(a, e) { const W = wph(), Pl = player, mom = WPN.kind === 'gs' && Pl.combo === 2 && Pl.momN >= 2;
+  if (mom && !Pl.momShown) { Pl.momShown = true; dmgNum(Pl.pos, '기세', '#e0a868', 1.0); glowFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.9, 0.5, 0.22), 0.8, 0.1); }
+  hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? 17 : a.heavy ? 14 : 7) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true;
+  if (!e.alive) return;
+  if (WPN.kind === 'mace') { const n = now < (e.sundU || 0) ? e.sund || 0 : 0; e.sund = Math.min(3, n + 1); e.sundU = now + SUNDER_T; if (e.sund > n) dmgNum(e.pos.clone().add(V3(0.3, 0.4, 0)), '균열 ' + e.sund, '#c49a70', 0.75); }
+  if (WPN.kind === 'scythe' && (MASS[e.kind] || 1) < 2 && !e.boss && !e.mb) { const f = Pl.fwd(), t = Pl.pos.clone().addScaledVector(f, 1.25), v = t.sub(e.pos).setY(0), D = v.length(); if (D > 0.3) { e.kb.set(0, 0, 0); e.rp = { x: e.pos.x + v.x * REAP[Pl.combo], z: e.pos.z + v.z * REAP[Pl.combo], t: 0.22 }; if (Pl.combo === 2) dmgNum(e.pos.clone().add(V3(-0.3, 0.4, 0)), '끌어옴', '#b8a890', 0.7); } } }
 // The old instant check (one cone at the impact frame): only when the strike is not posed (no rig), see swingSweep for the normal case.
 function doSwing(a) { const Pl = player; let hits = 0; const f = Pl.fwd();
   Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.cone || (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05))) continue; strikeE(a, e); hits++; }
@@ -2503,6 +2517,7 @@ function slamShock(a) { const Pl = player, f = Pl.fwd(), q = Pl.pos.clone().addS
 function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = Pl.pos.clone().add(V3(0, 1.1, 0)), f = Pl.fwd();
   // Hit stop only on the blade and the bodies it is in (attacker's swing held, each victim frozen and juddering in hurtEnemy); the world keeps running.
   // One stop per swing, a little shorter the more bodies it passes through (k(n) from DARK_FANTASY_COMBAT_RESEARCH.md).
+  if (hits) Pl.momN = Pl.combo === 0 ? 1 : (Pl.momN || 0) + 1;   // W4 momentum: strikes of this chain that landed
   const W = wph(); if (hits) Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1)) * W.hold;
   if (hits && a.heavy) addBuff('lust', 5);
   if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); kick((a.heavy ? 0.85 : 0.42) * W.shake, 0, f); zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { sfx.hit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) sfx.hit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
@@ -2972,6 +2987,7 @@ const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
 const INV_N = 60, INV = new Array(INV_N).fill(null);
 const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
 const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
+const WC_TRAIT = { gs: '기세 — 1·2타가 모두 맞으면 3타 피해 +30 %, 더 멀리 날림', mace: '갑옷 균열 — 맞힐 때마다 6초간 받는 피해 +12 % (최대 3번), 쉽게 비틀거림 · 방패를 깸', scythe: '거두기 — 맞힌 적을 앞으로 끌어옴 (3타는 끝까지, 무거운 적 제외)' };   // W4 (12-12): what the weapon alone does (strikeE in tpl.html)
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
@@ -3459,6 +3475,7 @@ function deltaRows(it) { const s = it.base === 'ring' ? (!EQ.ring1 ? 'ring1' : !
   return out.length ? `<div class="tt-x" style="padding-top:8px">장착 시</div>${out.join('')}` : ''; }
 function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<div class="tt-eq">장착 중</div>' : '') + `<div class="tt-h" style="--tc:${R.c};--tg:${hexA(R.c, .2)};--tg2:${hexA(R.c, it.rar >= 2 ? .7 : .2)}"><b>${it.name}</b><i>${R.n} ${it.base === 'weapon' ? WC_NAME[wcOf(it)] : SLOT_NAME[it.base === 'ring' ? 'ring1' : it.base]}</i></div>`;
   if (it.power) h += `<div class="tt-m">${it.power}<small>무기 공격력</small></div>`; if (it.armor) h += `<div class="tt-m">${it.armor}<small>방어력</small></div>`;
+  if (it.base === 'weapon') h += `<div class="tt-a" style="color:#cdb48a">${WC_TRAIT[wcOf(it)]}</div>`;
   for (const a of it.aff) h += `<div class="tt-a">${AFF[a.k].t(a.v)}</div>`; if (it.leg) h += `<div class="tt-l">${LEG[it.leg].t}</div>`;
   if (o.compare) h += deltaRows(it);
   h += `<div class="tt-b"><span>아이템 레벨 ${it.ilvl}</span><span>${o.buy ? '가격' : '판매가'} <span class="coin"></span>${fmt(o.price ?? sellValue(it))}</span></div>`; if (o.hint) h += `<div class="tt-x">${o.hint}</div>`; return h; }
@@ -3707,7 +3724,7 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
       feed(why + ' · 저장된 곳에서 이어 함' + (st && st.w ? ` · 웨이브 ${st.w}${st.b ? ' 보스전' : ''} · 적 ${st.n}` : ''), '#a48e68');
       const un = () => { sfxOn(); ambience(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
   if (IS_TOUCH) document.body.classList.add('touch'); }
-const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
+const UIDBG = { tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
   learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear
 
 // ---------------- camera: high isometric follow
