@@ -160,12 +160,12 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['maxres', 'Maximum resolution', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam); for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };
       const w = mkEl('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px'; w.append(i, v); r.append(w); }
-    else if (t === 'tog') { const g = mkEl('div', 'tg' + (SETTINGS[k] ? ' on' : '')); g.onclick = () => { SETTINGS[k] = !SETTINGS[k]; g.classList.toggle('on', SETTINGS[k]); saveSettings(); uiSnd.click(); }; r.append(g); }
+    else if (t === 'tog') { const g = mkEl('div', 'tg' + (SETTINGS[k] ? ' on' : '')); g.onclick = () => { SETTINGS[k] = !SETTINGS[k]; g.classList.toggle('on', SETTINGS[k]); saveSettings(); uiSnd.click(); if (k === 'maxres') applyRes(); }; r.append(g); }
     else { const s = mkEl('div', 'seg', `<span data-q="low">Low</span><span data-q="high">High</span>`); s.querySelector(`[data-q="${HQ ? 'high' : 'low'}"]`).classList.add('on');
       s.onclick = e => { const q = e.target.dataset.q; if (!q || (q === 'high') === HQ) return; confirmBox('Graphics Quality', `Switch to <b>${q === 'high' ? 'High' : 'Low'}</b> quality? The game will reload${started ? ' and your progress will be saved first' : ''}.`, () => { LS.set('ashenvale.q', q); if (started) save(); const u = new URL(location.href); u.searchParams.delete('low'); u.searchParams.delete('hq'); location.href = u.toString(); }, 'Reload'); }; r.append(s); }
     b.append(r); }
@@ -176,7 +176,7 @@ function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view'
 // ---------------- pause
 $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; if (b.dataset.open) { closePanel('pause', true); openPanel(b.dataset.open, true); return; }
   const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? 'Progress saved' : 'Saving is unavailable in this browser', ok ? '#f0cf86' : '#ff8a6a'); }
-  if (a === 'quit') confirmBox('Quit to Title', 'Leave the vale and return to the title screen? Your progress will be saved.', () => { save(); location.reload(); }, 'Quit'); });
+  if (a === 'quit') confirmBox('Quit to Title', 'Leave the vale and return to the title screen? Your progress will be saved.', () => toTitle(), 'Quit'); });
 
 // ---------------- the Stone King: dialog + shop
 const DLG = { hello: '“Another sword come to the vale… The bell has tolled thrice since the last of them fell. I was a king here once, when these graves still had names. Now I am stone — and stone remembers.”',
@@ -212,7 +212,16 @@ function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it,
   for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } }
 
 // ---------------- death
-$('#drev').onclick = () => revive(); $('#dquit').onclick = () => { save(); location.reload(); };
+$('#drev').onclick = () => revive(); $('#dquit').onclick = () => toTitle();
+// Back to the title in place (user 12-11: declining to continue after a death loaded the whole game again). The game is saved, the field is cleared
+// (enemies, orbs, loot), the hero stands up where the title shows him, and the title's Continue / New Vigil start from the save as on a fresh load.
+let bootPos = null, bootRy = 0;
+function toTitle() { save(); for (const n of [...openP]) closePanel(n, true); const Pl = player;
+  for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
+  for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
+  Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
+  wave = 0; waveLeft = 0; waveTimer = 1.5; banner('', 0.01); started = false; titleOn = true; document.body.classList.add('title'); refreshTitle();
+  const T = $('#title'); T.classList.remove('out'); T.classList.add('on'); uiDirty.all = true; }
 
 // ---------------- render table
 const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
@@ -239,7 +248,7 @@ function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); els
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('New Vigil', 'Begin a new vigil? Your saved progress will be overwritten.', () => beginPlay(false), 'Begin'); else beginPlay(false); };
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
-function uiBoot() { newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
+function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
   // pre-compile the direct-to-screen portrait path while the loading screen is still up
   renderPortrait($('#dollc'), 172, 250, player.pos.clone().add(V3(0, 1.3, -4)), player.pos.clone().add(V3(0, 1, 0)), 30);
   { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); }

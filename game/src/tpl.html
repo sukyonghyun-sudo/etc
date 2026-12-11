@@ -1406,7 +1406,7 @@ const bossEl = document.getElementById('boss'), bfEl = document.getElementById('
 let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
 function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
-function banner(t, d = 1.6) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
+function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
@@ -1553,10 +1553,15 @@ const fpsEl = document.createElement('div'); fpsEl.id = 'fps'; fpsEl.style.displ
 function syncRes() { grade.uniforms.px.value.set(1 / (VW * pr), 1 / (VH * pr)); grade.uniforms.aspect.value = VW / VH; dustMat.uniforms.scale.value = drkMat.uniforms.scale.value = VH * pr; fxScale(); }
 function setPR(v) { pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(VW, VH, false); composer.setSize(VW, VH); syncRes(); }
 if (pr !== DPR) setPR(pr); else syncRes();
+// Maximum resolution (user 12-11: the picture gets worse a while into play; add a top-resolution option on phones): the screen's own pixel density
+// (up to 3x), held there; the automatic scaler that lowers the resolution when frames run long is off while this is on.
+const DPR_MAX = Math.min(devicePixelRatio || 1, 3);
+function applyRes() { if (SETTINGS.maxres) { prMin = prCap = DPR_MAX; setPR(DPR_MAX); } else { prMin = PR_FLOOR; prCap = DPR; setPR(IS_TOUCH ? Math.min(DPR, 1.5) : DPR); } }
+if (SETTINGS.maxres) applyRes();
 fitReady = true; fitView();
 function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
-  if (drT < 1) return; drT = 0;
+  if (drT < 1 || SETTINGS.maxres) return; drT = 0;
   if (ftAvg > 21.5 && pr > prMin + 0.01) { if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }

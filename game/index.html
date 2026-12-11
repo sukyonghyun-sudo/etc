@@ -68,13 +68,13 @@
   #cine .a{font-size:11px;font-weight:700;letter-spacing:.5em;text-indent:.5em;color:var(--bz2);margin-bottom:8px}#cine .b{font-size:clamp(28px,5.2vw,60px);font-weight:700;letter-spacing:.16em;text-indent:.16em;color:var(--bone)}
   body.cine .hudc,body.title .hudc{opacity:0!important;pointer-events:none!important}
   .hudc{transition:opacity .45s}
-  #banner{position:absolute;top:24%;left:0;right:0;text-align:center;font-family:var(--ft);font-weight:700;font-size:clamp(18px,2.6vw,34px);letter-spacing:.3em;text-indent:.3em;color:var(--bone);
+  /* wave banner (2026-12-11, user: the next-wave banner covers too much of the screen): small, high up in the empty top centre, out of the fight */
+  #banner{position:absolute;top:8%;left:0;right:0;text-align:center;font-family:var(--ft);font-weight:700;font-size:clamp(11px,1.25vw,16px);letter-spacing:.28em;text-indent:.28em;color:var(--bone);pointer-events:none;
     text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 18px rgba(0,0,0,.9);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,top .45s}
-  #banner::before,#banner::after{content:'';display:block;width:min(44vw,460px);height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,var(--bz2) 18%,var(--bz2) 82%,transparent)}
-  #banner::before{margin-bottom:.55em}#banner::after{margin-top:.55em}
+  #banner::before,#banner::after{content:'';display:block;width:min(18vw,190px);height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,var(--bz2) 18%,var(--bz2) 82%,transparent)}
+  #banner::before{margin-bottom:.4em}#banner::after{margin-top:.4em}
   #banner:empty::before,#banner:empty::after{display:none}
   #banner[style*="opacity: 1"]{transform:none}
-  body.toasting #banner{top:44%}
   /* vitals: bottom-left */
   #vit{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px;transform:scale(var(--ui));transform-origin:0 100%}
   #vit .lvl{pointer-events:auto;position:relative;width:42px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;isolation:isolate}
@@ -2154,7 +2154,7 @@ const bossEl = document.getElementById('boss'), bfEl = document.getElementById('
 let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
 function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
-function banner(t, d = 1.6) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
+function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
@@ -2446,7 +2446,7 @@ function skillIcon(k) { return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1 };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
 const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
@@ -3030,12 +3030,12 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', 'Master volume', 'range', 0, 1], ['sfx', 'Effects volume', 'range', 0, 1], ['amb', 'Ambience volume', 'range', 0, 1], ['shake', 'Screen shake', 'range', 0, 1.5], ['uiScale', 'Interface scale', 'range', 0.75, 1.3],
-  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['quality', 'Graphics quality', 'seg']];
+  ['nums', 'Damage numbers', 'tog'], ['bars', 'Enemy health bars', 'tog'], ['fps', 'Frame rate counter', 'tog'], ['nearcam', 'Close camera (V)', 'tog'], ['maxres', 'Maximum resolution', 'tog'], ['quality', 'Graphics quality', 'seg']];
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam); for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };
       const w = mkEl('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px'; w.append(i, v); r.append(w); }
-    else if (t === 'tog') { const g = mkEl('div', 'tg' + (SETTINGS[k] ? ' on' : '')); g.onclick = () => { SETTINGS[k] = !SETTINGS[k]; g.classList.toggle('on', SETTINGS[k]); saveSettings(); uiSnd.click(); }; r.append(g); }
+    else if (t === 'tog') { const g = mkEl('div', 'tg' + (SETTINGS[k] ? ' on' : '')); g.onclick = () => { SETTINGS[k] = !SETTINGS[k]; g.classList.toggle('on', SETTINGS[k]); saveSettings(); uiSnd.click(); if (k === 'maxres') applyRes(); }; r.append(g); }
     else { const s = mkEl('div', 'seg', `<span data-q="low">Low</span><span data-q="high">High</span>`); s.querySelector(`[data-q="${HQ ? 'high' : 'low'}"]`).classList.add('on');
       s.onclick = e => { const q = e.target.dataset.q; if (!q || (q === 'high') === HQ) return; confirmBox('Graphics Quality', `Switch to <b>${q === 'high' ? 'High' : 'Low'}</b> quality? The game will reload${started ? ' and your progress will be saved first' : ''}.`, () => { LS.set('ashenvale.q', q); if (started) save(); const u = new URL(location.href); u.searchParams.delete('low'); u.searchParams.delete('hq'); location.href = u.toString(); }, 'Reload'); }; r.append(s); }
     b.append(r); }
@@ -3046,7 +3046,7 @@ function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view'
 // ---------------- pause
 $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; if (b.dataset.open) { closePanel('pause', true); openPanel(b.dataset.open, true); return; }
   const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? 'Progress saved' : 'Saving is unavailable in this browser', ok ? '#f0cf86' : '#ff8a6a'); }
-  if (a === 'quit') confirmBox('Quit to Title', 'Leave the vale and return to the title screen? Your progress will be saved.', () => { save(); location.reload(); }, 'Quit'); });
+  if (a === 'quit') confirmBox('Quit to Title', 'Leave the vale and return to the title screen? Your progress will be saved.', () => toTitle(), 'Quit'); });
 
 // ---------------- the Stone King: dialog + shop
 const DLG = { hello: '“Another sword come to the vale… The bell has tolled thrice since the last of them fell. I was a king here once, when these graves still had names. Now I am stone — and stone remembers.”',
@@ -3082,7 +3082,16 @@ function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it,
   for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } }
 
 // ---------------- death
-$('#drev').onclick = () => revive(); $('#dquit').onclick = () => { save(); location.reload(); };
+$('#drev').onclick = () => revive(); $('#dquit').onclick = () => toTitle();
+// Back to the title in place (user 12-11: declining to continue after a death loaded the whole game again). The game is saved, the field is cleared
+// (enemies, orbs, loot), the hero stands up where the title shows him, and the title's Continue / New Vigil start from the save as on a fresh load.
+let bootPos = null, bootRy = 0;
+function toTitle() { save(); for (const n of [...openP]) closePanel(n, true); const Pl = player;
+  for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; bossEl.style.display = 'none';
+  for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
+  Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
+  wave = 0; waveLeft = 0; waveTimer = 1.5; banner('', 0.01); started = false; titleOn = true; document.body.classList.add('title'); refreshTitle();
+  const T = $('#title'); T.classList.remove('out'); T.classList.add('on'); uiDirty.all = true; }
 
 // ---------------- render table
 const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
@@ -3109,7 +3118,7 @@ function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); els
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('New Vigil', 'Begin a new vigil? Your saved progress will be overwritten.', () => beginPlay(false), 'Begin'); else beginPlay(false); };
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
-function uiBoot() { newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
+function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
   // pre-compile the direct-to-screen portrait path while the loading screen is still up
   renderPortrait($('#dollc'), 172, 250, player.pos.clone().add(V3(0, 1.3, -4)), player.pos.clone().add(V3(0, 1, 0)), 30);
   { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); }
@@ -3191,10 +3200,15 @@ const fpsEl = document.createElement('div'); fpsEl.id = 'fps'; fpsEl.style.displ
 function syncRes() { grade.uniforms.px.value.set(1 / (VW * pr), 1 / (VH * pr)); grade.uniforms.aspect.value = VW / VH; dustMat.uniforms.scale.value = drkMat.uniforms.scale.value = VH * pr; fxScale(); }
 function setPR(v) { pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(VW, VH, false); composer.setSize(VW, VH); syncRes(); }
 if (pr !== DPR) setPR(pr); else syncRes();
+// Maximum resolution (user 12-11: the picture gets worse a while into play; add a top-resolution option on phones): the screen's own pixel density
+// (up to 3x), held there; the automatic scaler that lowers the resolution when frames run long is off while this is on.
+const DPR_MAX = Math.min(devicePixelRatio || 1, 3);
+function applyRes() { if (SETTINGS.maxres) { prMin = prCap = DPR_MAX; setPR(DPR_MAX); } else { prMin = PR_FLOOR; prCap = DPR; setPR(IS_TOUCH ? Math.min(DPR, 1.5) : DPR); } }
+if (SETTINGS.maxres) applyRes();
 fitReady = true; fitView();
 function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
-  if (drT < 1) return; drT = 0;
+  if (drT < 1 || SETTINGS.maxres) return; drT = 0;
   if (ftAvg > 21.5 && pr > prMin + 0.01) { if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
