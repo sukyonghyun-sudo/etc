@@ -127,12 +127,26 @@ function calcStats(eq = EQ) {
 const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { (P[m.name] || (P[m.name] = { meshes: [], mats: [] })).mats.push(m); P[m.name].meshes.push(o); } });
   for (const k in P) for (const m of P[k].mats) { m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }   // set once at load: a legendary piece only raises the colour, no shader rebuild mid-fight
   return P; })();
+// Helmet shapes (user 12-12 01:51: "armour and helmets change shape, not only colour"). The four helmet kinds: 통투구 (0) is the knight's own great helm; 바서닛 (1),
+// 뿔 달린 면갑 (2) and 텅 빈 왕관 (3, also the 공허의 왕관 unique) are generated models (Magnific concept + image-to-3D, see the asset catalog) put on the head
+// joint: fitted to the knight's helmet in the bind pose (its depth front to back, its top), the knight's helmet hidden while another is worn. Their materials
+// join the 'helmet' part, so the finish by rarity (at 45 %: they have their own colours), the legendary glow and the hit flash work as before. HELM_FIT per kind: scale, lift (m), forward (m).
+const HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.0, 0, 0], [1.0, 0, 0], [1.0, 0, 0]];
+{ const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
+  if (hm) { const g = hm.geometry, q = g.attributes.position, bi = g.attributes.skinIndex.getX(0), bone = hm.skeleton.bones[bi], inv = hm.skeleton.boneInverses[bi];
+    const bw = new THREE.Box3(), v = V3(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(hm.bindMatrix));   // the knight's helmet, bind pose
+    const c = bw.getCenter(V3()), sz = bw.getSize(V3()); HELM.box = [c.toArray(), sz.toArray()]; HELM.base = hm;
+    for (let k = 1; k < 4; k++) { const src = P[HELM_N[k]]; if (!src) continue; const h = src.scene.clone(true); h.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3());
+      const [k0, up, fw] = HELM_FIT[k], s = sz.z / hs.z * k0, M = new THREE.Matrix4().compose(V3(c.x - hc.x * s, bw.max.y - hb.max.y * s + up, c.z - hc.z * s + fw), new THREE.Quaternion(), V3(s, s, s));
+      const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.matrix.copy(inv).multiply(M); holder.add(h); holder.visible = false; bone.add(holder); HELM.m[k] = holder;
+      h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); o.material = m; L.mats.push(m); player.mats.push(m); } }); } } }
+function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HELM.kind = k; for (const n in HELM.m) HELM.m[n].visible = +n === k; if (HELM.base) HELM.base.visible = k === 0; }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
 const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], null];   // the ossuary cuirass is bone-pale
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
 function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
-  for (const m of P.mats) { m.color.setRGB(f[0] * x[0], f[1] * x[1], f[2] * x[2]); m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
+  for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
 function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; const o = P.meshes[0], g = o.geometry;
   if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
     g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
@@ -143,7 +157,7 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, 0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame)
-function applyGearLook() { paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
+function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
   { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
   const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
   shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }

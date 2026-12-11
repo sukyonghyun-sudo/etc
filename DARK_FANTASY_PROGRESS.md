@@ -765,3 +765,14 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start in landscape / portrait / after turning, gbloat numbers unchanged, errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/60_chain_flagellant.jpg.
 - Credits: 4,680 (2 concept images 160, model 1,160, rig 120, 6 motions 2,520, applying them 720); total 42,175 of 100,000.
+
+## 2026-12-12 Helmet shapes (user 01:51: "armour and helmets change shape, not only colour"), step 1 of the armour work
+- The four helmet kinds now have their own shapes: 통투구 (v 0) keeps the knight's own great helm; 바서닛 (v 1, pig-faced visor and a mail aventail), 뿔 달린 면갑 (v 2, closed armet with bone ram horns and a torn black cloth) and 텅 빈 왕관 (v 3, faceless full helm with a jagged blackened-gold crown and a red stone; the 공허의 왕관 unique too) are new models made with Magnific (two concepts per kind, one picked, image-to-3D at 6,000 faces).
+- Files: assets/props/h_bascinet.glb (319 KB), h_horned (205 KB), h_crown (242 KB); phones assets/m/props (131-178 KB, 512 px) and assets/k/props (KTX2, 378-426 KB).
+- Fitting (`HELM` / `setHelmKind` in ui_sys.js, called from applyGearLook): each model goes on the helmet's own joint (the joint its vertices are skinned to), placed in the helmet mesh's bind space through the joint's inverse bind matrix, so it is rigid with the head in every clip: scaled to the knight's helmet's depth front to back, its top on the knight's helmet's top, centred; the knight's helmet is hidden while another is worn. HELM_FIT keeps a per-kind scale / lift / forward for later tweaks (all 1, 0, 0 now: the fit was right first time on screen).
+- Their materials join the 'helmet' part: the finish by rarity, the legendary ember glow and the hit flash all apply; the finish leans on them at 45 % (`userData.fk`) because they carry their own colours (at full strength the crown's gold went black).
+- Checked (`tools/qa/ghelm.js` close-ups from the front, the side and behind; `ghelm2.js` game camera and the character panel button): every kind on the head, facing forward, no gap at the neck; the four read apart from the game camera (bucket, snout, horns, crown points); swapping helmets in play, errors 0. The character panel has no figure, so nothing to change there.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch (phone emulation, so the KTX2 helmets load) all actions start in landscape / portrait / after turning, errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/61_helmet_shapes.jpg.
+- Credits: 3,960 (6 concept images 480, 3 models 3,480); total 46,135 of 100,000.
+- Next in this task: chest, gloves and boots shapes (pauldrons, breastplate, gauntlets, greaves) per item kind.
