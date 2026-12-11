@@ -472,3 +472,13 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - Title (user: use the title design only, leave the painted picture out): the plain lettering is replaced by the forged wordmark (`assets/tex/ui_logo.webp`), top centre; menu low centre; the live scene stays behind. The painted key art is not used.
 - Camera button (user: asked for a view switch button): new HUD button (eye icon, key V) beside the menu button, also on touch; toggles the close and high view, lit while the close view is on, same setting as V and the Settings row. Checked on desktop and phone layouts: click switches the setting and the camera, second click switches back.
 - Regression: `gtap`, `gwhirlhits`, `gcancel`, `greact`, `gskills` unchanged, 0 errors; `gfinal` frame times the same as the pushed build when run back to back. Frames `DARK_FANTASY_REPORTS/2026-12-11/13_*`.
+
+## Whole-game review pass 1 (2026-12-11, 12:30–13:00, user chat: "check the whole game properly and improve it")
+Method: the autopilot plays in real time (`gaudit.js`, 150–240 s) with a screenshot every 4 s; every sheet was looked at.
+- Autopilot stuck: it walked straight at its target and pressed into a grave or a brazier for a whole minute (wave 2 never ended). It now sidesteps for 0.8 s after 0.6 s without progress (test autopilot only; the player's controls are unchanged). With it the run reaches waves 6–8 and two boss fights in 4 minutes.
+- Floor-level glow cards cut by the ground (the user's screenshot of a hard-edged yellow ellipse at a figure's feet): the elite enemies' gold aura and the glow under every dropped item were upright cards at 0.05 m, so the ground cut them in half. Both are now glows lying flat on the floor (`floorGlow`).
+- Black dotted lines down both edges of every item light shaft: same NaN as the Judgement pillar (`pow()` of a facing term a hair below zero). Clamped. No other unclamped shader power is left.
+- Item labels were drawn over the HUD (menu buttons, bars): a label that would land on a HUD box is now hidden there.
+- Boss entrance cutscene replayed on every retry after a death (three times in one run): it now plays once per boss wave; a retry starts the fight at once with the boss bar.
+- Not changed, noted: dropped loot piles up only because the autopilot never walks over it (gold and potions are picked up within 1.6 m).
+- Checks: tap timing, skills, phone frame time (5–13 ms), 3-minute review run, 0 errors. Frame `DARK_FANTASY_REPORTS/2026-12-11/14_floor_glows_fixed.png`.

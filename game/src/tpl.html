@@ -1051,7 +1051,7 @@ function spawnEnemy(kind) {
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
   ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
   // (the floating apostate had a glow sprite at its feet: an upright card at floor level, so the ground and the steps cut it into a hard-edged patch; removed)
-  if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); startCine(e); }
+  if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); if (!cineSeen.has(wave)) { cineSeen.add(wave); startCine(e); } else bossEl.style.display = 'block'; }   // the entrance is shown once per boss wave; after a death and a retry the fight starts at once
   uiOnSpawn(e); enemies.push(e); return e;
 }
 let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that catches six enemies gave six white flashes stacked into one blob
@@ -1108,6 +1108,11 @@ function autopilot() { const out = { mx: 0, mz: 0, acts: new Set() }; const aliv
     const near = alive.filter(e => e.pos.distanceTo(player.pos) < 3.5).length; if (near >= 3 && canCast('s2')) out.acts.add('s2');
     if (alive.length >= 2 && l < 7 && canCast('s3')) out.acts.add('s3'); if (alive.length >= 3 && canCast('s1')) out.acts.add('s1'); if (player.hp < 600 && RS() < 0.02) out.acts.add('dodge'); }
   else { const l = Math.hypot(player.pos.x, player.pos.z - 2); if (l > 2) { out.mx = -player.pos.x / l; out.mz = -(player.pos.z - 2) / l; } }
+  // test autopilot only: walking straight at a target it pressed into a grave or a brazier and stood there for minutes (review run 12-11). Pushed against
+  // something for 0.6 s, it walks round it sideways for 0.8 s, the other side each time
+  const ap = autopilot.s || (autopilot.s = { p: V3(), t: 0, side: -1, until: 0 });
+  if (out.mx || out.mz) { if (player.pos.distanceTo(ap.p) > 0.3) { ap.p.copy(player.pos); ap.t = now; } else if (now - ap.t > 0.6 && now > ap.until) { ap.side = -ap.side; ap.until = now + 0.8; ap.t = now; }
+    if (now < ap.until) { const x = out.mx, z = out.mz; out.mx = -z * ap.side * 0.9 + x * 0.3; out.mz = x * ap.side * 0.9 + z * 0.3; } } else { ap.p.copy(player.pos); ap.t = now; }
   return out; }
 
 // ---------------- player update
@@ -1393,7 +1398,7 @@ function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b =
 let wave = 0, waveLeft = 0, waveTimer = 1.5, spawnT = 0;
 const banEl = document.getElementById('banner'); let banT = 0;
 const bossEl = document.getElementById('boss'), bfEl = document.getElementById('bf');
-let cineT = 0, cineE = null; const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
+let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
 function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.6) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }

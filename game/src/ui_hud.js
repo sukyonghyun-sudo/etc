@@ -21,6 +21,7 @@ const setW = (el, f) => { const s = (clamp(f, 0, 1) * 100).toFixed(1) + '%'; if 
 const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 
 // feed + toast
+const hudBoxes = { t: 0, r: [] };
 function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 6) H.feed.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); }
 const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
@@ -64,7 +65,10 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
     let b = ebPool.get(e); if (!b) { b = { el: mkEl('div', 'eb' + (e.elite ? ' elite' : ''), `${e.elite ? `<div class="nm" style="color:#f4c860">${e.disp}</div>` : ''}<div class="br"><div class="g"></div><div class="f"></div></div>`) }; b.f = b.el.querySelector('.f'); b.g = b.el.querySelector('.g'); H.wl.appendChild(b.el); ebPool.set(e, b); }
     const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
   for (const [e, b] of ebPool) if (!seen.has(e)) { b.el.remove(); ebPool.delete(e); }
-  const labs = []; for (const L of LOOT) { const [sx, sy, vis] = toScreen(L.pos, 0.85); if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} Gold` : L.kind === 'potion' ? 'Healing Draught' : L.item.name);
+  // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
+  { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
+  const onHud = (x, y) => hudBoxes.r.some(r => x > r.left - 50 && x < r.right + 50 && y > r.top - 6 && y < r.bottom + 22);
+  const labs = []; for (const L of LOOT) { const [sx, sy, vis0] = toScreen(L.pos, 0.85), vis = vis0 && !onHud(sx, sy); if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} Gold` : L.kind === 'potion' ? 'Healing Draught' : L.item.name);
       L.lab.style.setProperty('--lc', L.kind === 'item' ? RAR[L.item.rar].c : L.kind === 'gold' ? '#f0d38b' : '#ff8a6a'); L.lab.onpointerdown = ev => { ev.stopPropagation(); ev.preventDefault(); if (L.pos.distanceTo(player.pos) < 1.6) pickLoot(L); else walkTo = L; uiSnd.click(); }; H.wl.appendChild(L.lab); }
     L.lab.style.display = vis && !document.body.classList.contains('cine') ? '' : 'none'; if (vis) labs.push([L, sx, sy]); }
   labs.sort((a, b) => a[2] - b[2]); const placed = [];

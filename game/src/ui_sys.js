@@ -205,9 +205,12 @@ const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: f
   vertexShader: 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
   fragmentShader: `uniform vec3 c; uniform float t; varying vec2 vUv; varying float vF;
     void main(){ float y = vUv.y; float w = 0.55 + 0.45 * sin(y * 17.0 - t * 2.3 + vUv.x * 18.85) * sin(y * 7.0 - t * 1.1 + vUv.x * 6.28);
-      float a = pow(1.0 - y, 2.0) * smoothstep(0.0, 0.05, y) * pow(vF, 1.6) * (0.35 + 0.65 * w);
-      vec3 col = mix(c, vec3(1.6, 1.3, 1.0) * length(c) * 0.5, pow(1.0 - y, 6.0) * 0.5);
+      float a = pow(max(1.0 - y, 0.0), 2.0) * smoothstep(0.0, 0.05, y) * pow(max(vF, 1e-4), 1.6) * (0.35 + 0.65 * w);   // max(): at the beam's silhouette the facing term can dip a hair below zero; pow() of that is NaN and drew black dots down both edges
+      vec3 col = mix(c, vec3(1.6, 1.3, 1.0) * length(c) * 0.5, pow(max(1.0 - y, 0.0), 6.0) * 0.5);
       gl_FragColor = vec4(col * a * 0.5, 1.0); }` });
+// a soft glow lying on the floor (loot, elite aura). These were upright cards at floor height: the ground cut them through the middle into hard-edged half ellipses (user 12-11)
+const floorGlowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const floorGlow = (col, s) => { const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s); m.position.y = 0.035; m.renderOrder = 2; return m; };
 const beamGeo = new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true).translate(0, 0.5, 0);
 // rare and legendary drops also mark the earth with a slowly turning sigil (drawn once, shared)
 let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.lineCap = 'round';
@@ -221,7 +224,7 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
   const rc = o.kind === 'item' ? RAR[o.item.rar].c3 : o.kind === 'gold' ? new THREE.Color(1.6, 1.2, 0.3) : new THREE.Color(1.8, 0.2, 0.15);
-  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: rc.clone().multiplyScalar(0.35), blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.set(1.4, 0.7, 1); gl.position.y = 0.05; g.add(gl);
+  g.add(floorGlow(rc.clone().multiplyScalar(0.35), 1.3));
   let beam = null, sig = null; if (o.kind === 'item' && o.item.rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(1, o.item.rar === 3 ? 6 : o.item.rar === 2 ? 4 : 2.4, 1); g.add(beam); }
   if (o.kind === 'item' && o.item.rar >= 2) { sig = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: sigil(), color: rc.clone().multiplyScalar(o.item.rar === 3 ? 0.42 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     sig.rotation.x = -Math.PI / 2; sig.position.y = 0.03; g.add(sig); }
@@ -251,7 +254,7 @@ const ELITE_T = ['the Unburied', 'Gravebound', 'the Bonewright', 'of the Ninth B
 const ENAME = { templar: 'Fallen Templar', ghoul: 'Grave Ghoul', apostate: 'Hooded Apostate', knight: 'Oathless Paladin', boss: 'The Forgotten Knight' };
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = ENAME[e.kind];
   if (!e.boss && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = pick(ELITE_N) + ' ' + pick(ELITE_T); e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
-    const au = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.2, 0.75, 0.15), blending: THREE.AdditiveBlending, depthWrite: false })); au.scale.set(2.6, 1.0, 1); au.position.y = 0.06; e.root.add(au); e.aura = au; }
+    const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * (1 + k * 0.6); $('#bn').textContent = k ? `THE FORGOTTEN KNIGHT · ${['', 'RISEN', 'UNENDING', 'ETERNAL'][Math.min(3, k)]}` : 'THE FORGOTTEN KNIGHT'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP(XPK[e.kind] * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }

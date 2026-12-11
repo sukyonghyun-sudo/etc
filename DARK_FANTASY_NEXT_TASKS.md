@@ -51,7 +51,8 @@ Each item lists what "done" means.
 - [x] Camera view button on the HUD, desktop and touch (12-11 12:20)
 - [ ] HUD, skill buttons and system panels: polish so they do not look generated (user chat 12-11)
 - [x] Title: forged wordmark in place of the lettering, without the painted key art (user chat 12-11)
-- [ ] Whole-game review pass (user chat 12-11 12:1x: check the whole game properly and improve it)
+- [x] Whole-game review pass 1 (12-11 13:00): autopilot stuck on props, ground-cut floor glows (elite aura, loot), NaN dots on item beams, labels over the HUD, boss cutscene on every retry
+- [ ] Whole-game review pass 2: menus and panels one by one, phone layout in play, a full run by hand-driven inputs
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all
 - [x] Hit sounds layered by weight and material, no immediate repeats, voice cap
 - [ ] Magnific visual pass (enemy surfaces, hit and blood textures, weapon material) where it measurably helps
