@@ -31,6 +31,7 @@
 | templar / knight / boss | Fikso 세트 리타깃(`cfgTem/Pal/Boss.json`) | 같은 생성 동작 파이프라인으로 교체 가능(다음 과제) |
 | ghoul | 모델 자체 22클립 | |
 | apostate | 절차 동작(떠다님) | |
+| bellringer (종지기) | Magnific 생성(12-11): Meshy 자동 리그 + 문장으로 만든 동작 5개 — Idle(구부정하게 숨 고르기 4 s), Walk(절뚝이는 걸음 3 s, 제자리화, 0.63 m/s → 2.1배), Ring(종을 머리 위로 들어 세 번 흔듦 3.5 s, 울림 1.5/2.1/2.7 s), Attack(어깨 뒤로 감았다 대각으로 내려침 2.5 s, 타격 1.05 s), Death(무릎 꿇고 앞으로 엎어짐 3 s) | `tools/mergeclips.mjs`로 한 파일에 합침. 타격·울림 시각은 오른손 높이·속도를 재서 맞춤 |
 
 ## 리타깃 도구
 - `game/tools/retarget.mjs`: Fikso 세트 → 다른 모델.

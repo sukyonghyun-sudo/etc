@@ -4,7 +4,7 @@
 // transcoder turns UASTC into ASTC 4x4 (8 bits a pixel) instead of RGBA (32 bits), a quarter of the GPU memory. Colour textures are tagged sRGB, data
 // and normal maps linear. A texture whose UASTC copy measures under --min dB PSNR against its source (noisy packed roughness / metal maps, a few busy
 // normal maps) keeps its WebP, so nothing visible changes. Geometry is written back with lossless meshopt byte compression only (no quantisation filters).
-// usage: node ktx_build.mjs [--rdo q] [--probe n]       (encoder: KTX-Software libktx WebAssembly build, Apache-2.0, D:/claude-work/_tools/libktx)
+// usage: node ktx_build.mjs [--rdo q] [--probe n] [--only bellringer]       (encoder: KTX-Software libktx WebAssembly build, Apache-2.0, D:/claude-work/_tools/libktx)
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, KHRTextureBasisu, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { getTextureColorSpace, listTextureSlots } from '@gltf-transform/functions';
@@ -33,7 +33,7 @@ async function encode(buf, srgb, normal) {
   let se = 0, mx = 0; for (let i = 0; i < data.length; i++) { const df = back[i] - data[i]; se += df * df; if (Math.abs(df) > mx) mx = Math.abs(df); } const psnr = 10 * Math.log10(255 * 255 / (se / data.length));
   tc.delete(); return { out, psnr, mx, w: info.width, h: info.height, src: buf.length };
 }
-const files = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.glb')) files.push(p); } })(SRC);
+const files = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.glb') && (!arg('--only') || p.includes(arg('--only')))) files.push(p); } })(SRC);   // --only part: just the files whose path has it
 const cache = new Map(); let nK = 0, nKeep = 0, kOut = 0, kIn = 0, nT = 0, sumIn = 0, sumOut = 0, worst = 99; const log = [];
 for (const f of files) {
   const doc = await io.read(f); const tex = doc.getRoot().listTextures(); if (!tex.length && !PROBE) { fs.mkdirSync(path.dirname(f.replace(SRC, DST)), { recursive: true }); fs.copyFileSync(f, f.replace(SRC, DST)); continue; }
