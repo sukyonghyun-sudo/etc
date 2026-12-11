@@ -446,3 +446,11 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - The repo copy of `mkpub.sh` and `build_pub.py` assumes the working layout (`game/` with `assets/` next to `tpl.html`).
 - Phones draw 0.6–1.0 M triangles per frame (was about 2.3 M).
 - Moon shaft cards are disabled. They washed out the top-down view.
+
+## Combat overhaul step 10: arms at full reach at contact; motion audit (2026-12-11, 10:00–11:30, user chat with a screenshot)
+- User: the hero strikes with the arms folded and the hilt against the chest; Whirl must turn with both arms fully straight.
+- Cause: the hand target came from a point fixed to the feet while the trunk leans about 0.5 m forward in a cut, so the hands ended 4–30 cm from the shoulders.
+- Fix (`poseSwing`, `swingPose`, `whirlPose`): the hand point is taken from the two shoulders along the blade's heading at a set share of the arm's length (`xr`: 60–80 % in the wind-up, 97 % at contact, 90 % after), chest twist leads into the cut (`tl`), left hand slides on the hilt (`gy`). Whirl: 98.5 % through the spin, hands' heading follows the blade's.
+- Measured (`tools/qa/gextend.js`, new; shoulder-to-wrist ÷ arm length, left/right): strike 1 87/8 → 88/96 %, strike 2 99/52 → 91/96 %, strike 3 99/31 → 85/96 %, Whirl 65/67 → 86–99/96–97 %. Frames `DARK_FANTASY_REPORTS/2026-12-11/11_*`.
+- Regression: `gtap` unchanged, `gwhirlhits` 5–6 hits per enemy and 4.03 turns, `greact` shoves unchanged, `gskills` 0 errors, `gfinal` phone 4.6–10.3 ms against 4.8–8.3 ms for the previous build measured in the same minute, 0 errors.
+- Motion audit (roll, run, stop, idle, hurt, Judgement, Leap, death filmed with `gswingview.js` sequence mode): roll/run/stop/idle/hurt fine. Open: Judgement contact pose is a kneel with the blade close to the body; Leap lands with the blade still beside the head; the death screen covers the fall.
