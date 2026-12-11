@@ -516,3 +516,20 @@ Method: the autopilot plays in real time (`gaudit.js`, 150–240 s) with a scree
 - Death screen (user: why does it load again when I do not continue): "return to title" and the pause menu's Quit to Title called `location.reload()`, loading the whole game again. Now `toTitle()` saves, clears enemies, orbs and loot, stands the hero up where the title shows him and opens the title in place; Continue and New Vigil start from the save as before. Checked with real clicks: no reload (a marker set on the page survives), back on the title in 0.5 s, Continue resumes level and wave.
 - Maximum resolution (user: the picture gets worse a while into play; add a top-resolution option on phones): the drop is the automatic resolution scaler stepping down when frames run long. New Settings row "Maximum resolution": the screen's own pixel density (up to 3x) and the scaler off while it is on. On an emulated 3x phone: 1266×585 (1.5x) → 2532×1170 (3x), held after 3 s, back to 1.5x when switched off. Frame `19_settings_max_resolution.png`. Note: 3x costs more GPU time and heat; the default is unchanged.
 - Checks: `gskills` 0 errors, the flows above 0 errors.
+
+## Memory at load: where it goes, first cuts that leave the picture untouched (2026-12-11, 16:40–17:10, user Slack DM 16:07: the iPhone still shows "a problem repeatedly occurred")
+Measured in the test browser as a 3x phone (390×844, `game/tools/qa/gproc.js`: private memory of the headless browser's GPU process, read from the OS):
+| | MB |
+|---|---|
+| empty WebGL page | 103–107 |
+| game, right after loading | 1,033–1,057 |
+| game, steady | 815–835 |
+| freed when all scene textures are released (test only) | ≈ 340 |
+| freed when all scene geometry is released too | ≈ 34 |
+Textures are the largest share: 192 model textures of 512×512 plus ground and effect textures, all uncompressed RGBA.
+- Merged copies: 22 model textures were pixel-for-pixel copies of others (pine bark, trunks, twigs once per tree model); materials now share one texture (same pixels and sampling settings). GPU textures after loading 263 → 251.
+- Decoded copies let go: each model texture kept its decoded image in page memory after it went to the GPU (about 1 MB each, ~190 MB in all). It is now released after the upload (an image shared by several textures after the last of them). Chrome does not show this in the GPU process; on the iPhone it counts against the page.
+- Picture unchanged: the same fixed scene and camera, before vs after, differs in 814 pixels; the old build against itself differs in 1,639 (flames and particles). 
+- Lost GPU context (a phone may take the GPU from a backgrounded page): was not handled at all; now the game saves and the page reloads when the GPU comes back (tested with WEBGL_lose_context: reloaded and ready).
+- Not done, needs the user's go-ahead: GPU-compressed textures (KTX2 / Basis UASTC → ASTC on the iPhone) would cut texture memory to about a quarter at the same look; it needs an encoder tool downloaded (KTX-Software, Apache-2.0, build tool only) and the Basis transcoder shipped with the game (Apache-2.0, part of three.js's examples) — Apache-2.0 is outside the licence list, so asked first.
+- Checks: `gskills`, `gfinal` 0 errors.

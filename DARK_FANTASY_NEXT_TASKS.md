@@ -60,6 +60,8 @@ Each item lists what "done" means.
 - [x] Next-wave banner small and high (DM 14:39), no reload when returning to the title (DM 14:48), Maximum resolution setting (DM 14:53) (16:20)
 - [ ] Korean text and a fitting Korean font, OFL only (DM 14:53)
 - [ ] UI and skill buttons as painted art (DM 14:48; Magnific cost asked first)
+- [x] Memory map at load (GPU process 1,033–1,057 MB on a 3x phone, textures ≈ 340 MB); merged duplicate textures; decoded copies released; lost GPU context handled (16:40–17:10)
+- [ ] KTX2 / Basis compressed textures (asked the user: encoder download and Apache-2.0 transcoder)
 - [ ] Quality-preserving optimisation with before/after numbers (DM 14:54, 15:03 directive): baseline on one scene and camera, FPS avg and 1 % low, frame time, memory, draw calls, before/after pictures
 - [ ] Whole-game review pass 2: menus and panels one by one, phone layout in play, a full run by hand-driven inputs
 - [x] Whirlwind rebuilt as a posed spin: coil back to the left, unwind into the first cut, 2.2 turns/s with the blade level at full reach, chest ahead of the hips, feet stepping round, brake with the blade carrying on; each body cut when the blade passes it (once a turn, 0.3 s cooldown) instead of everyone in reach on a timer; last cut hits all

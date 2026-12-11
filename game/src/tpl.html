@@ -1568,6 +1568,24 @@ function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT +
   else slowN = 0; }
 function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25) dynRes(dt); requestAnimationFrame(loop); }
 window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); };
+// Texture memory without touching the picture (2026-12-11: on the iPhone Safari kept killing the page). The models bring 192 textures of 512x512; 28 of
+// them are byte-for-byte copies of others (the pines' bark, trunks and twigs come once per tree model), and every one kept its decoded image in memory
+// after it had gone up to the GPU. Copies are now merged into one texture (same pixels, same sampling settings), and each model texture lets go of its
+// decoded image once uploaded. What is drawn is identical: the GPU textures are the same, only duplicates and CPU-side copies are gone.
+const TEXSLIM = { merged: 0, kept: 0 };
+{ const all = new Map(); const visit = o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) { const t = m[k]; if (t && t.isTexture && typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap) { if (!all.has(t)) all.set(t, []); all.get(t).push([m, k]); } } };
+  scene.traverse(visit); for (const n in TPL) TPL[n].g.scene.traverse(visit);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d', { willReadFrequently: true }); const canon = new Map();
+  for (const [t, uses] of all) { x.clearRect(0, 0, 64, 64); x.drawImage(t.image, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619) >>> 0;
+    const key = [h, t.image.width, t.image.height, t.colorSpace, t.wrapS, t.wrapT, t.flipY, t.channel, t.magFilter, t.minFilter, t.anisotropy, t.repeat.x, t.repeat.y, t.offset.x, t.offset.y, t.rotation].join(); const c0 = canon.get(key);
+    if (c0) { for (const [m, k] of uses) m[k] = c0; t.dispose(); TEXSLIM.merged++; } else canon.set(key, t); }
+  const refs = new Map(); for (const t of canon.values()) refs.set(t.image, (refs.get(t.image) || 0) + 1);   // the loader can hand one decoded image to several textures: it is let go of after the last of them is uploaded
+  for (const t of canon.values()) t.onUpdate = function () { const im = this.image, n = (refs.get(im) || 1) - 1; refs.set(im, n); this.onUpdate = null; if (n <= 0 && im && im.close) im.close(); };
+  TEXSLIM.kept = canon.size; }
+// A phone can take the GPU away from a page (backgrounded, memory pressure). The page then has nothing to redraw from, so when the GPU comes back
+// the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all).
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });
+renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
@@ -1584,7 +1602,7 @@ window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt);
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;
