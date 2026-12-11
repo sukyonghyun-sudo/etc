@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 2026-12-11 20시 30분 보고</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  ul { padding-left: 1.2em; margin: 8px 0; } li { margin: 4px 0; }
+  a { color: #c9a46a; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ok { color: var(--ok); }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img, figure video, audio { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .tag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 3px; margin-right: 6px; border: 1px solid var(--line); color: var(--text); }
+  .tag.real { border-color: #4b5a3e; } .tag.ai { border-color: var(--accent); color: #e0a29a; }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ashen Vale — 6시간 진행 보고</h1>
+  <p class="sub">2026-12-11 14시 30분 → 20시 30분 · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · <a href="1400.html">이전 보고 (14시)</a></p>
+
+  <div class="links">
+    <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기 (폰에서 바로 실행)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_NEXT_TASKS.md">남은 할 일 목록</a>
+  </div>
+
+  <div class="note"><b>먼저:</b> 슬랙 DM 시간 표시가 앞서 약 30분 빠르게 적혀 있었어요. 이 보고와 19시 50분 이후 DM은 실제 시계 시간이에요.</div>
+
+  <h2>받은 지시 (슬랙 DM)</h2>
+  <ul>
+    <li>17:12 UI 시안을 게임에 넣고 버튼 배치를 예쁘게, 위쪽 버튼은 작게 · 17:14 버튼 테두리 잘림 다듬기</li>
+    <li>17:13 압축 텍스처 도구는 D 드라이브에 알아서 설치, 앞으로 필요한 도구도 알아서</li>
+    <li>17:15 더 깔끔하고 직관적인 UI 안을 사례 조사해서 여러 개 제시</li>
+    <li>17:19 게임 밸런스 · 인벤토리·스킬 편의 기능 · 세로 화면 · 전부 한글로 · DM 확인을 30분 간격으로</li>
+    <li>17:43 플레이 중 화면 확대 방지 · 17:44 버튼 쿨타임·눌림 표시, 버튼 간격</li>
+    <li>19:06 한글이 안 나온다(→ 올리기 전에 보낸 DM이었어요, 지금은 나와요) · 19:39 웨이브 표시가 아직 큼</li>
+  </ul>
+  <p>아래 사진은 모두 <span class="tag real">실제 게임 화면</span>이에요.</p>
+
+  <h2>1. 아이폰: 화면 꽉 채움, 메모리 줄이기</h2>
+  <ul>
+    <li>아이폰에서 위아래가 비던 것을 고쳐 화면을 꽉 채워요. 플레이 중 GPU 메모리가 계속 늘던 것도 멈췄어요.</li>
+    <li>같은 텍스처 28개를 하나로 합치고, GPU에 올린 뒤에는 원본 그림을 메모리에서 지워요.</li>
+    <li>폰은 압축 텍스처(KTX2)를 써요. 3배 해상도 폰 기준 GPU 메모리 1,009 → 745 MB, 그림은 같아요. 도구(KTX-Software 4.4.2)는 D 드라이브에 설치했어요.</li>
+  </ul>
+  <figure><img src="18_iphone_fill_before_after.png" alt="아이폰 화면 채움 전후" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>아이폰 크기에서 화면 채움 전후</figcaption></figure>
+  <figure><img src="23_ktx2_before_after.jpg" alt="압축 텍스처 전후" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>압축 텍스처 전후 (그림은 같고 메모리만 줄어요)</figcaption></figure>
+
+  <h2>2. 직접 그린 스킬 버튼·HUD 테두리, 버튼 배치</h2>
+  <ul>
+    <li>Magnific으로 만든 스킬 버튼 그림과 체력·마나·레벨 테두리를 게임에 넣었어요.</li>
+    <li>폰에서는 공격 버튼을 중심으로 스킬 버튼을 부채꼴로 놓았어요. 버튼 사이는 최소 16 px이에요. 위쪽 메뉴 버튼은 작게 줄였어요.</li>
+    <li>누르면 버튼이 눌려 들어가고, 쓰는 중인 스킬은 빛나고, 쿨타임은 시계 방향으로 걷히며 남은 초가 보여요.</li>
+    <li>두 손가락 확대와 두 번 탭 확대를 막았어요(아이폰 사파리 포함).</li>
+  </ul>
+  <figure><img src="21_ui_art_phone_before_after.jpg" alt="폰 UI 전후" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>폰 가로 UI 전후</figcaption></figure>
+  <figure><img src="22_buttons_feedback_spacing.jpg" alt="버튼 눌림·쿨타임" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>눌림·사용 중·쿨타임 표시와 버튼 간격</figcaption></figure>
+
+  <h2>3. 전부 한글로</h2>
+  <ul>
+    <li>메뉴·아이템·스킬·대화·퀘스트 등 약 450개 문장을 한글로 바꿨어요. 저장 데이터와 기능은 그대로예요.</li>
+    <li>한글 글꼴은 나눔명조(OFL, 상업 사용 가능)이고, 게임에 쓰는 글자 472자만 잘라 넣어 파일이 작아요.</li>
+    <li>로고와 키보드 키 표시는 영어로 두었어요.</li>
+  </ul>
+  <figure><img src="24_korean_ui_1.jpg" alt="한글 UI" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>한글 인벤토리·스킬 화면</figcaption></figure>
+
+  <h2>4. 세로 화면, 작은 웨이브 표시</h2>
+  <ul>
+    <li>폰을 세우면 패널이 화면 너비에 꽉 차고, 두 칸짜리 패널은 위아래로 쌓여요. 내용이 길면 스크롤해요.</li>
+    <li>폰에서 웨이브·보스 표시는 위쪽 가운데의 작은 한 줄이에요(844×26 → 66×21 px).</li>
+  </ul>
+  <figure><img src="25_portrait_panels_before_after.jpg" alt="세로 패널 전후" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>세로 화면 패널 전후</figcaption></figure>
+  <figure><img src="26_wave_sign_phone.png" alt="작은 웨이브 표시" loading="lazy"><figcaption><span class="tag real">실제 게임 화면</span>폰에서 작아진 웨이브 표시</figcaption></figure>
+
+  <h2>5. 게임 밸런스 (진행 중)</h2>
+  <ul>
+    <li>테스트용 자동 플레이어로 14분씩 측정해요. 이 플레이어는 더 좋은 장비를 입고, 체력이 35 % 아래면 물약을 마시고, 스킬 포인트를 써요.</li>
+    <li>지금 판의 문제: 장비를 입으면 웨이브 4부터는 아무것도 위협이 안 돼요. 21웨이브까지 체력이 90 % 아래로 안 떨어졌어요. 플레이어 피해는 약 9.5배로 크는데 적 체력은 2.2배, 적 피해는 그대로였어요.</li>
+    <li>장비를 안 입으면 반대로 웨이브 3(첫 보스)과 6에서 계속 죽어요. 보스 웨이브에 다른 적도 꽉 차게 나와서예요.</li>
+    <li>바꾸는 중: 적 체력·피해가 웨이브에 따라 커지고, 보스 웨이브에는 다른 적이 절반쯤만 나와요. 아이템 레벨이 웨이브를 두 번 세던 것도 고쳐요. 측정이 끝나면 올리고 DM으로 알려 드릴게요.</li>
+  </ul>
+
+  <h2>확인한 것</h2>
+  <table>
+    <tr><th>점검</th><th>결과</th></tr>
+    <tr><td>폰 터치 (이동·공격·회피·스킬), 가로·세로·회전</td><td class="ok">모두 작동, 오류 0</td></tr>
+    <tr><td>스킬 전부 사용</td><td class="ok">오류 0</td></tr>
+    <tr><td>두 손가락 확대 / 한 손가락 이동</td><td class="ok">확대만 막힘, 이동은 됨</td></tr>
+    <tr><td>압축 텍스처 150초 플레이</td><td class="ok">메모리 늘지 않음, 오류 0</td></tr>
+    <tr><td>깃허브 페이지(실제 공개 판)</td><td class="ok">한글·압축 텍스처 적용 확인</td></tr>
+    <tr><td>실제 아이폰</td><td>아직 못 봄 (사용자 확인 필요)</td></tr>
+  </table>
+
+  <h2>Magnific 크레딧</h2>
+  <ul>
+    <li>이번 6시간: 160 크레딧(스킬 버튼·HUD 테두리 시안).</li>
+    <li>누적 12,085 / 40,000.</li>
+  </ul>
+
+  <h2>남은 일</h2>
+  <ul>
+    <li>밸런스 마무리 (측정 3회차 진행 중)</li>
+    <li>인벤토리·스킬 편의 기능 (예: 더 좋은 장비 표시, 한 번에 장착, 추천 스킬)</li>
+    <li>더 깔끔하고 직관적인 UI 안 여러 개 — 사례 조사 후 그림으로 제시</li>
+    <li>실제 아이폰 확인 (사용자)</li>
+  </ul>
+</main>
+</body>
+</html>
