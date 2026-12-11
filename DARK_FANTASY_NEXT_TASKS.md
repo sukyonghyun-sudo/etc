@@ -59,7 +59,7 @@ Each item lists what "done" means.
 - [x] iPhone: picture filling only a corner in landscape; page restarting during play (GPU memory growing without end: damage-number textures, dead enemies' bone textures) (user Slack DM 12-11 14:39–14:56; 15:50). Confirm on the user's iPhone
 - [x] Next-wave banner small and high (DM 14:39), no reload when returning to the title (DM 14:48), Maximum resolution setting (DM 14:53) (16:20)
 - [ ] Korean text and a fitting Korean font, OFL only (DM 14:53)
-- [ ] UI and skill buttons as painted art (DM 14:48; Magnific cost asked first)
+- [ ] UI and skill buttons as painted art (DM 14:48): two drafts made 17:15 (160 credits), mock-up sent; cut in after the user's verdict
 - [x] Memory map at load (GPU process 1,033–1,057 MB on a 3x phone, textures ≈ 340 MB); merged duplicate textures; decoded copies released; lost GPU context handled (16:40–17:10)
 - [ ] KTX2 / Basis compressed textures (asked the user: encoder download and Apache-2.0 transcoder)
 - [ ] Quality-preserving optimisation with before/after numbers (DM 14:54, 15:03 directive): baseline on one scene and camera, FPS avg and 1 % low, frame time, memory, draw calls, before/after pictures

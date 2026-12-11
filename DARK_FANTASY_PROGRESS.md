@@ -533,3 +533,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Lost GPU context (a phone may take the GPU from a backgrounded page): was not handled at all; now the game saves and the page reloads when the GPU comes back (tested with WEBGL_lose_context: reloaded and ready).
 - Not done, needs the user's go-ahead: GPU-compressed textures (KTX2 / Basis UASTC → ASTC on the iPhone) would cut texture memory to about a quarter at the same look; it needs an encoder tool downloaded (KTX-Software, Apache-2.0, build tool only) and the Basis transcoder shipped with the game (Apache-2.0, part of three.js's examples) — Apache-2.0 is outside the licence list, so asked first.
 - Checks: `gskills`, `gfinal` 0 errors.
+
+## UI drafts: painted skill buttons and HUD frames (2026-12-11, 17:15, user Slack DM 14:48 "make the skill buttons and UI as graphics, not code"; 16:04 approved 270 credits for two drafts)
+- Two Magnific images, 80 credits each (160 of the 270 approved): six octagonal forged-iron skill buttons (strike, dash, whirlwind, Judgement, Leap Slam, healing draught) and a sheet of HUD frames (life and mana bar frames, level frame, three menu button frames, a panel frame). Our own prompts; no other game named or copied.
+- A mock-up composited onto a real phone screenshot (picture editing only, not the game) to judge the look before cutting them in: `DARK_FANTASY_REPORTS/2026-12-11/20_ui_draft_*.jpg`.
+- Not in the game yet: waiting for the user's verdict on the look.
