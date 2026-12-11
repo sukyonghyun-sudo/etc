@@ -33,7 +33,7 @@ Each item lists what "done" means.
 - [x] New enemy kind with its own model and moves: 종지기 bell-ringer (support: tolls quicken foes, raises ghouls), Magnific/Meshy model + rig + 5 clips (2026-12-11, user DM 20:08)
 - [x] Second new enemy kind: 묘지 파수병 grave warden (tower shield blocks light blows from the front; side/back hits land, the heavy third strike breaks the guard; shield bash) (2026-12-11, user DM 20:08)
 - [x] Third new enemy kind: 시체 포식자 corpse-eater (crawls, dives, eats the dead to heal and grow) (2026-12-11, user DM 20:08)
-- [ ] Balance probe with the bell-ringer, the grave warden and the corpse-eater in the waves
+- [x] Balance probe with the bell-ringer, the grave warden and the corpse-eater in the waves (2026-12-11 23:2x: 0 deaths to wave 18, lowest health 33 %; no change)
 - [x] Hero death: legs squashed (kneeling in mid-air with the greaves pinched, knees bent sideways lying down) - corrected in code (2026-12-11, user DM 22:18/22:23)
 - [ ] Hero death 2: if the kneel still looks crushed on a phone, generate a new death clip that falls without sitting on the heels (~420-840 credits)
 - [x] Balance pass measured with `tools/qa/gbalance.js` (2026-12-11): enemy health and damage grow with the wave, smaller boss waves, item level fixed
