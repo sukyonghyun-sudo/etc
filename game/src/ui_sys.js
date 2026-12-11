@@ -155,7 +155,7 @@ const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1
 // ---------------- skills
 const SK = {
   atk: { n: '기본 공격', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: '기본', d: () => `대검으로 세 번 연속 벱니다. 세 번째는 묵직한 내려베기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다. 적중할 때마다 마나를 <b>${ST.manaHit.toFixed(1)}</b> 회복합니다.`, dmg: () => `무기 피해의 ${Math.round(119 * rankMul('strike'))}% · ${Math.round(131 * rankMul('strike'))}% · ${Math.round(258 * rankMul('strike'))}%` },
-  dodge: { n: '대시', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: '이동', d: () => '앞으로 몸을 날려 적의 공격을 피해 없이 빠져나갑니다. 공격 동작과 경직을 끊을 수 있습니다.' },
+  dodge: { n: '대시', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: '이동', d: () => '앞으로 몸을 날려 구릅니다. 구르기 시작 0.3초 동안은 공격을 받지 않습니다. 2회까지 쌓이고 한 번 쓰면 2초 뒤 다시 찹니다. 공격이 닿는 순간에 맞춰 구르면 완벽 회피가 되어 충전 1회가 바로 돌아옵니다. 공격 동작과 경직을 끊을 수 있습니다.' },
   s1: { n: '심판', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: '열성', d: () => `검을 치켜들어 전방의 적 최대 <b>${ST.thunderN}</b>명에게 성화의 불기둥을 내립니다. 불기둥마다 <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b>의 무기 피해를 주고, 주변 적에게도 피해가 번집니다.` },
   s2: { n: '회오리베기', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: '분노', d: () => `<b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 강철의 폭풍처럼 회전하며, 초당 4번 주변의 모든 적에게 <b>${Math.round(70 * rankMul('s2'))}%</b>의 무기 피해를 줍니다. 회전하는 동안 이동할 수 있습니다.` },
   s3: { n: '도약 내려찍기', icon: 'leap', key: 'R', node: 's3', cost: 25, cd: 8, type: '방벽', d: () => `가장 가까운 적에게 뛰어올라 땅을 내려찍습니다. 반경 <b>${(5.5 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${Math.round(320 * rankMul('s3') * ST.leapMul)}%</b>의 무기 피해를 주고 멀리 날려 버립니다.` },
@@ -165,7 +165,7 @@ const skillCD = k => SK[k].cd * (1 - ST.cdr / 100);
 const canCast = k => player.cds[k] <= 0 && player.mana >= skillCost(k);
 function trySkill(k) { if (player.cds[k] > 0) { denySkill(k, 'cd'); return false; } const c = skillCost(k); if (player.mana < c) { denySkill(k, 'mana'); return false; }
   player.mana -= c; player.cds[k] = skillCD(k); player.CD[k] = player.cds[k]; return true; }
-let denyT = 0; function denySkill(k, why) { if (now - denyT < 0.4) return; denyT = now; uiSnd.deny(); const s = $('.sk.' + k); if (s) { s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny'); } if (why === 'mana') feed('마나가 부족합니다', '#7f9dff'); }
+let denyT = 0; function denySkill(k, why) { if (now - denyT < 0.4) return; denyT = now; uiSnd.deny(); const s = $('.sk.' + k); if (s) { s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny'); } if (why === 'mana') feed('마나가 부족합니다', '#7f9dff'); if (why === 'roll' && now - (denySkill.rT ?? -99) > 30) (denySkill.rT = now, feed('구르기 충전 중', '#a48e68')); }
 const TREE = [
   { id: 'strike', col: 0, row: 0, max: 5, act: 'atk' }, { id: 'trance', col: 0, row: 1, max: 3, n: '전투 무아지경', icon: 'trance', d: r => `공격 속도 +${r * 4}%.`, nx: r => `공격 속도 +${(r + 1) * 4}%` },
   { id: 'exec', col: 0, row: 2, max: 3, n: '처형인', icon: 'exec', d: r => `치명타 확률 +${r * 2.5}%, 치명타 피해 +${r * 10}%.`, nx: r => `치명타 확률 +${(r + 1) * 2.5}%, 치명타 피해 +${(r + 1) * 10}%` },

@@ -137,3 +137,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 diagnosis: no assets added. Asset findings (KTX2 phone set 58 MB vs WebP 25 MB, 1k uncompressed ground textures on phones) are in DARK_FANTASY_AAA_DIAGNOSIS.md §17.
 - 12-12 P1: no assets.
 - 12-12 P2: no assets.
+- 12-12 P3: no new assets (roll charge bars are CSS).

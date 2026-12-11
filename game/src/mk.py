@@ -21,4 +21,6 @@ ui='\n'.join(open(J(f)).read() for f in ['ui_icons.js','ui_sys.js','ui_hud.js','
 t=t.replace('{{CSS}}',css).replace('{{HTML}}',open(J('ui.html')).read()).replace('{{UI}}',ui)
 assert '{{' not in t.replace('${{','')
 open(OUT,'w').write(t)
+import lintc
+for w in lintc.scan([J(f) for f in ['tpl.html','ui_icons.js','ui_sys.js','ui_hud.js','ui_panels.js']]): print('WARNING code inside a comment (it never runs):', w)
 print(len(t))

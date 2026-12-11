@@ -226,7 +226,8 @@ Each item lists what "done" means.
 - [x] Step 1: whole-project diagnosis report (12-12 01:xx)
 - [x] P1 combat foundation repair (12-12 01:xx): code inside comments (tpl 999, 1495, 1500), mace strike-1 heavy flag, combo wraps after strike 3, hurt world-freeze only on big hits
 - [x] P2 (12-12 02:xx) blade sweep = hit detection for basic strikes
-- [ ] P3 dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
+- [x] P3 (12-12 03:xx) dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
+- [ ] USER 12-12 01:51 (next): armour and helmets change shape, not only colour: helmet models per helmet kind on the head bone, then rigid armour pieces (pauldrons, chest plate, gauntlets, greaves, cloak) per chest/glove/boot item (Magnific 3D, checked on screen)
 - [ ] P4 enemy warnings, recovery windows, ring slots
 - [ ] P5 boss fairness: stagger gauge/break, whirl wind-up, floor warnings, new move per phase
 - [ ] P6 scripted wave compositions, behaviour-based difficulty (cap HP/damage growth)

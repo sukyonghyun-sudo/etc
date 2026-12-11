@@ -149,6 +149,9 @@
   .sk.ready::after{content:'';position:absolute;inset:0;background:#efe6d6;clip-path:var(--cut);z-index:4;pointer-events:none;animation:ready .5s ease-out forwards}
   @keyframes ready{from{opacity:.8}to{opacity:0}}
   .sk.deny{animation:deny .3s}
+  #ab .sk .rp{position:absolute;left:50%;top:-5px;transform:translateX(-50%);display:flex;gap:3px;z-index:3;pointer-events:none}   /* roll charges (12-12) */
+  #ab .sk .rp i{display:block;width:13px;height:4px;background:linear-gradient(90deg,#d8cdb8 var(--f,100%),rgba(14,13,12,.92) var(--f,100%));box-shadow:0 0 0 1px #4a3f2e,0 1px 2px #000}
+  body.touch #ab .sk .rp{top:-7px}body.touch #ab .sk .rp i{width:15px;height:5px}
   @keyframes deny{25%{translate:-3px 0}75%{translate:3px 0}}
   .pslot .pc{position:absolute;left:8px;top:2px;font-family:var(--fb);font-weight:700;font-size:16px;line-height:1.1;font-variant-numeric:lining-nums;color:#f1eadf;text-shadow:0 1px 0 #000,0 0 4px #000;z-index:3}
   .sep{width:1px;height:28px;margin:0 4px 12px;background:var(--ir)}

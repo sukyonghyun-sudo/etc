@@ -996,6 +996,10 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
       g.attributes.position.needsUpdate = true; g.attributes.al.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeBoundingSphere(); } };
   return o; })();
 // RUN_BASE is the ground speed of the run clip at its own rate (measured from the planted foot, tools/qa/gstride.js); STRIDE is how much wider the pose layer swings the legs at full speed.
+// AAA P3 (12-12): the roll was unlimited and safe for 0.48 of its 0.6 s, so rolling over and over left the hero untouchable ~80 % of the time and no enemy blow
+// had to be read. Now two charges (each back in ROLL_CD s, one after the other), safe for the first ROLL_IF s; a blow that lands inside that window is a
+// perfect dodge: the charge comes straight back, time slows for a moment and the miss is marked. Timing keeps a good player rolling; mashing runs dry.
+const ROLL_N = +(Q.get('rolln') || 2), ROLL_CD = +(Q.get('rollcd') || 2.0), ROLL_IF = +(Q.get('rollif') || 0.3);   // (the URL values are for the balance probe)
 const RUN_SPD = 5.0, ROLL_T = 0.6;   // 4.2 → 5.0 m/s (2026-12-11 overhaul: getting to the next pack should be quick)
 let RUN_BASE = 1.55, STRIDE = 0.8;   // (12-12: this declaration had slipped into the comment above, so __dbg.runBase threw)
 // Hero locomotion and reactions from the retarget of text-to-motion clips (tools/retarget_mg.mjs, cfgMG.json): a two-handed guard idle, a shoulder-carry run
@@ -1273,8 +1277,10 @@ const chestAt = e => { const v = e.root.worldToLocal(V3().setFromMatrixPosition(
 // moves the enemy by an offset in its own frame and puts the same offset (the other way) on the body, to be faded out over sec
 const kdShift = (e, off, fade, sec) => { const ry = e.root.rotation.y; e.pos.x += off.x * Math.cos(ry) + off.z * Math.sin(ry); e.pos.z += -off.x * Math.sin(ry) + off.z * Math.cos(ry); e.kdB = fade; e.kdBw = 0; e.kdBs = sec; };
 function killEnemy(e, d) { const lying = e.st === 'down' && !e.kdR; e.alive = false; e.set('dead'); player.kills++; onKill(e); sfx.die(); cinderAt(e.pos.clone().add(V3(0, 1.1, 0)), 12, 2.2, 2.5, 1.6, 0.5);
-  if (!e.boss && waveLeft <= 0 && !enemies.some(o => o.alive)) { slowmoT = Math.max(slowmoT, 0.55); zoomKick = 1.3; punch = 1; }   // the last one of a wave falls in slow motion puff(e.pos, 12, 1.6, 1.3); burst(e.pos.clone().add(V3(0, 1.1, 0)), 22, new THREE.Color(2.2, 0.62, 0.16), 1.4, 2.6, 1.5, -1.6); ash(e.pos.clone().add(V3(0, 1.0, 0)), 26, d); smoke(e.pos, 6, { col: [0.12, 0.11, 0.1], alpha: 0.5, rise: 1.3, size: 0.55, grow: 2.6, life: 2.2, y: 0.8, spread: 0.6 }); starFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(1.5, 0.5, 0.18), 2.4, 0.2); flash(e.pos.clone().add(V3(0, 1.3, 0)), 0xff6a30, 14, 0.25);
-  const T = e.T; if (T.death && !lying) e.play(T.death[Math.floor(RS() * T.death.length)], false, 0.08, T.steel ? 1.3 : 1.18);   // killed where he lies: he stays down e.kb.multiplyScalar(1.6); e.dd = d.clone(); e.thud = 0;
+  if (!e.boss && waveLeft <= 0 && !enemies.some(o => o.alive)) { slowmoT = Math.max(slowmoT, 0.55); zoomKick = 1.3; punch = 1; }   // the last one of a wave falls in slow motion
+  puff(e.pos, 12, 1.6, 1.3);   /* 12-12: this death burst (and the next line's throw) had slipped into the comments above on 12-10 and never ran */ burst(e.pos.clone().add(V3(0, 1.1, 0)), 22, new THREE.Color(2.2, 0.62, 0.16), 1.4, 2.6, 1.5, -1.6); ash(e.pos.clone().add(V3(0, 1.0, 0)), 26, d); smoke(e.pos, 6, { col: [0.12, 0.11, 0.1], alpha: 0.5, rise: 1.3, size: 0.55, grow: 2.6, life: 2.2, y: 0.8, spread: 0.6 }); starFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(1.5, 0.5, 0.18), 2.4, 0.2); flash(e.pos.clone().add(V3(0, 1.3, 0)), 0xff6a30, 14, 0.25);
+  const T = e.T; if (T.death && !lying) e.play(T.death[Math.floor(RS() * T.death.length)], false, 0.08, T.steel ? 1.3 : 1.18);   // killed where he lies: he stays down
+  e.kb.multiplyScalar(1.6); e.dd = d.clone(); e.thud = 0;
   if (e.kind !== 'apostate') { blood(e.pos.clone().add(V3(0, 1, 0)), 40, d, 4.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.6), e.boss ? 4 : 1.4 + RS()); }
   else { ash(e.pos.clone().add(V3(0, 1.4, 0)), 60, d); burst(e.pos.clone().add(V3(0, 1.4, 0)), 30, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 1.0, 1); flash(e.pos.clone().add(V3(0, 1.5, 0)), 0xff3020, 24, 0.4); }
   if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); }
@@ -1302,7 +1308,9 @@ function updatePlayer(dt) {
   const Pl = player; Pl.tickBase(dt);
   if (Pl.st !== 'dodge' || cineT > 0) { if (Pl.rollK || Pl.rollA) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); } if (Pl.st === 'dodge') Pl.set('idle'); }
   if ((Pl.st !== 's3' || cineT > 0) && Pl.airY) { Pl.airY = 0; Pl.lift.position.y = 0; }
-  if (cineT > 0) { Pl.vel.multiplyScalar(0.8); if (Pl.st === 'run') Pl.set('idle'); Pl.play(IDLE_CLIP, true, 0.3); if (trail) trail.target = 0; return; } for (const k in Pl.cds) Pl.cds[k] = Math.max(0, Pl.cds[k] - dt); Pl.iframe = Math.max(0, Pl.iframe - dt); if (Pl.st !== 'dead') uiRegen(dt);
+  if (cineT > 0) { Pl.vel.multiplyScalar(0.8); if (Pl.st === 'run') Pl.set('idle'); Pl.play(IDLE_CLIP, true, 0.3); if (trail) trail.target = 0; return; } for (const k in Pl.cds) Pl.cds[k] = Math.max(0, Pl.cds[k] - dt); Pl.iframe = Math.max(0, Pl.iframe - dt);
+  if (Pl.rolls === undefined) { Pl.rolls = ROLL_N; Pl.rollCd = 0; } if (Pl.rolls < ROLL_N && (Pl.rollCd -= dt) <= 0) { Pl.rolls++; Pl.rollCd = Pl.rolls < ROLL_N ? ROLL_CD : 0; }   // roll charges come back one at a time
+  if (Pl.st !== 'dead') uiRegen(dt);
   let mx = 0, mz = 0, acts;
   if (AUTO) { const a = autopilot(); mx = a.mx; mz = a.mz; acts = a.acts; }
   else { if (keys.has('w') || keys.has('arrowup')) mz -= 1; if (keys.has('s') || keys.has('arrowdown')) mz += 1; if (keys.has('a') || keys.has('arrowleft')) mx -= 1; if (keys.has('d') || keys.has('arrowright')) mx += 1;
@@ -1326,7 +1334,8 @@ function updatePlayer(dt) {
   { const on = (Pl.st === 'atk' || Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
-  if (acts.has('dodge') && canRoll) { Pl.qT = 0; Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = ROLL_T * 0.8; Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
+  if (acts.has('dodge') && canRoll && !(Pl.rolls > 0)) denySkill('dash', 'roll');   // out of charges: the button shakes (throttled), the press stays queued for 0.3 s
+  if (acts.has('dodge') && canRoll && Pl.rolls > 0) { Pl.rolls--; if (!(Pl.rollCd > 0)) Pl.rollCd = ROLL_CD; Pl.pdDone = false; Pl.qT = 0; Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = Math.max(Pl.iframe, ROLL_IF); Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
   else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.swOn = false; Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
   else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.qT = 0; Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); if (Pl.swOn) { swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
   else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.swOn = false; Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
@@ -1454,7 +1463,7 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
   else { const u = clamp((t - tl + 0.1) / 0.3, 0, 1); L = mix(C.spin, C.fin, 1 - Math.pow(1 - u, 2)); om = 1 - u; }
   Pl.root.rotation.y -= dt * om * C.w * (Pl.wSp || 1); const ry = Pl.root.rotation.y;
   SW_V.set(Math.sin(L[0] * D) * Math.cos(L[1] * D), Math.sin(L[1] * D), Math.cos(L[0] * D) * Math.cos(L[1] * D)); SW_X.set(SW_V.z, 0, -SW_V.x).normalize();
-  const ha = L[0] * L[5] * D; SW_HD.set(Math.sin(ha), -0.1, Math.cos(ha)).normalize(); const drop = C.drop * (t < C.T0 ? 0.5 * wA : 1);   // in the spin the arms point almost along the blade: both straight out, the blade carrying on from them const drop = C.drop * (t < C.T0 ? 0.5 * wA : 1);
+  const ha = L[0] * L[5] * D; SW_HD.set(Math.sin(ha), -0.1, Math.cos(ha)).normalize(); const drop = C.drop * (t < C.T0 ? 0.5 * wA : 1);   // in the spin the arms point almost along the blade: both straight out, the blade carrying on from them
   SW_H.fromArray(C.pv).addScaledVector(SW_HD, L[2]); SW_H.y -= drop;
   if (wA < 1 && F) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); SW_H.lerp(F.h, 1 - wA); }
   const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); S.xk = t < C.T0 ? wA : 1; S.xr = L[4]; S.gy = L[6]; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd);   // arms held out from the shoulders (see poseSwing)
@@ -1534,7 +1543,8 @@ function leapSlam() { const Pl = player; const p = Pl.pos.clone().addScaledVecto
   cinderAt(p.clone().setY(0.5), HQ ? 40 : 18, 6, 4.5, 2.0, 0.6); heatAdd(p.clone().setY(0.8), 2.6, 0.6);   // (12-12: these two had slipped into the comment above and never ran)
   const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(p, LR)) { const d = e.pos.distanceTo(p) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', p, { kb: 13 * (1 - d / 7), col: '#ffb45a', big: 1.2, mul: ST.leapMul }); } }
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
-function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, n >= Pl.maxHp * 0.15 ? 0.03 : 0); sfx.hurt();   /* 12-12: the 30 ms world freeze only for a big blow (it hitched crowds) */
+function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st === 'dodge' && Pl.stT <= ROLL_IF + 0.02 && !Pl.pdDone) perfectDodge();
+  if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, n >= Pl.maxHp * 0.15 ? 0.03 : 0); sfx.hurt();   /* 12-12: the 30 ms world freeze only for a big blow (it hitched crowds) */
   vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
   if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing
   punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);   // (12-12: had slipped into the comment above and never ran)
@@ -1625,6 +1635,9 @@ let wave = 0, waveLeft = 0, waveTimer = 1.5, spawnT = 0;
 const banEl = document.getElementById('banner'); let banT = 0;
 const bossEl = document.getElementById('boss'), bfEl = document.getElementById('bf');
 let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
+// A blow that would have landed inside the roll's safe window (once per roll): the charge comes back, a beat of slow motion, a pale mark where it missed.
+function perfectDodge() { const Pl = player; Pl.pdDone = true; Pl.pdN = (Pl.pdN || 0) + 1; if (Pl.rolls < ROLL_N) { Pl.rolls++; if (Pl.rolls >= ROLL_N) Pl.rollCd = 0; }
+  slowmoT = Math.max(slowmoT, 0.22); dmgNum(Pl.pos, '회피', '#d8cdb8', 0.85); chroma = Math.max(chroma, 0.35); sfx.whoosh(1.5); }
 function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }

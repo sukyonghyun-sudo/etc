@@ -16,6 +16,7 @@ const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gm
 const actEls = [...document.querySelectorAll('#ab .sk[data-a]')];
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
+const dashEl = $('.sk.dash'), dashCd = dashEl.querySelector('.cd'), dashPips = [...dashEl.querySelectorAll('.rp i')];   // roll charges (P3)
 const ghost = { hp: 1, mp: 1, hpT: 0, mpT: 0 };
 // vitals are plain bars: the fill follows the value, a pale ghost bar lags behind sudden losses. DOM writes happen only when the text or width changes.
 const setW = (el, f) => { const s = (clamp(f, 0, 1) * 100).toFixed(1) + '%'; if (el._w !== s) { el._w = s; el.style.width = s; } };
@@ -111,6 +112,8 @@ function uiFrame(dt, paused) {
   for (const s of actEls) s.classList.toggle('act', s.dataset.a === Pl.st);
   for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.s.classList.toggle('cool', cd > 0); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
+  { const r = Pl.rolls ?? ROLL_N, f = Pl.rolls < ROLL_N ? 1 - Pl.rollCd / ROLL_CD : 1; dashPips.forEach((e, i) => e.style.setProperty('--f', (i < r ? 100 : i === r ? f * 100 : 0).toFixed(0) + '%'));
+    dashCd.style.setProperty('--p', (r <= 0 ? (1 - f) * 100 : 0).toFixed(1) + '%'); dashEl.classList.toggle('cool', r <= 0); if (dashEl._r === 0 && r > 0) { dashEl.classList.remove('ready'); void dashEl.offsetWidth; dashEl.classList.add('ready'); } dashEl._r = r; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
   H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); for (const e of $$('.htabs .hpt')) e.textContent = PS.pts > 0 ? PS.pts : ''; 
   if (uiDirty.buffs) { uiDirty.buffs = false; renderBuffs(); } for (const b of BUFFS) if (b.el) { b.el.querySelector('i').style.setProperty('--p', ((1 - b.t / b.dur) * 100).toFixed(1) + '%'); b.el.querySelector('b').textContent = b.t >= 10 ? Math.ceil(b.t) + 's' : b.t.toFixed(1); }
