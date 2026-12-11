@@ -2207,12 +2207,17 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
 composer.addPass(grade);
 // Fit the view to the window. Phones send the rotation's resize before the new size is known (and the toolbar sliding in or out sends none at all),
 // so a landscape phone could keep the portrait-sized picture squeezed into the wide screen (user 12-11: the screen looks stretched in landscape).
-// So: fit on every resize, rotation and visual-viewport change, again a little later, and four times a second if the window and the picture disagree.
-let fitW = innerWidth, fitH = innerHeight;
-function fitView() { fitW = innerWidth; fitH = innerHeight; renderer.setSize(fitW, fitH); composer.setSize(fitW, fitH); camera.aspect = fitW / fitH; camera.updateProjectionMatrix(); syncRes(); }
+// So: fit on every resize and rotation, again a little later, and twice a second check whether the window and the picture disagree.
+// A fit only happens when something actually differs: setting the canvas size, even to the same value, throws away and re-creates the drawing buffer,
+// and an iPhone that did that over and over ran out of memory and Safari killed the page (user 12-11 13:51: the game from git does not open on the phone).
+// The same window size is refitted at most 3 times, so a canvas that never matches can not start a loop; the visual-viewport event (pinch, toolbar) is not used.
+let fitW = innerWidth, fitH = innerHeight, fitN = 0;
+function fitView() { const w = innerWidth, h = innerHeight, c = renderer.domElement;
+  if (w === fitW && h === fitH) { if (Math.abs(c.clientWidth - w) <= 1 && Math.abs(c.clientHeight - h) <= 1) return; if (++fitN > 3) return; } else fitN = 0;
+  fitW = w; fitH = h; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); syncRes(); }
 const fitSoon = () => { fitView(); for (const ms of [120, 350, 800]) setTimeout(fitView, ms); };
-addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSoon); if (window.visualViewport) visualViewport.addEventListener('resize', fitSoon);
-setInterval(() => { const c = renderer.domElement; if (innerWidth !== fitW || innerHeight !== fitH || Math.abs(c.clientWidth - innerWidth) > 1 || Math.abs(c.clientHeight - innerHeight) > 1) fitView(); }, 250);
+addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSoon);
+setInterval(fitView, 500);
 
 // ================================================================ ICONS — every item, skill, status and menu icon is painted here at load (no glyphs, no placeholder images)
 const ICONS = {};

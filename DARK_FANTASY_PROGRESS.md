@@ -495,3 +495,10 @@ Method: the autopilot plays in real time (`gaudit.js`, 150–240 s) with a scree
 - Clicking a label still walks to the loot and picks it up (13 labels → 10 after one click, the nearby gold and potion auto-picked on the way).
 - New test helper `__dbg.ui.dropAt(x, z, n)` (items, gold and a potion at one spot); not reachable from the game UI.
 - Checks: desktop 1280×720 and phone 844×390 screenshots, skills run 0 errors. Frames `DARK_FANTASY_REPORTS/2026-12-11/16_loot_labels_before_after.jpg`, `16_loot_labels_phone.jpg`.
+
+## iPhone: page killed by Safari after the landscape fit (2026-12-11, 14:1x, user Slack DM 13:37–13:53: "the game from git does not open", iPhone screenshot "a problem repeatedly occurred")
+- Cause (most likely; no iPhone here to confirm): the landscape re-fit added in 096c6fd set the canvas size on every resize, visual-viewport and 250 ms check, even when nothing had changed. Setting a canvas size, even to the same value, throws away and re-creates its drawing buffer; an iPhone sends visual-viewport events constantly (toolbar, scroll) and its canvas can sit a pixel off the window, so the buffer was rebuilt several times a second until Safari ran out of memory and killed the page.
+- Measured in Chrome with a phone-sized window, a canvas 3 px off the window and 20 resize/viewport events in 6 s: 160 canvas re-creations before, 1 after.
+- Fix: a fit happens only when the window size changed or the canvas actually disagrees with it; the same size is refitted at most 3 times; the visual-viewport event is no longer used; the check runs every 0.5 s.
+- The landscape fit still works (rotation test: portrait → landscape → stale portrait size corrected within 0.6 s → portrait). `gfinal` phone and desktop 0 errors. Frame `DARK_FANTASY_REPORTS/2026-12-11/17_phone_after_fit_fix.png`.
+- Open: confirm on the user's iPhone.
