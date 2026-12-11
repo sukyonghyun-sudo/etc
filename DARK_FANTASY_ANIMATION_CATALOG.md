@@ -51,3 +51,4 @@
 - 12-12 phone reloads pass 2: no animation changes.
 - 12-12 W1 rest (feet): no clip changes. Hero toes now follow the posed foot (toeRel / toesFollow; they are skinned to root-hung IK handles). New ground contact for every character (groundFix): sampled soles keep the body out of the floor (raise up to 12 cm, eased down), the hero's toes tip up about the ankle when still under.
 - 12-12 W2: no clip changes. New procedural layer poseStance (STANCE data per weapon): mace shoulder rest, scythe slanted high port, eased over 0.25 s on MG Idle / MG Stop; greatsword keeps the clip guard.
+- 12-12 W3: no clip changes. Turn rate into a wind-up per weapon (WPHYS.turn: gs 22, mace 11, scythe 30); hit stop on the hero's weapon and in the victims scaled per weapon.
