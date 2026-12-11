@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ashen Vale — UI 스타일 제안 6안</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #171513; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --gold: #c9a46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 18px 80px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 2rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  h2 { font-size: 1.2rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 6px; }
+  a { color: var(--gold); }
+  ul { padding-left: 1.2em; margin: 8px 0; } li { margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  .note { background: var(--panel); border-left: 3px solid var(--gold); padding: 10px 14px; margin: 14px 0; color: #cfc6b8; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .grid figure { margin: 0; background: var(--panel); border: 1px solid var(--line); cursor: zoom-in; }
+  .grid img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+  .grid figcaption { font-size: .82rem; color: var(--dim); padding: 5px 8px; }
+  .style { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px 18px; margin: 18px 0; }
+  .style h3 { margin-top: 0; font-size: 1.25rem; font-family: Georgia, serif; font-weight: 400; }
+  .style .tag { display: inline-block; font-size: .78rem; color: var(--dim); border: 1px solid var(--line); padding: 1px 8px; margin: 0 6px 6px 0; }
+  .sw { display: inline-flex; gap: 4px; vertical-align: middle; margin-left: 6px; }
+  .sw i { width: 22px; height: 22px; display: inline-block; border: 1px solid #000; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } }
+  .bar { position: sticky; top: 0; z-index: 5; background: rgba(14,13,12,.94); padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .bar span { color: var(--dim); font-size: .85rem; margin: 0 4px 0 10px; }
+  .bar button { background: #1d1a17; color: var(--text); border: 1px solid #3a342e; padding: 4px 11px; font: inherit; font-size: .86rem; cursor: pointer; }
+  .bar button.on { border-color: var(--gold); color: #f0e2c6; background: #2a231b; }
+  .stars { color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
+  #lb { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 20; flex-direction: column; }
+  #lb.on { display: flex; }
+  #lb img { max-width: 96vw; max-height: 84vh; }
+  #lb .cap { color: #cfc6b8; margin-top: 10px; font-size: .95rem; text-align: center; padding: 0 12px; }
+  #lb button { position: absolute; background: rgba(30,27,24,.85); color: #eee; border: 1px solid #555; font-size: 1.4rem; width: 48px; height: 48px; cursor: pointer; }
+  #lbx { top: 14px; right: 14px; } #lbp { left: 10px; top: 45%; } #lbn { right: 10px; top: 45%; }
+  .hide { display: none !important; }
+  @media (max-width: 720px) { .bar { position: static; } }
+</style></head>
+<body><main>
+<h1>Ashen Vale — UI 스타일 제안</h1>
+<p class="sub">2026-12-12 · 6가지 스타일 × 8개 화면 = 시안 48장 (Magnific으로 생성, 3,120 크레딧) · 사용자 DM 02:27 요청</p>
+
+<div class="note">이 시안들은 <b>방향을 고르기 위한 콘셉트 이미지</b>예요. 그림 속 글자나 숫자는 AI가 그린 것이라 틀린 데가 있을 수 있어요. 고르신 방향은 시안을 잘라 쓰지 않고, 프레임 조각·아이콘·글꼴을 하나씩 새로 만들어 실제 게임 UI(HTML/CSS)에 적용해요. 다른 게임의 화면·아이콘·로고는 따라 하지 않았어요. 조사한 것은 정보 배치와 사용성 원칙뿐이에요.</div>
+
+<h2>1. 지금 UI — 무엇이 'AI가 만든 것 같은' 느낌을 주나</h2>
+<div class="grid" data-set="now">
+  <figure data-cap="지금 — 전투 화면 HUD"><img src="img/now_hud.jpg" loading="lazy" alt="지금 HUD"><figcaption>전투 화면 HUD</figcaption></figure>
+  <figure data-cap="지금 — 캐릭터 능력치"><img src="img/now_char.jpg" loading="lazy" alt="지금 캐릭터"><figcaption>캐릭터 능력치</figcaption></figure>
+  <figure data-cap="지금 — 인벤토리"><img src="img/now_inv.jpg" loading="lazy" alt="지금 인벤토리"><figcaption>인벤토리</figcaption></figure>
+  <figure data-cap="지금 — 스킬"><img src="img/now_skill.jpg" loading="lazy" alt="지금 스킬"><figcaption>스킬</figcaption></figure>
+  <figure data-cap="지금 — 퀘스트"><img src="img/now_quest.jpg" loading="lazy" alt="지금 퀘스트"><figcaption>퀘스트</figcaption></figure>
+  <figure data-cap="지금 — 메뉴"><img src="img/now_pause.jpg" loading="lazy" alt="지금 메뉴"><figcaption>메뉴</figcaption></figure>
+</div>
+<ul>
+  <li><b>재질이 없어요.</b> 패널이 검은 단색에 1px 선만 있어서, 이 게임만의 물건(쇠·돌·가죽)으로 보이지 않고 범용 템플릿처럼 보여요.</li>
+  <li><b>글자 계층이 약해요.</b> 능력치·메뉴 글자가 작고 회색이라 대비가 낮아요. 제목, 값, 설명의 크기 차이가 작아요.</li>
+  <li><b>아이콘 화풍이 섞여 있어요.</b> 스킬 아이콘은 원형 그림인데, 아이템 아이콘은 파랑·빨강 배경의 채도가 높아 서로 다른 게임처럼 보여요.</li>
+  <li><b>인벤토리 공간이 좁아요.</b> 오른쪽 좁은 패널에 장비, 3D 초상, 가방이 몰려 있어 칸이 작고, 툴팁을 띄울 자리가 부족해요.</li>
+  <li><b>메뉴와 설정이 글자 목록뿐이에요.</b> 선택 상태와 영역 구분이 거의 보이지 않아요.</li>
+  <li><b>HUD가 평평해요.</b> 체력은 얇은 막대, 스킬은 원형 버튼이라 액션 RPG 특유의 무게감(테두리, 자원 표시)이 없어요.</li>
+</ul>
+
+<h2>2. 조사 — 같은 장르 게임이 공통으로 하는 것</h2>
+<table>
+  <tr><th>영역</th><th>장르에서 반복되는 방식</th><th>Ashen Vale에 가져올 원칙</th></tr>
+  <tr><td>HUD</td><td>화면 아래 가운데 한 줄에 체력·자원·스킬이 모이고, 체력과 자원은 구슬(오브)이나 굵은 막대로 양쪽 끝에 둬요. 위쪽은 미니맵과 퀘스트 추적만 두고 화면 가운데는 비워요. 소울라이크 계열은 왼쪽 위 얇은 막대만 써서 장면을 최대한 보여 줘요.</td><td>HUD는 화면의 15 % 안. 체력은 시선이 자주 가니 크게, 나머지는 작게</td></tr>
+  <tr><td>인벤토리</td><td>한 패널에 장비 인형(페이퍼돌), 능력치, 가방 칸을 함께 둬요. 최근 작품은 아이템 크기를 하나로 통일하고, 아이콘 배경의 밝기·채도를 낮춰 등급 테두리만 눈에 띄게 해요. 화면 절반만 덮어 게임 장면을 남기기도 해요.</td><td>아이콘 배경은 어둡고 차분하게, 등급은 테두리 모양과 색으로</td></tr>
+  <tr><td>스킬</td><td>나무, 별자리, 거미줄 같은 그림 자체가 스킬 구조를 보여 줘요. 배운 칸은 밝고, 못 배운 칸은 어둡게. 오른쪽에는 선택한 스킬의 자세한 설명과 다음 단계 변화를 보여 줘요.</td><td>단계(티어)와 연결선이 한눈에 읽혀야 함. 다음 등급 수치 비교 필수</td></tr>
+  <tr><td>툴팁</td><td>이름 → 등급·종류 → 큰 숫자(공격력) → 옵션 줄 → 고유 능력 → 설명(기울임) → 요구 레벨·가격 순서가 거의 같아요. 장착 중인 것과 비교한 ▲▼ 줄을 넣어요.</td><td>순서를 고정해서 어느 툴팁이든 같은 위치에서 같은 정보를 읽게</td></tr>
+  <tr><td>아이콘</td><td>한 세트 안에서 빛 방향, 테두리, 채도가 같아요. 스테인드글라스처럼 켜졌을 때 '빛이 들어오는' 표현을 쓰는 작품도 있어요.</td><td>12개를 한 번에 같은 조건으로 만들기. 켜짐·꺼짐·쿨다운 상태를 따로</td></tr>
+  <tr><td>설정</td><td>왼쪽 세로 탭(그래픽·소리·조작·게임플레이·접근성), 오른쪽 줄마다 이름·컨트롤·값. 적용/기본값/닫기를 아래에 고정해요. 접근성(화면 흔들림, 붉은 피격 효과 끄기)을 따로 둬요.</td><td>지금 있는 설정을 이 틀로 옮기고, 흔들림·피격 효과 조절을 접근성으로</td></tr>
+</table>
+<p style="color:var(--dim);font-size:.9rem">참고: <a href="https://www.gamepressure.com/diablo-iv/interface/z0109a5">Diablo IV 인터페이스 안내 (gamepressure)</a> · <a href="https://blizzardwatch.com/2020/02/26/diablo-4-ui-design-update/">Diablo IV UI 개발 업데이트 (Blizzard Watch)</a> · <a href="https://kotaku.com/diablo-ivs-skill-trees-are-literally-trees-1845219620">Diablo IV 스킬 나무 (Kotaku)</a> · <a href="https://gamedevartisan.com/game-design/modern-games-feature-study/feature-study-d4-inventory">Diablo IV 인벤토리 분석 (Game Dev Artisan)</a> · <a href="https://medium.com/@superscott597/diablo-inventory-ui-fan-redesign-figma-principle-ue4-part-ii-3ba681e2bdf0">인벤토리 재설계 사례 (Medium)</a> · <a href="https://us.forums.blizzard.com/en/d3/t/diablo-iv-ui-ux-feedback-from-a-graphic-designer/9549">그래픽 디자이너의 UI 피드백 (Blizzard 포럼)</a> · <a href="https://mobalytics.gg/poe-2/guides/user-interface">Path of Exile 2 UI 안내 (Mobalytics)</a> · <a href="https://interfaceingame.com/games/grim-dawn/">Grim Dawn 화면 모음 (Interface In Game)</a> · <a href="https://www.gameuidatabase.com/index.php?scrn=100">인벤토리 화면 1,600여 장 (Game UI Database)</a></p>
+
+<h3>'AI 느낌'을 없애는 규칙 (6안 모두에 적용)</h3>
+<ul>
+  <li>스타일마다 <b>재질을 하나</b>만 정하고 모든 프레임·버튼·아이콘 테두리에 똑같이 써요. 재질이 섞이면 조립한 티가 나요.</li>
+  <li>프레임에 <b>실제 사용 흔적</b>(긁힘, 그을음, 모서리 마모)을 넣되 모든 칸에 똑같이 반복하지 않아요.</li>
+  <li><b>빛은 한 곳만</b>: 선택·활성 상태에만 빛을 쓰고 나머지는 꺼 둬요. 모든 것이 빛나면 싸구려처럼 보여요.</li>
+  <li><b>등급은 모양으로도</b>: 색맹이나 작은 폰 화면에서도 구분되게 테두리 장식을 등급마다 다르게 해요.</li>
+  <li><b>글꼴 두 개</b>: 제목은 세리프(명조 계열), 숫자와 본문은 읽기 쉬운 고딕. 숫자는 고정폭으로 맞춰 흔들리지 않게 해요.</li>
+</ul>
+
+<div class="bar" id="bar">
+  <span>스타일</span>
+  <button data-s="all" class="on">전체</button><button data-s="A">A 단철</button><button data-s="B">B 성유물함</button><button data-s="C">C 납골당</button><button data-s="D">D 잉크와 재</button><button data-s="E">E 성당 창</button><button data-s="F">F 순례자 가죽</button>
+  <span>화면</span>
+  <button data-c="all" class="on">전체</button><button data-c="hud">전투 HUD</button><button data-c="inv">인벤토리</button><button data-c="skill">스킬</button><button data-c="opt">설정</button><button data-c="icons">아이콘·키트</button><button data-c="mobile">모바일</button><button data-c="tip">툴팁 등급</button><button data-c="title">타이틀</button>
+</div>
+
+<h2>3. 스타일 6안</h2>
+<div id="styles"></div>
+
+<h2>4. 비교</h2>
+<table>
+  <tr><th>안</th><th>게임과 어울림</th><th>폰에서 읽기</th><th>구현 난이도</th><th>개성</th><th>한 줄 평</th></tr>
+  <tr><td>A 단철</td><td class="stars">★★★★★</td><td class="stars">★★★★☆</td><td>낮음 (CSS 9-slice 프레임 + 아이콘)</td><td class="stars">★★★☆☆</td><td>지금 게임(쇠 갑옷, 불씨)과 가장 자연스럽게 이어짐</td></tr>
+  <tr><td>B 성유물함</td><td class="stars">★★★★☆</td><td class="stars">★★★☆☆</td><td>중간 (양피지 배경 위 글자 대비 관리 필요)</td><td class="stars">★★★★☆</td><td>따뜻하고 고급스러움. 밝은 양피지가 전투 화면에서는 튈 수 있음</td></tr>
+  <tr><td>C 납골당</td><td class="stars">★★★★☆</td><td class="stars">★★★★☆</td><td>낮음</td><td class="stars">★★☆☆☆</td><td>시안에서 뼈 장식이 약하게 나와 A와 비슷해짐. 뼈 장식을 더 키워야 개성이 생김</td></tr>
+  <tr><td>D 잉크와 재</td><td class="stars">★★★★☆</td><td class="stars">★★★★★</td><td>가장 낮음</td><td class="stars">★★★☆☆</td><td>장면이 가장 잘 보이고 폰에 최적. 대신 '무게감'은 약함</td></tr>
+  <tr><td>E 성당 창</td><td class="stars">★★★★★</td><td class="stars">★★★☆☆</td><td>높음 (아이콘 전부 유리화 스타일로 새로)</td><td class="stars">★★★★★</td><td>성기사·심판 테마와 딱 맞고 가장 기억에 남음. 화려해서 절제가 관건</td></tr>
+  <tr><td>F 순례자 가죽</td><td class="stars">★★★☆☆</td><td class="stars">★★★★☆</td><td>중간</td><td class="stars">★★★★☆</td><td>여행자·수집 느낌. 기사단 판타지보다는 모험물에 가까움</td></tr>
+</table>
+
+<h2>5. 제 추천</h2>
+<ul>
+  <li><b>기본 틀은 A 단철</b>: 프레임·패널·버튼·인벤토리·설정. 지금 게임의 쇠 갑옷과 불씨 색에 바로 맞고, 폰에서도 잘 읽혀요.</li>
+  <li><b>스킬 아이콘과 스킬창은 E 성당 창</b>: '심판', '성화' 같은 성기사 스킬과 잘 어울리고, 켜짐·꺼짐·쿨다운을 '빛이 들어오는 유리'로 보여 줄 수 있어요. 아이콘 12개를 이 화풍 하나로 통일해요.</li>
+  <li><b>모바일 HUD는 D 잉크와 재처럼 가볍게</b>: 폰 화면은 작으니 프레임을 줄이고 장면을 넓게 보여 줘요.</li>
+  <li>다른 조합을 원하시면 DM으로 "A+E" 같이 알려 주세요. 한 안만 골라도 돼요.</li>
+</ul>
+<h3>고르시면 이렇게 적용해요</h3>
+<ol>
+  <li>프레임 조각(모서리·가장자리·가운데)을 Magnific으로 새로 만들어 CSS 9-slice로 모든 패널·버튼에 입히기</li>
+  <li>스킬 아이콘 12개와 아이템 등급 테두리 6개를 같은 조건으로 한 번에 생성해 교체 (켜짐·꺼짐·쿨다운 상태 포함)</li>
+  <li>제목 글꼴은 무료 상업 사용 가능한 OFL 명조 계열로 바꾸고 출처를 에셋 목록에 기록</li>
+  <li>인벤토리를 넓은 한 패널(장비 인형 · 능력치 · 가방)로 재배치하고, 툴팁 순서 고정</li>
+  <li>설정을 세로 탭 + 접근성 분리 구조로 정리 (지금 있는 설정은 그대로 유지)</li>
+  <li>HUD와 모바일 버튼 재디자인 → 모든 버튼이 실제로 동작하는지 PC·폰 화면에서 스크린샷으로 검증</li>
+</ol>
+</main>
+
+<div id="lb" role="dialog" aria-modal="true"><button id="lbx" aria-label="닫기">✕</button><button id="lbp" aria-label="이전">‹</button><button id="lbn" aria-label="다음">›</button><img id="lbi" alt=""><div class="cap" id="lbc"></div></div>
+
+<script>
+const S = {
+  A: { n: '단철', e: 'Forged Iron', d: '두드려 검게 그을린 쇠 프레임에 작은 리벳과 단조 흔적. 패널은 숯빛 검정, 선택한 칸에만 불씨 같은 주황 빛. 전설 등급에만 핏빛 붉은색.', acc: ['#d9772e', '#8e2a22', '#e7dccb'],
+       good: ['지금 게임의 쇠 갑옷·불씨 효과와 같은 재료라 바로 어울림', '어두운 배경이라 전투 장면 위에서도 튀지 않음', '프레임이 단순해서 CSS로 옮기기 쉬움'],
+       risk: ['다크 판타지 게임에서 흔한 재질이라 개성은 보통', '빛을 아껴 쓰지 않으면 평범해짐'] },
+  B: { n: '성유물함', e: 'Reliquary', d: '교회 성유물함처럼 짙은 호두나무 조각에 빛바랜 금박 테두리. 내용은 낡은 양피지에 갈색 잉크와 장식 머리글자. 선택·새 아이템은 붉은 봉랍 도장.', acc: ['#bba889', '#a67c3d', '#9c2a20'],
+       good: ['가장 따뜻하고 손으로 만든 느낌이 강함', '봉랍 도장으로 "새 아이템/선택"을 표시하는 아이디어가 독특함', '퀘스트·대화 화면과 특히 잘 맞음'],
+       risk: ['밝은 양피지가 어두운 전투 화면에서는 눈에 띄게 밝음', '양피지 위 작은 글자는 폰에서 대비가 낮아질 수 있음'] },
+  C: { n: '납골당', e: 'Ossuary', d: '누렇게 바랜 뼈와 회색 석회암을 깎은 프레임, 모서리에만 척추·갈비뼈 장식. 잿빛과 뼈 색, 차가운 촛불 빛. 위험·전설에만 마른 핏빛.', acc: ['#d8ccb0', '#989080', '#6e1e18'],
+       good: ['무덤·묘지 배경과 잘 맞음', '색이 차분해서 정보가 잘 읽힘'],
+       risk: ['시안에서는 뼈 장식이 약하게 나와 A와 비슷해 보임 → 고르시면 뼈 장식을 더 키워 다시 만듦', '뼈 장식을 과하게 하면 유치해질 수 있음'] },
+  D: { n: '잉크와 재', e: 'Ink and Ash', d: '무거운 프레임 없이 1px 가는 선과 장면으로 스며드는 검은 그라데이션, 제목 뒤 먹물 붓자국. 여백을 넉넉히, 우아한 세리프 글자에 흐린 금색 하나만.', acc: ['#c9b27a', '#e6e2da', '#8e2a22'],
+       good: ['장면이 가장 넓게 보이고 폰에 가장 적합', '글자가 크고 또렷해서 읽기 쉬움', '만들기 가장 쉬움'],
+       risk: ['무게감과 "손에 잡히는 물건" 느낌은 약함', '너무 비우면 오히려 미완성처럼 보일 수 있음'] },
+  E: { n: '성당 창', e: 'Cathedral Glass', d: '고딕 성당의 뾰족 아치와 사엽 장식을 어두운 백랍으로. 스킬·아이템 아이콘은 납선으로 이은 스테인드글라스(짙은 와인색, 연기 낀 호박색, 청회색)이고, 켜지면 뒤에서 빛이 들어오는 것처럼 빛남.', acc: ['#7a1e2a', '#c98a3a', '#5b6f86'],
+       good: ['성기사·심판·성화 같은 스킬 주제와 딱 맞음', '켜짐/꺼짐/쿨다운을 "빛이 들어오는 유리"로 표현할 수 있어 기능과 연출이 하나', '6안 중 가장 기억에 남는 개성'],
+       risk: ['아이콘을 전부 이 화풍으로 새로 만들어야 해서 작업량이 큼', '장식이 많아 폰에서는 줄여야 함'] },
+  F: { n: '순례자 가죽', e: "Pilgrim's Leather", d: '낡은 흑갈색 가죽에 박음질, 놋쇠 버클과 리벳, 해진 천 감개. 이름표는 끈으로 묶은 양피지 꼬리표. 여행 일지를 펼친 느낌, 따뜻한 촛불 빛.', acc: ['#b09c7d', '#a8782f', '#8e2a22'],
+       good: ['아이템을 모으고 정리하는 재미가 살아나는 느낌', '꼬리표 라벨이 정보 구분에 실용적'],
+       risk: ['기사단·성전 분위기보다는 모험·탐험물에 가까움', '갈색이 많아 화면 전체가 탁해질 수 있음'] },
+};
+const C = { hud: '전투 HUD', inv: '인벤토리·장비', skill: '스킬창', opt: '설정', icons: '아이콘·UI 키트', mobile: '모바일 화면', tip: '아이템 툴팁 등급', title: '타이틀·저장 선택' };
+const PAL = {"A": ["#191a19", "#111313", "#383632", "#1f1c1a", "#202324", "#2c2824", "#5a5854"], "B": ["#181a19", "#272624", "#4c3e2f", "#34281f", "#bba889", "#353633", "#696153"], "C": ["#171a1b", "#242627", "#5b5a53", "#323636", "#464139", "#989080", "#2e2a27"], "D": ["#0e1315", "#16191b", "#353937", "#1c1c1c", "#1f2528", "#2b2b29", "#575957"], "E": ["#15191b", "#1e2224", "#41413e", "#282e30", "#37332e", "#282422", "#63625d"], "F": ["#191c1c", "#282623", "#352820", "#4a3b2e", "#323636", "#61564a", "#b09c7d"]};
+const host = document.getElementById('styles');
+for (const [k, s] of Object.entries(S)) {
+  const sec = document.createElement('section'); sec.className = 'style'; sec.dataset.s = k;
+  sec.innerHTML = `<h3>${k}. ${s.n} <span style="color:var(--dim);font-size:.9rem">${s.e}</span></h3>
+    <div><span class="tag">재질·색</span>${s.d}</div>
+    <div style="margin:8px 0"><span class="tag">측정한 바탕색</span><span class="sw">${PAL[k].map(c => `<i style="background:${c}" title="${c}"></i>`).join('')}</span>
+      <span class="tag" style="margin-left:12px">강조색</span><span class="sw">${s.acc.map(c => `<i style="background:${c}" title="${c}"></i>`).join('')}</span></div>
+    <div class="cols"><div><b>좋은 점</b><ul>${s.good.map(x => `<li>${x}</li>`).join('')}</ul></div><div><b>주의할 점</b><ul>${s.risk.map(x => `<li>${x}</li>`).join('')}</ul></div></div>
+    <div class="grid" data-set="${k}">${Object.entries(C).map(([c, cn]) => `<figure data-c="${c}" data-full="img/${k}_${c}.jpg" data-cap="${k}. ${s.n} — ${cn}"><img src="img/${k}_${c}_t.jpg" loading="lazy" alt="${s.n} ${cn}"><figcaption>${cn}</figcaption></figure>`).join('')}</div>`;
+  host.appendChild(sec);
+}
+// filters
+let fs = 'all', fc = 'all';
+function apply() {
+  document.querySelectorAll('section.style').forEach(sec => sec.classList.toggle('hide', fs !== 'all' && sec.dataset.s !== fs));
+  document.querySelectorAll('section.style figure').forEach(f => f.classList.toggle('hide', fc !== 'all' && f.dataset.c !== fc));
+}
+document.getElementById('bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.s) { fs = b.dataset.s; document.querySelectorAll('#bar [data-s]').forEach(x => x.classList.toggle('on', x === b)); }
+  if (b.dataset.c) { fc = b.dataset.c; document.querySelectorAll('#bar [data-c]').forEach(x => x.classList.toggle('on', x === b)); }
+  apply(); });
+// lightbox over the figures that are visible now
+const lb = document.getElementById('lb'), lbi = document.getElementById('lbi'), lbc = document.getElementById('lbc'); let list = [], at = 0;
+function show(i) { at = (i + list.length) % list.length; const f = list[at]; lbi.src = f.dataset.full || f.querySelector('img').src; lbc.textContent = f.dataset.cap + `  (${at + 1} / ${list.length})`; }
+document.addEventListener('click', e => { const f = e.target.closest('.grid figure'); if (!f) return; list = [...document.querySelectorAll('.grid figure')].filter(x => !x.classList.contains('hide') && !x.closest('.hide')); show(list.indexOf(f)); lb.classList.add('on'); });
+document.getElementById('lbx').onclick = () => lb.classList.remove('on');
+document.getElementById('lbp').onclick = e => { e.stopPropagation(); show(at - 1); };
+document.getElementById('lbn').onclick = e => { e.stopPropagation(); show(at + 1); };
+lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('on'); });
+document.addEventListener('keydown', e => { if (!lb.classList.contains('on')) return; if (e.key === 'Escape') lb.classList.remove('on'); if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+</script>
+</body></html>
