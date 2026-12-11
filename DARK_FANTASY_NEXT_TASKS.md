@@ -255,3 +255,5 @@ Each item lists what "done" means.
 - [ ] Queue: new grotesque monsters with their own attacks (Magnific 3D), armour / helmet shapes
 - [x] (12-12 08시: 부푼 망자 — slam, swell-and-burst, bursts on death, bile pool and debuff; 4,140 credits) First new grotesque monster
 - [ ] Next grotesque monsters: a chain flagellant that drags the hero in, then others with their own attacks; armour / helmet shapes
+- [x] (12-12 09시: 사슬 고행자 — hooked chain that drags the hero in (roll to dodge or snap it), flail lash, self-whipping frenzy; 4,680 credits) Second grotesque monster
+- [ ] More grotesque monsters (ideas: a crawling choir of fused bodies that screams to stun, a gravedigger that buries the hero's feet, a hanged thing that drops from above); armour / helmet shapes

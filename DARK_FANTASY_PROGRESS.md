@@ -750,3 +750,18 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start in landscape / portrait / after turning, errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/59_bloated_dead.jpg.
 - Credits: 4,140 (2 concept images 160, model 1,160, rig 120, 5 motions 2,100, applying them 600); total 37,495 of 100,000.
+
+## 2026-12-12 New enemy: 사슬 고행자 (chain flagellant), second of the grotesque monsters (user DM 02:27)
+- Model, rig and six clips made with Magnific (concept B of two: a gaunt penitent in an iron cage mask, chains biting into his flesh, a hooked flail; Meshy image-to-3D, Meshy rig, six text-to-motion clips): Idle, Walk, Throw, Attack, Whip, Death. Merged with `tools/mergeclips.mjs`, resampled, meshopt + webp 1024 (620 KB), phones 512 (542 KB, KTX2 799 KB).
+- Times from the hand motion (`tools/qa/gbloatclip.js flagellant Throw,Attack,Whip`, the clip probe now takes a kind and clips): the cast leaves the hand at 0.64 s, the yank at 1.8 s (Throw played at 0.85x so the wind-up reads); the flail comes down at 0.72 s; the three lashes on his own back at 0.9, 1.5 and 2.25 s.
+- Behaviour (`flagThink` / `flagAct` / `flagTick` / `chainDraw` in tpl.html): 210 health, 2.3 m/s, mass 0.9; from wave 3, at most two alive.
+  - The hook: from 4-9.5 m he whirls the flail and hurls a hooked chain at where the hero is going. The chain is drawn in code (up to 48 iron links from his right hand to a hook, alternating link turns, sagging while slack). A roll through it makes it miss; it falls and is reeled in.
+  - Caught: half a blow, the hero is held (stagger), and on the yank dragged to 1.6 m in front of him; he goes straight into the flail. A roll while hooked snaps the chain ('사슬 끊음').
+  - Only one hook on the hero at a time; knocked out of the throw or killed, the chain goes away and the hero is free.
+  - Close in: an overhead diagonal lash with the flail.
+  - Once, below 55 % health with the hero 3 m or more away: whips his own back three times (blood, 4 % of his health each) and goes into a frenzy for 8 s: x1.3 speed, x1.25 attack speed with shorter pauses, the hook ready again at once, dripping blood.
+  - First-sighting hints in the feed for the hook and the frenzy.
+- Checked (`tools/qa/gflag.js`, game camera; `genemy.js` close-up): thrown from 6.9 m, the chain leaves the hand 0.77 s in and hooks the hero 0.2 s later (48 links drawn), the drag ends 1.47 s after the hook with the hero at 1.6 m and the flail lands 0.77 s later; a roll as it flies makes it miss; a roll while hooked snaps it and the hero stays far off; below 55 % he whips himself and the frenzy starts 2.8 s later (health 50 to 38 %, speed x1.3); the chain is gone after each; errors 0.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start in landscape / portrait / after turning, gbloat numbers unchanged, errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/60_chain_flagellant.jpg.
+- Credits: 4,680 (2 concept images 160, model 1,160, rig 120, 6 motions 2,520, applying them 720); total 42,175 of 100,000.
