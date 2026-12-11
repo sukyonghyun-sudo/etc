@@ -1579,6 +1579,10 @@ const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Q
 const _sh = V3(), _sm = V3();
 // The thrust (third strike). ch / ex: where the right hand holds the hilt, from the right shoulder, in the hero's own frame (left, up, forward), then the blade's lean (left, up) off straight ahead,
 // drawn back beside the head and at full reach. tw / pit: the chest's turn (right is negative) and lean (forward is positive). Tuned by eye in close-up (tools/qa/gthrust.js).
+// W2 stances (see poseStance). mace: a top-heavy maul rested back over the right shoulder, both hands low on the haft in front of the belly, chest a little forward
+// under the weight; scythe: the long snath held slanting up past the right shoulder (left hand low by the left hip, right hand at the chest), the blade high and out to the side.
+const STANCE = { mace: { idle: { p: [0.04, -0.42, 0.26], d: [-0.72, 1, -0.55], roll: 0.2, tw: 0.12, pit: 0.1, poleR: [-0.8, -0.6, 0.1], poleL: [0.6, -0.8, 0.1] } },
+  scythe: { idle: { p: [-0.1, -0.28, 0.3], d: [-0.46, 1, 0.24], roll: -0.4, tw: -0.08, pit: 0.04, poleR: [-0.8, -0.6, -0.1], poleL: [0.7, -0.6, 0.2] } } };
 const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.56, 0.02, -0.05], tw: [-0.5, 0.2], pit: [-0.08, 0.16], poleR: [-0.75, -0.5, -0.35], poleL: [0.55, -0.8, 0.05], force: null,
   // the wrists in the sword's own frame, as the idle stance holds it (measured from 'Unsheathed Idle'; the blade runs along +Y from 0.28, its edges along X)
   gR: [0.1034, 0.0261, -0.0987, 0, -0.0889, -0.046, -0.1053, 0, -0.0502, 0.1353, -0.0168, 0, 0.1009, 0.1716, 0.0742, 1], gL: [0.0876, 0.0349, -0.1105, 0, -0.1082, 0.0745, -0.0622, 0, 0.0417, 0.1198, 0.0709, 0, -0.0087, -0.2561, 0.1084, 1] };
@@ -1659,6 +1663,25 @@ class Actor {
     T.copy(S).addScaledVector(N, d).sub(E).normalize(); this._rotQ(b, _ikQ.setFromUnitVectors(H.sub(E).normalize(), T)); return D - d; }
   // The third strike is a thrust, which the clips do not have. The body keeps the clip's drive forward; the sword is carried by hand from beside the head straight out along the aim,
   // the chest winds up to the right and uncoils, and both arms are solved so the hands stay on the hilt exactly as the clip holds it.
+  // W2 stances (12-12, WEAPON MASTERY): each weapon is carried its own way while the hero stands and moves; the greatsword keeps the clip's middle guard. S (STANCE):
+  // p where the right hand's grip is, from the right shoulder (left, up, forward, metres), d the weapon's line from the hands toward its head, roll about that line,
+  // tw / pit the chest's turn and lean, poleR / poleL the elbows. Both hands are solved onto the weapon's own grip (W1), as in the thrust.
+  poseStance(r, k, S) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
+    _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry)); _t0.copy(sw.matrixWorld); _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));
+    this._rot(r.chest, UPV, k * S.tw); this._rot(r.chest, _tl, k * S.pit); this._rot(r.neck, UPV, -0.6 * k * S.tw); this._rot(r.neck, _tl, -0.5 * k * S.pit);
+    t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
+    _ts.setFromMatrixPosition(t.upperarmR.matrixWorld); _tc.setFromMatrixPosition(t.upperarmL.matrixWorld);
+    const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.97, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
+    _td.copy(_tl).multiplyScalar(S.d[0]).addScaledVector(UPV, S.d[1]).addScaledVector(_tf, S.d[2]).normalize();
+    _tj.copy(_ts).addScaledVector(_tl, S.p[0]).addScaledVector(UPV, S.p[1]).addScaledVector(_tf, S.p[2]);
+    _t0.decompose(_pv1, _tq, _pv2); _tx.crossVectors(_td, UPV).normalize(); _tz.crossVectors(_tx, _td).normalize(); const cr = Math.cos(S.roll), sr = Math.sin(S.roll);
+    _tp.copy(_tx).multiplyScalar(cr).addScaledVector(_tz, -sr); _tw.copy(_tx).multiplyScalar(sr).addScaledVector(_tz, cr); _tq2.setFromRotationMatrix(_t4.makeBasis(_tp, _td, _tw));
+    _tj.addScaledVector(_td, -_tp.setFromMatrixPosition(_t2).y * _pv2.y);
+    _tj.lerp(_pv1, 1 - k); _tq2.slerp(_tq, 1 - k); _t4.compose(_tj, _tq2, _pv2);
+    for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }
+    this._setWorld(sw, _t4);
+    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(S.poleR[0]).addScaledVector(UPV, S.poleR[1]).addScaledVector(_tf, S.poleR[2]));
+    _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(S.poleL[0]).addScaledVector(UPV, S.poleL[1]).addScaledVector(_tf, S.poleL[2])); }
   poseThrust(r, k, e) { const t = r.tk, sw = r.sword, C = THR, ry = this.root.rotation.y, L = (a, b) => a + (b - a) * e; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry));
     _t0.copy(sw.matrixWorld); _t2.fromArray(C.gR); _t3.fromArray(gripL(WPN.kind));   // the two-handed grip (the strike clips let go with the left hand, and the sword slides in the right)
@@ -1787,8 +1810,10 @@ class Actor {
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
     const sv = this === player && this.swK > 0.003 && this.swS && !th && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR && r.tk.footL && r.tk.footR;
-    const gp = this === player && !th && !sv && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
-    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (!on && rk < 0.003 && !st && !th && !gp && !sv) { if (this === player) this.wrapHands(r); return; }
+    const stS = this === player && STANCE[WPN.kind] && STANCE[WPN.kind].idle, stOn = !!stS && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && /^MG (Idle|Stop)/.test(this.curName);
+    this.stK = clamp((this.stK || 0) + (stOn ? dt : -dt) * 4, 0, 1); const stc = this.stK > 0.003 && !!stS && !th && !sv && r.sword && r.tk && r.tk.palmL && r.tk.palmR;   // W2: eased in and out over a quarter second
+    const gp = this === player && !th && !sv && !stc && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
     if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
     this.root.updateMatrixWorld(true); this.toeRel(r.tk);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
@@ -1807,6 +1832,7 @@ class Actor {
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
     if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK));
+    if (stc) this.poseStance(r, sm(0, 1, this.stK), stS);
     if (gp) this.poseGripL(r); if (this === player) this.wrapHands(r); this.toesFollow(r.tk); }
   // W1 (12-12): the fingers close round the handle. Each joint of each finger bends about the line of the knuckles, only as far as brings the next joint onto the
   // handle's surface (or past its nearest point to it), from the knuckle out, so the hand wraps whatever the handle's thickness; the thumb folds over the other way.

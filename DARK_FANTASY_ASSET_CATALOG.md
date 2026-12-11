@@ -142,3 +142,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 W1: no new files. The scythe model (w_scythe, same source and licence) has its middle side grip removed at load time and a plain leather binding (procedural cylinder and two rings, no texture) added over the joint.
 - 12-12 phone reloads pass 2: no assets.
 - 12-12 W1 rest (feet) and WebKit memory bisection: no assets.
+- 12-12 W2 stances: no assets.
