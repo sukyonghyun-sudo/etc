@@ -538,3 +538,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Two Magnific images, 80 credits each (160 of the 270 approved): six octagonal forged-iron skill buttons (strike, dash, whirlwind, Judgement, Leap Slam, healing draught) and a sheet of HUD frames (life and mana bar frames, level frame, three menu button frames, a panel frame). Our own prompts; no other game named or copied.
 - A mock-up composited onto a real phone screenshot (picture editing only, not the game) to judge the look before cutting them in: `DARK_FANTASY_REPORTS/2026-12-11/20_ui_draft_*.jpg`.
 - Put in the game at 17:40 (next section).
+
+## Zoom guard and button feedback (2026-12-11, 18:10, user Slack DM 17:43 "touching while playing still zooms the game, prevent it"; 17:44 "show cooldown and pressed/active state, the buttons are too close, re-lay them out")
+- Zoom: iOS Safari ignores `user-scalable=no`; stick + button read as a pinch. `gesturestart/change/end` and touchmoves with two or more fingers are cancelled; a second tap within 350 ms is cancelled only off the controls (buttons fire on pointerdown, panel buttons keep their click); if `visualViewport.scale` still leaves 1 the viewport meta is re-set to snap back. `-webkit-touch-callout:none`, no tap highlight.
+- Buttons: `down` while a finger is on it (scale .9, lit edge; replaces the old inline brightness filter via mk.py), `act` on the button whose move the hero is playing (warm pulsing glow, follows `player.st`), `cool` while on cooldown (dimmed picture, clockwise conic sweep with a bright edge, outlined seconds), radial flash when ready.
+- Phone arc: radius 108 → 114 px, 32° → 34°, smallest gap between buttons 6 → 16 px; potion 14 px beside dash (portrait: above the skills).
+- QA: `hud5.js` real touches: held strike = `down act`, whirlwind `cool`; synthetic gesture and two-finger touchmove defaultPrevented, one-finger not; `tapmenu.js` scene tap then bag 200 ms later opens, X closes; `gtouch.js` 0 errors, `gskills.js` 0 errors. Pictures `22_buttons_*.jpg`. Not checked on a real iPhone.
+

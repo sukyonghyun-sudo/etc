@@ -1483,6 +1483,14 @@ setInterval(fitView, 500);
 // ---------------- camera: high isometric follow
 const camPos = V3(), camLook = V3(); let camInit = false, camYaw = 0, camRoll = 0;
 const CAM_OFF = Q.has('closeup') ? V3(2.2, 1.6, 5.2) : V3(0, 9.8, 10.4), CAM_NEAR = V3(1.0, 1.9, 5.8), nearOn = () => !!SETTINGS.nearcam || Q.has('near'); let nearK = nearOn() ? 1 : 0, camZoom = 1, userZoom = +(localStorage.getItem('av_zoom') || 1);
+// No page zoom on phones (user 12-11 17:43: the game still zooms in while playing). iOS Safari ignores user-scalable=no: a thumb on the stick and one
+// on a button read as a pinch, two quick taps on the scene as a double-tap zoom. Safari's gesture events and multi-finger moves are cancelled; a second
+// quick tap is cancelled only off the buttons (buttons answer on pointerdown, panel buttons need their click); if the page got zoomed anyway it snaps back.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+{ let lastEnd = 0; document.addEventListener('touchend', e => { const t = performance.now(); if (t - lastEnd < 350 && !(e.target.closest && e.target.closest('button,input,textarea,select,.btn,.mb,.cell,.x,.tg,[data-act],[data-p],.tab,.row'))) e.preventDefault(); lastEnd = t; }, { passive: false }); }
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+if (window.visualViewport) { const vm = document.querySelector('meta[name=viewport]'); visualViewport.addEventListener('resize', () => { if (visualViewport.scale > 1.01 && vm) { const c = vm.content; vm.content = c.replace(/maximum-scale=[\d.]+/, 'maximum-scale=1.0001'); requestAnimationFrame(() => { vm.content = c; }); } }); }
 renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 0.62, 1.3); localStorage.setItem('av_zoom', userZoom.toFixed(3)); }, { passive: false });
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss

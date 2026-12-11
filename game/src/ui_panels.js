@@ -238,7 +238,8 @@ addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 
   const P = { i: 'inv', b: 'inv', c: 'char', k: 'skill', l: 'quest', m: 'map' }[k]; if (P) { togglePanel(P); return; }
   if (openP.size) return;
   if (k === '1') drinkPotion(); if (k === 'f' && player.pos.distanceTo(NPC_POS) < 3.6) talk(); });
-H.pot.addEventListener('pointerdown', e => { e.preventDefault(); drinkPotion(); });
+H.pot.addEventListener('pointerdown', e => { e.preventDefault(); H.pot.classList.add('down'); drinkPotion(); });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventListener(ev, () => H.pot.classList.remove('down'));
 
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· LEVEL ${d.PS.level} · ${ordinal(d.wave).toUpperCase()} TOLLING` : ''; }

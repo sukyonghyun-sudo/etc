@@ -60,6 +60,8 @@ Each item lists what "done" means.
 - [x] Next-wave banner small and high (DM 14:39), no reload when returning to the title (DM 14:48), Maximum resolution setting (DM 14:53) (16:20)
 - [ ] Korean text and a fitting Korean font, OFL only (DM 14:53)
 - [x] UI and skill buttons as painted art (DM 14:48, 17:12 "put them in, lay the buttons out nicely, smaller top buttons"): six painted buttons, bar/level/menu frames, arc layout on phones (17:40)
+- [x] No page zoom while playing on iPhone (DM 17:43): gesture events, multi-finger moves and off-button double taps cancelled, zoom snaps back (18:10)
+- [x] Pressed / in use / cooldown shown on the buttons, wider button spacing (DM 17:44) (18:10)
 - [ ] Painted panel frame (inventory, character, skills, settings) from the same sheet; cleaner, more intuitive UI options after researching examples (DM 17:15)
 - [ ] Game balancing pass; inventory and skill convenience features; portrait layout pass; everything in Korean (DM 17:19)
 - [x] Memory map at load (GPU process 1,033–1,057 MB on a 3x phone, textures ≈ 340 MB); merged duplicate textures; decoded copies released; lost GPU context handled (16:40–17:10)

@@ -23,7 +23,7 @@
     --cut:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
     --oct:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);
     --map:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
-  html,body{margin:0;height:100%;overflow:hidden;background:#050506;font-family:var(--fb);color:var(--tx);touch-action:none;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#050506;font-family:var(--fb);color:var(--tx);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   canvas{display:block}
   #gl{position:fixed;left:0;top:0;width:100%;height:100%}   /* the 3D view always covers the whole screen; its resolution is read back from this box */
   button{font:inherit;color:inherit}
@@ -130,6 +130,17 @@
   #ab .sk.nomana .ic,#ab .pslot.nomana .ic{filter:grayscale(1) brightness(.45)}
   #ab .sk .mc{top:-7px;right:50%;transform:translateX(50%);font-size:10px;line-height:13px;padding:0 4px;background:rgba(8,8,10,.88);box-shadow:0 0 0 1px #4a3f2e}
   #ab .pslot .pc{left:50%;transform:translateX(-50%);top:8%}
+  /* pressed, in use, cooldown (12-11, user: show cooldowns and pressed / active state clearly): a finger on a button shrinks it and lights its edge,
+     the move being played keeps a warm pulsing glow around the octagon, a skill on cooldown is dimmed and shaded by a clockwise sweep with a bright edge */
+  #ab .sk .ic,#ab .pslot .ic{transition:filter .12s,transform .08s}
+  #ab .sk.down .ic,#ab .pslot.down .ic{transform:scale(.9);filter:drop-shadow(0 0 5px rgba(255,214,150,.95)) brightness(1.25)}
+  #ab .sk.act:not(.down) .ic{animation:skact .5s ease-in-out infinite alternate}
+  @keyframes skact{from{filter:drop-shadow(0 0 3px rgba(255,170,80,.7)) brightness(1.08)}to{filter:drop-shadow(0 0 9px rgba(255,150,60,.95)) brightness(1.2)}}
+  #ab .sk.cool .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) saturate(.3) brightness(.8)}
+  #ab .sk .cd,#ab .pslot .cd{background:conic-gradient(transparent 0 calc(var(--p,0%) - .8%),rgba(255,214,150,.85) calc(var(--p,0%) - .8%) var(--p,0%),transparent var(--p,0%)),conic-gradient(rgba(4,4,5,.72) 0 var(--p,0%),transparent var(--p,0%))}
+  #ab .sk .ct{font-size:26px;-webkit-text-stroke:1px #000;paint-order:stroke}
+  #ab .sk.ready::after{animation:ready .6s ease-out forwards;background:radial-gradient(circle,rgba(255,236,200,.95),rgba(255,190,110,.5) 60%,transparent 75%)}
+  .sk.press,.pslot.press{transform:none}
   .sk:hover .ic,.pslot:hover .ic{filter:saturate(1) brightness(1.15)}
   .sk.press,.pslot.press{transform:translateY(2px)}
   .sk.nomana .ic,.pslot.nomana .ic{filter:grayscale(1) brightness(.42)}
@@ -446,17 +457,17 @@
   body.touch .slots{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:block;width:240px;height:190px;padding:0}
   body.touch .slots::after,body.touch .sep,body.touch .kc{display:none!important}
   /* Phone layout (12-11, user: lay the buttons out nicely): the big strike button in the corner, dash and the three skills on one even arc
-     around it (radius 108 px, 32 degrees apart, from the bottom up to straight above), the potion beside dash. */
+     around it (radius 114 px, 34 degrees apart, about 13 px between buttons, from the bottom up to straight above), the potion beside dash. */
   body.touch .slots .sk,body.touch .slots .pslot{position:absolute;width:54px;height:54px}
   body.touch .slots .sk.atk{width:92px;height:92px;right:2px;bottom:2px}
-  body.touch .slots .sk.dash{right:128px;bottom:10px}
-  body.touch .slots .sk.s1{right:118px;bottom:68px}
-  body.touch .slots .sk.s2{right:78px;bottom:113px}
-  body.touch .slots .sk.s3{right:21px;bottom:129px}
-  body.touch .slots .pslot{right:188px;bottom:11px;width:46px;height:46px}
+  body.touch .slots .sk.dash{right:134px;bottom:9px}
+  body.touch .slots .sk.s1{right:122px;bottom:74px}
+  body.touch .slots .sk.s2{right:74px;bottom:122px}
+  body.touch .slots .sk.s3{right:9px;bottom:134px}
+  body.touch .slots .pslot{right:202px;bottom:9px;width:46px;height:46px}
   body.touch .sk .ct{font-size:21px}
   body.touch #ab .sk .mc{top:auto;bottom:-3px}
-  @media (orientation:portrait){body.touch .slots .pslot{right:25px;bottom:198px}}
+  @media (orientation:portrait){body.touch .slots .pslot{right:13px;bottom:202px}}
   body.touch #mm{width:104px;transform:none;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
   body.touch #mm .ring{width:104px;height:104px}body.touch #mm canvas{width:102px;height:102px}body.touch #mm .zone{display:none}
   body.touch #mic{top:calc(max(12px,env(safe-area-inset-top)) + 6px);bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 124px);transform:none;gap:16px}
@@ -1885,8 +1896,8 @@ stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('point
 function moveStick(e) { const r = stickEl.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
   const sl = Math.hypot(x, y), sm2 = sl < 0.12 ? 0 : Math.min(1, (sl - 0.12) / 0.4) / sl; stick.x = x * sm2; stick.y = y * sm2; knob.style.transform = `translate(${x * 45}px,${y * 45}px)`; }
 const held = new Set();
-document.querySelectorAll('.sk').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); pressed.add(b.dataset.a); held.add(b.dataset.a); b.style.filter = 'brightness(1.5)'; });
-  const up = () => { held.delete(b.dataset.a); b.style.filter = ''; }; b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); });
+document.querySelectorAll('.sk').forEach(b => { b.addEventListener('pointerdown', e => { e.preventDefault(); pressed.add(b.dataset.a); held.add(b.dataset.a); b.classList.add('down'); });
+  const up = () => { held.delete(b.dataset.a); b.classList.remove('down'); }; b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); });
 const want = a => pressed.has(a) || (a === 'atk' && (pressed.has('j') || held.has('atk'))) || (a === 'dodge' && pressed.has(' ')) || (a === 's1' && pressed.has('q')) || (a === 's2' && pressed.has('e')) || (a === 's3' && pressed.has('r'));
 
 // ---------------- autopilot (preview)
@@ -2789,6 +2800,7 @@ const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.se
 
 const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gmp .g'), vit: $('#vit'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
   prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), spd: $('#spd') };
+const actEls = [...document.querySelectorAll('#ab .sk[data-a]')];
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
 const ghost = { hp: 1, mp: 1, hpT: 0, mpT: 0 };
@@ -2882,7 +2894,9 @@ function uiFrame(dt, paused) {
   setW(H.hpf, hf); setW(H.hpg, ghost.hp); setW(H.mpf, mf); setW(H.mpg, ghost.mp); H.vit.classList.toggle('low', hf < 0.3 && Pl.st !== 'dead');
   setT(H.ghv, `${fmt(Pl.hp)} / ${fmt(Pl.maxHp)}`); setT(H.gmv, `${fmt(Pl.mana)} / ${fmt(ST.maxMana)}`);
   const xf = PS.xp / xpNeed(PS.level); setW(H.xp, xf); setT(H.xpt, `LEVEL ${PS.level} · ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))} XP`); setT(H.lvl, '' + PS.level);
-  for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
+  // the button of the move being played glows (12-11, user: show which button is pressed and active); a skill on cooldown is dimmed under its sweep
+  for (const s of actEls) s.classList.toggle('act', s.dataset.a === Pl.st);
+  for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.s.classList.toggle('cool', cd > 0); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
   H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); $('.mb.menu').classList.toggle('on', IS_TOUCH && PS.pts > 0); $('.mb.menu .dot').textContent = PS.pts;
@@ -3143,7 +3157,8 @@ addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 
   const P = { i: 'inv', b: 'inv', c: 'char', k: 'skill', l: 'quest', m: 'map' }[k]; if (P) { togglePanel(P); return; }
   if (openP.size) return;
   if (k === '1') drinkPotion(); if (k === 'f' && player.pos.distanceTo(NPC_POS) < 3.6) talk(); });
-H.pot.addEventListener('pointerdown', e => { e.preventDefault(); drinkPotion(); });
+H.pot.addEventListener('pointerdown', e => { e.preventDefault(); H.pot.classList.add('down'); drinkPotion(); });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventListener(ev, () => H.pot.classList.remove('down'));
 
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· LEVEL ${d.PS.level} · ${ordinal(d.wave).toUpperCase()} TOLLING` : ''; }
@@ -3165,6 +3180,14 @@ const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canv
 // ---------------- camera: high isometric follow
 const camPos = V3(), camLook = V3(); let camInit = false, camYaw = 0, camRoll = 0;
 const CAM_OFF = Q.has('closeup') ? V3(2.2, 1.6, 5.2) : V3(0, 9.8, 10.4), CAM_NEAR = V3(1.0, 1.9, 5.8), nearOn = () => !!SETTINGS.nearcam || Q.has('near'); let nearK = nearOn() ? 1 : 0, camZoom = 1, userZoom = +(localStorage.getItem('av_zoom') || 1);
+// No page zoom on phones (user 12-11 17:43: the game still zooms in while playing). iOS Safari ignores user-scalable=no: a thumb on the stick and one
+// on a button read as a pinch, two quick taps on the scene as a double-tap zoom. Safari's gesture events and multi-finger moves are cancelled; a second
+// quick tap is cancelled only off the buttons (buttons answer on pointerdown, panel buttons need their click); if the page got zoomed anyway it snaps back.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+{ let lastEnd = 0; document.addEventListener('touchend', e => { const t = performance.now(); if (t - lastEnd < 350 && !(e.target.closest && e.target.closest('button,input,textarea,select,.btn,.mb,.cell,.x,.tg,[data-act],[data-p],.tab,.row'))) e.preventDefault(); lastEnd = t; }, { passive: false }); }
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+if (window.visualViewport) { const vm = document.querySelector('meta[name=viewport]'); visualViewport.addEventListener('resize', () => { if (visualViewport.scale > 1.01 && vm) { const c = vm.content; vm.content = c.replace(/maximum-scale=[\d.]+/, 'maximum-scale=1.0001'); requestAnimationFrame(() => { vm.content = c; }); } }); }
 renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 0.62, 1.3); localStorage.setItem('av_zoom', userZoom.toFixed(3)); }, { passive: false });
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss

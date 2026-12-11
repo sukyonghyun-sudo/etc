@@ -13,6 +13,7 @@ const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.se
 
 const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gmp .g'), vit: $('#vit'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
   prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), spd: $('#spd') };
+const actEls = [...document.querySelectorAll('#ab .sk[data-a]')];
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
 const ghost = { hp: 1, mp: 1, hpT: 0, mpT: 0 };
@@ -106,7 +107,9 @@ function uiFrame(dt, paused) {
   setW(H.hpf, hf); setW(H.hpg, ghost.hp); setW(H.mpf, mf); setW(H.mpg, ghost.mp); H.vit.classList.toggle('low', hf < 0.3 && Pl.st !== 'dead');
   setT(H.ghv, `${fmt(Pl.hp)} / ${fmt(Pl.maxHp)}`); setT(H.gmv, `${fmt(Pl.mana)} / ${fmt(ST.maxMana)}`);
   const xf = PS.xp / xpNeed(PS.level); setW(H.xp, xf); setT(H.xpt, `LEVEL ${PS.level} · ${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))} XP`); setT(H.lvl, '' + PS.level);
-  for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
+  // the button of the move being played glows (12-11, user: show which button is pressed and active); a skill on cooldown is dimmed under its sweep
+  for (const s of actEls) s.classList.toggle('act', s.dataset.a === Pl.st);
+  for (const k in slotEls) { const o = slotEls[k], cd = Pl.cds[k], CD = Pl.CD[k] || 1; o.cd.style.setProperty('--p', (cd > 0 ? cd / CD * 100 : 0).toFixed(1) + '%'); o.s.classList.toggle('cool', cd > 0); o.ct.textContent = cd > 0 ? (cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)) : '';
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
   H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); $('.mb.menu').classList.toggle('on', IS_TOUCH && PS.pts > 0); $('.mb.menu .dot').textContent = PS.pts;
