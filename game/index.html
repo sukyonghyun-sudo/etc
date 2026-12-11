@@ -1683,6 +1683,17 @@ class Actor {
   shieldHold() { const s = this._sh !== undefined ? this._sh : (this._sh = (() => { let h = null, sk = null; this.model.traverse(o => { if (o.isBone && o.name === 'LeftHand') h = o; if (o.isSkinnedMesh) sk = o; }); if (!h || !sk) return null;
       const q = new THREE.Quaternion(); sk.skeleton.boneInverses[sk.skeleton.bones.indexOf(h)].clone().invert().decompose(V3(), q, V3()); return { h, sk, q }; })()); if (!s) return;
     s.h.parent.updateWorldMatrix(true, false); s.sk.matrixWorld.decompose(_gv, _gq, _gu); _gq.multiply(s.q); s.h.parent.matrixWorld.decompose(_gv, _tq, _gu); s.h.quaternion.copy(_tq.invert().multiply(_gq)); }
+  // The hero's death clip (user DM 12-11 22:18 / 22:23: "the legs get squashed when I die in boots"): from 0.9 to 2.2 s it kneels with the knees 25 cm off the
+  // ground and the legs folded to 40 deg, so the greaves pinch into a lump in mid-air; lying, both knees bend sideways along the ground and the knee plates fold.
+  // While kneeling the body is set down until the knees touch (never a foot, hand or the head below the ground) and the knees open to at least 49 deg; once he lies
+  // flat the knees straighten to 155 deg, each only as far as keeps the foot above the ground.
+  deathLegs() { const t = this.rig && this.rig.tk, r = this.rig; if (!t || !this.cur || this.curName !== 'MG Death') return; const ct = this.cur.time;
+    const w = sm(0.9, 1.15, ct) * (1 - sm(1.95, 2.25, ct)), wl = sm(2.45, 3.0, ct); if (w < 0.001 && wl < 0.001) return; const KM = w > 0.001 ? 0.85 : 2.7, wk = w > 0.001 ? w : wl;
+    const [A, B, C, N, E] = this._dl || (this._dl = [V3(), V3(), V3(), V3(), V3()]); this.root.updateMatrixWorld(true); const Y = o => o.matrixWorld.elements[13];
+    const D = w > 0.001 ? Math.max(0, Math.min(Math.min(Y(t.leg2L), Y(t.leg2R)) - 0.08, Math.min(Y(t.footL), Y(t.footR)) - 0.05, t.palmL ? Y(t.palmL) - 0.06 : 9, t.palmR ? Y(t.palmR) - 0.06 : 9, Y(r.head) - 0.2) * w) : 0;
+    for (const [h, k, f] of [[t.legL, t.leg2L, t.footL], [t.legR, t.leg2R, t.footR]]) { A.setFromMatrixPosition(h.matrixWorld); B.setFromMatrixPosition(k.matrixWorld); C.setFromMatrixPosition(f.matrixWorld); A.sub(B); C.sub(B); const ang = A.angleTo(C); if (ang >= KM) continue;
+      N.crossVectors(A, C).normalize(); let q = (KM - ang) * wk; for (let i = 0; i < 6 && B.y + E.copy(C).applyAxisAngle(N, q).y - D < 0.05; i++) q *= 0.6; this._rot(k, N, q); k.updateMatrixWorld(true); }
+    if (D > 0) { this.myD = D; this.model.position.y = this.my - D; } }
   poseUndo() { const P = this._px; for (let i = 0; i < P.length; i++) { const b = P[i], u = b.userData; b.quaternion.copy(u.q0); b.position.copy(u.p0); b.scale.copy(u.s0); } P.length = 0; }
   poseApply(dt) { const r = this.rig, fl = this.fl; if (!r) return;
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
@@ -1718,7 +1729,7 @@ class Actor {
     this.lean.x += ((this.leanT?.x || 0) - this.lean.x) * Math.min(1, dt * 8); this.lean.z += ((this.leanT?.z || 0) - this.lean.z) * Math.min(1, dt * 8);
     this.lift.rotation.x = this.fdir.z * fk + this.lean.x + this.rollA; this.lift.rotation.z = -this.fdir.x * fk + this.lean.z;
     const jd = dt > 0 && this.freeze > 0 ? 0.035 * Math.min(1, this.freeze / 0.07) : 0; this.model.position.x = jd ? (Math.random() - .5) * 2 * jd : 0; this.model.position.z = jd ? (Math.random() - .5) * 2 * jd : 0;   // hit-stop judder
-    if (this.vis !== false) this.poseApply(Math.max(dt, DTR * 0.5));
+    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this.st === 'dead' && this === player) this.deathLegs(); }
     const k = clamp(1 - (now - this.flashT) / 0.12, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; for (const m of this.mats) m.color.copy(m.userData.c0).lerp(this.flashCol, k * 0.3).multiplyScalar(1 + k * 0.12); } }
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
