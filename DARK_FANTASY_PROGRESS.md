@@ -713,3 +713,13 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Measured (game/tools/qa/gw5.js, greatsword strike 1 on a ghoul): plain 136 (range 100-138), execute 210 (range 200-276), riposte 212 (160-221), punish 170 (135-186); hit stop 0.085 vs 0.140. Frames: DARK_FANTASY_REPORTS/2026-12-12/57_w5_context_heavies.jpg.
 - Not done: a hold-to-charge attack. Holding the button already chains the combo (P1), so a charge on the same button would change that; left for the user to decide.
 - Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start, gw4 momentum unchanged, errors 0.
+
+## 2026-12-12 WEAPON MASTERY W6: skills in each weapon's hands, armour sound by weapon, the swap
+- Skills carry the weapon (skillW / skillMech in tpl.html). The whirl (s2) and the leap's landing (s3) now hit with the weapon's weight (WPHYS knock-back, stagger force, hit stop in the body, blunt or cutting effects) and its mechanic:
+  - Mace: every body hit gets an armour crack (W4 sunder), so a full whirl leaves the whole ring at 3 cracks.
+  - Scythe: the whirl drags the bodies it passes in to about 1.2 m of the hero; the leap drags every body its landing hits most of the way in to the hero (heavy foes, elites and the boss stay).
+  - Greatsword: as before.
+- Armour sound by weapon (armourHit): on steel the mace gives a low dead clang with a crack under it, the scythe a light high tick, the greatsword its old ring.
+- Swap motion: taking up another kind of weapon (equipped from the inventory) grows the new one into the hands over 0.35 s with a slight overshoot (scale 0.54, 0.76, 0.91, 1.01, 1.06 ... 1.0 over the frames), embers run along it, a low ring of steel plays, and its stance eases in afresh. Not on load.
+- Measured (game/tools/qa/gw6.js, four ghouls 2.6 m around the hero): whirl, 0.7 s in: greatsword 1.70-1.83 m, mace 1.81-2.52 m with cracks 1-2 (3.0-3.8 m with 3 cracks by 1.7 s), scythe 1.36-1.59 m. Leap onto ghouls 3.2 m out, 0.33 s after landing: greatsword 2.7-3.1 m, mace 3.4-4.3 m with a crack each, scythe 1.28 m for three of four. Swap frames: game/tools/qa/gswapshot.js. Report: DARK_FANTASY_REPORTS/2026-12-12/58_w6_swap_and_weapon_skills.jpg.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch all actions start, gw4 and gw5 numbers unchanged, errors 0.

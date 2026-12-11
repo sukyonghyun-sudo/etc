@@ -1806,7 +1806,7 @@ class Actor {
           _gfA.setFromMatrixPosition(f.matrixWorld); _gfD.copy(g.P).sub(_gfA).setY(0); const d = _gfD.length(); if (d < 0.07) break; _gfD.divideScalar(d); _gfX.crossVectors(_gfD, UPV).normalize();   // a foot up on its toes (the tip under the ankle) is left as it is
           const q = Math.min(0.35 - tot, (0.004 - lo) / d); if (q < 0.01) break; tot += q; this._rot(g.b, _gfX, q, _gfA); g.b.updateMatrixWorld(true); } } } }
   poseUndo() { const P = this._px; for (let i = 0; i < P.length; i++) { const b = P[i], u = b.userData; b.quaternion.copy(u.q0); b.position.copy(u.p0); b.scale.copy(u.s0); } P.length = 0; }
-  poseApply(dt) { const r = this.rig, fl = this.fl; if (this.glA) { this.model.position.y -= this.glA; this.glA = 0; } if (!r) return;
+  poseApply(dt) { const r = this.rig, fl = this.fl; if (this.glA) { this.model.position.y -= this.glA; this.glA = 0; } if (!r) return; if (this === player && WPN.swapT > 0) swapLook();
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
     const sv = this === player && this.swK > 0.003 && this.swS && !th && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR && r.tk.footL && r.tk.footR;
@@ -2000,7 +2000,13 @@ const wph = () => WPHYS[WPN.kind] || WPHYS.gs;
 // The models (generated with Magnific, see the asset catalogue) hang from the greatsword's own joint, grip at its origin and the head along +Y like the blade, so
 // the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
 // weapon's head (gear look, ui_sys.js) so the ribbon follows the mace head or the scythe's point.
-const WPN = { kind: 'gs', m: {} };
+const WPN = { kind: 'gs', m: {}, swapT: -9 };
+// W6 (12-12): taking up another kind of weapon is seen: the new one grows into the hands out of a burst of embers along it (0.35 s, a little past full size
+// and back), a low ring of steel, and the stance it is carried in eases in afresh. Run from the hero's pose each frame (swapLook).
+function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+  if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
+  if (u < 1 && trail && RS() < 0.8) { const t = trail.tipWorld().clone(), h = V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld); burst(h.lerp(t, RS()), 2, new THREE.Color(2.2, 0.8, 0.25), 1.0, 1.4, 0.4, 3); }
+  if (u >= 1) { WPN.swapFx = false; WPN.swapT = -9; } }
 { const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
   for (const k in SPEC) { const [n, y0, y1, rot] = SPEC[k], src = P[n]; if (!j || !src) continue; const g = src.scene.clone(true); g.rotation.y = rot; g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
@@ -2009,7 +2015,7 @@ const WPN = { kind: 'gs', m: {} };
       if (n) c.multiplyScalar(1 / n); if (k === 'scythe') cutSideGrip(g, c, holder);
       holder.position.set(GRIP_C[0] - c.x, gripOf(k).oy, GRIP_C[1] - c.z); }
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
-    holder.visible = false; j.add(holder); WPN.m[k] = holder; } }
+    holder.visible = false; holder.userData.s0 = holder.scale.x; j.add(holder); WPN.m[k] = holder; } }
 // The generated scythe had a second grip standing out from the middle of the snath; the user wants a plain long shaft held with two hands. Its faces (every face
 // with a corner more than 6.5 cm off the shaft's line between 0.68 and 1.0 up) are dropped and a leather binding is wound where it joined, over the gap.
 function cutSideGrip(g, c, holder) { const v = V3(); let mat = null; g.traverse(o => { if (!o.isMesh) return; const G = o.geometry, q = G.attributes.position; if (!G.index) G.setIndex([...Array(q.count).keys()]);
@@ -2017,7 +2023,7 @@ function cutSideGrip(g, c, holder) { const v = V3(); let mat = null; g.traverse(
     for (let t = 0; t < I.length; t += 3) if (!(off(I[t]) || off(I[t + 1]) || off(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]); G.setIndex(keep); mat = mat || o.material; });
   const b = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.85, metalness: 0.05 })); b.position.set(c.x, 0.84, c.z); b.castShadow = true; b.userData.own = true; holder.add(b);
   for (const dy of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.009, 6, 16), b.material); e.rotation.x = Math.PI / 2; e.position.set(c.x, 0.84 + dy, c.z); e.userData.own = true; holder.add(e); } }
-function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]);
+function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; const was = WPN.kind; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]); if (was && typeof started !== 'undefined' && started) WPN.swapT = now;
   for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
@@ -2391,7 +2397,7 @@ function updatePlayer(dt) {
       const S = Pl.swS, a1 = Math.atan2(S.d.x, S.d.z); let hn = 0;
       if (Pl.wAz !== undefined && t > WH.T0 && t < tl - 0.02) { const da = Math.atan2(Math.sin(a1 - Pl.wAz), Math.cos(a1 - Pl.wAz));
         for (const e of nearestEnemies(Pl.pos, 3.4)) { const ae = Math.atan2(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z), de = Math.atan2(Math.sin(ae - Pl.wAz), Math.cos(ae - Pl.wAz)), dd = e.pos.distanceTo(Pl.pos);
-          const passed = da < 0 ? de <= 0 && de > da - 0.05 : de >= 0 && de < da + 0.05; if ((passed || dd < 0.9) && now - (e.wHit ?? -9) > 0.3) { e.wHit = now; hitE(e, 95, 140, 's2', Pl.pos, { kb: 3.5, col: '#ffcf7a', force: 0.8, sdir: V3(-Math.cos(ae), 0, Math.sin(ae)) }); hn++; } } }
+          const passed = da < 0 ? de <= 0 && de > da - 0.05 : de >= 0 && de < da + 0.05; if ((passed || dd < 0.9) && now - (e.wHit ?? -9) > 0.3) { e.wHit = now; hitE(e, 95, 140, 's2', Pl.pos, skillW({ kb: 3.5, col: '#ffcf7a', force: 0.8, sdir: V3(-Math.cos(ae), 0, Math.sin(ae)) })); skillMech(e, Pl.pos, 0.5); hn++; } } }
       Pl.wAz = a1; if (hn) { sfx.hit(false); kick(0.12, 0, null); zoomKick = Math.max(zoomKick, 0.2); } }
     else if (Pl.curName === 'MG Whirl') { c.timeScale = 0; c.time = 0.42 + 0.05 * Math.sin(t * 9); const spin = t < T0 ? sm(0, T0, t) : t < tl ? 1 : Math.max(0, 1 - (t - tl) / 0.22); Pl.root.rotation.y -= dt * spin * 13.8; }
     { const ry = Pl.root.rotation.y, lz = Pl.vel.x * Math.sin(ry) + Pl.vel.z * Math.cos(ry), lx = Pl.vel.x * Math.cos(ry) - Pl.vel.z * Math.sin(ry); Pl.leanT.set(lz * 0.045, 0, -lx * 0.045); }   // leans the way he drifts
@@ -2403,7 +2409,7 @@ function updatePlayer(dt) {
         if (Math.random() < 0.5) drkEmit(1, s => { const em = Math.random() < 0.45; s.life = 0.5 + Math.random() * 0.5; s.p.set(Pl.pos.x + cx * r, 0.15 + Math.random() * 0.8, Pl.pos.z + cz * r); s.v.set(tx * 5 + cx * 1.5, 0.8 + Math.random() * 1.6, tz * 5 + cz * 1.5); s.g = 1.2; s.drag = 1.3; s.hd = 0; if (em) { s.c.setRGB(2.4, 0.75, 0.2); s.a = 1; s.sz = 0.05 + Math.random() * 0.03; } else { s.c.setRGB(0.05, 0.045, 0.045); s.a = 0.8; s.sz = 0.1 + Math.random() * 0.1; } }); } }
     if (Pl.spinTick <= 0 && !Pl.s2End) { Pl.spinTick += 0.25; const last = t >= tl - 0.03; if (last) { Pl.s2End = 1; Pl.s2EndT = t; }
       if (last) smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), th + sd * 1.2, 3.5, 3.4, 0.12 * (RS() - .5), sd, 0.26, 1); puff(Pl.pos, 3, 2.6, 0.7); sfx.whoosh(last ? 0.6 : 0.8 + RS() * 0.3);
-      let h = 0; if (!Pl.swOn || last) for (const e of nearestEnemies(Pl.pos, 3.4)) { hitE(e, Pl.swOn ? 120 : 55, Pl.swOn ? 170 : 85, 's2', Pl.pos, { kb: Pl.swOn ? 7 : 4.5, col: '#ffcf7a', force: Pl.swOn ? 1.6 : 1, sdir: Pl.swOn ? V3(-(e.pos.z - Pl.pos.z), 0, e.pos.x - Pl.pos.x).normalize() : null }); h++; } zoomKick = Math.max(zoomKick, last ? 0.7 : 0.22); kick(last ? 0.34 : h ? 0.15 : 0.06, h ? (last ? 0.05 : 0.025) : 0); if (h) sfx.hit(last);   // every cut is felt in the camera, a hit more than a miss
+      let h = 0; if (!Pl.swOn || last) for (const e of nearestEnemies(Pl.pos, 3.4)) { hitE(e, Pl.swOn ? 120 : 55, Pl.swOn ? 170 : 85, 's2', Pl.pos, skillW({ kb: Pl.swOn ? 7 : 4.5, col: '#ffcf7a', force: Pl.swOn ? 1.6 : 1, sdir: Pl.swOn ? V3(-(e.pos.z - Pl.pos.z), 0, e.pos.x - Pl.pos.x).normalize() : null })); skillMech(e, Pl.pos, 1); h++; } zoomKick = Math.max(zoomKick, last ? 0.7 : 0.22); kick(last ? 0.34 : h ? 0.15 : 0.06, h ? (last ? 0.05 : 0.025) : 0); if (h) sfx.hit(last);   // every cut is felt in the camera, a hit more than a miss
       if (last) { dustWave(Pl.pos, 3.4, 16, 0.12); punch = Math.max(punch, 0.6); for (let k = 0; k < 18; k++) { const a = th + sd * k / 18 * 4.4, cx = Math.sin(a), cz = Math.cos(a), sp = 9 + Math.random() * 7; streak(Pl.pos.x + cx * 2.6, 0.5 + Math.random() * 0.9, Pl.pos.z + cz * 2.6, sd * cz * sp + cx * 4, 0.5 + Math.random() * 2.5, -sd * cx * sp + cz * 4, 0.2 + Math.random() * 0.2); } } }
     if (t > tl + 0.14 && moving || t > tl + 0.34) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); else Pl.play(IDLE_CLIP, true, 0.25); } }
   else if (Pl.st === 's3') { const hitT = S3_HIT, t = Pl.stT, T0 = 0.17, TA = 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18);
@@ -2490,8 +2496,18 @@ function strikeE(a, e) { const W = wph(), Pl = player, mom = WPN.kind === 'gs' &
   if (mom && !Pl.momShown) { Pl.momShown = true; dmgNum(Pl.pos, '기세', '#e0a868', 1.0); glowFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.9, 0.5, 0.22), 0.8, 0.1); }
   hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? 17 : a.heavy ? 14 : 7) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true;
   if (!e.alive) return;
-  if (WPN.kind === 'mace') { const n = now < (e.sundU || 0) ? e.sund || 0 : 0; e.sund = Math.min(3, n + 1); e.sundU = now + SUNDER_T; if (e.sund > n) dmgNum(e.pos.clone().add(V3(0.3, 0.4, 0)), '균열 ' + e.sund, '#c49a70', 0.75); }
-  if (WPN.kind === 'scythe' && (MASS[e.kind] || 1) < 2 && !e.boss && !e.mb) { const f = Pl.fwd(), t = Pl.pos.clone().addScaledVector(f, 1.25), v = t.sub(e.pos).setY(0), D = v.length(); if (D > 0.3) { e.kb.set(0, 0, 0); e.rp = { x: e.pos.x + v.x * REAP[Pl.combo], z: e.pos.z + v.z * REAP[Pl.combo], t: 0.22 }; if (Pl.combo === 2) dmgNum(e.pos.clone().add(V3(-0.3, 0.4, 0)), '끌어옴', '#b8a890', 0.7); } } }
+  if (WPN.kind === 'mace') sunderE(e);
+  if (WPN.kind === 'scythe') reapE(e, Pl.pos.clone().addScaledVector(Pl.fwd(), 1.25), REAP[Pl.combo], Pl.combo === 2); }
+function sunderE(e) { const n = now < (e.sundU || 0) ? e.sund || 0 : 0; e.sund = Math.min(3, n + 1); e.sundU = now + SUNDER_T; if (e.sund > n) dmgNum(e.pos.clone().add(V3(0.3, 0.4, 0)), '균열 ' + e.sund, '#c49a70', 0.75); }
+function reapE(e, t, k, say) { if ((MASS[e.kind] || 1) >= 2 || e.boss || e.mb || !e.alive) return; const v = t.clone().sub(e.pos).setY(0), D = v.length(); if (D < 0.3) return;
+  e.kb.set(0, 0, 0); e.rp = { x: e.pos.x + v.x * k, z: e.pos.z + v.z * k, t: 0.22 }; if (say) dmgNum(e.pos.clone().add(V3(-0.3, 0.4, 0)), '끌어옴', '#b8a890', 0.7); }
+// W6: the armour ring of a strike by weapon: the maul a low, dead clang with a crack; the scythe a light, high tick; the greatsword as it was.
+function armourHit(h) { const k = WPN.kind; if (k === 'mace') { snd(h ? 'hitH' : 'hit', 0.85, 0.74, 0.16); snd('clang', 0.35, 0.68, 0.2); } else if (k === 'scythe') snd('hit', 0.55, 1.28, 0.1); else sfx.hit(h); }
+// W6: the skills in each weapon's hands. The whirl and the leap's landing carry the weapon's own mechanic: the mace cracks the armour of every body they hit, the
+// scythe drags every body the whirl passes in toward the hero (to 1.2 m) and every body the landing hits most of the way in to the hero; the greatsword's are as they were.
+// The blow itself takes the weapon's weight (WPHYS: knock-back, stagger, hit stop in the body, sound) and the mace crushes (no cut marks).
+function skillW(o) { const W = wph(); return { ...o, kb: (o.kb || 4) * W.kb, fk: W.fk, wk: WPN.kind, fx: o.fx === 'none' ? 'none' : W.blunt ? 'blunt' : o.fx || 'slash' }; }
+function skillMech(e, from, k) { if (!e.alive) return; if (WPN.kind === 'mace') sunderE(e); else if (WPN.kind === 'scythe') { const d = e.pos.clone().sub(from).setY(0); const l = d.length(); if (l > 1.4) reapE(e, from.clone().addScaledVector(d, 1.2 / l), k, false); } }
 // The old instant check (one cone at the impact frame): only when the strike is not posed (no rig), see swingSweep for the normal case.
 function doSwing(a) { const Pl = player; let hits = 0; const f = Pl.fwd();
   Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.cone || (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05))) continue; strikeE(a, e); hits++; }
@@ -2518,7 +2534,7 @@ function swingSweep() { const Pl = player; if (Pl.st !== 'atk' || !Pl.swOn || !t
   SWP.on = true; SWP.ph.copy(SWP.h); SWP.pd.copy(SWP.d); SWP.pL = L;
   if (!got.length) return; const first = Pl.swHit.size === 0;
   for (const [e, p] of got) { Pl.swHit.add(e); strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
-  if (first) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) sfx.hit(false); }
+  if (first) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
 // An overhead slam (the blade comes down in an upright plane into the ground): the blade itself hits the one body it lands on (swingSweep); the shock ring the
 // ground blast draws hurts what stands within it at half the blow, pushed away from where the blade struck. A whiff still strikes the ground: dust, cracks, a thud.
 const SLAM_R = 1.7, SLAM_K = 0.5;
@@ -2533,7 +2549,7 @@ function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = 
   if (hits) Pl.momN = Pl.combo === 0 ? 1 : (Pl.momN || 0) + 1;   // W4 momentum: strikes of this chain that landed
   const W = wph(); if (hits) Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1)) * W.hold;
   if (hits && a.heavy) addBuff('lust', 5);
-  if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); kick((a.heavy ? 0.85 : 0.42) * W.shake, 0, f); zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { sfx.hit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) sfx.hit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
+  if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); kick((a.heavy ? 0.85 : 0.42) * W.shake, 0, f); zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { armourHit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) armourHit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
     if (a.thrust) { const tip = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 2.2); pierceFX(c.clone().addScaledVector(f, 0.6).setY(tip.y), f, 4.2); burst(tip, 30, new THREE.Color(2.6, 1.4, 0.5), 10, 2, 0.4, 7); cinderAt(tip, 16, 2.2, 3); puff(Pl.pos.clone().addScaledVector(f, 0.9), 8, 2, 0.6); heatAdd(tip, 1.0, 0.3, 0.5); }
     else if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
 function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = nearestEnemies(Pl.pos, 12).filter(e => f.angleTo(e.pos.clone().sub(Pl.pos).setY(0).normalize()) < 1.1 || e.pos.distanceTo(Pl.pos) < 3).slice(0, ST.thunderN);
@@ -2557,7 +2573,7 @@ function leapSlam() { const Pl = player; const p = Pl.pos.clone().addScaledVecto
   flash(p.clone().add(V3(0, 0.7, 0)), 0xff7a2e, 6, .4); kick(1.25, 0.12); camVel.y -= 2.2 * SETTINGS.shake; zoomKick = 1; chroma = 0.8; punch = 1; sfx.boom(); sfx.crack(); cracks(p, 6.4 * ST.leapR);
   for (let k = 0, n = HQ ? 10 : 5; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.5, r = 0.5 + Math.random() * 1.7; flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 0.55, 1.5, 0.3, 0.6); }   // cooler, smaller tongues: at heat 0.9 they read as pale cream puffs
   cinderAt(p.clone().setY(0.5), HQ ? 40 : 18, 6, 4.5, 2.0, 0.6); heatAdd(p.clone().setY(0.8), 2.6, 0.6);   // (12-12: these two had slipped into the comment above and never ran)
-  const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(p, LR)) { const d = e.pos.distanceTo(p) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', p, { kb: 13 * (1 - d / 7), col: '#ffb45a', big: 1.2, mul: ST.leapMul }); } }
+  const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(p, LR)) { const d = e.pos.distanceTo(p) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', p, skillW({ kb: 13 * (1 - d / 7), col: '#ffb45a', big: 1.2, mul: ST.leapMul })); skillMech(e, player.pos, 0.8); } }
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
 function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st === 'dodge' && Pl.stT <= ROLL_IF + 0.02 && !Pl.pdDone) perfectDodge();
   if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, n >= Pl.maxHp * 0.15 ? 0.03 : 0); sfx.hurt();   /* 12-12: the 30 ms world freeze only for a big blow (it hitched crowds) */
@@ -3880,7 +3896,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, SWP, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, SWP, WPN, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

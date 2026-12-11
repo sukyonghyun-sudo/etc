@@ -146,3 +146,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 W3: no new assets. The mace's impact reuses the existing flesh and thud takes (assets/sfx, Magnific) at a lower pitch; the scythe's at a higher pitch.
 - 12-12 W4: no assets (labels are damage-number text, the tooltip line is text).
 - 12-12 W5: no assets.
+- 12-12 W6: no new assets. The swap and the mace's armour sound reuse the existing clang, hit, hitH and ui_equip sounds (already catalogued) at other pitches.

@@ -54,3 +54,4 @@
 - 12-12 W3: no clip changes. Turn rate into a wind-up per weapon (WPHYS.turn: gs 22, mace 11, scythe 30); hit stop on the hero's weapon and in the victims scaled per weapon.
 - 12-12 W4: no clip changes. A scythe-dragged enemy is moved by a timed drag (Actor.rp, 0.22 s) and staggers instead of playing the knock-down fall.
 - 12-12 W5: no clip changes. Contextual heavy strikes reuse the posed strike with a deeper drop (execute +0.24 m, punish +0.1, riposte +0.06) and the heavy timing of hit stop and trail.
+- 12-12 W6: no clip changes. Weapon swap: the new weapon's holder scales from 0.25 to 1 over 0.35 s (ease-out back, peak 1.07) and the weapon stance blend restarts from 0, so the hero brings the new weapon up into its stance over about 0.25 s.
