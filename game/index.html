@@ -1136,9 +1136,10 @@ function flash(p, c, peak, life = 0.3) { const f = flashes[flashHead]; flashHead
 function updFlashes() { let tot = 0; for (const f of flashes) { const e = (now - f.t0) / f.life; f.L.intensity = e >= 0 && e < 1 ? f.peak * (1 - e) ** 2 : 0; tot += f.L.intensity; } return tot; }
 // damage numbers
 const numCache = new Map();
-function numTex(txt, col) { const k = txt + col; if (numCache.has(k)) { const t = numCache.get(k); numCache.delete(k); numCache.set(k, t); t.userData.used = now; return t; } const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+function numTex(txt, col) { const k = txt + col; if (numCache.has(k)) { const t = numCache.get(k); numCache.delete(k); numCache.set(k, t); t.userData.used = now; return t; } let c = null, rt = null; if (numCache.size >= 64) { const [k0, t0] = numCache.entries().next().value; if (now - t0.userData.used > 1.2 || now < t0.userData.used) { numCache.delete(k0); rt = t0; c = t0.image; } }
+  if (!c) { c = document.createElement('canvas'); c.width = 256; c.height = 128; } const x = c.getContext('2d'); x.clearRect(0, 0, 256, 128);
   x.font = '700 74px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(8,5,3,.92)'; x.strokeText(txt, 128, 92); x.fillStyle = col; x.fillText(txt, 128, 92);
-  const t = new THREE.CanvasTexture(c); t.userData.used = now; numCache.set(k, t); if (numCache.size > 64) for (const [kk, tt] of numCache) { if (numCache.size <= 64 || now - tt.userData.used < 3) break; tt.dispose(); numCache.delete(kk); } return t; }
+  const t = rt || new THREE.CanvasTexture(c); if (rt) rt.needsUpdate = true; t.userData.used = now; numCache.set(k, t); if (numCache.size > 64) for (const [kk, tt] of numCache) { if (numCache.size <= 64 || now - tt.userData.used < 3) break; tt.dispose(); numCache.delete(kk); } return t; }
 const _dnum = [];
 function dmgNum(p, val, col = '#f4ecd8', big = 1) { if (!SETTINGS.nums) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(String(val), col), transparent: true, depthTest: false })); s.renderOrder = 40;
   const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); { let lane = 0; for (let i = _dnum.length - 1; i >= 0; i--) { const q = _dnum[i]; if (now - q.t > 0.4 || now < q.t) { _dnum.splice(i, 1); continue; } if (Math.abs(q.x - base.x) < 1.3 && Math.abs(q.z - base.z) < 1.6) lane = Math.max(lane, q.l + 1); } lane %= 5; _dnum.push({ x: base.x, z: base.z, t: now, l: lane }); base.y += lane * 0.5; if (lane) base.x += lane & 1 ? 0.5 : -0.5; } s.position.copy(base);
@@ -3294,7 +3295,8 @@ function titleCamera() { const t = performance.now() / 1000 * 0.05 + 2.2; camera
 
 // ---------------- per-frame HUD
 let hudT = 0, lastMana = 100;
-function uiFrame(dt, paused) {
+let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
+function uiFrame(dt, paused) { if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
   if (titleOn) titleCamera();
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
@@ -3630,7 +3632,10 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
   // The page was reloaded in the middle of play (the phone took the GPU away, or Safari dropped the page for memory): straight back into the saved game
   // instead of the title, which looked like the game had started over. Sound needs a touch on phones, so it starts with the first one.
-  { let back = false; try { back = sessionStorage.getItem('av_play') === '1'; } catch (er) { } if (back && !started && readSave()) { beginPlay(true); feed('화면이 다시 불러와져 저장된 곳에서 이어 합니다', '#a48e68');
+  { let back = false; try { back = sessionStorage.getItem('av_play') === '1'; } catch (er) { } if (back && !started && readSave()) { beginPlay(true);
+      // why it reloaded (12-12, iPhone reloads mid-fight): the phone took the GPU away (the game reloaded itself), or Safari dropped the page (only a heartbeat)
+      let why = '화면 다시 불러옴', st = null; try { const L = sessionStorage.getItem('av_lost'), H = sessionStorage.getItem('av_hb'); if (L) { st = JSON.parse(L); why = '다시 불러옴(그래픽 회수)'; } else if (H) { st = JSON.parse(H); why = '다시 불러옴(사파리)'; } sessionStorage.removeItem('av_lost'); sessionStorage.removeItem('av_hb'); } catch (er) { }
+      feed(why + ' · 저장된 곳에서 이어 함' + (st && st.w ? ` · 웨이브 ${st.w}${st.b ? ' 보스전' : ''} · 적 ${st.n}` : ''), '#a48e68');
       const un = () => { sfxOn(); ambience(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
   if (IS_TOUCH) document.body.classList.add('touch'); }
 const UIDBG = { port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
@@ -3755,7 +3760,10 @@ const TEXSLIM = { merged: 0, kept: 0 };
 // A phone can take the GPU away from a page (backgrounded, memory pressure). The page then has nothing to redraw from, so when the GPU comes back
 // the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all). The reload
 // goes straight back into the game (uiBoot reads the play flag), not to the title.
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });
+// 12-12: what was going on when the phone took the GPU away is kept for the reload's notice (wave, boss fight, enemies), so a report says which of the two
+// reloads it was: this one (the game reloads itself when the picture comes back) or Safari dropping the page (no event; the last heartbeat tells, ui_hud.js).
+const playState = () => JSON.stringify({ w: wave, b: !!boss, n: enemies.length, t: Date.now() });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) { save(); sessionStorage.setItem('av_lost', playState()); } } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }

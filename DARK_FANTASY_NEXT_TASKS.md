@@ -241,6 +241,7 @@ Each item lists what "done" means.
 - [ ] Ask the user for a real-iPhone `?fps` screenshot
 
 ## WEAPON MASTERY (user DM 12-12 02:37 + 02:47; replaces the old 'more weapon kinds' item)
+- [ ] Phone reloads (iPhone 14 Pro): the resume line now says which reload it was (그래픽 회수 / 사파리) with wave, boss fight and enemies; act on what the user reports (GPU: cut render-target / texture memory on phones; Safari: cut the page's memory)
 - [~] W1 grip sockets per weapon (hero done 12-12: per-weapon GRIP data, mirrored left hand, finger wrap, scythe side grip removed, scythe trail on its point; left: enemy grips, feet sinking): handle position and length, both hands' places and spacing, wrist angle, fingers wrapped; scythe without the middle handle (long snath held two-handed); hands stay on the grip through every swing and skill (frame checks, several camera angles). Enemy weapon grips checked the same way. Feet sinking into the floor fixed.
 - [ ] W2 stance per weapon: guard idle and movement posture by weight and centre of mass
 - [ ] W3 physical values per weapon (weight, length, centre of mass, turning inertia, acceleration, deceleration, impact energy, recoil, reach, recovery) wired to the posed swing timing, hit stop, knock-back, stagger, sound and effects

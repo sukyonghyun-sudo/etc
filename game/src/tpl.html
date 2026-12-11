@@ -1898,7 +1898,10 @@ const TEXSLIM = { merged: 0, kept: 0 };
 // A phone can take the GPU away from a page (backgrounded, memory pressure). The page then has nothing to redraw from, so when the GPU comes back
 // the game is saved and reloaded instead of running on with black or missing textures (before, a lost context was not handled at all). The reload
 // goes straight back into the game (uiBoot reads the play flag), not to the title.
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) save(); } catch (er) { } });
+// 12-12: what was going on when the phone took the GPU away is kept for the reload's notice (wave, boss fight, enemies), so a report says which of the two
+// reloads it was: this one (the game reloads itself when the picture comes back) or Safari dropping the page (no event; the last heartbeat tells, ui_hud.js).
+const playState = () => JSON.stringify({ w: wave, b: !!boss, n: enemies.length, t: Date.now() });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) { save(); sessionStorage.setItem('av_lost', playState()); } } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }

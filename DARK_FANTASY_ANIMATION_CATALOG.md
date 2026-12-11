@@ -48,3 +48,4 @@
 - 12-12 P3: no clip changes; enemy deaths now get their thrown-back fall and ground thud again (e.dd / e.thud, dead since 12-10).
 - 12-12 phone memory pass: no animation changes.
 - 12-12 W1: no clip changes. New procedural layer on the hero: fingers close round the weapon handle every frame (wrapHands; joints bend about the knuckle line until they touch the handle), left wrist placed by a per-weapon mirrored grip (gripL) in posed strikes, the thrust and the clip grip pin.
+- 12-12 phone reloads pass 2: no animation changes.

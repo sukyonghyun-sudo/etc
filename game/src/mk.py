@@ -12,6 +12,13 @@ t=t.replace('{{SCATTERFN}}',L(185,206)).replace('{{FX}}',L(249,311).replace('fun
 t=t.replace('o.scale.set(1.5 * big * pop, 0.75 * big * pop, 1)','o.scale.set(0.9 * big * pop, 0.45 * big * pop, 1)')
 a="x.font = 'bold 78px Georgia, serif'; x.textAlign = 'center'; x.lineWidth = 10; x.strokeStyle = 'rgba(10,5,2,.9)';"; assert t.count(a)==1; t=t.replace(a,"x.font = '700 74px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(8,5,3,.92)';")
 a="function dmgNum(p, val, col = '#f4ecd8', big = 1) {"; assert t.count(a)==1; t=t.replace(a,a+" if (!SETTINGS.nums) return;")
+# 12-12 (user: iPhone 14 Pro reloads the page mid-fight): the damage-number cache (64, least recently used out, GPU texture disposed) still drew every new
+# number on a NEW canvas; WebKit keeps a dropped canvas's memory until a late GC, and its page process grew ~5 MB/s in a boss fight (tools/qa/gbossmem.js,
+# ENGINE=webkit). Now the oldest entry's canvas and texture are redrawn for the new number (no new canvas, no new GPU texture) unless it was used in the last 1.2 s.
+a="const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');"; assert t.count(a)==1
+t=t.replace(a,"let c = null, rt = null; if (numCache.size >= 64) { const [k0, t0] = numCache.entries().next().value; if (now - t0.userData.used > 1.2 || now < t0.userData.used) { numCache.delete(k0); rt = t0; c = t0.image; } }\n  if (!c) { c = document.createElement('canvas'); c.width = 256; c.height = 128; } const x = c.getContext('2d'); x.clearRect(0, 0, 256, 128);")
+a="const t = new THREE.CanvasTexture(c); t.userData.used = now;"; assert t.count(a)==1
+t=t.replace(a,"const t = rt || new THREE.CanvasTexture(c); if (rt) rt.needsUpdate = true; t.userData.used = now;")
 # damage numbers that land on top of each other step up and aside instead of stacking into a blot
 a="const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); s.position.copy(base);"; assert t.count(a)==1; t=t.replace(a,"const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); { let lane = 0; for (let i = _dnum.length - 1; i >= 0; i--) { const q = _dnum[i]; if (now - q.t > 0.4 || now < q.t) { _dnum.splice(i, 1); continue; } if (Math.abs(q.x - base.x) < 1.3 && Math.abs(q.z - base.z) < 1.6) lane = Math.max(lane, q.l + 1); } lane %= 5; _dnum.push({ x: base.x, z: base.z, t: now, l: lane }); base.y += lane * 0.5; if (lane) base.x += lane & 1 ? 0.5 : -0.5; } s.position.copy(base);")
 a="function dmgNum(p, val, col = '#f4ecd8', big = 1) {"; assert t.count(a)==1; t=t.replace(a,"const _dnum = [];\n"+a)
