@@ -138,3 +138,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 P1: no assets.
 - 12-12 P2: no assets.
 - 12-12 P3: no new assets (roll charge bars are CSS).
+- 12-12: assets/tex/k/monastery_stone_floor_1k_ch.ktx2 and fx_crack.ktx2 — phone copies (KTX2 / Basis UASTC) of the existing textures (same sources and licences as their WebP: Poly Haven CC0 / generated crack mask), made by game/tools/ktx_tex.mjs.

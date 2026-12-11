@@ -246,7 +246,10 @@ let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const 
   for (let i = 0; i < 12; i++) { x.save(); x.rotate(i * Math.PI / 6); x.lineWidth = 2; x.beginPath(); x.moveTo(0, -96); x.lineTo(0, -110); x.stroke(); x.restore(); }
   x.lineWidth = 6; x.beginPath(); x.moveTo(0, -74); x.lineTo(0, 74); x.moveTo(-40, -28); x.lineTo(40, -28); x.stroke();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })());
-const lootTexCache = {}; const lootTex = url => lootTexCache[url] || (lootTexCache[url] = new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }));
+// One texture per loot icon, shared by every drop of that kind and counted: when the last drop using it is gone the texture is freed (12-12: they were
+// kept for good, one more on the GPU for every new item kind picked up in a session).
+const lootTexCache = {}; const lootTex = url => { const c = lootTexCache[url] || (lootTexCache[url] = { t: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }), n: 0 }); c.n++; return c.t; };
+const lootTexFree = url => { const c = lootTexCache[url]; if (c && --c.n <= 0) { c.t.dispose(); delete lootTexCache[url]; } };
 function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
   const g = new THREE.Group(); g.position.copy(p); scene.add(g);
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
@@ -256,11 +259,11 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
   let beam = null, sig = null; if (o.kind === 'item' && o.item.rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(1, o.item.rar === 3 ? 6 : o.item.rar === 2 ? 4 : 2.4, 1); g.add(beam); }
   if (o.kind === 'item' && o.item.rar >= 2) { sig = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: sigil(), color: rc.clone().multiplyScalar(o.item.rar === 3 ? 0.42 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     sig.rotation.x = -Math.PI / 2; sig.position.y = 0.03; g.add(sig); }
-  const L = { ...o, pos: p, g, sp, beam, sig, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
+  const L = { ...o, url, pos: p, g, sp, beam, sig, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
-function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
+function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
 function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>골드 +${fmt(L.amt)}`, '#f0d38b'); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }

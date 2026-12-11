@@ -85,13 +85,16 @@ const tl = new THREE.TextureLoader();
 let nDone = 0, nAll = 0; const lb = document.getElementById('lb');
 const track = p => { nAll++; return p.then(v => { nDone++; lb.style.width = (nDone / nAll * 100).toFixed(0) + '%'; return v; }); };
 const loadG = f => gl.loadAsync(A + f);
-const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(f => tl.loadAsync(A + 'tex/' + f)));   // impact fractures and stone fragments (generated images, see the asset catalog)
-const loadT = async (f, srgb) => { const t = await tl.loadAsync(A + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 // Phones load the same models with GPU-compressed textures (assets/k/, KTX2 / Basis UASTC, made by tools/ktx_build.mjs from assets/m/). The
 // transcoder turns them into the phone's own format (ASTC on iPhones), a quarter of the memory of plain RGBA at the same size; textures that
-// would lose detail stayed WebP. ?noktx loads the old set.
+// would lose detail stayed WebP. ?noktx loads the old set. 12-12: the standalone ground / impact textures too (tools/ktx_tex.mjs, same 38 dB rule:
+// only the stone floor's colour and the crack mask pass it; the busy ground maps keep their WebP).
 const KTX = MOB && !Q.has('noktx');
-if (KTX) gl.setKTX2Loader(new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer));
+const KTXL = KTX ? new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer) : null; if (KTX) gl.setKTX2Loader(KTXL);
+const KTX_TEX = new Set(['monastery_stone_floor_1k_ch', 'fx_crack']);
+const texLoad = f => { const n = f.replace(/\.webp$/, ''); return KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f); };
+const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(texLoad));   // impact fractures and stone fragments (generated images, see the asset catalog)
+const loadT = async (f, srgb) => { const t = await texLoad(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
