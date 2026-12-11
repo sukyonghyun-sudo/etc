@@ -32,7 +32,8 @@ Each item lists what "done" means.
 ## Combat overhaul (user DM 2026-12-11 01:33, tracking `DARK_FANTASY_COMBAT_OVERHAUL.md`)
 - [x] Research commercial ARPG combat into `DARK_FANTASY_COMBAT_RESEARCH.md` (sources, per-topic application, priorities)
 - [x] Boss arrival freeze: persistent boss light (light count never changes), whole-scene warm-up draw, apostate fade form drawn (9.6 s → no hitch, measured)
-- [ ] Wave-start 125–143 ms frame and the ~200 ms frame every ~20 s (cause not found)
+- [x] Wave-start 125–143 ms frame: no longer reproduces (12-11 09:30, `gwavestart.js`, 6 wave starts at 15–32 ms; most likely removed by the whole-scene warm-up of the boss fix)
+- [ ] The ~200 ms gaps in combat (2–3 per 1–3 min, PC and phone mode): not game code (no long task, no long animation frame, no new shader), not in an idle game; GPU-process side, mostly the first minutes, often with new textures/geometry. Next: warm loot / sigil / decal / damage-number draws at load and re-measure several 3-minute runs (`glongframes.js`)
 - [x] Tempo pass 1: wind-up openings skipped (c0), pace 0.8 removed, chain/move windows, slam recovery capped, run 5.0 m/s (hits 0.38/0.93/1.65 s)
 - [x] Skill transitions and cast times (12-11 07:20: 0.3 s input queue, roll/skill/attack/run cancel windows out of strikes and skills, Judgement contact 0.72 → 0.62 s; `gcancel.js`)
 - [x] Localised hit stop (attacker slowed, victim frozen; world keeps running), one per swing, scaled down with many targets

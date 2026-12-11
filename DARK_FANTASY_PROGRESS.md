@@ -430,6 +430,11 @@ Not done / weak: the backhand still spins him through 180 degrees; walk clip loa
 - The clips move the body up to 2 m; the chest is held in place across each clip change by moving the enemy and fading an opposite offset on the body (chest positions measured with the new `game/tools/qa/gdeathclip.js`). A first try with the ghoul's backward fall flipped the body upright in the blend into the face-down crawl, so the forward fall is used.
 - `game/tools/qa/gkdview.js` (new, close camera beside the enemy): `DARK_FANTASY_REPORTS/2026-12-11/10_knockdown.mp4`. `greact` slam still 2.1–2.3 m, `gskills` 0 errors, `gtap` unchanged, `gfinal` phone 5.2–7.5 ms, 57 FPS, 0 errors.
 
+## Combat overhaul step 9: long-frame investigation (2026-12-11, 09:00–10:00, hourly tick, no new DM)
+- Wave-start 125–143 ms frame: re-measured without a profiler (`game/tools/qa/gwavestart.js`, new): 6 non-boss wave starts, all frames 15–32 ms. Not reproducible any more; most likely removed by the whole-scene warm-up added for the boss freeze.
+- The ~200 ms frames in combat (`game/tools/qa/glongframes.js`, new): 1–3 per minute early, 3 in 3 minutes (156–248 ms, PC high quality and phone mode); none with the game idle and none on a blank WebGL page. No new shader programs, no long task and no long animation frame in any of them, so game script is not busy: the next frame just arrives late (GPU-process side). About half coincide with new textures/geometry (1–14). Item drops alone cost 4–11 ms and are not the cause. Not fixed yet; next: warm the dynamic objects at load and compare several 3-minute runs. Measured in headless Chrome on this PC only.
+- No game code changed this hour.
+
 ## Known issues and risks
 
 - The shadow pass is the largest remaining cost (about 1.8 M triangles: static props, and the pines' light shadow copies). A cached static shadow map would be the next saving.
