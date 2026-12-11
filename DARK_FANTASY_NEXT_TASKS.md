@@ -225,7 +225,7 @@ Each item lists what "done" means.
 ## AAA evolution (user DM 2026-12-12 00:38), order from DARK_FANTASY_AAA_DIAGNOSIS.md §22
 - [x] Step 1: whole-project diagnosis report (12-12 01:xx)
 - [x] P1 combat foundation repair (12-12 01:xx): code inside comments (tpl 999, 1495, 1500), mace strike-1 heavy flag, combo wraps after strike 3, hurt world-freeze only on big hits
-- [ ] P2 blade sweep = hit detection for basic strikes
+- [x] P2 (12-12 02:xx) blade sweep = hit detection for basic strikes
 - [ ] P3 dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
 - [ ] P4 enemy warnings, recovery windows, ring slots
 - [ ] P5 boss fairness: stagger gauge/break, whirl wind-up, floor warnings, new move per phase

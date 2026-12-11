@@ -2043,6 +2043,7 @@ function spawnEnemy(kind, mbId) {
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
   const sc = (T.s[0] + RS() * (T.s[1] - T.s[0])) * (mbId ? MB[mbId].s : 1); const e = new Actor(T.tpl || kind, x, z, sc);
   Object.assign(e, { kind, T, hp: T.hp * WAVE_HP(wave), maxHp: T.hp * WAVE_HP(wave), dmgK: WAVE_DMG(wave), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
+  e.hgt = (T.boss ? 3.4 : kind === 'eater' ? 1.2 : 2.0) * sc;   // body height for the blade sweep (P2)
   e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'warden' ? 0.62 : kind === 'eater' ? 0.5 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
   if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
@@ -2210,7 +2211,8 @@ function updatePlayer(dt) {
     const tB = a.sw ? a.sw.tB : 0.12; if (at > a.hit - tB - 0.03 && !Pl.swung) { Pl.swung = true; sfx.whoosh(a.heavy ? 0.7 : 1 + Pl.combo * 0.15); }
     if (trail) { trail.target = a.sw ? (at > a.hit - tB - 0.01 && at < a.hit + a.sw.tC * 0.7 ? 1 : 0) : at > a.hit - (a.heavy ? 0.14 : 0.09) && at < a.hit + 0.05 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
     if (a.heavy && trail && trail.on > 0.5 && RS() < 0.6) burst(trail.tipWorld().clone(), 2, new THREE.Color(2.4, 0.85, 0.22), 1.2, 1.2, 0.45, 5);
-    if (!Pl.hitDone && at >= a.hit) { Pl.hitDone = true; doSwing(a); }
+    if (!Pl.hitDone && at >= a.hit) { Pl.hitDone = true; if (!Pl.swOn || !trail) doSwing(a); }   // posed strikes hit by their sweep (swingSweep, after the pose each step)
+    if (Pl.swOn && trail && a.heavy && a.sw.b[1] > 0.9 && !Pl.slamDone && at >= a.hit + 0.04) { Pl.slamDone = true; slamShock(a); }   // an overhead slam shakes the ground just after the blade lands
     const chainT = a.hit + (a.chain ?? (a.heavy ? 0.26 : 0.17)), moveT = a.hit + (a.move ?? (a.heavy ? 0.32 : 0.22));   // research: next blow about 0.2 s after the hit, free movement about 0.3 s after
     if (Pl.buffered && at >= chainT) { Pl.combo = Pl.combo < 2 ? Pl.combo + 1 : 0; startAttack(); autoAim(); }   // 12-12: after the third strike a held/buffered press wraps to the first (it used to be dropped and the hero idled ~1 s)
     else if ((moving && at >= moveT) || at >= a.end + 0.2) { Pl.set(moving ? 'run' : 'idle'); Pl.combo = 0; if (moving) Pl.play(RUN_CLIP, true, 0.12, 1.1); }
@@ -2281,7 +2283,7 @@ const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8,
 const LEAP = { hit: 0.17, sw: { a: [0, -0.85, 1], b: [0, 1, 0], aw: 172, af: -5, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.1, tC: 0.05, tw: 0.5, hy: 0.25, pit: [-0.22, 0.52], drop: 0.24, lead: 'L', step: [0.22, 0.5], rear: [-0.22, -0.34], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
 const swCan = Pl => { const r = Pl.rig; return !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); };
 const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; the wind-up is shorter, the cut and the recovery are as before
-function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0;
+function startAttack() { const Pl = player, a = ATK[Pl.combo]; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); swingPose(Pl, a, 0); }
@@ -2315,15 +2317,49 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
     if (f.s < 0 && om > 0.05 && !(other && other.s >= 0) && f.p.distanceTo(rest) > 0.28) { f.s = 0; f.from.copy(f.p); }
     if (f.s >= 0) { out.lerpVectors(f.from, rest, sm(0, 1, f.s)); out.y += 0.09 * Math.sin(Math.PI * f.s); } else out.copy(f.p); }
   return S; }
-function doSwing(a) { const Pl = player; const c = Pl.pos.clone().add(V3(0, 1.1, 0));
-  let hits = 0; const f = Pl.fwd();
-  Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.cone || (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05))) continue;
-    hitE(e, a.dmg[0], a.dmg[1], 'strike', Pl.pos, { kb: a.thrust ? 17 : a.heavy ? 14 : 7, force: a.heavy || a.thrust ? 2.2 : 1, sdir: a.push ? toWorld(Pl.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); hits++; if (e.T.steel) Pl._steelHit = true; }   // armour rings only when armour was hit; flesh is heard per body (hurtEnemy)
+// A body struck by the strike a (armour rings only when armour was hit; flesh is heard per body in hurtEnemy).
+function strikeE(a, e) { hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { kb: a.thrust ? 17 : a.heavy ? 14 : 7, force: a.heavy || a.thrust ? 2.2 : 1, sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true; }
+// The old instant check (one cone at the impact frame): only when the strike is not posed (no rig), see swingSweep for the normal case.
+function doSwing(a) { const Pl = player; let hits = 0; const f = Pl.fwd();
+  Pl._steelHit = false; for (const e of nearestEnemies(Pl.pos, a.r)) { const d = e.pos.clone().sub(Pl.pos); d.y = 0; if (d.length() > 0.6 && f.angleTo(d.normalize()) > (a.cone || (a.thrust ? 0.85 : a.heavy ? 1.25 : 1.05))) continue; strikeE(a, e); hits++; }
+  swingFX(a, hits); }
+// AAA P2 (12-12): the blade's own path is the hit. Before, damage was one check at the impact frame inside a cone of +-43..63 degrees in front, while the trail
+// (and the blade) swept about 250 degrees: bodies the blade visibly went through at the side were not hurt, and the hit came at one fixed moment whatever the blade
+// was doing. Now, from the moment the cut starts to the end of the carry-through (the frames the trail is drawn), the blade as it is posed this frame (hand to tip,
+// plus a little for the smear) is swept against each enemy's body (an upright capsule): between two frames the blade is filled in along its turn (a fast cut moves
+// 40+ degrees in a frame), so nothing slips between frames. Each body is hit once per strike, at the moment the blade reaches it; the first contact holds the blade
+// (hit stop) and plays the impact there, later ones just land. Players can now catch a flanker with the start of a sweep and miss one the blade never reaches.
+const SWP = { h: V3(), d: V3(), ph: V3(), pd: V3(), pL: 0, on: false, q: V3(), hq: V3(), dq: V3(), log: null };
+const SWEEP_IN = 0.8, SWEEP_OUT = 0.8, SWEEP_TIP = 0.3, SWEEP_PAD = 0.2;   // the live part of the cut (fractions of tB before the impact / tC after it), the smear past the tip, and padding on the body
+function swingSweep() { const Pl = player; if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
+  const a = ATK[Pl.combo], at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
+  if (!live) { SWP.on = false; return; }
+  const tip = trail.tipWorld(); SWP.h.setFromMatrixPosition(Pl.rig.tk.palmR.matrixWorld); const L = tip.distanceTo(SWP.h) + SWEEP_TIP; SWP.d.subVectors(tip, SWP.h).normalize();
+  if (!SWP.on) { SWP.ph.copy(SWP.h); SWP.pd.copy(SWP.d); SWP.pL = L; }
+  const n = clamp(Math.ceil(SWP.pd.angleTo(SWP.d) / 0.12), 1, 16), got = [];
+  for (const e of nearestEnemies(Pl.pos, L + 1.2)) { if (Pl.swHit.has(e)) continue; const R = e.rad + SWEEP_PAD, R2 = R * R, yb = e.pos.y - 0.1, yt = e.pos.y + (e.hgt || 2); let p = null;
+    for (let k = 1; k <= n && !p; k++) { const s = k / n; SWP.hq.lerpVectors(SWP.ph, SWP.h, s); SWP.dq.lerpVectors(SWP.pd, SWP.d, s).normalize(); const Lk = SWP.pL + (L - SWP.pL) * s;
+      for (let j = 0; j <= 7; j++) { SWP.q.copy(SWP.hq).addScaledVector(SWP.dq, Lk * j / 7); const dx = SWP.q.x - e.pos.x, dz = SWP.q.z - e.pos.z, dy = SWP.q.y < yb ? yb - SWP.q.y : SWP.q.y > yt ? SWP.q.y - yt : 0;
+        if (dx * dx + dz * dz + dy * dy < R2) { p = SWP.q.clone(); break; } } }
+    if (p) got.push([e, p]); }
+  SWP.on = true; SWP.ph.copy(SWP.h); SWP.pd.copy(SWP.d); SWP.pL = L;
+  if (!got.length) return; const first = Pl.swHit.size === 0;
+  for (const [e, p] of got) { Pl.swHit.add(e); strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
+  if (first) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) sfx.hit(false); }
+// An overhead slam (the blade comes down in an upright plane into the ground): the blade itself hits the one body it lands on (swingSweep); the shock ring the
+// ground blast draws hurts what stands within it at half the blow, pushed away from where the blade struck. A whiff still strikes the ground: dust, cracks, a thud.
+const SLAM_R = 1.7, SLAM_K = 0.5;
+function slamShock(a) { const Pl = player, f = Pl.fwd(), q = Pl.pos.clone().addScaledVector(f, 1.6); let n = 0;
+  for (const e of nearestEnemies(q, SLAM_R)) { if (Pl.swHit.has(e)) continue; Pl.swHit.add(e); n++;
+    hitE(e, a.dmg[0] * SLAM_K, a.dmg[1] * SLAM_K, 'strike', q, { kb: 9, force: 1.6, sdir: e.pos.clone().sub(q).setY(0).normalize() }); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +Pl.atkT.toFixed(3), d: +(Pl.atkT - a.hit).toFixed(3), kind: e.kind, shock: 1, x: +e.pos.x.toFixed(2), y: 0, z: +e.pos.z.toFixed(2) }); }
+  if (Pl.swHit.size === n) { if (n) swingFX(a, n, q.clone().setY(0.6)); else { puff(q, 8, 1.8); cracks(q, 1.6); debris(q, 5, 0.6); dustWave(q, 1.8, 8, 0.1, Math.atan2(f.x, f.z), 2); kick(0.3, 0, f); sfx.thud(); } } }
+// What a landed strike feels like: hit stop on the blade, the screen punch, the camera kick, the flash where it struck, the heavy slam's ground blast.
+function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = Pl.pos.clone().add(V3(0, 1.1, 0)), f = Pl.fwd();
   // Hit stop only on the blade and the bodies it is in (attacker's swing held, each victim frozen and juddering in hurtEnemy); the world keeps running.
   // One stop per swing, a little shorter the more bodies it passes through (k(n) from DARK_FANTASY_COMBAT_RESEARCH.md).
   if (hits) Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1));
   if (hits && a.heavy) addBuff('lust', 5);
-  if (hits) { punch = Math.max(punch, a.heavy ? 1 : 0.6); kick(a.heavy ? 0.85 : 0.42, 0, f); zoomKick = Math.max(zoomKick, a.heavy ? 0.9 : 0.4); if (a.heavy) { sfx.hit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) sfx.hit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
+  if (hits) { punch = Math.max(punch, a.heavy ? 1 : 0.6); kick(a.heavy ? 0.85 : 0.42, 0, f); zoomKick = Math.max(zoomKick, a.heavy ? 0.9 : 0.4); if (a.heavy) { sfx.hit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) sfx.hit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
     if (a.thrust) { const tip = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 2.2); pierceFX(c.clone().addScaledVector(f, 0.6).setY(tip.y), f, 4.2); burst(tip, 30, new THREE.Color(2.6, 1.4, 0.5), 10, 2, 0.4, 7); cinderAt(tip, 16, 2.2, 3); puff(Pl.pos.clone().addScaledVector(f, 0.9), 8, 2, 0.6); heatAdd(tip, 1.0, 0.3, 0.5); }
     else if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
 function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = nearestEnemies(Pl.pos, 12).filter(e => f.angleTo(e.pos.clone().sub(Pl.pos).setY(0).normalize()) < 1.1 || e.pos.distanceTo(Pl.pos) < 3).slice(0, ST.thunderN);
@@ -3560,6 +3596,7 @@ function frame(dtReal) {
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); }
     else if (!started) { player.tickBase(d); }
+    if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
   // fires
@@ -3648,7 +3685,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, SWP, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

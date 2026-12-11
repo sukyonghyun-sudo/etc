@@ -44,3 +44,4 @@
 - Tabs across the hero screens: no animation changes.
 - 12-12 diagnosis: no clips changed. Animation findings (posed combo over idle, no walk blend, turn-in-place foot skate, enemies without hit clips) are in DARK_FANTASY_AAA_DIAGNOSIS.md §4 and §11.
 - 12-12 P1: no clip changes; combo chain now loops 1-2-3-1 while the button is pressed or held.
+- 12-12 P2: no clip changes; strike damage now follows the posed blade frame by frame (swingSweep), the slam's ground shock lands 0.04 s after the blade.
