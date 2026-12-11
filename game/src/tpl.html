@@ -1079,19 +1079,72 @@ let boss = null;
 // hurt it. Health now grows a little slower than a geared player's damage (time to kill stays about level, the player still feels stronger), and damage
 // grows with the wave so armour and health matter. Boss waves bring fewer of the others so the fight is the knight.
 const WAVE_HP = w => 1 + w * 0.2 + w * w * 0.01, WAVE_DMG = w => 1 + w * 0.2 + w * w * 0.015, WAVE_N = w => 12 + w * 5;
-function spawnEnemy(kind) {
+// Mid-bosses (user 12-11 20:08: more kinds of foe and mid-bosses). One comes on the second wave of every three (2, 5, 8, ...), between the knight's
+// waves. Each is a larger, recoloured body of an existing foe with moves of its own, its own name on the boss bar, and a rage at half health:
+//   구울 군주 (ghoul): pounces from 4-10 m (crouch, leap, a crash that hurts around the landing), calls a pack of ghouls when enraged.
+//   피의 수도원장 (apostate): fans of five firebolts, slips away when the hero comes close, raises ghouls, and once enraged rings the hero with fire.
+//   고대 처형인 (knight): a charge across the field after a long wind-up (roll through it or step aside), and the overhead execution twice as often.
+// Health follows the knight's (3600 x the wave's growth) times hpK. Ghouls they raise give experience but no loot.
+const MB = {
+  ghoulking: { n: '구울 군주', t: '무덤 밑에서 기어 나온 굶주림', kind: 'ghoul', s: 1.7, hpK: 0.55, dmgK: 1.2, spd: 1.05, tint: [0.92, 0.9, 0.78], rage: '구울 군주가 무리를 부른다', xp: 240 },
+  abbot: { n: '피의 수도원장', t: '피로 기도문을 쓰는 자', kind: 'apostate', s: 1.45, hpK: 0.7, dmgK: 1.35, spd: 1, tint: [1.0, 0.42, 0.36], rage: '수도원장의 피가 끓어오른다', xp: 260 },
+  exec: { n: '고대 처형인', t: '벤 목의 수를 잊은 칼', kind: 'knight', s: 1.32, hpK: 0.9, dmgK: 1.35, spd: 0.95, tint: [0.72, 0.66, 0.66], rage: '처형인이 칼을 치켜든다', xp: 300, heavyP: 0.5 } };
+const MB_ORDER = ['ghoulking', 'abbot', 'exec'];
+const iga = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '이' : '가');   // Korean subject particle after the name
+let mid = null, midPend = 0;
+function mbSetup(e, id) { const M = MB[id]; e.mb = M; e.mbId = id; const k = Math.max(0, Math.floor((wave - 2) / 9));
+  e.hp = e.maxHp = 3600 * WAVE_HP(wave) * M.hpK * (1 + k * 0.5); e.dmgK *= M.dmgK; e.spd = e.T.spd * M.spd; e.rad *= M.s; e.mbT = { a: 0.2, b: 0, c: 4, d: 5 }; e.mbP = 0; e.mbLv = k;
+  const c = new THREE.Color(...M.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } mid = e; }
+function mbSummon(e, n) { for (let i = 0; i < n; i++) { const g = spawnEnemy('ghoul'); const a = RS() * 6.283, r = 2 + RS() * 1.5; g.pos.set(e.pos.x + Math.cos(a) * r, 0, e.pos.z + Math.sin(a) * r); collide(g.pos, g.rad); g.minion = true; g.root.rotation.y = Math.atan2(player.pos.x - g.pos.x, player.pos.z - g.pos.z); } }
+function mbBolt(e, to, k = 1, t = 0.9) { if (!e.alive || !enemies.includes(e) || player.st === 'dead') return; const from = e.pos.clone().add(V3(0, 1.6 * e.mb.s, 0)); const T = e.T;
+  spawnFireball(from, to, { t, s: 0.55, r: 1.25, dmg: [T.dmg[0] * e.dmgK * k, T.dmg[1] * e.dmgK * k], arc: 0.6, chill: true }); flash(from, 0xff4020, 10, 0.15); }
+function mbThink(e, d, dt) { const M = e.mb, t = e.mbT, f = e.hp / e.maxHp; for (const k in t) t[k] -= dt;
+  if (e.mbP < 1 && f < 0.5) { e.mbP = 1; e.enraged = true; e.spd *= 1.22; sfx.roar(); kick(0.5); banner(M.rage, 1.6); ringFX(e.pos, new THREE.Color(2.2, 0.35, 0.12), 0.6, 6, 0.8, 0.05); ash(e.pos.clone().add(V3(0, 1.5, 0)), 30);
+    e.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.35)); feed(iga(M.n) + ' 격노했습니다', '#ff8a6a'); if (e.mbId === 'ghoulking') mbSummon(e, 3); }
+  if (e.mbId === 'ghoulking') { if (t.a <= 0 && d > 3.8 && d < 10) { t.a = e.enraged ? 3.6 : 5.2; const to = player.pos.clone(), dd = to.clone().sub(e.pos).setY(0), L = dd.length();
+      e.ak = { mb: 'pounce', wind: 0.5, air: 0.6, rec: 0.6 }; e.hd = false; e.air = 0; e.leapFrom = e.pos.clone(); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, L - 1.2)); collide(e.leapTo, e.rad);
+      e.set('atk'); e.play(e.T.idle, true, 0.12, 0.5); sfx.groan(); return true; } return false; }
+  if (e.mbId === 'abbot') {
+    if (t.b <= 0 && d < 3.4) { t.b = 5; const o = e.pos.clone(); let p = null; for (let i = 0; i < 12 && !p; i++) { const a = RS() * 6.283, r = 7 + RS() * 2, q = V3(player.pos.x + Math.cos(a) * r, 0, player.pos.z + Math.sin(a) * r); if (Math.hypot(q.x, q.z) < ARENA - 2) p = q; }
+      if (p) { collide(p, e.rad); ash(o.clone().add(V3(0, 1.5, 0)), 40); burst(o.clone().add(V3(0, 1.4, 0)), 24, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 0.8, 1); flash(o.clone().add(V3(0, 1.5, 0)), 0xff3020, 18, 0.3); sfx.cast();
+        e.pos.copy(p); e.root.rotation.y = Math.atan2(player.pos.x - p.x, player.pos.z - p.z); ash(p.clone().add(V3(0, 1.5, 0)), 30); burst(p.clone().add(V3(0, 1.4, 0)), 18, new THREE.Color(1.8, 0.22, 0.12), 2, 3, 0.8, 1); e.cd = Math.max(e.cd, 1.0); } }
+    if (t.a <= 0 && d < 13) { t.a = e.enraged ? 4.2 : 5.6; e.cd = Math.max(e.cd, 2.2); const aim = player.pos.clone().addScaledVector(player.vel, 0.35).setY(0), dir = aim.clone().sub(e.pos).setY(0).normalize(), side = V3(-dir.z, 0, dir.x);
+      sfx.cast(); for (let i = 0; i < 5; i++) { const o = (i - 2) * 1.5; setTimeoutGame(0.12 * i, () => mbBolt(e, aim.clone().addScaledVector(side, o), 0.8, 0.85)); } }
+    if (e.enraged && t.c <= 0) { t.c = 8.5; const c = player.pos.clone().setY(0), a0 = RS() * 6.283; sfx.roar(); for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * 6.283; setTimeoutGame(0.05 * i, () => mbBolt(e, V3(c.x + Math.cos(a) * 3.2, 0, c.z + Math.sin(a) * 3.2), 0.9, 1.0)); }
+      setTimeoutGame(0.7, () => mbBolt(e, c, 1.1, 0.9)); }
+    if (t.d <= 0) { t.d = 15; if (enemies.filter(o => o.alive && o.minion).length < 3) { mbSummon(e, 2); feed('피의 수도원장이 망자를 일으킵니다', '#c9a2a2'); sfx.groan(); } }
+    return false; }
+  if (e.mbId === 'exec') { if (t.a <= 0 && d > 4 && d < 13) { t.a = e.enraged ? 3.8 : 6; e.ak = { mb: 'charge', wind: e.enraged ? 0.6 : 0.8, run: 1.0, rec: 0.75 }; e.hd = false; e.air = 0; e.set('atk'); e.play(e.T.idle, true, 0.15, 0.6); sfx.stomp(); puff(e.pos, 6, 1.4, 0.7); return true; } return false; }
+  return false; }
+function mbAct(e, A, dt, d) { const T = e.T, t = e.stT, roll = k => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK * k);
+  if (A.mb === 'pounce') { const T1 = A.wind, T2 = A.wind + A.air;
+    if (t < T1) { e.faceTo(player.pos, dt, 6); e.leanT.set(-0.2 * sm(0, T1, t), 0, 0); const dd = player.pos.clone().sub(e.leapFrom).setY(0), L = dd.length(); e.leapTo.copy(e.leapFrom).addScaledVector(dd.normalize(), clamp(L - 1.2, 0, 10)); collide(e.leapTo, e.rad); }
+    else if (t < T2) { if (!e.air) { e.air = 1; e.play('Run', true, 0.08, 1.4); puff(e.pos, 6, 1.4, 0.7); sfx.whoosh(1); } const k = (t - T1) / A.air; e.pos.lerpVectors(e.leapFrom, e.leapTo, sm(0, 1, k)); e.lift.position.y = Math.sin(k * Math.PI) * 1.7; e.leanT.set(0.32, 0, 0); }
+    else { if (!e.hd) { e.hd = true; e.lift.position.y = 0; const p = e.pos.clone().addScaledVector(e.fwd(), 0.5); dustWave(p, 2.4, 14, 0.14); debris(p, 16); cracks(p, 3); puff(p, 12, 2.2); kick(0.45, 0.04); sfx.boom(); e.play('bite', false, 0.06, 1.2);
+        if (player.pos.distanceTo(p) < 2.8) hurtPlayer(roll(1.25), e.pos); }
+      e.leanT.set(0, 0, 0); if (t > T2 + A.rec) { e.set('chase'); e.cd = 0.5; } } return; }
+  if (A.mb === 'charge') { const T1 = A.wind, T2 = A.wind + A.run;
+    if (t < T1) { e.faceTo(player.pos, dt, 7); e.leanT.set(-0.16 * sm(0, T1, t), 0, 0); if (Math.random() < dt * 10) puff(e.pos, 1, 1.0, 0.6); }
+    else if (t < T2 && !e.air) { if (!e.cdir) { e.cdir = e.fwd(); e.play(T.walk, true, 0.08, 2.6); sfx.roar(); kick(0.25); }
+      e.pos.addScaledVector(e.cdir, 12.5 * dt); e.leanT.set(0.22, 0, 0); if (Math.random() < dt * 16) puff(e.pos, 1, 1.3, 0.7); if (Math.random() < dt * 6) sfx.step();
+      if (!e.hd && player.st !== 'dead' && e.pos.distanceTo(player.pos) < e.rad + 0.8) { e.hd = true; hurtPlayer(roll(1.25), e.pos.clone().addScaledVector(e.cdir, -1)); kick(0.5, 0.06); sfx.hit(true); sparks(player.pos.clone().add(V3(0, 1.2, 0)), e.cdir, 1.4); }
+      if (Math.hypot(e.pos.x, e.pos.z) > ARENA - 1.5 || solids.some(s => Math.hypot(s.x - e.pos.x, s.z - e.pos.z) < s.r + e.rad)) { e.air = 1; puff(e.pos, 10, 1.8, 1); debris(e.pos.clone().addScaledVector(e.cdir, 0.6), 12); kick(0.35); sfx.boom(); } }
+    else { if (!e.air) e.air = 1; if (e.cdir) { e.cdir = null; e.play(T.idle, true, 0.2, 0.8); dustWave(e.pos, 1.6, 8, 0.12); e.stT = Math.max(e.stT, T2); } e.leanT.set(0.12, 0, 0); if (t > T2 + A.rec) { e.set('chase'); e.cd = 0.6; e.leanT.set(0, 0, 0); } }
+    return; } }
+function spawnEnemy(kind, mbId) {
   if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
   const T = ET[kind]; let x, z, tries = 0;
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
-  const sc = T.s[0] + RS() * (T.s[1] - T.s[0]); const e = new Actor(T.tpl || kind, x, z, sc);
+  const sc = (T.s[0] + RS() * (T.s[1] - T.s[0])) * (mbId ? MB[mbId].s : 1); const e = new Actor(T.tpl || kind, x, z, sc);
   Object.assign(e, { kind, T, hp: T.hp * WAVE_HP(wave), maxHp: T.hp * WAVE_HP(wave), dmgK: WAVE_DMG(wave), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
-  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'ghoul' ? 0.5 : 0.42) * sc;
+  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
   ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
   // (the floating apostate had a glow sprite at its feet: an upright card at floor level, so the ground and the steps cut it into a hard-edged patch; removed)
   if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); if (!cineSeen.has(wave)) { cineSeen.add(wave); startCine(e); } else bossEl.style.display = 'block'; }   // the entrance is shown once per boss wave; after a death and a retry the fight starts at once
+  if (e.mb) { sfx.toll(70, 0.18, 5, 0.6); sfx.roar(); kick(0.5); bossEl.style.display = 'block'; }
   uiOnSpawn(e); enemies.push(e); return e;
 }
 let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that catches six enemies gave six white flashes stacked into one blob
@@ -1107,21 +1160,21 @@ function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash
   if (!e.alive || e.st === 'spawn' && e.stT < 0.5) return;
   if (_hfxT !== now) { _hfxT = now; _hfxN = 0; } const lite = ++_hfxN > 2;   // only the first two hits of a frame get the big flash; the rest keep blood, sparks and numbers
   e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(1, 0.92, 0.85); dmgNum(e.pos, dmg, col, big * (e.boss ? 1.25 : 1));
-  const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = MASS[e.kind] || 1, I = force * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
+  const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = MASS[e.kind] || 1, I = force * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss || e.mb ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
   let tw = 0; const pd = d.clone(); if (sdir) { pd.multiplyScalar(0.55).addScaledVector(sdir, 0.85).normalize(); tw = d.x * sdir.z - d.z * sdir.x; }   // shoved the way the blade went
   e.kb.addScaledVector(pd, kb * 1.3 * (e.T.kbk ?? 1) * [0.5, 0.85, 0.95][tier]); e.react = tier;
-  const hp = e.pos.clone().add(V3(0, (e.boss ? 2.4 : 1.15), 0)); const T = e.T;
+  const hp = e.pos.clone().add(V3(0, (e.boss ? 2.4 : 1.15 * (e.mb ? e.mb.s : 1)), 0)); const T = e.T;
   // the slash marks lie along the blade's path on screen, and sparks, blood and the stain on the floor are thrown the way the blade went (2026-12-11 overhaul)
   if (fx === 'slash') { if (T.steel) { sparks(hp, pd, big > 1.1 || tier ? 1.6 : 1.1); shards(hp, pd, big > 1.1 || tier ? 12 : 6); } else burst(hp, lite ? 5 : 12, new THREE.Color(2.6, 1.5, 0.8), 4, 2, 0.24);
     const cp = hp.clone().add(V3((RS() - .5) * .3, (RS() - .5) * .3, (RS() - .5) * .3)), sz = (big > 1.1 ? 2.3 : 1.7) * (e.boss ? 1.45 : 1) * (tier === 2 ? 1.2 : 1), rot = sdir ? screenAngle(cp, sdir) + (RS() - 0.5) * 0.25 : undefined;
     cutFX(cp, T.steel ? new THREE.Color(0.78, 0.72, 0.64) : new THREE.Color(1.0, 0.33, 0.19), sz * 0.9, 0.16, rot); if (!lite) cutFX(cp, new THREE.Color(0.9, 0.2, 0.07), sz * 1.15, 0.22, rot === undefined ? undefined : rot + (RS() - 0.5) * 0.3);
     if (big > 1.1 && !lite) starFX(cp, new THREE.Color(1.0, 0.72, 0.42), sz * 0.7); }
   if (e.kind !== 'apostate') { blood(hp, (e.boss ? 30 : T.steel ? 10 : 18) * (tier === 2 ? 1.6 : 1), pd, 3.5 + tier); if (!T.steel || big > 1.1) smoke(hp, 3, { col: [0.3, 0.02, 0.02], alpha: 0.38, rise: 0.15, size: 0.22, grow: 2.4, life: 0.55, spread: 1.2, y: 0 }); if (RS() < 0.35 + 0.3 * tier) bloodDecal(e.pos.clone().addScaledVector(pd, 0.8 + RS()), 0.5 + RS() * 0.5); } else { ash(hp, 16, pd); burst(hp, 10, new THREE.Color(1.6, 0.2, 0.12), 3, 2, 0.6, 1); }
-  e.freeze = (big > 1.1 ? 0.17 : 0.115) * (tier ? 1.15 : 1); puff(e.pos, tier ? 5 : 3, tier ? 1.8 : 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : tier === 2 ? 2.1 : tier ? 1.45 : clamp(dmg / 120, 0.6, 1.0) * (big > 1.1 ? 1.3 : 1), pd, tw); if (!lite) glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') sfx.flesh();
+  e.freeze = (big > 1.1 ? 0.17 : 0.115) * (tier ? 1.15 : 1); puff(e.pos, tier ? 5 : 3, tier ? 1.8 : 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : e.mb ? 0.5 : tier === 2 ? 2.1 : tier ? 1.45 : clamp(dmg / 120, 0.6, 1.0) * (big > 1.1 ? 1.3 : 1), pd, tw); if (!lite) glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') sfx.flesh();
   if (e.hp <= 0) killEnemy(e, d);
   else if (tier === 2 && KD[e.kind] && e.st !== 'spawn' && e.st !== 'down') { e.set('down'); e.kd = KD[e.kind]; e.kdF = 0; e.kdR = 0; { const c = chestAt(e); e.kdS = c.clone(); e.kdA = c.sub(e.kd.fc); e.kdB = null; } e.play(e.kd.fall[0], false, 0.06, 0); e.cur.time = e.kd.fall[1]; dustWave(e.pos, 0.9, 4, 0.12); if (e.kind === 'ghoul' && RS() < 0.6) sfx.groan(); }   // a hurled body goes down and gets up again
-  else if (!e.boss && e.st !== 'spawn' && e.st !== 'down' && (tier || e.st !== 'atk' && dmg > (T.poise || 60)) && !(e.st === 'atk' && e.ak?.heavy && tier < 2)) { e.set('hit'); e.hitDur = [0.3, 0.55, 0.85][tier]; if (tier === 2) { dustWave(e.pos, 0.9, 4, 0.12); puff(e.pos.clone().addScaledVector(pd, 0.4), 4, 1.6, 0.7); } if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
-  else if (!e.boss && e.st === 'atk' && e.st !== 'down' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); e.hitDur = 0; if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
+  else if (!e.boss && !e.mb && e.st !== 'spawn' && e.st !== 'down' && (tier || e.st !== 'atk' && dmg > (T.poise || 60)) && !(e.st === 'atk' && e.ak?.heavy && tier < 2)) { e.set('hit'); e.hitDur = [0.3, 0.55, 0.85][tier]; if (tier === 2) { dustWave(e.pos, 0.9, 4, 0.12); puff(e.pos.clone().addScaledVector(pd, 0.4), 4, 1.6, 0.7); } if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
+  else if (!e.boss && !e.mb && e.st === 'atk' && e.st !== 'down' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); e.hitDur = 0; if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
 }
 // Knock-down: [clip, from, to, seconds]. The fall runs the clip from the moment the legs go to the moment the body is down; the rise is the ghoul's crawl up out of
 // the ground, or the templar's fall run backwards faster. hold: seconds on the ground.
@@ -1138,7 +1191,9 @@ function killEnemy(e, d) { const lying = e.st === 'down' && !e.kdR; e.alive = fa
   const T = e.T; if (T.death && !lying) e.play(T.death[Math.floor(RS() * T.death.length)], false, 0.08, T.steel ? 1.3 : 1.18);   // killed where he lies: he stays down e.kb.multiplyScalar(1.6); e.dd = d.clone(); e.thud = 0;
   if (e.kind !== 'apostate') { blood(e.pos.clone().add(V3(0, 1, 0)), 40, d, 4.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.6), e.boss ? 4 : 1.4 + RS()); }
   else { ash(e.pos.clone().add(V3(0, 1.4, 0)), 60, d); burst(e.pos.clone().add(V3(0, 1.4, 0)), 30, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 1.0, 1); flash(e.pos.clone().add(V3(0, 1.5, 0)), 0xff3020, 24, 0.4); }
-  if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); } }
+  if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); }
+  if (e.mb) { slowmoT = Math.max(slowmoT, 0.8); kick(0.9, 0.1); banner(iga(e.mb.n) + ' 쓰러졌다', 2.0); burst(e.pos.clone().add(V3(0, 1.6, 0)), 90, new THREE.Color(3, 1.2, 0.45), 6, 6, 1.2); flash(e.pos.clone().add(V3(0, 1.6, 0)), 0xff7040, 90, 0.5); sfx.boom();
+    if (mid === e) { mid = null; setTimeout(() => { if (!boss && !mid) bossEl.style.display = 'none'; }, 1500); } } }
 
 {{INPUT}}
 // ---------------- autopilot (preview)
@@ -1391,10 +1446,10 @@ function updateEnemy(e, dt) {
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
   for (const o of enemies) { if (o === e || !o.alive) continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
-  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
+  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { e.lift.position.y = 0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06; }
   const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
-  if (e.st === 'atk') { const A = e.ak;
+  if (e.st === 'atk') { const A = e.ak; if (A.mb) { mbAct(e, A, dt, d); return; }
     if (A.whirl) { // boss: spinning advance with periodic cuts
       e.faceTo(player.pos, dt, 2); const dir = player.pos.clone().sub(e.pos).setY(0); if (dir.length() > 1.2) e.pos.addScaledVector(dir.normalize(), dt * 1.6);
       e.wt = (e.wt || 0) - dt; if (e.wt <= 0) { e.wt = 0.42; sfx.swing?.(); ringFX(e.pos, new THREE.Color(1.8, 0.3, 0.12), 1.2, 3.2, 0.25, 0.02); if (d < 3.0) hurtPlayer(Math.floor(dmgRoll() * 0.45), e.pos); }
@@ -1408,14 +1463,15 @@ function updateEnemy(e, dt) {
         if (hu >= W[2] && !e.lg) { e.lg = true; puff(e.pos, 2, 1.0, 0.5); }
         if (hu < 1 && d > T.reach * 0.55) e.pos.addScaledVector(e.fwd(), (hu < W[2] ? 0.5 : W[6]) * dt); } }   // creeps in during the wind-up, lunges with the strike
     if (!e.hd && e.stT > A.hit / A.sp) { e.hd = true;
-      if (A.heavy || A.leap) { const p = e.pos.clone().addScaledVector(e.fwd(), A.leap ? 0.6 : e.boss ? 2.4 : 1.6); const R = e.boss ? (A.leap ? 4.2 : 3.4) : 2.4;
+      if (A.heavy || A.leap) { const p = e.pos.clone().addScaledVector(e.fwd(), A.leap ? 0.6 : e.boss ? 2.4 : e.mb ? 2.1 : 1.6); const R = e.boss ? (A.leap ? 4.2 : 3.4) : e.mb ? 3.1 : 2.4;
         ringFX(p, new THREE.Color(2.2, .5, .2), .5, R + 0.6, .5); puff(p, e.boss ? 16 : 8, e.boss ? 3 : 2); kick(e.boss ? .75 : .35, .05); sfx.boom();
-        if (e.boss) { for (let k = 0, n = HQ ? 14 : 7; k < n; k++) { const a = k / n * 6.283, r = R * (0.45 + Math.random() * 0.45); flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 1.0, 1.9, 0.3, 0.9); } cinderAt(p.clone().setY(0.5), 26, 5, 4, 2, 0.6); heatAdd(p.clone().setY(0.8), 2.4, 0.6); punch = Math.max(punch, 0.7); } cracks(p, e.boss ? 5 : 3, new THREE.Color(2.6, 0.5, 0.15)); debris(p, e.boss ? 26 : 12);
+        if (e.boss) { for (let k = 0, n = HQ ? 14 : 7; k < n; k++) { const a = k / n * 6.283, r = R * (0.45 + Math.random() * 0.45); flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 1.0, 1.9, 0.3, 0.9); } cinderAt(p.clone().setY(0.5), 26, 5, 4, 2, 0.6); heatAdd(p.clone().setY(0.8), 2.4, 0.6); punch = Math.max(punch, 0.7); } cracks(p, e.boss ? 5 : e.mb ? 4 : 3, new THREE.Color(2.6, 0.5, 0.15)); debris(p, e.boss ? 26 : e.mb ? 20 : 12);
         if (player.pos.distanceTo(p) < R) hurtPlayer(Math.floor(dmgRoll() * (A.leap ? 1.2 : 1)), e.pos); }
       else { if (T.steel) enemySwing(e); if (d < T.reach + 0.7 && e.fwd().dot(player.pos.clone().sub(e.pos).setY(0).normalize()) > 0.2) hurtPlayer(dmgRoll(), e.pos); } }
     if (e.stT > A.end / A.sp) e.set('chase'); return; }
   if (player.st === 'dead') { e.play(T.idle, true, 0.3, T.idleSp || 1); return; }
   e.cd -= dt;
+  if (e.mb && mbThink(e, d, dt)) return;
   if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
     if (e.cd <= 0 && d < 12) { e.cd = 2.4 + RS(); const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
@@ -1429,7 +1485,7 @@ function updateEnemy(e, dt) {
           if (e.stkN >= 5 && d > 9) { e.pos.copy(player.pos).addScaledVector(dir.clone().normalize(), -9); e.stkN = 0; } } else e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
       if (e.sideT > 0) { e.sideT -= dt; const sa = e.sideS * 1.25, sc = Math.cos(sa), sn = Math.sin(sa), sx = dir.x; dir.x = sx * sc - dir.z * sn; dir.z = sx * sn + dir.z * sc; }
       e.vel.lerp(dir.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd) * clamp(e.vel.length() / e.spd, 0.4, 1.1)); e.leanT.set(e.kind === 'ghoul' ? 0.13 : 0.05, 0, 0); }
-  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = pick(T.atks); e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, 0.1, e.ak.sp * (e.enraged ? 1.15 : 1)); if (e.ak.heavy) telegraph(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1); }
+  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : pick(T.atks); e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, 0.1, e.ak.sp * (e.enraged ? 1.15 : 1)); if (e.ak.heavy) telegraph(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1); }
 }
 function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b = orbs[i]; b.t += dt; b.o.position.addScaledVector(b.v, dt); if (Math.random() < 0.6) burst(b.o.position, 1, new THREE.Color(1.6, 0.2, 0.1), 0.4, 0.2, 0.4, 0);
   const hit = b.o.position.distanceTo(player.pos.clone().add(V3(0, 1, 0))) < 0.8; if (hit || b.t > 2.5) { if (hit) { if (player.iframe <= 0) addBuff('chill', 3); hurtPlayer(b.dmg, b.o.position); burst(b.o.position, 20, new THREE.Color(1.8, 0.25, 0.12), 3, 2, 0.5); ash(b.o.position, 10, b.v.clone().normalize()); } scene.remove(b.o); orbs.splice(i, 1); } } }
@@ -1445,7 +1501,8 @@ function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; ba
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss')); } return; }
+  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, mid0 = MB_ORDER[Math.floor((wave - 2) / 3) % 3]; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss'));
+    if (mw) { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
     for (let i = 0; i < n; i++) { spawnEnemy(); waveLeft--; } PACK = null; }
@@ -1532,7 +1589,7 @@ function updateCamera(dt) { const Pp = player.pos;
   const near = enemies.filter(e => e.alive && e.pos.distanceTo(Pp) < 10); const ctr = V3(); near.forEach(e => ctr.add(e.pos)); if (near.length) ctr.multiplyScalar(1 / near.length).sub(Pp).clampLength(0, 2.2).multiplyScalar(0.35);
   const lead = player.vel.clone().multiplyScalar(0.16).add(ctr);
   // zoom: out for crowds and the boss, a breath out when a wave arrives or a leap begins (camPull), in on every blow (zoomKick) and while trading hits up close
-  const wantZoom = userZoom * ((boss ? 1.18 : 1) + Math.min(0.14, near.length * 0.011)) - zoomKick * 0.08 + camPull * 0.1 - (player.st === 'atk' && near.length ? 0.035 : 0); camZoom += (wantZoom - camZoom) * (1 - Math.exp(-dt * 1.5)); zoomKick = Math.max(0, zoomKick - dt * 2.5); camPull = Math.max(0, camPull - dt * 1.3);
+  const wantZoom = userZoom * ((boss ? 1.18 : mid ? 1.1 : 1) + Math.min(0.14, near.length * 0.011)) - zoomKick * 0.08 + camPull * 0.1 - (player.st === 'atk' && near.length ? 0.035 : 0); camZoom += (wantZoom - camZoom) * (1 - Math.exp(-dt * 1.5)); zoomKick = Math.max(0, zoomKick - dt * 2.5); camPull = Math.max(0, camPull - dt * 1.3);
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
   let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
