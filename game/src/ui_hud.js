@@ -24,7 +24,11 @@ const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 
 // feed + toast
 const hudBoxes = { t: 0, r: [] };
-function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 6) H.feed.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); }
+function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 4) H.feed.firstChild.remove(); feedLife(d); return d; }
+const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); };
+// 12-13 (user 01:53): gold picked up in a row adds into one line instead of one line per pile
+let goldL = null;
+function feedGold(a) { if (goldL?.isConnected && !goldL.classList.contains('out')) { goldL._a += a; goldL.innerHTML = `<span class="coin"></span>골드 +${fmt(goldL._a)}`; H.feed.appendChild(goldL); feedLife(goldL); return; } goldL = feed(`<span class="coin"></span>골드 +${fmt(a)}`, '#f0d38b'); goldL._a = a; }
 const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
 function nextToast() { const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); H.toast.innerHTML = ''; H.toast.appendChild(d);
@@ -62,10 +66,10 @@ const ebPool = new Map(); const tmpV = V3();
 function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * VW, (1 - tmpV.y) / 2 * VH, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
 const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
 function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
-  for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; if (!(e.hp < e.maxHp || e.elite)) continue; if (!show) continue;
+  for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; const age = now - (e.hitT ?? -9); if (!(e.elite || e.hp < e.maxHp && age < 3.5)) continue; if (!show) continue;   // 12-13 (user 01:53): a common enemy's bar only while it is being hit, gone 3.5 s after the last blow (Elden Ring, PoE 2); elites keep name and bar (Diablo IV)
     const [sx, sy, vis] = toScreen(e.pos, (EH[e.kind] || 2.2) * (e.model.scale.x / (e.tp.k || 1))); if (!vis) continue; seen.add(e);
     let b = ebPool.get(e); if (!b) { b = { el: mkEl('div', 'eb' + (e.elite ? ' elite' : ''), `${e.elite ? `<div class="nm" style="color:#f4c860">${e.disp}</div>` : ''}<div class="br"><div class="g"></div><div class="f"></div></div>`) }; b.f = b.el.querySelector('.f'); b.g = b.el.querySelector('.g'); H.wl.appendChild(b.el); ebPool.set(e, b); }
-    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
+    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.opacity = e.elite ? 1 : Math.min(1, (3.5 - age) / 0.6).toFixed(2); b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
   for (const [e, b] of ebPool) if (!seen.has(e)) { b.el.remove(); ebPool.delete(e); }
   // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
   { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }

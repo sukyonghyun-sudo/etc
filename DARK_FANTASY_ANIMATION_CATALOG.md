@@ -99,3 +99,4 @@
 - 12-13 00:58 digger: no clip changes; the spade now rides the right hand rigidly (was skinned to the right leg and toes).
 - 12-13 01:35 knock-back: no clip changes; only how far a hit body slides (code).
 - 12-13 02:00 enemy attacks (all melee kinds): no new clips. In code: upper-body pose push AMP (ghoul 1.15, templar 1.25, knight 1.6, bellringer 1.35, warden 1.3, eater 1.6, bloat 1.15, flagellant 1.2, choir 1.5, digger 1.15, hanged 1.7), wind-up warp AW retuned for knight/eater/choir/hanged, 0.075/0.11 s hit-stop on a landed blow, digger Attack returns to Idle 0.6 s after the impact (rec), ghoul knock-down turned to fall with the shove. `?atkold` = before.
+- 12-13 02:10 HUD info trimmed: no animation changes.

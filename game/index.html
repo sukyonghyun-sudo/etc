@@ -2282,7 +2282,7 @@ function mbThink(e, d, dt) { const M = e.mb, t = e.mbT, f = e.hp / e.maxHp; for 
       sfx.cast(); for (let i = 0; i < 5; i++) { const o = (i - 2) * 1.5; setTimeoutGame(0.12 * i, () => mbBolt(e, aim.clone().addScaledVector(side, o), 0.8, 0.85)); } }
     if (e.enraged && t.c <= 0) { t.c = 8.5; const c = player.pos.clone().setY(0), a0 = RS() * 6.283; sfx.roar(); for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * 6.283; setTimeoutGame(0.05 * i, () => mbBolt(e, V3(c.x + Math.cos(a) * 3.2, 0, c.z + Math.sin(a) * 3.2), 0.9, 1.0)); }
       setTimeoutGame(0.7, () => mbBolt(e, c, 1.1, 0.9)); }
-    if (t.d <= 0) { t.d = 15; if (enemies.filter(o => o.alive && o.minion).length < 3) { mbSummon(e, 2); feed('피의 수도원장이 망자를 일으킵니다', '#c9a2a2'); sfx.groan(); } }
+    if (t.d <= 0) { t.d = 15; if (enemies.filter(o => o.alive && o.minion).length < 3) { mbSummon(e, 2); tipOnce('abbot', '피의 수도원장이 망자를 일으킵니다', '#c9a2a2'); sfx.groan(); } }
     return false; }
   if (e.mbId === 'exec') { if (t.a <= 0 && d > 4 && d < 13) { t.a = e.enraged ? 3.8 : 6; e.ak = { mb: 'charge', wind: e.enraged ? 0.6 : 0.8, run: 1.0, rec: 0.75 }; e.hd = false; e.air = 0; e.set('atk'); e.play(e.T.idle, true, 0.15, 0.6); sfx.stomp(); puff(e.pos, 6, 1.4, 0.7); return true; } return false; }
   return false; }
@@ -2321,7 +2321,7 @@ function bellToll(e, last) { const top = e.rig ? V3().setFromMatrixPosition(e.ri
   if (e.pos.distanceTo(player.pos) < 12) kick(0.1);
   if (!last) return; e.rings = (e.rings || 0) + 1; let n = 0;
   for (const o of enemies) if (o !== e && o.alive && !o.T.bell && o.pos.distanceTo(e.pos) < 10) { if (!(o.bellT > 0)) o.spd *= 1.35; o.bellT = 5; o.flashT = now; o.flashCol.setRGB(1, 0.55, 0.3); cinderAt(o.pos.clone().add(V3(0, 1.3, 0)), 6, 0.6, 1.4, 1.2, 0.2); n++; }
-  if (!bellSeen && n) { bellSeen = true; feed('종지기의 종소리 — 주변 적이 빨라집니다. 먼저 쓰러뜨리세요', '#d8c49a'); }
+  if (!bellSeen && n) { bellSeen = true; tipOnce('bell', '종지기의 종소리 — 주변 적이 빨라집니다. 먼저 쓰러뜨리세요', '#d8c49a'); }
   if (e.rings % 2 === 0 && enemies.filter(o => o.alive && o.raisedBy === e).length < 2) { const g = spawnEnemy('ghoul'); const a = RS() * 6.283; g.pos.set(e.pos.x + Math.cos(a) * 2, 0, e.pos.z + Math.sin(a) * 2); collide(g.pos, g.rad); g.minion = true; g.raisedBy = e; } }
 // 시체 포식자 (corpse-eater, 2026-12-11, user DM 20:08 "more kinds of monster"): a gaunt, long-limbed dead thing in a burial shroud. Model, rig and six clips
 // generated like the bell-ringer (Idle, Crawl, Leap, Attack, Feed, Death). It crawls low and fast on all fours; from 3.2-7.5 m it dives at the hero (in the air
@@ -2336,7 +2336,7 @@ function eaterThink(e, d, dt) { const T = e.T; e.lp = (e.lp ?? 1.5 + RS() * 2) -
   const to = o.pos.clone().sub(e.pos).setY(0), L = to.length(); o.deadT = Math.min(o.deadT, 2.4);
   if (L > 0.95) { e.faceTo(o.pos, dt, 8); e.vel.lerp(to.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd)); e.leanT.set(0.06, 0, 0); return true; }
   e.ak = { eat: 'feed', heavy: false, dur: T.feedA.dur }; e.set('atk'); e.play(T.feedA.n, true, 0.2, 1); e.vel.set(0, 0, 0); sfx.flesh?.();
-  if (!eatSeen) { eatSeen = true; feed('시체 포식자가 시체를 먹고 회복합니다 — 먹는 동안 끊으세요', '#d8c49a'); } return true; }
+  if (!eatSeen) { eatSeen = true; tipOnce('eat', '시체 포식자가 시체를 먹고 회복합니다 — 먹는 동안 끊으세요', '#d8c49a'); } return true; }
 function eaterAct(e, A, dt, d) { const T = e.T;
   if (A.eat === 'leap') { const t = e.stT * A.sp;
     if (t < A.up) { e.faceTo(player.pos, dt, 7); const dd = player.pos.clone().sub(e.leapFrom).setY(0), L = dd.length(); e.leapTo.copy(e.leapFrom).addScaledVector(dd.normalize(), clamp(L - 1.0, 0, 7.5)); collide(e.leapTo, e.rad); e.leanT.set(-0.12 * sm(0, A.up, t), 0, 0); }
@@ -2359,7 +2359,7 @@ let bloatSeen = false, bileSeen = false; const BILE = [];
 function bloatThink(e, d, dt) { const T = e.T; e.sw = (e.sw ?? 2 + RS() * 2) - dt;
   if (e.sw > 0 || d > 3.0 || !(e.hp < e.maxHp * 0.6 || RS() < dt * 0.7)) return false;
   e.sw = 99; e.ak = { bloat: 'swell', dur: T.swellA.dur }; e.set('atk'); e.play(T.swellA.n, false, 0.15, T.swellA.sp); e.vel.set(0, 0, 0); sfx.groan();
-  if (!bloatSeen) { bloatSeen = true; feed('부푼 망자가 부풀어 오릅니다 — 터지기 전에 물러서거나 강타로 끊으세요', '#b9bd8e'); } return true; }
+  if (!bloatSeen) { bloatSeen = true; tipOnce('bloat', '부푼 망자가 부풀어 오릅니다 — 터지기 전에 물러서거나 강타로 끊으세요', '#b9bd8e'); } return true; }
 function bloatAct(e, A, dt, d) { const t = e.stT, k = Math.min(1, t / A.dur);
   e.faceTo(player.pos, dt, 2.5); if (d > 1.4) e.pos.addScaledVector(e.fwd(), 0.45 * dt);
   e.leanT.set(-0.1 * k, 0, Math.sin(t * 23) * 0.05 * k);
@@ -2384,7 +2384,7 @@ function bloatPop(e) { const p = e.pos.clone().setY(0), R = 3.0, T = e.T; e.popp
 function updBile(dt) { for (let i = BILE.length - 1; i >= 0; i--) { const b = BILE[i]; b.t += dt; const k = b.t < 0.3 ? b.t / 0.3 : 1; b.m.scale.setScalar(0.4 + 3.6 * Math.sqrt(k)); b.m.material.opacity = 1 - sm(b.life - 1.2, b.life, b.t);
     if (Math.random() < dt * 5) { const a = RS() * 6.283, r = RS() * b.r * 0.85; burst(V3(b.p.x + Math.cos(a) * r, 0.05, b.p.z + Math.sin(a) * r), 1, new THREE.Color(0.4, 0.45, 0.12), 0.3, 1.2, 0.5, 6); }
     const Pl = player; if (Pl.st !== 'dead' && Pl.st !== 's3' && b.t < b.life - 0.6 && Math.hypot(Pl.pos.x - b.p.x, Pl.pos.z - b.p.z) < b.r) { addBuff('bile', 0.6);
-      if (!bileSeen) { bileSeen = true; feed('담즙 웅덩이 — 발이 느려지고 체력이 깎입니다. 밖으로 나가세요', '#b9bd8e'); }
+      if (!bileSeen) { bileSeen = true; tipOnce('bile', '담즙 웅덩이 — 발이 느려지고 체력이 깎입니다. 밖으로 나가세요', '#b9bd8e'); }
       if ((b.tk -= dt) <= 0) { b.tk = 0.5; const n = Math.max(1, Math.round(Pl.maxHp * 0.015)); Pl.hp = Math.max(1, Pl.hp - n); Pl.flashT = now; Pl.flashCol.setRGB(0.45, 0.55, 0.15); dmgNum(Pl.pos, n, '#a8b060', 0.6); } }
     if (b.t >= b.life) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); BILE.splice(i, 1); } } }
 function clearBile() { for (const b of BILE) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); } BILE.length = 0; }
@@ -2414,7 +2414,7 @@ function flagAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
   if (A.flag === 'whip') { e.faceTo(Pl.pos, dt, 1.5);
     while (e.ln < A.lash.length && t >= A.lash[e.ln]) { e.ln++; const b = e.pos.clone().addScaledVector(e.fwd(), -0.25).setY(1.45); blood(b, 18, e.fwd().negate(), 3); burst(b, 8, new THREE.Color(0.4, 0.03, 0.02), 1.6, 1.5, 0.6, 9); sfx.flesh?.(); sfx.thud(); e.hp = Math.max(1, e.hp - e.maxHp * 0.04); e.flashT = now; e.flashCol.setRGB(0.9, 0.12, 0.08); dmgNum(e.pos, Math.round(e.maxHp * 0.04), '#9a3a30', 0.7); }
     if (t >= A.end) { e.frzT = 8; e.spd *= 1.3; e.atkK = 1.25; e.ht = 0.3; sfx.groan(); cinderAt(e.pos.clone().add(V3(0, 1.4, 0)), 10, 1, 1.5, 1.2, 0.4);
-      if (!frzSeen) { frzSeen = true; feed('사슬 고행자가 제 몸을 채찍질해 광분합니다 — 빨라지고 사슬을 자주 던집니다', '#d8a08a'); } e.set('chase'); e.cd = Math.min(e.cd, 0.2); } return; }
+      if (!frzSeen) { frzSeen = true; tipOnce('frenzy', '사슬 고행자가 제 몸을 채찍질해 광분합니다 — 빨라지고 사슬을 자주 던집니다', '#d8a08a'); } e.set('chase'); e.cd = Math.min(e.cd, 0.2); } return; }
   // the throw
   const h = flagHand(e);
   if (t < A.rel) { e.faceTo(Pl.pos, dt, 6); const w = Math.floor(t / 0.5); if (w > e.wh) { e.wh = w; sfx.whoosh(0.7); } return; }
@@ -2423,7 +2423,7 @@ function flagAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
   const C = e.ch;
   if (C.st === 'fly') { C.k = Math.min(1, C.k + dt / C.T); const p = h.clone().lerp(C.to, C.k); chainDraw(e, h, p, 0.05);
     const hp = Pl.pos.clone().setY(0.9); if (p.distanceTo(hp) < 0.85 && Pl.st !== 'dead') { if (Pl.iframe > 0) { C.st = 'miss'; C.at = p.clone().setY(0.05); C.k = 0; } else { C.st = 'hook'; Pl.hookBy = e; hurtPlayer(Math.floor((e.T.dmg[0] + RS() * (e.T.dmg[1] - e.T.dmg[0])) * e.dmgK * 0.5), e.pos); if (Pl.st !== 'dead') { Pl.set('hurt'); Pl.hurtDur = 3; Pl.vel.set(0, 0, 0); } sparks(hp, e.fwd().negate(), 0.5, true); blood(hp, 14, e.fwd(), 2.5); sfx.clang(); kick(0.3, 0.03); C.from = Pl.pos.clone();
-        if (!flagSeen) { flagSeen = true; feed('사슬 고행자의 갈고리 — 날아올 때 구르면 피하고, 끌려갈 때 구르면 끊어집니다', '#d8a08a'); } } }
+        if (!flagSeen) { flagSeen = true; tipOnce('hook', '사슬 고행자의 갈고리 — 날아올 때 구르면 피하고, 끌려갈 때 구르면 끊어집니다', '#d8a08a'); } } }
     else if (C.k >= 1) { C.st = 'miss'; C.at = C.to.clone().setY(0.05); C.k = 0; dustWave(C.at, 0.6, 6, 0.08); sfx.clang?.(); } }
   if (C.st === 'miss') { C.k = Math.min(1, C.k + dt * 2.2); chainDraw(e, h, C.at.clone().lerp(h, sm(0.2, 1, C.k)), 0.35 * (1 - C.k)); if (C.k >= 1) { chainHide(e); C.st = 'done'; } }
   if (C.st === 'hook') { const chest = Pl.pos.clone().setY(1.1);
@@ -2456,7 +2456,7 @@ function updShells(dt) { for (let i = SHELLS.length - 1; i >= 0; i--) { const s 
   if (k >= 1) { scene.remove(s.m); s.m.material.dispose(); SHELLS.splice(i, 1); } } }
 function choirThink(e, d, dt) { const T = e.T, A = T.screamA; e.sc = (e.sc ?? 3 + RS() * 3) - dt;
   if (e.sc <= 0 && d < A.r - 0.5 && player.st !== 'dead') { e.sc = 9 + RS() * 3; e.ak = { choir: 'scream', ...A }; e.sk = 0; e.sk2 = 0; e.hp0 = e.hp; e.set('atk'); e.play(A.n, false, 0.15, A.sp); e.vel.set(0, 0, 0); sfx.groan();
-    if (!choirSeen) { choirSeen = true; feed('합창하는 살덩이가 숨을 들이켭니다 — 비명이 닿기 전에 7.5 m 밖으로 물러서거나, 터지는 순간 구르세요', '#c9cfd6'); } return true; }
+    if (!choirSeen) { choirSeen = true; tipOnce('choir', '합창하는 살덩이가 숨을 들이켭니다 — 비명이 닿기 전에 7.5 m 밖으로 물러서거나, 터지는 순간 구르세요', '#c9cfd6'); } return true; }
   return false; }
 function choirAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player, chest = e.pos.clone().setY(1.75 * e.sc0);
   if (t < A.peak && e.hp0 - e.hp > e.maxHp * 0.12) { e.set('hit'); e.hitDur = 0.85; e.play(e.T.idle, true, 0.08, 0.5); e.leanT.set(-0.2, 0, 0); e.sc = 5; sfx.groan(); dmgNum(e.pos, '비명 끊김', '#c9cfd6', 0.9); return; }   // hurt hard enough while it draws breath: the scream chokes off
@@ -2486,7 +2486,7 @@ function updClods(dt) { const Pl = player;
     c.g.children.forEach((m, j) => { m.position.copy(p).addScaledVector(m.userData.o, 0.4 + k); m.rotation.x += dt * (6 + j); m.rotation.z += dt * 4; }); if (Math.random() < dt * 25) puff(p.clone().setY(Math.max(0.1, p.y - 0.2)), 1, 0.3, 0.5);
     if (k >= 1) { scene.remove(c.g); CLODS.splice(i, 1); const at = c.to.clone().setY(0); dustWave(at, 1.0, 8, 0.1); debris(at, 8, 0.6); sfx.thud();
       if (Math.hypot(Pl.pos.x - at.x, Pl.pos.z - at.z) < 1.3 && Pl.st !== 'dead') { if (Pl.iframe > 0) dmgNum(Pl.pos, '흘림', '#b8a98e', 0.8);
-        else { hurtPlayer(Math.floor((c.e.T.dmg[0] + RS() * (c.e.T.dmg[1] - c.e.T.dmg[0])) * c.e.dmgK * 0.3), c.e.pos); if (Pl.st !== 'dead') { buryHero(1.8); if (!buriedSeen) { buriedSeen = true; feed('발이 무덤 흙에 묻혔습니다 — 구르기를 연타하면 빨리 빠져나옵니다', '#b8a98e'); } } } } } }
+        else { hurtPlayer(Math.floor((c.e.T.dmg[0] + RS() * (c.e.T.dmg[1] - c.e.T.dmg[0])) * c.e.dmgK * 0.3), c.e.pos); if (Pl.st !== 'dead') { buryHero(1.8); if (!buriedSeen) { buriedSeen = true; tipOnce('buried', '발이 무덤 흙에 묻혔습니다 — 구르기를 연타하면 빨리 빠져나옵니다', '#b8a98e'); } } } } } }
   if (Pl.rootT > 0) { Pl.rootT -= dt; if (Pl.rootT <= 0) unburyHero(); else if (Pl.mound) Pl.mound.position.set(Pl.pos.x, -0.02 - 0.12 * (1 - Pl.rootT / Pl.rootT0), Pl.pos.z); } }
 function buryHero(t) { const Pl = player; Pl.rootT = Pl.rootT0 = t; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); if (Pl.st === 'dodge' || Pl.st === 'run') Pl.set('idle'); if (!Pl.mound) Pl.mound = moundAt(Pl.pos); addBuff('buried', t); dmgNum(Pl.pos, '매장', '#b8a98e', 0.9); kick(0.25, 0.02); }
 function unburyHero() { const Pl = player; Pl.rootT = 0; if (Pl.mound) { debris(Pl.pos.clone().setY(0.1), 10, 0.8); puff(Pl.pos, 6, 1.2, 0.7); scene.remove(Pl.mound); Pl.mound = null; } const i = BUFFS.findIndex(b => b.k === 'buried'); if (i >= 0) { BUFFS.splice(i, 1); uiDirty.buffs = true; } }
@@ -2494,7 +2494,7 @@ const digHand = e => { if (e.handR === undefined) { e.handR = null; e.model.trav
 function digThink(e, d, dt) { const T = e.T; e.ft = (e.ft ?? 1.5 + RS() * 2) - dt;
   if (!e.called && e.hp < e.maxHp * 0.5) { e.called = true; e.ak = { dig: 'call', ...T.callA }; e.pn = 0; e.set('atk'); e.play(T.callA.n, false, 0.15, T.callA.sp); e.vel.set(0, 0, 0); sfx.groan(); return true; }
   if (e.ft <= 0 && d > 4 && d < 8 && !(player.rootT > 0) && player.st !== 'dead') { e.ft = 5 + RS() * 2.5; e.ak = { dig: 'fling', ...T.flingA }; e.flg = 0; e.set('atk'); e.play(T.flingA.n, false, 0.12, T.flingA.sp); e.vel.set(0, 0, 0);
-    if (!digSeen) { digSeen = true; feed('무덤 파는 자가 흙을 퍼 던집니다 — 떨어지는 자리에서 굴러 빠지세요', '#b8a98e'); } return true; }
+    if (!digSeen) { digSeen = true; tipOnce('dig', '무덤 파는 자가 흙을 퍼 던집니다 — 떨어지는 자리에서 굴러 빠지세요', '#b8a98e'); } return true; }
   return false; }
 function digAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
   if (A.dig === 'fling') { if (t < A.rel) { e.faceTo(Pl.pos, dt, 5); if (t > A.rel - 0.8 && !e.sc1) { e.sc1 = 1; const f = e.pos.clone().addScaledVector(e.fwd(), 0.9); debris(f, 6, 0.5); puff(f, 3, 0.8, 0.6); } }
@@ -2506,7 +2506,7 @@ function digAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
     if (e.pn === A.pounds.length) { const base = Math.atan2(Pl.pos.x - e.pos.x, Pl.pos.z - e.pos.z); let n = 0;
       for (const s of [-1, 1]) { const a = base + s * 1.3, p = V3(Pl.pos.x + Math.sin(a) * 1.9, 0, Pl.pos.z + Math.cos(a) * 1.9); if (Math.hypot(p.x, p.z) > ARENA - 1 || solids.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 0.6)) continue;
         const g = spawnEnemy('ghoul'); g.pos.copy(p); g.called = true; debris(p.clone().setY(0.1), 12, 0.9); dustWave(p, 0.9, 8, 0.1); n++; }
-      if (n) feed('무덤 파는 자가 삽을 땅에 꽂아 망자를 불러냅니다', '#b8a98e'); } }
+      if (n) tipOnce('digcall', '무덤 파는 자가 삽을 땅에 꽂아 망자를 불러냅니다', '#b8a98e'); } }
   if (t >= A.end) e.set('chase'); }
 // 목매단 것 (hanged thing, 2026-12-12, user DM 02:27 "grotesque monsters, each with its own attack"): a hanged convict, the neck stretched to twice its length
 // and bent, a torn execution hood, manacles with broken chain, the noose still knotted on with a cut length of rope down to the knees.
@@ -2533,7 +2533,7 @@ function hangTick(e, dt) { const Pl = player, T = e.T; e.hT = (e.hT || 0) + dt; 
     if ((e.crT = (e.crT ?? 0.5 + RS() * 2) - dt) <= 0) { e.crT = 2.2 + RS() * 2.5; sfx.creak(0.3); }
     hangRope(e);
     if (Pl.st !== 'dead' && (d < 1.2 || e.hT > 12)) { e.hph = 'shudder'; e.hT = 0; e.play(T.hangN, true, 0.1, 2.4); sfx.creak(0.9);
-      if (!hangSeen) { hangSeen = true; feed('머리 위에서 밧줄이 삐걱입니다 — 목매단 것이 떨어지기 전에 굴러 피하세요', '#b8a98e'); } }
+      if (!hangSeen) { hangSeen = true; tipOnce('hang', '머리 위에서 밧줄이 삐걱입니다 — 목매단 것이 떨어지기 전에 굴러 피하세요', '#b8a98e'); } }
     return; }
   if (e.hph === 'shudder') { hangRope(e, 1); if (Pl.st !== 'dead' && d > 0.05) { const v = Math.min(d, 1.8 * dt); e.pos.x += dx / d * v; e.pos.z += dz / d * v; }   // still creeping over him while it kicks
     e.lift.rotation.z = Math.sin(now * 31) * 0.1; e.lift.rotation.x = Math.cos(now * 27) * 0.07; if (Math.random() < dt * 10) puff(e.pos.clone().setY(HANG_Y + 1.8), 1, 0.6, 0.5);   // kicking, dust sifting off the rope
@@ -2550,7 +2550,7 @@ function hangLand(e) { const Pl = player, A = e.T.dropA; e.hph = null; e.lift.po
     else { const from = d > 0.05 ? e.pos.clone() : Pl.pos.clone().add(V3(Math.sin(e.root.rotation.y), 0, Math.cos(e.root.rotation.y)).multiplyScalar(-0.3)); hurtPlayer(Math.floor((A.dmgK || 1.2) * (e.T.dmg[0] + RS() * (e.T.dmg[1] - e.T.dmg[0])) * e.dmgK), from);
       if (Pl.st !== 'dead') { Pl.set('hurt'); Pl.hurtDur = 0.9; Pl.stunT = 0.6; Pl.vel.set(0, 0, 0); Pl.play('MG Stagger', false, 0.06, 1.1); dmgNum(Pl.pos, '깔림', '#b8a98e', 0.9); } } } }
 function hangThink(e, d, dt) { if (!e.hoisted && e.hp < e.maxHp * 0.4 && player.st !== 'dead') { e.hoisted = true; e.set('hang'); e.hph = 'hoist'; e.hT = 0; e.yk = 0; e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); e.play(e.T.hangN, true, 0.2, 2.2); sfx.creak(0.8);
-    feed('목매단 것이 다시 어둠 속으로 끌려 올라갑니다', '#b8a98e'); return true; } return false; }
+    tipOnce('hangup', '목매단 것이 다시 어둠 속으로 끌려 올라갑니다', '#b8a98e'); return true; } return false; }
 function hangAct(e, A, dt, d) { if (e.stT >= A.end) { e.set('chase'); e.cd = 0.5; } }
 function spawnEnemy(kind, mbId) {
   if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2) && !(t.choir && enemies.some(o => o.alive && o.T.choir)) && !(t.digger && enemies.filter(o => o.alive && o.T.digger).length >= 2) && !(t.hang && enemies.filter(o => o.alive && o.T.hang).length >= 2)); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
@@ -2583,12 +2583,13 @@ const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addSc
 let guardSeen = false;
 function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '' } = {}) {
   if (!e.alive || e.st === 'hang' || e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) return;   // (the hanged thing is out of reach on its rope)
+  e.hitT = now;   // the world bar shows for 3.5 s after the last blow (ui_hud.js)
   let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
   if (e.T.guard && !(e.gb > 0) && e.st !== 'spawn' && e.st !== 'down' && !(e.st === 'atk' && !e.ak?.bash) && (sk === 'strike' || sk === 's2')) { const v = from.clone().sub(e.pos).setY(0).normalize();
     if (e.fwd().dot(v) > 0.34) { const sp = e.pos.clone().addScaledVector(e.fwd(), 0.7).add(V3(0, 1.3, 0));
       if (force >= 2 || wk === 'mace') { gbrk = true; e.gb = 2.4; e.gdN = 0; sfx.clang(); sfx.crack(); sparks(sp, v.clone().negate(), 2); shards(sp, v.clone().negate(), 16); debris(sp, 10); kick(0.35, 0.06); dmgNum(e.pos, '방패 깨짐', '#ffb070', 1.1); }
       else { dmg = Math.max(1, Math.floor(dmg * 0.2)); e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(0.8, 0.8, 0.85); dmgNum(e.pos, dmg, '#9a958c', 0.8); sfx.clang(); sparks(sp, v.clone().negate(), 0.9); e.kb.addScaledVector(v, -1.2); e.freeze = 0.06;
-        if (!guardSeen) { guardSeen = true; feed('묘지 파수병이 방패로 막습니다 — 옆이나 뒤를 치거나, 3타 강타나 철퇴로 방패를 깨세요', '#d8c49a'); }
+        if (!guardSeen) { guardSeen = true; tipOnce('guard', '묘지 파수병이 방패로 막습니다 — 옆이나 뒤를 치거나, 3타 강타나 철퇴로 방패를 깨세요', '#d8c49a'); }
         e.gdN = (e.gdN || 0) + 1; if (e.gdN >= 3) { e.gdN = 0; e.bashNext = true; e.cd = Math.min(e.cd, 0.15); }
         if (e.hp <= 0) killEnemy(e, v.clone().negate()); return; } } }
   if (_hfxT !== now) { _hfxT = now; _hfxN = 0; } const lite = ++_hfxN > 2;   // only the first two hits of a frame get the big flash; the rest keep blood, sparks and numbers
@@ -2966,6 +2967,10 @@ function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st ===
 // ---------------- enemy AI
 // Enemy attacks keep their impact and end times, but the clip is driven by hand up to the impact: it gathers quickly, hangs in the wind-up so the blow can be read, then snaps through.
 // [a, pa, b, pb, lean back, lean into the blow, lunge m/s]: by a of the time to impact the clip is at pa of the way; it creeps to pb by b (the hold); the rest is the strike. The ghoul barely waits and springs; the knight hangs longest.
+// 12-13 (user 01:53 "too much on screen"): monster mechanics are told once, ever, and never more than one new line in 10 s; Diablo IV, Elden Ring and PoE put
+// no such text on screen at all and let the wind-up tell it. The seen set is kept in the browser (av_tips_v1). ?tipsall shows them every run as before.
+const TIP_K = 'av_tips_v1'; let TIPS = new Set(), tipT = -99; try { if (!Q.has('tipsall')) TIPS = new Set(JSON.parse(localStorage.getItem(TIP_K) || '[]')); } catch (_) {}
+function tipOnce(k, t, c) { if (TIPS.has(k) || now - tipT < 10) return; TIPS.add(k); tipT = now; try { if (!Q.has('tipsall')) localStorage.setItem(TIP_K, JSON.stringify([...TIPS])); } catch (_) {} feed(t, c); }
 const ATK_OLD = Q.has('atkold'), _aq = new THREE.Quaternion(), _av = V3();
 const AMP = { ghoul: 1.15, templar: 1.25, knight: 1.6, bellringer: 1.35, warden: 1.3, eater: 1.6, bloat: 1.15, flagellant: 1.2, choir: 1.5, digger: 1.15, hanged: 1.7 };   // measured limp (gatk.js): knight, eater, choir, hanged
 const GSLAM = { digger: 1, bellringer: 0.8, warden: 1, choir: 1.1, flagellant: 0.7 };   // blows that come down onto the ground: dust and grit where they land, hit or miss
@@ -3859,7 +3864,7 @@ function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
 function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
-function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feed(`<span class="coin"></span>골드 +${fmt(L.amt)}`, '#f0d38b'); }
+function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feedGold(L.amt); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }
   else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
   removeLoot(L); uiDirty.hud = true; return true; }
@@ -3953,7 +3958,11 @@ const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 
 // feed + toast
 const hudBoxes = { t: 0, r: [] };
-function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 6) H.feed.firstChild.remove(); setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); }
+function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 4) H.feed.firstChild.remove(); feedLife(d); return d; }
+const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); };
+// 12-13 (user 01:53): gold picked up in a row adds into one line instead of one line per pile
+let goldL = null;
+function feedGold(a) { if (goldL?.isConnected && !goldL.classList.contains('out')) { goldL._a += a; goldL.innerHTML = `<span class="coin"></span>골드 +${fmt(goldL._a)}`; H.feed.appendChild(goldL); feedLife(goldL); return; } goldL = feed(`<span class="coin"></span>골드 +${fmt(a)}`, '#f0d38b'); goldL._a = a; }
 const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
 function nextToast() { const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); H.toast.innerHTML = ''; H.toast.appendChild(d);
@@ -3991,10 +4000,10 @@ const ebPool = new Map(); const tmpV = V3();
 function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * VW, (1 - tmpV.y) / 2 * VH, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
 const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
 function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
-  for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; if (!(e.hp < e.maxHp || e.elite)) continue; if (!show) continue;
+  for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; const age = now - (e.hitT ?? -9); if (!(e.elite || e.hp < e.maxHp && age < 3.5)) continue; if (!show) continue;   // 12-13 (user 01:53): a common enemy's bar only while it is being hit, gone 3.5 s after the last blow (Elden Ring, PoE 2); elites keep name and bar (Diablo IV)
     const [sx, sy, vis] = toScreen(e.pos, (EH[e.kind] || 2.2) * (e.model.scale.x / (e.tp.k || 1))); if (!vis) continue; seen.add(e);
     let b = ebPool.get(e); if (!b) { b = { el: mkEl('div', 'eb' + (e.elite ? ' elite' : ''), `${e.elite ? `<div class="nm" style="color:#f4c860">${e.disp}</div>` : ''}<div class="br"><div class="g"></div><div class="f"></div></div>`) }; b.f = b.el.querySelector('.f'); b.g = b.el.querySelector('.g'); H.wl.appendChild(b.el); ebPool.set(e, b); }
-    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
+    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.opacity = e.elite ? 1 : Math.min(1, (3.5 - age) / 0.6).toFixed(2); b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
   for (const [e, b] of ebPool) if (!seen.has(e)) { b.el.remove(); ebPool.delete(e); }
   // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
   { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
