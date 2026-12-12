@@ -261,3 +261,5 @@ Each item lists what "done" means.
 - [ ] Next grotesque monsters: a chain flagellant that drags the hero in, then others with their own attacks; armour / helmet shapes
 - [x] (12-12 08시 반: 사슬 고행자 — hooked chain that drags the hero in (roll to dodge or snap it), flail lash, self-whipping frenzy; 4,680 credits) Second grotesque monster
 - [ ] More grotesque monsters (ideas: a crawling choir of fused bodies that screams to stun, a gravedigger that buries the hero's feet, a hanged thing that drops from above); armour / helmet shapes
+- [x] (12-12 10시: 합창하는 살덩이 — a chord of screams that stuns the hero within 7.5 m (roll through, step out, or hurt it 12 % during the breath to choke it off), a two-armed clawing grab; 4,140 credits) Third grotesque monster
+- [ ] More grotesque monsters (ideas: a gravedigger that buries the hero's feet, a hanged thing that drops from above)

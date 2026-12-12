@@ -96,7 +96,7 @@ const texLoad = f => { const n = f.replace(/\.webp$/, ''); return KTX && KTX_TEX
 const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(texLoad));   // impact fractures and stone fragments (generated images, see the asset catalog)
 const loadT = async (f, srgb) => { const t = await texLoad(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
-const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant'];
+const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
   'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
@@ -788,7 +788,7 @@ function template(name, height) { const g = G[name]; g.animations.forEach(a => a
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3(); g.scene.traverse(m => { if (m.isMesh && m.visible && !/greatsword/i.test(m.name)) b.expandByObject(m, true); }); const k = height / (b.max.y - b.min.y);
   TPL[name] = { g, k, y: -b.min.y * k }; }
 G.warrior.animations.push(...all[all.length - 1].animations); // retargeted text-to-motion clips (MG Run, MG Walk ...)
-template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05); template('warden', 2.2); template('eater', 2.0); template('bloat', 2.1); template('flagellant', 2.15);
+template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05); template('warden', 2.2); template('eater', 2.0); template('bloat', 2.1); template('flagellant', 2.15); template('choir', 2.6);
 function collide(p, r) { for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } }
   const d = Math.hypot(p.x, p.z); if (d > ARENA) { p.x *= ARENA / d; p.z *= ARENA / d; } }
 // Hands and the templar's shield arm. The enemies' motion was made for a two-handed greatsword: the templar held his shield like a tray and every hand stood open.
@@ -1241,7 +1241,9 @@ const ET = {
   // 부푼 망자 (bloated dead): a slow, swollen corpse full of bile; slams with both fists and its belly, swells and bursts beside the hero, bursts when it dies (bloatThink / bloatAct / bloatPop)
   bloat: { hp: 250, spd: 1.55, dmg: [30, 44], reach: 1.9, walk: 'Walk', walkSp: 1.0, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 1.02, end: 2.1, bash: true }], swellA: { n: 'Swell', sp: 1.25, dur: 1.6 }, death: ['Death'], kbk: 0.35, poise: 110, w: 0.9, s: [1.0, 1.08], minWave: 3, bloat: true, tint: [0.72, 0.74, 0.64] },
   // 사슬 고행자 (chain flagellant): throws a hooked chain from 4-9.5 m and drags the hero in, flails close in, whips himself into a frenzy once (flagThink / flagAct)
-  flagellant: { hp: 210, spd: 2.3, dmg: [28, 40], reach: 2.2, walk: 'Walk', walkSp: 1.25, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 0.72, end: 2.0 }], throwA: { n: 'Throw', sp: 0.85, rel: 0.64, yank: 1.8, end: 2.6 }, whipA: { n: 'Whip', sp: 1.0, lash: [0.9, 1.5, 2.25], end: 2.8 }, death: ['Death'], kbk: 1.0, w: 1.0, s: [1.0, 1.06], minWave: 3, flag: true, tint: [0.78, 0.74, 0.72] } };
+  flagellant: { hp: 210, spd: 2.3, dmg: [28, 40], reach: 2.2, walk: 'Walk', walkSp: 1.25, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 0.72, end: 2.0 }], throwA: { n: 'Throw', sp: 0.85, rel: 0.64, yank: 1.8, end: 2.6 }, whipA: { n: 'Whip', sp: 1.0, lash: [0.9, 1.5, 2.25], end: 2.8 }, death: ['Death'], kbk: 1.0, w: 1.0, s: [1.0, 1.06], minWave: 3, flag: true, tint: [0.78, 0.74, 0.72] },
+  // 합창하는 살덩이 (fused choir): a slow giant of fused corpses; a chord of screams that stuns the hero within 7.5 m, a two-armed clawing grab close in (choirThink / choirAct)
+  choir: { hp: 340, spd: 1.3, dmg: [34, 48], reach: 2.5, walk: 'Walk', walkSp: 1.0, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 1.25, end: 2.4, bash: true }], screamA: { n: 'Scream', sp: 1.0, peak: 1.15, end: 2.8, r: 7.5, stun: 1.3 }, death: ['Death'], kbk: 0.3, poise: 130, w: 0.8, s: [1.0, 1.06], minWave: 4, choir: true, tint: [0.84, 0.78, 0.78] } };
 let boss = null;
 // Wave scaling (balance pass 2026-12-11). Measured with a test player that wears the better item, drinks below 35 % and spends its points: its damage grew
 // ~9.5x by wave 20 (weapon power follows item level = level + wave) while enemy health grew 2.2x and enemy damage not at all, so from wave 4 nothing could
@@ -1436,14 +1438,46 @@ function flagAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
 // every frame while he lives: the chain goes away when he is knocked out of the throw; the frenzy runs down
 function flagTick(e, dt) { if (e.chm && e.chm.hook.visible && !(e.st === 'atk' && e.ak?.flag === 'throw')) { chainHide(e); if (player.hookBy === e) { player.hookBy = null; if (player.st === 'hurt') player.hurtDur = player.stT; } }
   if (e.frzT > 0) { if (Math.random() < dt * 6) blood(e.pos.clone().add(V3((RS() - .5) * 0.4, 1.3, (RS() - .5) * 0.4)), 2, e.fwd().negate(), 1); if ((e.frzT -= dt) <= 0) { e.spd /= 1.3; e.atkK = 1; } } }
+// 합창하는 살덩이 (fused choir, 2026-12-12, user DM 02:27 "grotesque monsters, each with its own attack"): a hunched giant whose torso is several corpses fused
+// into one, screaming faces sunk in its chest and shoulders, a rotted choir surplice and stole grown into the flesh, church bells on chains. Model, rig and five
+// clips generated like the others (Idle, Walk, Attack, Scream, Death). Slow and heavy.
+// - The scream: every 9-12 s, the hero within 7.5 m, it draws a long breath (hunches, the faces in its chest flicker pale) and at the peak lets out a chord of
+//   screams: pale shells of sound roll out from its chest, the camera shakes, and a hero inside the reach who is not mid-roll is stunned for 1.3 s (cannot move,
+//   attack or roll; a 귀울림 icon; pale wisps round the head). A roll as the shell passes or being outside 7.5 m avoids it; taking 12 % of its health from it
+//   while it draws breath chokes the scream off (a stagger).
+// - Close in: both arms swept in from the sides in a clawing grab that shoves the hero away.
+// Times from the hand motion (tools/qa/gbloatclip.js choir Attack,Scream). At most one alive; from wave 4.
+let choirSeen = false; const SHELLS = [], shellGeo = new THREE.IcosahedronGeometry(1, 3);
+// a shell of sound: clear in the middle, a pale rim where it is seen edge-on (like air bent by heat), faint bands rolling over it
+const shellMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { op: { value: 0 }, ph: { value: 0 } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform float op; uniform float ph; varying vec3 vN; varying vec3 vV; varying float vY; void main() { float r = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float band = 0.7 + 0.3 * sin(vY * 22.0 - ph * 9.0); gl_FragColor = vec4(vec3(0.78, 0.82, 0.88), r * band * op); }' });
+function choirShell(p, R, life, delay = 0) { const m = new THREE.Mesh(shellGeo, shellMat()); m.position.copy(p); m.scale.setScalar(0.3); m.renderOrder = 5; m.visible = false; scene.add(m); SHELLS.push({ m, R, life, t: -delay }); }
+function updShells(dt) { for (let i = SHELLS.length - 1; i >= 0; i--) { const s = SHELLS[i]; s.t += dt; if (s.t < 0) continue; const k = Math.min(1, s.t / s.life); s.m.visible = true; s.m.scale.setScalar(0.3 + s.R * (1 - (1 - k) * (1 - k))); s.m.material.uniforms.op.value = 0.55 * (1 - k) * Math.min(1, s.t * 12); s.m.material.uniforms.ph.value = s.t;
+  if (k >= 1) { scene.remove(s.m); s.m.material.dispose(); SHELLS.splice(i, 1); } } }
+function choirThink(e, d, dt) { const T = e.T, A = T.screamA; e.sc = (e.sc ?? 3 + RS() * 3) - dt;
+  if (e.sc <= 0 && d < A.r - 0.5 && player.st !== 'dead') { e.sc = 9 + RS() * 3; e.ak = { choir: 'scream', ...A }; e.sk = 0; e.sk2 = 0; e.hp0 = e.hp; e.set('atk'); e.play(A.n, false, 0.15, A.sp); e.vel.set(0, 0, 0); sfx.groan();
+    if (!choirSeen) { choirSeen = true; feed('합창하는 살덩이가 숨을 들이켭니다 — 비명이 닿기 전에 7.5 m 밖으로 물러서거나, 터지는 순간 구르세요', '#c9cfd6'); } return true; }
+  return false; }
+function choirAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player, chest = e.pos.clone().setY(1.75 * e.sc0);
+  if (t < A.peak && e.hp0 - e.hp > e.maxHp * 0.12) { e.set('hit'); e.hitDur = 0.85; e.play(e.T.idle, true, 0.08, 0.5); e.leanT.set(-0.2, 0, 0); e.sc = 5; sfx.groan(); dmgNum(e.pos, '비명 끊김', '#c9cfd6', 0.9); return; }   // hurt hard enough while it draws breath: the scream chokes off
+  if (t < A.peak) { e.faceTo(Pl.pos, dt, 2); if (t > A.peak - 0.75 && Math.random() < dt * 16) { e.flashT = now; e.flashCol.setRGB(0.75, 0.8, 0.88); }   // the faces flicker pale as it fills its lungs
+    if (Math.random() < dt * 10) ash(chest.clone().add(V3((RS() - .5) * 3, (RS() - .5) * 1.5, (RS() - .5) * 3)), 1); return; }
+  if (!e.sk) { e.sk = 1; for (const [r, f] of [[1, 0.95], [1.19, 0.75], [1.5, 0.6]]) snd('groan', f, r * 1.25, 0.55); snd('roar', 0.8, 1.35, 0.5); sfx.toll(70, 0.12, 3, 0.7);
+    for (let i = 0; i < 3; i++) choirShell(chest, A.r, 0.55 + i * 0.12, i * 0.09); kick(0.55, 0.05); ash(chest, 16); e.flashT = now; e.flashCol.setRGB(0.85, 0.9, 1);
+    const pd = Math.hypot(Pl.pos.x - e.pos.x, Pl.pos.z - e.pos.z);
+    if (pd <= A.r && Pl.st !== 'dead') { if (Pl.iframe > 0) dmgNum(Pl.pos, '흘림', '#c9cfd6', 0.8);
+      else { hurtPlayer(Math.floor((e.T.dmg[0] + RS() * (e.T.dmg[1] - e.T.dmg[0])) * e.dmgK * 0.3), e.pos); if (Pl.st !== 'dead') { Pl.set('hurt'); Pl.hurtDur = A.stun; Pl.stunT = A.stun; Pl.vel.set(0, 0, 0); Pl.play('MG Stagger', false, 0.06, 0.8); addBuff('daze', A.stun); dmgNum(Pl.pos, '귀울림', '#c9cfd6', 0.9); } } } }
+  else if (t < A.peak + 1.05) { e.sk2 = (e.sk2 || 0) + dt; if (e.sk2 > 0.3) { e.sk2 = 0; choirShell(chest, A.r * 0.6, 0.5); } if (Math.random() < dt * 20) { e.flashT = now; e.flashCol.setRGB(0.7, 0.74, 0.8); } }   // still screaming, trembling: weaker shells, no second stun
+  if (t >= A.end) { e.set('chase'); e.cd = Math.min(e.cd, 0.3); } }
 function spawnEnemy(kind, mbId) {
-  if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2)); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
+  if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2) && !(t.choir && enemies.some(o => o.alive && o.T.choir))); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
   const T = ET[kind]; let x, z, tries = 0;
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
   const sc = (T.s[0] + RS() * (T.s[1] - T.s[0])) * (mbId ? MB[mbId].s : 1); const e = new Actor(T.tpl || kind, x, z, sc);
   Object.assign(e, { kind, T, hp: T.hp * WAVE_HP(wave), maxHp: T.hp * WAVE_HP(wave), dmgK: WAVE_DMG(wave), spd: T.spd * (0.9 + RS() * 0.2), cd: 0.8 + RS(), boss: !!T.boss });
-  e.hgt = (T.boss ? 3.4 : kind === 'eater' ? 1.2 : 2.0) * sc;   // body height for the blade sweep (P2)
-  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'warden' ? 0.62 : kind === 'eater' ? 0.5 : kind === 'bloat' ? 0.62 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
+  e.hgt = (T.boss ? 3.4 : kind === 'eater' ? 1.2 : kind === 'choir' ? 2.5 : 2.0) * sc; e.sc0 = sc;   // body height for the blade sweep (P2)
+  e.maxHp = e.hp; e.rad = (T.boss ? 1.2 : kind === 'knight' ? 0.55 : kind === 'warden' ? 0.62 : kind === 'eater' ? 0.5 : kind === 'bloat' ? 0.62 : kind === 'choir' ? 0.72 : kind === 'ghoul' ? 0.5 : 0.42) * sc / (mbId ? MB[mbId].s : 1); if (mbId) mbSetup(e, mbId);
   if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
@@ -1460,7 +1494,7 @@ let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that
 // turn every blow into a stagger) / (weight x poise). Under 1.2 a flinch and a short shove; to 2.6 a
 // stagger (hit animation, thrown off balance, 0.55 s before he fights again); above, he is hurled back leaning far over and takes 0.85 s to recover. The shove goes
 // the way the blade travelled (a sweep throws bodies sideways), the trunk twists with it, and heavy bodies (knight, boss) barely move.
-const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9, warden: 2.0, eater: 0.8, bloat: 2.2, flagellant: 0.9 };
+const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9, warden: 2.0, eater: 0.8, bloat: 2.2, flagellant: 0.9, choir: 3.0 };
 const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
 let guardSeen = false;
@@ -1561,7 +1595,7 @@ function updatePlayer(dt) {
   const v1 = Pl.stT - S1_HIT, v3 = Pl.stT - S3_HIT, sEnd = Pl.st === 's2' && Pl.s2End && Pl.stT - Pl.s2EndT > 0.1;
   const free = Pl.st === 'idle' || Pl.st === 'run', aT = Pl.atkT || 0, a0 = curAtk(Pl);
   const cancel = free || Pl.st === 'atk' && (aT < a0.hit - 0.04 || aT > a0.hit) || Pl.st === 's1' && v1 > 0.22 || Pl.st === 's3' && v3 > 0.2 || sEnd;
-  const canRoll = free || Pl.st === 'atk' || Pl.st === 'hurt' || Pl.st === 's1' && (v1 < -0.12 || v1 > 0.15) || Pl.st === 's3' && v3 > 0.15 || Pl.st === 's2' && Pl.stT > 0.25;
+  const canRoll = free || Pl.st === 'atk' || Pl.st === 'hurt' && !(Pl.stunT > 0) || Pl.st === 's1' && (v1 < -0.12 || v1 > 0.15) || Pl.st === 's3' && v3 > 0.15 || Pl.st === 's2' && Pl.stT > 0.25;
   { const a = curAtk(Pl), on = Pl.st === 'atk' && a.thrust && Pl.atkT < a.hit + 0.2; Pl.thrK += ((on ? 1 : 0) - Pl.thrK) * Math.min(1, dt * (on ? 13 : 6.5)); }
   { const on = (Pl.st === 'atk' || Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3') && Pl.swOn; Pl.swK = (Pl.swK || 0) + ((on ? 1 : 0) - (Pl.swK || 0)) * Math.min(1, dt * (on ? 22 : Pl.st === 'idle' ? 7 : 16)); }   // the posed strike fades back into the guard (fast when he runs, rolls or is hit)
   if (Pl.st !== 'run') Pl.strideT = 0; Pl.stride += ((Pl.strideT || 0) - Pl.stride) * Math.min(1, dt * 10);
@@ -1666,7 +1700,7 @@ function updatePlayer(dt) {
     if (Pl.swOn) { const ry = Pl.root.rotation.y, pf = Pl.swFeet, y = ANK_Y + Pl.airY + 0.28 * (1 - sm(hitT - LEAP.hit, hitT - 0.02, t)); toWorld(ry, 0.2, 0, 0.05, pf.L).add(Pl.pos).setY(y); toWorld(ry, -0.2, 0, -0.3, pf.R).add(Pl.pos).setY(y);
       swingPose(Pl, LEAP, t - (hitT - LEAP.hit)).h.y += Pl.airY; if (Pl.leanT.x > 0.12) Pl.leanT.x = 0.12; }
     if (!Pl.s3Done && t > hitT) { Pl.s3Done = true; leapSlam(); } if (t > 1.45 / 1.3 || moving && v > 0.28) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
-  else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stT > (Pl.hurtDur || 0.3)) Pl.set('idle'); }
+  else if (Pl.st === 'hurt') { Pl.vel.multiplyScalar(Math.exp(-dt * 6)); if (Pl.stunT > 0) { Pl.stunT -= dt; if (Math.random() < dt * 14) ash(Pl.pos.clone().add(V3(Math.cos(now * 6) * 0.35, 2.05, Math.sin(now * 6) * 0.35)), 1); }   /* stunned by the choir: pale wisps round the head, no roll */ if (Pl.stT > (Pl.hurtDur || 0.3)) { Pl.stunT = 0; Pl.set('idle'); } }
 }
 // The cut of Judgement and the landing strike of Leap as posed slams (same fields as ATK.sw; hit: seconds from the switch out of the clip to the impact)
 const JUDGE = { hit: 0.2, sw: { a: [0, -0.72, 1], b: [0, 1, 0], aw: 168, af: -8, cock: 0.55, pv: [-0.05, 1.3, 0.12], ew: 0.26, eh: 0.6, ef: 0.58, tB: 0.11, tC: 0.07, tw: 0.5, hy: 0.25, pit: [-0.2, 0.46], drop: 0.2, lead: 'L', step: [0.24, 0.55], rear: [-0.2, -0.3], xr: [0.85, 0.997, 0.985], tl: 0.3, gy: -0.06 } };
@@ -1821,7 +1855,7 @@ function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st ===
 // ---------------- enemy AI
 // Enemy attacks keep their impact and end times, but the clip is driven by hand up to the impact: it gathers quickly, hangs in the wind-up so the blow can be read, then snaps through.
 // [a, pa, b, pb, lean back, lean into the blow, lunge m/s]: by a of the time to impact the clip is at pa of the way; it creeps to pb by b (the hold); the rest is the strike. The ghoul barely waits and springs; the knight hangs longest.
-const AW = { ghoul: [0.38, 0.6, 0.68, 0.66, 0.06, 0.26, 5.5], eater: [0.38, 0.6, 0.68, 0.66, 0.04, 0.2, 4.5], bloat: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], flagellant: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], templar: [0.4, 0.58, 0.72, 0.65, 0.1, 0.2, 3.4], knight: [0.36, 0.56, 0.76, 0.63, 0.13, 0.22, 3.2] };
+const AW = { ghoul: [0.38, 0.6, 0.68, 0.66, 0.06, 0.26, 5.5], eater: [0.38, 0.6, 0.68, 0.66, 0.04, 0.2, 4.5], bloat: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], flagellant: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], choir: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], templar: [0.4, 0.58, 0.72, 0.65, 0.1, 0.2, 3.4], knight: [0.36, 0.56, 0.76, 0.63, 0.13, 0.22, 3.2] };
 const atkWarp = (u, W) => u < W[0] ? W[1] * (1 - (1 - u / W[0]) ** 2) : u < W[2] ? W[1] + (W[3] - W[1]) * (u - W[0]) / (W[2] - W[0]) : W[3] + (1 - W[3]) * Math.pow((u - W[2]) / (1 - W[2]), 1.7);
 const orbs = [];
 function updateEnemy(e, dt) {
@@ -1862,6 +1896,7 @@ function updateEnemy(e, dt) {
     if (A.eat) { eaterAct(e, A, dt, d); return; }
     if (A.bloat) { bloatAct(e, A, dt, d); return; }
     if (A.flag) { flagAct(e, A, dt, d); return; }
+    if (A.choir) { choirAct(e, A, dt, d); return; }
     if (A.bell) { e.faceTo(player.pos, dt, 3); e.vel.multiplyScalar(Math.exp(-dt * 10)); const t = e.stT * A.sp; while (e.tn < A.toll.length && t >= A.toll[e.tn]) { e.tn++; bellToll(e, e.tn === A.toll.length); } if (t >= A.end) e.set('chase'); return; }
     if (A.whirl) { // boss: spinning advance with periodic cuts
       e.faceTo(player.pos, dt, 2); const dir = player.pos.clone().sub(e.pos).setY(0); if (dir.length() > 1.2) e.pos.addScaledVector(dir.normalize(), dt * 1.6);
@@ -1889,6 +1924,7 @@ function updateEnemy(e, dt) {
   if (T.eater && eaterThink(e, d, dt)) return;
   if (T.bloat && bloatThink(e, d, dt)) return;
   if (T.flag && flagThink(e, d, dt)) return;
+  if (T.choir && choirThink(e, d, dt)) return;
   if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
     if (e.cd <= 0 && d < 12) { e.cd = 2.4 + RS(); const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
@@ -2038,7 +2074,7 @@ function frame(dtReal) {
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); }
     else if (!started) { player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); dt += d; }
@@ -2117,7 +2153,7 @@ const playState = () => JSON.stringify({ w: wave, b: !!boss, n: enemies.length, 
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) { save(); sessionStorage.setItem('av_lost', playState()); } } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
-{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
+{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
   updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1)))]; wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
   renderer.setRenderTarget(composer.renderTarget2); await renderer.compileAsync(scene, camera);
@@ -2132,7 +2168,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, SWP, WPN, BILE, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, SWP, WPN, BILE, SHELLS, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;
