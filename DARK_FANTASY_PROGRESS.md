@@ -1098,3 +1098,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Fix: `GRIP_AUTO.boss` (tpl.html), the knight's way: the sword held where the idle clip's first frame has it. `gswordhold.js`: 45 cm at every sampled moment; `gbossblade.js`: at each hit moment the blade points at the hero (before: behind him or hidden). `111_boss_grip.jpg`. `?gripold` the old way.
 - Hero (`gherogrip.js` now prints hand-to-weapon gaps): mace and scythe gaps the same at every moment (6-10 cm from the wrist-end joint); greatsword is part of the body mesh. Idle and run photos occluded - not judged.
 - Regressions: gbossrot (boss and warden dead true, errors 0), gskills, gcancel errors 0.
+- 12-13 05:36: hero grip photos from 2.4 m (`DIST=2.4 gherogrip.js`; `LOW=1` views from below added but they did not help): greatsword, mace and scythe held in the hands while standing, running and in strikes 1-2. `112_hero_grip.jpg`. K1 audit done (awaiting the user).
