@@ -1,6 +1,6 @@
 // Bind one loose part of a skinned mesh rigidly to one bone (a shield the auto-rigger spread over the arm and leg bends like cloth when the arm moves).
 // The part = the connected pieces (shared vertices, then shared positions) whose bounding box lies past a plane: --axis x --min 0.42 (bind-pose metres).
-// usage: node rigidpart.mjs in.glb out.glb --bone LeftHand --axis x --min 0.42 [--region] [--list]
+// usage: node rigidpart.mjs in.glb out.glb --bone LeftHand --axis x --min 0.42 [--region] [--list]   or   --bone RightHand --box x0,y0,z0,x1,y1,z1
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -14,6 +14,8 @@ const key = new Map(), v = [0, 0, 0]; for (let i = 0; i < n; i++) { P.getElement
 const comp = new Map(); for (let i = 0; i < n; i++) { const r = f(i); P.getElement(i, v); let c = comp.get(r); if (!c) comp.set(r, c = { n: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], vs: [] }); c.n++; c.vs.push(i); for (let k = 0; k < 3; k++) { c.lo[k] = Math.min(c.lo[k], v[k]); c.hi[k] = Math.max(c.hi[k], v[k]); } }
 const list = [...comp.values()].sort((a, b) => b.n - a.n); for (const c of list.slice(0, 12)) console.log(c.n, 'lo', c.lo.map(x => x.toFixed(2)).join(','), 'hi', c.hi.map(x => x.toFixed(2)).join(','));
 if (process.argv.includes('--list')) process.exit(0);
-let moved = 0; if (process.argv.includes('--region')) { for (let i = 0; i < n; i++) { P.getElement(i, v); if (v[AX] >= MIN) { J.setElement(i, [ji, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); moved++; } } }   // --region: every vertex past the plane (one mesh, the hand grips the part)
+let moved = 0; const BOX = arg('--box', null) && arg('--box').split(',').map(Number);   // --box x0,y0,z0,x1,y1,z1: every vertex inside the box (12-13: the digger's spade, fused into the body mesh)
+if (BOX) { for (let i = 0; i < n; i++) { P.getElement(i, v); if (v.every((x, k) => x >= BOX[k] && x <= BOX[k + 3])) { J.setElement(i, [ji, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); moved++; } } }
+else if (process.argv.includes('--region')) { for (let i = 0; i < n; i++) { P.getElement(i, v); if (v[AX] >= MIN) { J.setElement(i, [ji, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); moved++; } } }   // --region: every vertex past the plane (one mesh, the hand grips the part)
 else for (const c of list) if (c.lo[AX] >= MIN) { for (const i of c.vs) { J.setElement(i, [ji, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); } moved += c.n; }
 console.log('bound', moved, 'vertices to', BONE); await io.write(out, doc);

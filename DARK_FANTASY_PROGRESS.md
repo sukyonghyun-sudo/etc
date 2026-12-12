@@ -1018,3 +1018,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Combat: strike 2 never snapped there (gscy2 fight: at most 29 deg per frame). The 23:14 fix still holds: 피격 after leap / strike 3 / Judgement / run stands in every frame (ggalseq).
 - Regressions gskills, gnewprog, gcancel, ggallery, gmant, gtouch errors 0.
 - Seen while measuring, not yet fixed: when the hero's 피격 clip ends in a fight, the left hand jumps up to 48 cm in a frame as it takes the handle again.
+
+## 2026-12-13 00:58 — the gravedigger's spade no longer stretches (user DM 00:40)
+- Cause: Meshy fused the spade into the body mesh (one piece, 15,301 vertices) and the auto-rig skinned its blade to the right leg and toes, so it stretched with every step: two spade points moved from 40 to 191 units apart (4.7x) through the clips (new `tools/qa/gdigspade.js`).
+- Fix: `tools/rigidpart.mjs` new `--box` option binds every vertex in a box (outside x -0.26 m, below the fist at 0.70 m, 243 vertices, chosen from a plot of the vertices by bone) rigidly to the right hand; repacked like before (1024 WebP, meshopt) and the phone sets rebuilt (mobtex 512, KTX2). Now the two points stay 68.58 apart in all six clips, PC and phone.
+- Behaviour unchanged (gdig: dirt, roll, call, spade hit 1.03 s); gskills, gnewprog, ggallery errors 0. Picture: `DARK_FANTASY_REPORTS/2026-12-13/97_digger_spade.jpg`.
+- Own review: in the strike's recovery (about 2.0 s of 2.4) the clip lifts the arm back up and the spade points up behind him. That is the clip's arm, not the rig; it goes into the enemy-attack review (user 23:57).

@@ -190,3 +190,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 23:50 gallery 피격 fix: no asset changes.
 - 12-13 00:27 templar clips: new chr3/temanim.glb (+ m/, k/) as listed above; templar.glb unchanged.
 - 12-13 00:45 scythe strike 2 gallery snap: no asset changes.
+- 12-13 00:58 chr3/digger.glb (+ m/, k/) rebuilt from the same Magnific model: the spade's 243 vertices bound to the right hand (`tools/rigidpart.mjs --box`); same source and licence as listed above.
