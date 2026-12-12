@@ -855,7 +855,7 @@ const GRIP_AUTO = Q.has('gripold') ? {} : { knight: { node: /^Greatsword_joint/,
 function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM = null; const m = SkeletonUtils.clone(T.g.scene); let nd = null, hd = null; m.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; });
     const cl = T.g.animations.find(a => a.name.includes(G.clip)); if (nd && hd && cl) { const mx = new THREE.AnimationMixer(m); mx.clipAction(cl).play(); mx.setTime(0); m.updateMatrixWorld(true); T.gripM = hd.matrixWorld.clone().invert().multiply(nd.matrixWorld); mx.stopAllAction(); } }
   if (!T.gripM) return null; let nd = null, hd = null; A.model.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; }); return nd && hd ? [nd, hd, T.gripM] : null; }
-const BLADE_AIM = new Set(Q.has('tmold') || Q.has('noaim') ? [] : ['templar']), _bm1 = new THREE.Matrix4(), _bm2 = new THREE.Matrix4(), _bm3 = new THREE.Matrix4(), _bm4 = new THREE.Matrix4(),
+const TS_SEAT = !Q.has('tsseatold'), _tsv1 = new THREE.Vector3(), _tsv2 = new THREE.Vector3(), BLADE_AIM = new Set(Q.has('tmold') || Q.has('noaim') ? [] : ['templar']), _bm1 = new THREE.Matrix4(), _bm2 = new THREE.Matrix4(), _bm3 = new THREE.Matrix4(), _bm4 = new THREE.Matrix4(),
   _bv1 = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion();
 // the blade's direction in the sword node's own frame: from the fist to the vertex of the sword mesh farthest from it (measured once per kind, in the pose of the moment)
 function bladeAxis(model, g, jw) { let sw = null; model.traverse(o => { if (!sw && o.isMesh && /greatsword/i.test(o.name)) sw = o; }); if (!sw) return null; model.updateMatrixWorld(true);
@@ -1011,11 +1011,32 @@ class Actor {
       const b = Math.atan2(fz * _lt.x - fx * _lt.z, fx * _lt.x + fz * _lt.z); if (Math.abs(b) > FOOT_TOL) this._rot(l.A, UPV, Math.sign(b) * FOOT_TOL - b); } }
   applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
     for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); }
-    const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); if (BLADE_AIM.has(this.nm)) this.bladeAim(g); if (this.nm === 'templar' && !this._tsw && P.w_tsword) this.fitTSword(g); } }   // the sword goes where the hand is
+    const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); if (BLADE_AIM.has(this.nm)) this.bladeAim(g); if (this.nm === 'templar' && !this._tsw && P.w_tsword) this.fitTSword(g); if (this.tsw && TS_SEAT) this.seatTSword(g); } }   // the sword goes where the hand is
   // 12-13 (user DM 02:35 "the monsters' swords are far too small"): the templar's own sword was a needle, 3 cm wide and near black, a stick at the game camera.
   // A crusader's arming sword is put in its place (generated with Magnific: broad fullered blade, wide iron cross, leather grip, wheel pommel), 1.0 m long
   // overall like a real one, its grip's middle in the fist and its blade along the old blade's line (so the strikes, the aim and the hit timing are unchanged),
   // its cross across the old blade's flat. The old mesh stays, hidden, for the blade's line. ?tswordold keeps the old sword.
+  // 12-13 (user DM 04:04, a phone photo of the gallery idle: the hilt floats beside an empty fist): measured from 0.9 m (tools/qa/ghandgrip.js), the
+  // middle of the palm (hand joint to middle-finger root) was 5.3 cm from the sword in the idle clip and 0.6-2.9 cm in the strikes: the sword is set on the
+  // hand by one pose (POSE_GRIP) and then turned by bladeAim about its own joint, so the grip wanders off the fist when the hand's pose differs from that
+  // one. So the sword is fitted to the fist itself (tsHandFit below) and, when bladeAim has turned it about the wrist, slid back so that the middle of
+  // its grip sits in the fist's hole again (seatTSword). ?tsseatold: the fit as before.
+  // The fit itself (?tsseatold: the 12-13 03:00 fit, the new cross on the old blade's cross) is taken from the fist, not from the old sword: in the
+  // hand's own space the fist's hole is the middle of the curled middle finger's three joints and the knuckle line's middle; the grip runs along the
+  // knuckle line (little finger to index, the blade out over the thumb), its cross across it towards the fingers. The new sword's grip (the middle of
+  // its vertices halfway between cross and pommel) goes in that hole, 1.0 m long overall. The hand's pose is the same in every clip, so this holds
+  // whenever the blade is not being aimed; around an impact bladeAim turns it about the fist and seatTSword slides it back into the hole.
+  tsHandFit(g) { const hand = g[1], j = g[0]; this.model.updateMatrixWorld(true); const fb = re => { let r = null; hand.traverse(o => { if (!r && o.isBone && re.test(o.name)) r = o; }); return r; };
+    const B = [/Middle1/i, /Middle2/i, /Middle3/i, /Index1/i, /Pinky1/i].map(fb); if (B.some(b => !b)) return null; const inv = hand.matrixWorld.clone().invert(), [a, b, c, i1, p1] = B.map(o => V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv));
+    const C = a.clone().add(b).add(c).add(i1.clone().add(p1).multiplyScalar(0.5)).multiplyScalar(0.25), D = i1.clone().sub(p1).normalize(), E = a.clone().addScaledVector(D, -a.dot(D)).normalize(), Ch = C.clone();
+    const Mjh = j.matrixWorld.clone().invert().multiply(hand.matrixWorld); C.applyMatrix4(Mjh); D.transformDirection(Mjh); E.transformDirection(Mjh); E.addScaledVector(D, -E.dot(D)).normalize();
+    const sw = P.w_tsword.scene; sw.updateMatrixWorld(true); const pts = [], v = V3(); sw.traverse(o => { if (!o.isMesh) return; const q = o.geometry.attributes.position; for (let k = 0; k < q.count; k++) pts.push(v.fromBufferAttribute(q, k).applyMatrix4(o.matrixWorld).clone()); });
+    let lo = pts[0], hi = pts[0], wide = pts[0], ww = -1; for (const q of pts) { if (q.y < lo.y) lo = q; if (q.y > hi.y) hi = q; const w = Math.hypot(q.x, q.z); if (w > ww) { ww = w; wide = q; } }
+    const len = hi.y - lo.y, gy = (wide.y + hi.y) / 2, Cm = V3(); let n = 0; for (const q of pts) if (Math.abs(q.y - gy) < 0.02 * len) { Cm.add(q); n++; } if (!n) return null; Cm.divideScalar(n);
+    const Am = V3(0, -1, 0), Gm = V3(wide.x - Cm.x, 0, wide.z - Cm.z).normalize(), oB = new THREE.Matrix4().makeBasis(D, E, V3().crossVectors(D, E)), nB = new THREE.Matrix4().makeBasis(Am, Gm, V3().crossVectors(Am, Gm)), Rm = oB.multiply(nB.transpose());
+    const q = new THREE.Quaternion().setFromRotationMatrix(Rm), sc = 1.0 / j.matrixWorld.getMaxScaleOnAxis() / len; return { q, sc, off: C.clone().sub(Cm.clone().multiplyScalar(sc).applyQuaternion(q)), cm: Cm, ch: Ch, ax: D.clone() }; }
+  seatTSword(g) { const F = this.tp.tsFit; if (!F || !F.cm || !this._aimW) return; const j = g[0]; j.updateMatrixWorld(true);
+    const grip = _tsv1.copy(F.cm).applyMatrix4(this.tsw.matrixWorld), hole = _tsv2.copy(F.ch).applyMatrix4(g[1].matrixWorld); j.parent.worldToLocal(grip); j.parent.worldToLocal(hole); j.position.add(hole.sub(grip)); j.updateMatrixWorld(true); }
   fitTSword(g) { this._tsw = true; let old = null; this.model.traverse(o => { if (!old && o.isMesh && /greatsword/i.test(o.name)) old = o; }); if (!old) return; const T = this.tp, j = g[0];
     if (!T.tsFit) { this.model.updateMatrixWorld(true); const inv = j.matrixWorld.clone().invert(), v = V3(), fist = V3().setFromMatrixPosition(g[1].matrixWorld).applyMatrix4(inv);
       const pos = old.geometry.attributes.position, pts = []; for (let k = 0; k < pos.count; k += 2) { old.getVertexPosition(k, v); old.localToWorld(v); pts.push(v.clone().applyMatrix4(inv)); }
@@ -1028,13 +1049,14 @@ class Actor {
       const nAx = V3(0, -1, 0), nGd = V3(wide.x, 0, wide.z).normalize(), grip = V3(0, wide.y, 0), len = hi.y - lo.y;
       const oB = new THREE.Matrix4().makeBasis(ax, gd.addScaledVector(ax, -gd.dot(ax)).normalize(), V3().crossVectors(ax, gd).normalize());
       const nB = new THREE.Matrix4().makeBasis(nAx, nGd, V3().crossVectors(nAx, nGd).normalize()), Rm = oB.multiply(nB.transpose());
-      const sc = 1.0 / j.matrixWorld.getMaxScaleOnAxis() / len; T.tsFit = { q: new THREE.Quaternion().setFromRotationMatrix(Rm), sc, off: guard.clone().sub(grip.clone().multiplyScalar(sc).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(Rm))) }; }
+      const sc = 1.0 / j.matrixWorld.getMaxScaleOnAxis() / len; T.tsFit = { gy: (wide.y + hi.y) / 2, q: new THREE.Quaternion().setFromRotationMatrix(Rm), sc, off: guard.clone().sub(grip.clone().multiplyScalar(sc).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(Rm))) }; }
+    if (TS_SEAT && !T.tsHand) T.tsHand = this.tsHandFit(g) || 'none'; if (T.tsHand && T.tsHand !== 'none') { T.tsFit = T.tsHand; T.bladeAx = T.tsHand.ax; }   // bladeAim turns the new blade's line (not the old one's) onto the forearm
     const F = T.tsFit, h = new THREE.Group(), m = P.w_tsword.scene.clone(true); h.quaternion.copy(F.q); h.scale.setScalar(F.sc); h.position.copy(F.off); h.add(m); j.add(h);
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; o.material = c; this.mats.push(c); } }); old.visible = false; this.tsw = h; }
   // 12-12 (templar's new clips): the text-to-motion wrists do not cock the blade into the cut (at the thrust it pointed back past his own hip, at the slash's
   // impact straight up). Around each strike's impact the blade is turned about the fist onto the forearm's line, so arm and sword reach out as one.
-  bladeAim(g) { const c = this.cur, A = c && this.T && this.T.atks && this.T.atks.find(a => a.n === this.curName); if (!A) return; const t = c.time, h = A.hit;
-    const w = sm(h - 0.32, h - 0.06, t) * (1 - sm(h + 0.18, h + 0.45, t)); if (w < 0.002) return;
+  bladeAim(g) { this._aimW = false; const c = this.cur, A = c && this.T && this.T.atks && this.T.atks.find(a => a.n === this.curName); if (!A) return; const t = c.time, h = A.hit;
+    const w = sm(h - 0.32, h - 0.06, t) * (1 - sm(h + 0.18, h + 0.45, t)); this._aimW = w >= 0.002; if (w < 0.002) return;
     g[0].updateMatrix(); _bm1.copy(g[0].parent.matrixWorld).multiply(g[0].matrix);
     const ax = this.tp.bladeAx || (this.tp.bladeAx = bladeAxis(this.model, g, _bm1)); if (!ax) return;
     _bv1.copy(ax).transformDirection(_bm1); _bv2.setFromMatrixPosition(g[1].matrixWorld); _bv3.setFromMatrixPosition(g[1].parent.matrixWorld); _bv3.subVectors(_bv2, _bv3).normalize();

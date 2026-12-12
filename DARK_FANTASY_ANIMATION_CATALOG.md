@@ -106,3 +106,4 @@
 - 12-13 03:13 trap fix (collision): no animation changes.
 - 12-13 03:55 enemy weapons, no clip changes: knight's sword held where the idle clip's first frame has it in every clip (GRIP_AUTO; it slid 11-31 cm and left the hand in strike 1); templar's new arming sword on the old blade's line (bladeAim unchanged); gravedigger's spade no longer has faces joined to the foot (no stretching spikes).
 - 12-13 04:20 hanged thing Attack: new clip (arms raised high, then a whole-body lunge down and forward, both hands grabbing at chest height, a crouched recovery). Hit 1.00 → 1.06 s. Striker peak 12.6 m/s at the hit, last 0.15 s 0.86 m. `_qa/mg16/hanged_orig.glb` = the old file.
+- 12-13 05:05 templar: no clip change; the sword is fitted to the fist (grip in the fist hole in every clip), bladeAim uses the new blade line.
