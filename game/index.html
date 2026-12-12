@@ -608,6 +608,17 @@
   body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
   body.touch .panel.pn>.x{right:10px;top:10px}
   body.touch .panel .body{padding-bottom:24px}   /* the last button clears the frame when scrolled to the end */
+  /* UI style A step 2 (12-12 22:35): the bag is one wide panel like the A mockup - equipment and figure | the stats the gear gives | the bag. The same
+     layout on short windows and phones held sideways (scaled to fit); held upright it stacks, the stats as two columns under the figure. */
+  .istat{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-content:start;font-size:14px;color:#b9b0a3;padding:10px 12px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(110,92,64,.3)}
+  .istat .lbl{grid-column:1/-1;color:#cdb68a;margin-bottom:4px;padding-bottom:5px;border-bottom:1px solid rgba(110,92,64,.35)}
+  .istat b{color:var(--bone);text-align:right}
+  #p-inv{width:1004px}
+  #p-inv .body{display:grid;grid-template-columns:340px 172px 1fr;column-gap:18px;align-items:start}
+  #p-inv .doll{grid-column:1;grid-row:1/4;margin:4px 0 0}#p-inv .istat{grid-column:2;grid-row:1/4;margin-top:4px}
+  #p-inv .tabs,#p-inv .grid,#p-inv .foot{grid-column:3}#p-inv .foot{margin-top:8px}
+  @media (max-height:560px){#p-inv{width:1004px}#p-inv .body{grid-template-columns:340px 172px 1fr}}
+  @media (orientation:portrait){body.touch #p-inv .body{display:block}body.touch #p-inv .istat{grid-template-columns:1fr auto 1fr auto;margin:0 0 10px;font-size:13px;gap:4px 8px}}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -673,7 +684,7 @@
   <div class="panel pn" id="p-inv"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
     <h2 class="hd">가방</h2><div class="rule"></div>
     <div class="body">
-      <div class="doll" id="doll"><canvas id="dollc" width="380" height="552"></canvas></div>
+      <div class="doll" id="doll"><canvas id="dollc" width="380" height="552"></canvas></div><div class="istat" id="istat"></div>
       <div class="tabs" id="itabs"><span class="tab on" data-f="all">전체</span><span class="tab" data-f="weapon">무기</span><span class="tab" data-f="armor">방어구</span><span class="tab" data-f="jewel">장신구</span><span class="tab" data-f="new">신규</span></div>
       <div class="grid" id="igrid"></div>
       <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="ibest">최적 장착</button> <button class="btn sm" id="isort">정렬</button></span></div>
@@ -4112,7 +4123,11 @@ function equipBest() { let n = 0, guard = 40; while (guard--) { const b0 = power
   if (n) { afterEquip(null); feed(`더 좋은 장비 ${n}개를 장착했습니다`, '#cfe0a8'); } else { uiSnd.deny(); feed('가방에 더 좋은 장비가 없습니다', '#a48e68'); } }
 $('#ibest').onclick = equipBest;
 const matchFilter = it => invFilter === 'all' || (invFilter === 'new' ? it.isNew : itemCat(it) === invFilter);
-function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; }
+function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; renderIStat(); }
+// The bag's stats column (UI style A, 12-12 22:35): what the worn gear gives, read from the same numbers as the character sheet, so a swap shows at once.
+function renderIStat() { const o = ST, r = (n, v) => `<span>${n}</span><b class="num">${v}</b>`;
+  $('#istat').innerHTML = '<div class="lbl">능력치</div>' + r('평균 공격 피해', fmt(avgStrike())) + r('무기 공격력', fmt(o.power)) + r('공격 속도', (aspdNow() * 100).toFixed(0) + '%') + r('치명타 확률', o.crit.toFixed(1) + '%')
+    + r('치명타 피해', '+' + o.critDmg + '%') + r('체력', fmt(o.maxHp)) + r('방어력', fmt(o.armor)) + r('피해 감소', (o.dr * 100).toFixed(1) + '%') + r('마나', fmt(o.maxMana)) + r('이동 속도', (moveMul() * 100).toFixed(0) + '%'); }
 $('#itabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; invFilter = t.dataset.f; $$('#itabs .tab').forEach(o => o.classList.toggle('on', o === t)); renderInv(); });
 const CAT_O = { weapon: 0, armor: 1, jewel: 2 }, BASE_O = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'];
 $('#isort').addEventListener('click', () => { const items = INV.filter(Boolean).sort((a, b) => CAT_O[itemCat(a)] - CAT_O[itemCat(b)] || BASE_O.indexOf(a.base) - BASE_O.indexOf(b.base) || b.rar - a.rar || b.ilvl - a.ilvl); INV.fill(null); items.forEach((it, i) => INV[i] = it); renderInv(); uiSnd.page(); save(); });

@@ -285,5 +285,5 @@ Each item lists what "done" means.
 - [ ] Hero legs: the audit flags crouched / rolling frames only (checked on pictures); revisit if the user sees a bad hero leg.
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation
   - [x] (22:15) Step 1: iron frame on every panel, the item sheet and tooltips; iron plate buttons; stained-glass action buttons (6) and skill tree (12); thinner frame on phones (90_ui_ae.jpg, 91_ui_ae_phone.jpg)
-  - [ ] Step 2: inventory as one wide panel (doll · stats · bag) like the A mockup, tooltip order fixed
+  - [x] (22:45) Step 2: the bag as one wide panel (equipment and figure · stats the gear gives · bag), stacked when a phone is upright (92_bag_wide.jpg)
   - [ ] Step 3: settings as vertical tabs (sound / display / controls / accessibility), item rarity frames (6), title menu on an iron plate

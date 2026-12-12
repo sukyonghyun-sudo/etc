@@ -118,7 +118,11 @@ function equipBest() { let n = 0, guard = 40; while (guard--) { const b0 = power
   if (n) { afterEquip(null); feed(`더 좋은 장비 ${n}개를 장착했습니다`, '#cfe0a8'); } else { uiSnd.deny(); feed('가방에 더 좋은 장비가 없습니다', '#a48e68'); } }
 $('#ibest').onclick = equipBest;
 const matchFilter = it => invFilter === 'all' || (invFilter === 'new' ? it.isNew : itemCat(it) === invFilter);
-function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; }
+function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; renderIStat(); }
+// The bag's stats column (UI style A, 12-12 22:35): what the worn gear gives, read from the same numbers as the character sheet, so a swap shows at once.
+function renderIStat() { const o = ST, r = (n, v) => `<span>${n}</span><b class="num">${v}</b>`;
+  $('#istat').innerHTML = '<div class="lbl">능력치</div>' + r('평균 공격 피해', fmt(avgStrike())) + r('무기 공격력', fmt(o.power)) + r('공격 속도', (aspdNow() * 100).toFixed(0) + '%') + r('치명타 확률', o.crit.toFixed(1) + '%')
+    + r('치명타 피해', '+' + o.critDmg + '%') + r('체력', fmt(o.maxHp)) + r('방어력', fmt(o.armor)) + r('피해 감소', (o.dr * 100).toFixed(1) + '%') + r('마나', fmt(o.maxMana)) + r('이동 속도', (moveMul() * 100).toFixed(0) + '%'); }
 $('#itabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; invFilter = t.dataset.f; $$('#itabs .tab').forEach(o => o.classList.toggle('on', o === t)); renderInv(); });
 const CAT_O = { weapon: 0, armor: 1, jewel: 2 }, BASE_O = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring'];
 $('#isort').addEventListener('click', () => { const items = INV.filter(Boolean).sort((a, b) => CAT_O[itemCat(a)] - CAT_O[itemCat(b)] || BASE_O.indexOf(a.base) - BASE_O.indexOf(b.base) || b.rar - a.rar || b.ilvl - a.ilvl); INV.fill(null); items.forEach((it, i) => INV[i] = it); renderInv(); uiSnd.page(); save(); });
