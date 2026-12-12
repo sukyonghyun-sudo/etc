@@ -195,4 +195,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 02:00 enemy attacks pushed: no asset changes (code only).
 - 12-13 02:10 HUD info trimmed: no asset changes (code only).
 - 12-13 02:40 bone armour worn again: c_bone (납골당 갑옷 skull pauldrons + vertebrae collar) and g_bone (뼈 주먹 bracer), already listed above, are loaded again; no new assets.
-- 12-13 02:55 dual-sword plan only: no asset changes (planned: one-handed sword pair, Magnific, to be catalogued when made).
+- 12-13 02:42 dual-sword plan only: no asset changes (planned: one-handed sword pair, Magnific, to be catalogued when made).

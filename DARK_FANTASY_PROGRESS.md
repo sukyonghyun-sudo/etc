@@ -1050,5 +1050,5 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 뼈 주먹 wears its bone bracer again. Both default on; `?nobone` shows the 12-12 look; `?armk=`, `?msplit=`, `?pfit=` for tuning.
 - Checked: new probe `tools/qa/gbonegear.js` (plate vs bone set, game camera three ways, mid-swing, close front / side / back) and gmant5: skulls on the shoulders, ribs over the upper arms, no tearing; from behind the leather panel stays cut. Left: mid-swing the raised arm's pauldron ribs fan out under the arm. `DARK_FANTASY_REPORTS/2026-12-13/101_bone_armour.jpg`. Regressions gskills, gnewprog, gcancel, gmant, ggallery, gtouch, gbossrot, gtmhit: errors 0.
 
-## 2026-12-13 02:55 — dual swords planned (user DM 12-12 23:02)
+## 2026-12-13 02:42 — dual swords planned (user DM 12-12 23:02)
 - Research and plan: `DARK_FANTASY_DUAL_SWORD_PLAN.md` (Nioh dual swords, Lost Ark Deathblade, Elden Ring paired weapons, balance threads). One item = a pair; five-strike combo at about 40 % a blow; 'blood rhythm' stacks spent on the finisher; skills change shape only; lightest WPHYS. Needs a sword-pair model and 7 clips, about 5,500 credits; waiting for the user's go-ahead. No code changed.
