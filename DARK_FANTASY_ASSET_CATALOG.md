@@ -176,4 +176,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 18:50 front-view sheet: no new assets.
 - 12-12 18:55 old item names: no new assets.
 - 12-12 19:10 helmet refit: no new assets.
+- 12-12 19:40 crown lift: no new assets.
 - 12-12 18:25 bone mantle back: no new assets (c_bone's back slab left out when fitted).

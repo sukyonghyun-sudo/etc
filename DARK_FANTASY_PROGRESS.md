@@ -950,3 +950,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Measured (`tools/qa/ghelmsize.js`: the hero standing, posed vertices in his own frame): helmet width over shoulder span (pauldron to pauldron) 0.50 / 0.41 / 0.48 / 0.52 at 1x (통투구 / 바서닛 / 뿔 달린 면갑 / 텅 빈 왕관), 0.63 / 0.54 / 0.63 / 0.67 at 1.3x; real full plate about 0.42-0.46.
 - Done: each fitted to the same 0.52 on its own: the knight's helm 1.045 (`HELM_K`), the others from it 1.2 / 1.026 / 0.962 (`HELM_FIT`). The bascinet, the one that read small, grows; the rest are about as at first.
 - Checked: front on, whole figure, 1x / 1.3x / fitted (`82_helmet_fit.jpg`, `tools/qa/ghelmfront.js`); skills and new-program probes errors 0.
+
+## 12-12 19:40 Crown lifted (user DM 19:15 "is the crown too low?")
+- Judged: yes. Its fit lined the spike tips up with the knight's helm top, so the bowl under the ring hung 6.4 cm below the knight's own helm (measured, `tools/qa/gcrown.js`) and from behind sank into the back plate with only the ring showing.
+- Done: lifted (`HELM_FIT[3]` lift 0.24, `?crownup=` to try others): its bottom 1.2 cm under the knight's helm's, the bowl clears the back plate as his does, the spikes rise above. 0.32 was tried: the throat gap grows and the head looks stretched.
+- Checked: front, three-quarter and back close-ups at 0 / 0.24 / 0.32 against the knight's helm (`83_crown_height.jpg`), the game camera; skills probe errors 0.

@@ -83,4 +83,5 @@
 - 12-12 18:50 front-view sheet: no clip changes (gallery idle).
 - 12-12 18:55 old item names: no clip changes.
 - 12-12 19:10 helmet refit: no clip changes.
+- 12-12 19:40 crown lift: no clip changes.
 - 12-12 18:25 bone mantle back: no clip changes.
