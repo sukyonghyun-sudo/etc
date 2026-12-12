@@ -112,7 +112,8 @@ Each item lists what "done" means.
 - [x] King's Blessing is lost on reload (buffs are not saved): its time left is saved and restored (12-12 12:55)
 - [ ] Enemy damage never scales with the wave (only count and life do)
 - [x] Discarding an item by dragging it out has no confirmation; no buy-back at the shop: rare and better items now ask first, both ways of dropping (12-12 13:20); buy-back not added
-- [ ] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel
+- [x] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel: size cut only as far as the bottom row needs; toast above the panels (12-12 13:56)
+- [ ] Short window at 120 %: the open bag covers the menu buttons (X and Esc still close it); the hover XP label ends 1 px below a 1080p screen at 130 %
 - [x] Leap landing flash was a large white blob (2026-12-11: landing glow, sparks, light and flames toned down; big hit flashes capped at two per frame)
 - [x] (12-12 11:26: one pillar per knot of targets within 1.6 m, wider, every target still hit as before; strike 2 measured landing on the frame its blade passes closest, already fixed by the 12-11 posed swings) Judgement pillars merge with many enemies close; second basic strike registers late
 

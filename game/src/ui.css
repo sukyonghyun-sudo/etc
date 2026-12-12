@@ -219,7 +219,7 @@
   .fl{font-family:var(--fb);font-weight:600;font-size:15px;line-height:1.2;text-shadow:0 1px 2px #000,0 0 7px #000;animation:flin .3s ease-out;transition:opacity .6s,transform .6s}
   .fl.out{opacity:0;transform:translateX(12px)}
   @keyframes flin{from{opacity:0;transform:translateX(16px)}}
-  #toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+  #toast{position:fixed;z-index:30;top:17%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}   /* above the panels (#ov is 20) */
   .ts{position:relative;padding:16px 70px 14px;white-space:nowrap;background:linear-gradient(90deg,transparent,rgba(0,0,0,.62) 22%,rgba(0,0,0,.62) 78%,transparent);animation:tsin .45s ease-out;transition:opacity .6s}
   .ts::before,.ts::after{content:'';position:absolute;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--bz2) 20%,var(--bz2) 80%,transparent)}
   .ts::before{top:0}.ts::after{bottom:0}

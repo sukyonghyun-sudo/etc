@@ -231,7 +231,7 @@
   .fl{font-family:var(--fb);font-weight:600;font-size:15px;line-height:1.2;text-shadow:0 1px 2px #000,0 0 7px #000;animation:flin .3s ease-out;transition:opacity .6s,transform .6s}
   .fl.out{opacity:0;transform:translateX(12px)}
   @keyframes flin{from{opacity:0;transform:translateX(16px)}}
-  #toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+  #toast{position:fixed;z-index:30;top:17%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}   /* above the panels (#ov is 20) */
   .ts{position:relative;padding:16px 70px 14px;white-space:nowrap;background:linear-gradient(90deg,transparent,rgba(0,0,0,.62) 22%,rgba(0,0,0,.62) 78%,transparent);animation:tsin .45s ease-out;transition:opacity .6s}
   .ts::before,.ts::after{content:'';position:absolute;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--bz2) 20%,var(--bz2) 80%,transparent)}
   .ts::before{top:0}.ts::after{bottom:0}
@@ -581,7 +581,6 @@
   <div id="lbt"></div><div id="lbb"></div>
   <div id="cine"><div class="a">십자군의 맹세를 깬 자</div><div class="b">잊혀진 기사</div></div>
   <div id="banner"></div>
-  <div id="toast"></div>
 
   <div id="boss" class="hudc"><div class="n" id="bn">잊혀진 기사</div><div class="t">십자군의 맹세를 깬 자</div>
     <div class="bar"><div class="g" id="bg"></div><div class="f" id="bf"></div><div class="tick" style="left:50%"></div><div class="tick" style="left:25%"></div><div class="hpv" id="bv"></div></div></div>
@@ -714,6 +713,8 @@
   </div>
   <div class="hint">WASD 이동 · LMB / J 공격 · Space 대시 · Q E R 스킬 · 1 물약<br>F 상호작용 · V 근접 시점 · 휠 확대/축소 · I 가방 · C 캐릭터 · K 스킬 · L 퀘스트 · M 지도 · Esc 메뉴</div>
 </div><div class="ver">ASHEN VALE · 제1막 · 납골당</div></div>
+<!-- 12-12: the toast is its own layer above the panels (inside #hud it drew behind any centred panel) -->
+<div id="toast"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -3782,7 +3783,13 @@ function uiFrame(dt, paused) { if (started && performance.now() - hbT > 3000) { 
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }
 }
-function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2); document.documentElement.style.setProperty('--ui', (base * SETTINGS.uiScale).toFixed(3)); }
+function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2); let u = base * SETTINGS.uiScale;
+  // 12-12: on a desktop the bottom row is three groups scaled from their own anchors: life and mana from the left, the action bar from the middle,
+  // the menu buttons from the right. A large interface size on a small window pushed them into each other (at 120 % on 1280x720 the life numbers ran
+  // 43 px under the attack button). The size is kept as chosen unless that happens; then it is cut just enough to leave a 12 px gap.
+  if (!IS_TOUCH) { const v = $('#vit'), a = $('#ab'), m = $('#mic'); if (v && a && m && a.offsetWidth) { const W = innerWidth, g = 12, L = 22, R = 20;
+    u = Math.min(u, (W / 2 - L - g) / (v.offsetWidth + a.offsetWidth / 2), (W / 2 - R - g) / (a.offsetWidth / 2 + m.offsetWidth)); } }
+  document.documentElement.style.setProperty('--ui', u.toFixed(3)); }
 addEventListener('resize', uiResize); uiResize();
 
 // ================================================================ PANELS & MENUS

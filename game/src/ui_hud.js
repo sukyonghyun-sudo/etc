@@ -131,5 +131,11 @@ function uiFrame(dt, paused) { if (started && performance.now() - hbT > 3000) { 
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }
 }
-function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2); document.documentElement.style.setProperty('--ui', (base * SETTINGS.uiScale).toFixed(3)); }
+function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2); let u = base * SETTINGS.uiScale;
+  // 12-12: on a desktop the bottom row is three groups scaled from their own anchors: life and mana from the left, the action bar from the middle,
+  // the menu buttons from the right. A large interface size on a small window pushed them into each other (at 120 % on 1280x720 the life numbers ran
+  // 43 px under the attack button). The size is kept as chosen unless that happens; then it is cut just enough to leave a 12 px gap.
+  if (!IS_TOUCH) { const v = $('#vit'), a = $('#ab'), m = $('#mic'); if (v && a && m && a.offsetWidth) { const W = innerWidth, g = 12, L = 22, R = 20;
+    u = Math.min(u, (W / 2 - L - g) / (v.offsetWidth + a.offsetWidth / 2), (W / 2 - R - g) / (a.offsetWidth / 2 + m.offsetWidth)); } }
+  document.documentElement.style.setProperty('--ui', u.toFixed(3)); }
 addEventListener('resize', uiResize); uiResize();

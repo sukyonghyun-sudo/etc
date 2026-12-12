@@ -876,3 +876,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ## 2026-12-12 13:20 six-hour report
 - DARK_FANTASY_REPORTS/2026-12-12/1320.html: 07:20-13:20 in Korean (five monsters, armour shapes, Judgement crowd, start hitch, AO/shadow cost, King's Blessing save, discard confirm; checks; Magnific 35,000 this window, 68,355 in all; what is left; the three open questions). Checked at PC and phone widths: 11 images, none broken, no sideways scroll, 0 errors.
+
+## 2026-12-12 Interface size on a small window; toast behind panels (audit item)
+- Seen (`tools/qa/guiscale.js`, new: at a window size and each interface size, which HUD boxes overlap or leave the screen, screenshots, and a toast fired over an open centred panel): at 120 % on 1280x720 the life block ran 43 px under the action bar (the life numbers under the attack button); the toast lived in the HUD layer (z 2) under the panel layer (z 20), so any centred panel (skills, quests, map, settings) hid it.
+- Now: `uiResize` (ui_hud.js) keeps the chosen size unless the three bottom groups (life and mana from the left, the action bar from the middle, the menu buttons from the right) would meet; then it cuts the size just enough for a 12 px gap (120 % on 1280x720 -> 1.043 instead of 1.137). Phones unchanged. The toast is its own fixed layer above the panels (`ui.html`, `ui.css` z 30, still click-through; the phone rules for it still apply).
+- Checked: 1280x720 at 100 / 120 / 130 %, 1920x1080 at 100 / 130 % (no cut, 1.56), 1024x640 at 75 / 100 / 130 %: no overlaps; the toast draws over the skills panel at every size (screenshots). Left: at 1920x1080 and 130 % the hover-only XP label ends 1 px below the screen; with the bag open on a short window at 120 % the bag covers the menu buttons (its X and Esc close it).
+- Regressions: gskills, gcancel, gtouch errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/70_ui_scale_toast.jpg.
