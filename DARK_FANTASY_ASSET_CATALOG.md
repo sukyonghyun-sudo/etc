@@ -164,3 +164,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 12:41 AO / shadow cost: no new assets.
 - 12-12 12:55 King's Blessing save: no new assets.
 - 12-12 13:20 discard confirm: no new assets.
+- 12-12 13:20 6-hour report: no new assets (the page reuses report images 59-69).

@@ -873,3 +873,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Checked (`tools/qa/gdiscard.js`, new: real mouse drags out of the bag): common ring dropped at once and lies on the ground; rare amulet: the box opens (screenshot), Cancel keeps it in the bag, a second drag and 버리기 drops it.
 - Regressions: gskills, gcancel, gtouch errors 0.
 - Buy-back at the shop: not added (selling and discarding now both ask first).
+
+## 2026-12-12 13:20 six-hour report
+- DARK_FANTASY_REPORTS/2026-12-12/1320.html: 07:20-13:20 in Korean (five monsters, armour shapes, Judgement crowd, start hitch, AO/shadow cost, King's Blessing save, discard confirm; checks; Magnific 35,000 this window, 68,355 in all; what is left; the three open questions). Checked at PC and phone widths: 11 images, none broken, no sideways scroll, 0 errors.

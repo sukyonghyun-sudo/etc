@@ -71,3 +71,4 @@
 - 12-12 12:41 AO / shadow cost: no clip changes.
 - 12-12 12:55 King's Blessing save: no clip changes.
 - 12-12 13:20 discard confirm: no clip changes.
+- 12-12 13:20 6-hour report: no clip changes.
