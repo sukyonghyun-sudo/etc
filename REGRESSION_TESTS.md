@@ -31,6 +31,7 @@
 | R18 | `node game/tools/qa/ghang.js <outDir>` | 목매단 것 매달림·낙하·공격·끌어올림 | errors 0 |
 | R19 | `node game/tools/qa/gmusic.js` | 배경음악·음량 | 재생, 슬라이더가 음량 바꿈 |
 | R20 | `node game/tools/qa/gfinal.js <outPrefix>` | PC·폰 프레임 비용 | 폰 그리기 ≤ 210, 삼각형 ≤ 1.2 M (12-13 04:30 값보다 나빠지지 않기) |
+| R22 | `node game/tools/qa/gbonemove.js <outDir>` | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가) |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)
