@@ -112,3 +112,4 @@
 - 12-13 05:31: 보스 Attack1·Attack2·Leap — 칼 관절을 손에 고정(기사와 같은 GRIP_AUTO). 동작 파일은 그대로.
 - 12-13 05:51: 대검 3타·Whirl 현재 동작 측정(gswingspec.js) — 휘두름 0.10–0.13 s, 칼끝 69–81 m/s, 타격 뒤 0.35 s 정지, 1타 끝·2타 시작 손 튐. 목표는 DARK_FANTASY_GREATSWORD_SPEC.md.
 - 12-13 07:32 enemies (K9): the wind-up glint flag `e.gl` shared its name with the ground lift `gl`, lifting bodies 1 m at the glint (corpse eater measured). Renamed `glint`. No clip changes.
+- 12-13 08:25 enemies (K9): generic melee attacks now warp POSE TRAVEL (per-clip table of hand/hip travel, `poseTrack`) instead of clip time, keeping the 12-12 hold poses; `hc` per attack = clip time shown at the hit-stop (knight 0.64/1.06/0.57); recovery eases out (smoothstep); lean target carried through the cut; atkAmp extra turn rate-limited to 9 rad/s. `?epopold` restores the old warp/amp.
