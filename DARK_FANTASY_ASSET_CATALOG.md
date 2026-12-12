@@ -194,3 +194,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 01:35 knock-back by weight class: no asset changes.
 - 12-13 02:00 enemy attacks pushed: no asset changes (code only).
 - 12-13 02:10 HUD info trimmed: no asset changes (code only).
+- 12-13 02:40 bone armour worn again: c_bone (납골당 갑옷 skull pauldrons + vertebrae collar) and g_bone (뼈 주먹 bracer), already listed above, are loaded again; no new assets.

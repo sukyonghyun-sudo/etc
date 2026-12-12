@@ -3,7 +3,7 @@
 // (page: another build of the game, e.g. the last commit's, for a before / after)
 const { open } = require('./lib'); const O = process.argv[2] || 'D:/claude-work/ashen-vale/_qa/review/mant5/', PAGE = process.argv[3] || 'game/index.html', KS = (process.argv[4] || '0123').split('').map(Number);
 const fs = require('fs'); fs.mkdirSync(O, { recursive: true });
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq', width: 1280, height: 720, page: PAGE });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq' + (process.env.XQ || ''), width: 1280, height: 720, page: PAGE });
   await p.evaluate(() => localStorage.clear()); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await p.evaluate(() => { const c = document.getElementById('cfy'); if (c && c.offsetParent) c.click(); }); await step(20);
   await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; });
   const files = [];

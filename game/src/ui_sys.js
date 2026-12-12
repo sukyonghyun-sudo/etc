@@ -189,7 +189,7 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // 사슬 갑옷, so the trial changed everyone's first look. Back to the mail cape over dark iron plate. MANT_WHOLE (hide the cuirass) stays for a later whole-torso kind.
 // 20:50 (user DM: "a towel-sized thing called a mantle"; armour worse than the knight's own has no reason to exist): the mail cape, the bone and the templar
 // mantles all looked worse than the bare cuirass beside it, so no chest kind adds a mantle now; each keeps its finish (CHEST_TINT), the starter's is the knight's own.
-const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, null, null], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, Q.has('nobone') ? null : 'c_bone', null], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035, MANT_RIGID = new Set([2]), MANT_ARMK = +(Q.get('armk') || 0.7), MANT_SPLIT = +(Q.get('msplit') || 0.2), MANT_PFIT = (Q.get('pfit') || '1,0.02,0.03').split(',').map(Number);
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -240,7 +240,40 @@ const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, null, null], MANT_WHOLE 
         g.setAttribute('skinIndex', new THREE.BufferAttribute(JI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(JW, 4)); g.computeBoundingBox(); g.computeBoundingSphere(); } };
     MANT.place = (k, f) => { if (f) MANT_FIT[k] = f; bake(k); };   // for tuning from the console / probes
     MANT.bake = k => { if (MANT.m[k] && !MANT.m[k].userData.baked) bake(k); };   // fitted the first time the kind is worn (some 0.1-0.2 s each here, more on a phone; usually with the bag open, the game paused)
-    for (let k = 0; k < 4; k++) { const srcA = MANT_N[k] && P[MANT_N[k]]; if (!srcA) continue; const h = srcA.scene.clone(true); h.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3());
+    // 12-13 (user 23:02: bone armour may be worn if it sits well on the body): the skinned bake above melted the bone mantle's skulls and ribs into rags
+    // (each vertex lifted off the plate and smoothed). A MANT_RIGID kind is worn in its own shape as three rigid pieces placed as the bake places it: the
+    // collar on the chest joint, each skull pauldron on its collarbone, turned with the upper arm about the shoulder joint by MANT_ARMK of the arm's turn
+    // from its bind pose (MANT.follow, every frame before drawing). Triangles split by their middle: beyond MANT_SPLIT x the cuirass width from its middle
+    // they are a pauldron. The leather panel behind (MANT_FIT back) is left out as before.
+    const pick = n => sk.bones.findIndex(b => b.name.startsWith(n)), rigid = k => { const srcA = P[MANT_N[k]], h = srcA.scene.clone(true); h.updateMatrixWorld(true);
+      const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3()), [k0, up, fw, , kz = 1, , back = 0, bx = 0.32, by = 0] = MANT_FIT[k], s = sz.x / hs.x * k0;
+      const PM = new THREE.Matrix4().compose(V3(c.x - hc.x * s, bw.max.y - hb.max.y * s + up * sz.y, c.z - hc.z * s * kz + fw * sz.z), new THREE.Quaternion(), V3(s, s, s * kz));
+      const G = new THREE.Group(); G.visible = false; G.userData.baked = true; MANT.m[k] = G;
+      const parts = G.userData.rigid = [[bi, -1], [pick('clavicleL'), pick('upperarmL')], [pick('clavicleR'), pick('upperarmR')]].map(([j, u]) => { const hold = new THREE.Group(); hold.matrixAutoUpdate = false; hold.visible = false; hold.matrix.copy(sk.boneInverses[j]); sk.bones[j].add(hold);
+        const r = { j, u, hold, base: sk.boneInverses[j].clone() }; if (u >= 0) { const Lb = new THREE.Matrix4().copy(sk.boneInverses[j]).multiply(sk.boneInverses[u].clone().invert()), t = V3(), sc = V3(); r.qb = new THREE.Quaternion(); Lb.decompose(t, r.qb, sc); r.qbi = r.qb.clone().invert(); } return r; });
+      if (parts.some(r => r.j < 0 || sk.bones[r.u] && sk.bones[r.u].parent !== sk.bones[r.j])) { console.warn('bone mantle: joints not found'); return; }
+      h.traverse(o => { if (!o.isMesh) return; const A = new THREE.Matrix4().copy(PM).multiply(o.matrixWorld), g0 = o.geometry, gp = g0.attributes.position, I = g0.index ? g0.index.array : Array.from({ length: gp.count }, (_, i) => i), ids = [[], [], []], v = V3();
+        for (let t = 0; t < I.length; t += 3) { let x = 0, out = 0; for (let e = 0; e < 3; e++) { v.fromBufferAttribute(gp, I[t + e]).applyMatrix4(A); x += v.x; if (back && Math.sign(back) * (v.z - c.z) > Math.abs(back) * sz.z && Math.abs(v.x - c.x) < bx * sz.x && v.y < bw.max.y + by * sz.y) out++; }
+          if (out === 3) continue; x = x / 3 - c.x; const side = x > MANT_SPLIT * sz.x ? 1 : x < -MANT_SPLIT * sz.x ? 2 : 0; ids[side].push(I[t], I[t + 1], I[t + 2]); }
+        const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); L.mats.push(m); player.mats.push(m);
+        ids.forEach((id, side) => { if (!id.length) return; const g = new THREE.BufferGeometry(); for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(id), 1));
+          const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.matrix.copy(A); mesh.castShadow = true; mesh.frustumCulled = false; parts[side].hold.add(mesh);
+          const pb = parts[side].box || (parts[side].box = new THREE.Box3()); for (const i of id) pb.expandByPoint(v.fromBufferAttribute(gp, i).applyMatrix4(A)); }); });
+      // each skull pauldron is then fitted on its own to the knight's pauldron it replaces (the arm vertices that follow a collarbone, weight > 0.55, in this
+      // bind space; that box runs in to the collar, so only its outer edge and top count): scaled by MANT_PFIT[0], its outer edge MANT_PFIT[2] x the cuirass
+      // width beyond that pauldron's, its top MANT_PFIT[1] x the cuirass height above that pauldron's top, its middle front-back over that pauldron's
+      const tb = [null, new THREE.Box3(), new THREE.Box3()]; if (am) { const g = am.geometry, gp = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ok = am.skeleton.bones.indexOf(ch);
+        const D = new THREE.Matrix4().copy(sk.boneInverses[bi]).invert().multiply(am.skeleton.boneInverses[ok]).multiply(am.bindMatrix), cl = new Set(['clavicleL_026', 'clavicleR_051'].map(n => am.skeleton.bones.findIndex(b => b.name === n))), v = V3();
+        for (let i = 0; i < gp.count; i++) { let w = 0; for (let e = 0; e < 4; e++) if (cl.has(si.getComponent(i, e))) w += sw.getComponent(i, e); if (w <= 0.55) continue; v.fromBufferAttribute(gp, i).applyMatrix4(D); tb[v.x > c.x ? 1 : 2].expandByPoint(v); } }
+      MANT.fitInfo = { cuirass: [c.toArray(), sz.toArray()], target: tb.map(b => b && !b.isEmpty() ? [b.min.toArray(), b.max.toArray()] : null), piece0: parts.map(r => r.box ? [r.box.min.toArray(), r.box.max.toArray()] : null) };
+      const [kp, lift, out] = MANT_PFIT; for (const side of [1, 2]) { const r = parts[side], t = tb[side]; if (!r.box || t.isEmpty()) continue; const pb = r.box, ps = pb.getSize(V3()), pc = pb.getCenter(V3()), ts = t.getSize(V3()), tc = t.getCenter(V3()), f = kp, sg = side === 1 ? 1 : -1, ox = (sg > 0 ? t.max.x : t.min.x) + sg * out * sz.x - sg * ps.x * f / 2;
+        const F = new THREE.Matrix4().makeTranslation(ox, t.max.y + lift * sz.y - (pb.max.y - pc.y) * f, tc.z).multiply(new THREE.Matrix4().makeScale(f, f, f)).multiply(new THREE.Matrix4().makeTranslation(-pc.x, -pc.y, -pc.z));
+        for (const mesh of r.hold.children) mesh.matrix.premultiply(F); r.box.applyMatrix4(F); }
+      MANT.fitInfo.piece = parts.map(r => r.box ? [r.box.min.toArray(), r.box.max.toArray()] : null); };
+    const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _T = new THREE.Matrix4(), _R = new THREE.Matrix4();
+    MANT.follow = () => { const G = MANT.m[MANT.kind]; if (!G || !G.userData.rigid) return; for (const r of G.userData.rigid) { if (r.u < 0) continue; const ua = sk.bones[r.u], jp = ua.position;
+      _q.set(0, 0, 0, 1).slerp(_q2.copy(ua.quaternion).multiply(r.qbi), MANT_ARMK); r.hold.matrix.makeTranslation(jp.x, jp.y, jp.z).multiply(_R.makeRotationFromQuaternion(_q)).multiply(_T.makeTranslation(-jp.x, -jp.y, -jp.z)).multiply(r.base); } };
+    for (let k = 0; k < 4; k++) { const srcA = MANT_N[k] && P[MANT_N[k]]; if (!srcA) continue; if (MANT_RIGID.has(k)) { rigid(k); continue; } const h = srcA.scene.clone(true); h.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3());
       const G = new THREE.Group(); G.userData.fit = { hs, hc, hb }; G.visible = false; bm.parent.add(G); G.position.copy(bm.position); G.quaternion.copy(bm.quaternion); G.scale.copy(bm.scale); MANT.m[k] = G;
       h.traverse(o => { if (!o.isMesh) return; const g = new THREE.BufferGeometry(); g.setIndex(o.geometry.index); for (const a of ['uv']) if (o.geometry.attributes[a]) g.setAttribute(a, o.geometry.attributes[a]);
         const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); L.mats.push(m); player.mats.push(m);
@@ -248,7 +281,7 @@ const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, null, null], MANT_WHOLE 
         g.setAttribute('position', o.geometry.attributes.position); g.setAttribute('skinIndex', new THREE.BufferAttribute(ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(jw, 4));
         const sm = new THREE.SkinnedMesh(g, m); sm.userData.src = o; sm.castShadow = true; sm.frustumCulled = false; sm.bindMode = bm.bindMode; G.add(sm); });
       for (const sm of G.children) sm.bind(sk, bm.bindMatrix); } } }
-function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.bake) MANT.bake(k); for (const n in MANT.m) MANT.m[n].visible = +n === k; if (typeof setCut === 'function') setCut('arms', 'shoulder', !!MANT.m[k]);
+function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.bake) MANT.bake(k); for (const n in MANT.m) { MANT.m[n].visible = +n === k; for (const r of MANT.m[n].userData.rigid || []) r.hold.visible = +n === k; } if (typeof setCut === 'function') setCut('arms', 'shoulder', !!MANT.m[k]);
   if (LOOK.body) for (const o of LOOK.body.meshes) o.visible = !(MANT.m[k] && MANT_WHOLE.has(k)); }
 // Chest shapes, step 3 (same request): gloves and boots. 건틀릿 (glove 0) and 사바톤 (boots 0) are the knight's own; 강철 손아귀 (1) a spiked blackened-steel
 // bracer, 뼈 주먹 (2) arm bones lashed round the forearm with a skull at the wrist, 무덤 장화 (boots 1) a grave-mud leather boot cuff wrapped in linen,
@@ -260,7 +293,9 @@ function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.b
 const LIMB = { g: { m: {}, kind: -1, part: 'arms', bones: ['armR_053', 'armL_028'] }, b: { m: {}, kind: -1, part: 'legs', bones: ['leg2R_020', 'leg2L_017'] } };
 // 12-12 20:50 (user DM: armour that looks worse than the knight's own has no reason to exist): judged side by side with the knight's own pieces, the bone fist
 // (brown wraps) and the grave boots (droopy bandages) looked worse, so those kinds wear the knight's own piece in their own finish (LIMB_TINT); steel kept.
-const LIMB_N = { g: [null, 'g_steel', null], b: [null, null, 'b_steel'] }, LIMB_TINT = { g: [null, null, [1.12, 1.05, 0.86]], b: [null, [0.74, 0.7, 0.64], null] };
+// 12-13 (user 12-12 23:02: bone armour may be worn if it sits well): 뼈 주먹 wears its bone bracer again (rigid on the forearm, it sat well; the bone mantle was
+// the bad one and is now worn rigid, see MANT_RIGID). ?nobone: as on 12-12.
+const LIMB_N = { g: [null, 'g_steel', Q.has('nobone') ? null : 'g_bone'], b: [null, null, 'b_steel'] }, LIMB_TINT = { g: [null, null, [1.12, 1.05, 0.86]], b: [null, [0.74, 0.7, 0.64], null] };
 const LIMB_FIT = { g: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]], b: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]] };   // 17:50: snug now the knight's own piece is not under it; flipped: each model's flared end (cuff, knee plate) was at the wrist / ankle
 function axisOf(pts) { const c = V3(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length); const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j]; }
