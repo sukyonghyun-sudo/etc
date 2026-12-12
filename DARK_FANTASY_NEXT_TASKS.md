@@ -268,3 +268,9 @@ Each item lists what "done" means.
 - [ ] More grotesque monsters (ideas: a hanged thing that drops from above)
 - [x] (12-12 11:07: 목매단 것 — hangs out of reach over the hero's head and drifts after him, shudders and drops on him (roll away during the shudder), knocked down 0.9 s, a throttling lunge on the ground, hauled back up once below 40 %; 4,160 credits) Fifth grotesque monster
 - [ ] More grotesque monsters if wanted (ideas: a swarm of crawling hands, a weeping penitent that mirrors the hero's attacks)
+
+## User DM 2026-12-12 14:59-15:02
+- [x] Armour looks twisted and driven into the body: chest mantles skinned to the skeleton and refitted (15:55). Left: bone mantle's back reads as a leather patch.
+- [x] Scythe swings with its back: blade turned to lead the cut (15:55)
+- [ ] Title gallery: view-only mode from the title screen — the hero with every armour kind (helmet, chest, gloves, boots, weapon) and his actions, the monsters and their attacks / moves, orbit camera
+- [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation

@@ -1186,7 +1186,9 @@ function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) 
   if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
   if (u < 1 && trail && RS() < 0.8) { const t = trail.tipWorld().clone(), h = V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld); burst(h.lerp(t, RS()), 2, new THREE.Color(2.2, 0.8, 0.25), 1.0, 1.4, 0.4, 3); }
   if (u >= 1) { WPN.swapFx = false; WPN.swapT = -9; } }
-{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, -Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+  // (12-12, user DM 15:02 "the scythe swings with the blunt side": every cut runs toward the joint's -X (swingPose: the angle falls through the cut), so the
+  // blade's point goes on -X to lead the cut, edge toward the hands; it was on +X, the back of the blade leading, 150-175 degrees off the motion)
   for (const k in SPEC) { const [n, y0, y1, rot] = SPEC[k], src = P[n]; if (!j || !src) continue; const g = src.scene.clone(true); g.rotation.y = rot; g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
     // W1: the handle's own line (the middle of its lowest quarter) is put on the hand's grip line; the scythe's shaft ran 24 cm beside the hands

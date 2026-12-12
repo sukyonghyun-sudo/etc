@@ -2023,7 +2023,9 @@ function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) 
   if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
   if (u < 1 && trail && RS() < 0.8) { const t = trail.tipWorld().clone(), h = V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld); burst(h.lerp(t, RS()), 2, new THREE.Color(2.2, 0.8, 0.25), 1.0, 1.4, 0.4, 3); }
   if (u >= 1) { WPN.swapFx = false; WPN.swapT = -9; } }
-{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+{ const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, -Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
+  // (12-12, user DM 15:02 "the scythe swings with the blunt side": every cut runs toward the joint's -X (swingPose: the angle falls through the cut), so the
+  // blade's point goes on -X to lead the cut, edge toward the hands; it was on +X, the back of the blade leading, 150-175 degrees off the motion)
   for (const k in SPEC) { const [n, y0, y1, rot] = SPEC[k], src = P[n]; if (!j || !src) continue; const g = src.scene.clone(true); g.rotation.y = rot; g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
     // W1: the handle's own line (the middle of its lowest quarter) is put on the hand's grip line; the scythe's shaft ran 24 cm beside the hands
@@ -3391,22 +3393,73 @@ const HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_cr
       const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.matrix.copy(inv).multiply(M); holder.add(h); holder.visible = false; bone.add(holder); HELM.m[k] = holder;
       h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); o.material = m; L.mats.push(m); player.mats.push(m); } }); } } }
 function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HELM.kind = k; for (const n in HELM.m) HELM.m[n].visible = +n === k; if (HELM.base) HELM.base.visible = k === 0; }
-// Chest shapes, step 2 (same request): each cuirass kind puts its own mantle over the shoulders, on the chest joint (the arms move under it): 사슬 갑옷 (0) a
-// riveted mail cape with a leather collar, 납골당 갑옷 (2) skull pauldrons joined by a collar of vertebrae, 성전기사 갑주 (3) layered gold-trimmed pauldrons with a
-// gorget and a red-cross cloth; 판금 흉갑 (1) is the knight's own plate. Fitted like the helmets, to the cuirass in the bind pose: MANT_FIT [width, lift, forward,
-// turned, depth]: as wide as the cuirass times width (1.55: it has to go over the knight's own pauldrons), its top on the cuirass's top plus lift x height,
-// forward x depth, turned half round when set (the templar's cross cloth hangs on the back, where the game camera sees it), and depth times as deep as its
-// own shape (1.6: the knight's breastplate is deeper than these mantles and would show through). Finish of the chest at 45 %.
-const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_FIT = [[1.55, -0.1, 0, 0, 1.6], null, [1.55, -0.1, 0, 0, 1.6], [1.55, -0.1, 0, 1, 1.6]];
-{ const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, bi = bm && ch ? bm.skeleton.bones.indexOf(ch) : -1;
-  if (bi >= 0) { const inv = bm.skeleton.boneInverses[bi], q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
+// Chest shapes, step 2 (same request): each cuirass kind puts its own mantle over the shoulders: 사슬 갑옷 (0) a riveted mail cape with a leather collar,
+// 납골당 갑옷 (2) skull pauldrons joined by a collar of vertebrae, 성전기사 갑주 (3) layered gold-trimmed pauldrons with a gorget and a red-cross cloth;
+// 판금 흉갑 (1) is the knight's own plate. 12-12 15:00 (user DM: "twisted, driven into the body"): the mantles were rigid shells on the chest joint, half
+// again as wide and deep as the cuirass so the knight's pauldrons would not show through, which left them hanging like a block at elbow height with the
+// arms passing through them in a swing. Now each is skinned to the knight's own skeleton: placed on the cuirass in the bind pose (MANT_FIT [width, lift,
+// forward, turned, depth, arm]: as wide as the cuirass times width, its top on the cuirass's top plus lift x height, forward x depth, turned half round when set
+// (the templar's cross cloth hangs on the back, where the game camera sees it), depth times as deep as its own shape), every vertex then lifted off the
+// cuirass / pauldron surface under it (MANT_GAP, along that surface's normal) and given the joint weights of the nearest cuirass and arm vertices (four
+// nearest, by inverse square distance, then smoothed over the surface): the pauldron ends ride the upper arms (at most arm of a point: the skull
+// pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
+const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+{ const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
+  if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
-    MANT.place = (k, [k0, up, fw, rot = 0, kz = 1]) => { const { hs, hc, hb } = MANT.m[k].userData.fit, s = sz.x / hs.x * k0, r = rot ? -1 : 1;
-      MANT.m[k].matrix.copy(inv).multiply(new THREE.Matrix4().compose(V3(c.x - r * hc.x * s, bw.max.y - hb.max.y * s + up * sz.y, c.z - r * hc.z * s * kz + fw * sz.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), rot ? Math.PI : 0), V3(s, s, s * kz))); };
-    for (let k = 0; k < 4; k++) { const src = MANT_N[k] && P[MANT_N[k]]; if (!src) continue; const h = src.scene.clone(true); h.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3());
-      const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.userData.fit = { hs, hc, hb }; holder.add(h); holder.visible = false; ch.add(holder); MANT.m[k] = holder; MANT.place(k, MANT_FIT[k]);
-      h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); o.material = m; L.mats.push(m); player.mats.push(m); } }); } } }
-function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; for (const n in MANT.m) MANT.m[n].visible = +n === k; }
+    // the surface the mantle rests on: cuirass and arm (pauldron) vertices in the cuirass's bind space, their normals and joints (as cuirass skeleton indices)
+    const SP = [], SN = [], SJ = [], SW = [], H = 0.1, grid = new Map(), key = (x, y, z) => x * 73856093 ^ y * 19349663 ^ z * 83492791;
+    // joints in the cuirass's space (a joint's line runs to its first child joint), and which joints a mantle may follow: spine, collarbones, upper arms, head;
+    // not the forearms and hands (a cape edge near the elbow would fly off with the arm in a swing)
+    const BP = sk.boneInverses.map(m => V3().setFromMatrixPosition(m.clone().invert()).applyMatrix4(toG)), BC = sk.bones.map(b => { const c = b.children.find(x => x.isBone && sk.bones.includes(x)); return c ? BP[sk.bones.indexOf(c)] : null; });
+    const OKB = sk.bones.map(b => /^(spine|clavicle[LR]_|upperarm|head_)/i.test(b.name)), UPA = sk.bones.map(b => /^upperarm/i.test(b.name) ? sk.bones.indexOf(b.parent) : -1);
+    for (const o of [bm, am]) { if (!o) continue; const g = o.geometry, gp = g.attributes.position, gn = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ok = o.skeleton.bones.indexOf(ch); if (ok < 0 || !gn) continue;
+      const D = new THREE.Matrix4().copy(sk.boneInverses[bi]).invert().multiply(o.skeleton.boneInverses[ok]).multiply(o.bindMatrix), N = new THREE.Matrix3().getNormalMatrix(D), n = V3(), map = o.skeleton.bones.map(b => sk.bones.indexOf(b));
+      for (let i = 0; i < gp.count; i++) { const j = []; let wt = 0, top = -1, tw = 0; for (let e = 0; e < 4; e++) { const w = sw.getComponent(i, e), b = map[si.getComponent(i, e)]; if (w > tw) { tw = w; top = b; } if (w > 0 && b >= 0 && OKB[b]) { j.push(b, w); wt += w; } } if (!wt || top < 0) continue;
+        const p = V3().fromBufferAttribute(gp, i).applyMatrix4(D); n.fromBufferAttribute(gn, i).applyMatrix3(N).normalize();
+        const a = BP[top], e = BC[top], ax = e ? V3().subVectors(e, a) : null, t = ax ? Math.min(1, Math.max(0, V3().subVectors(p, a).dot(ax) / ax.lengthSq())) : 0, foot = ax ? V3().copy(a).addScaledVector(ax, t) : a;
+        if (n.dot(V3().subVectors(p, foot)) <= 0) continue;   // the plate's inner face (the cuirass and arms are double-walled): not a surface to rest on
+        const id = SP.length;
+        SP.push(p); SN.push(n.clone()); SJ.push(j); SW.push(wt); const k = key(Math.floor(p.x / H), Math.floor(p.y / H), Math.floor(p.z / H)); (grid.get(k) || grid.set(k, []).get(k)).push(id); } }
+    const near = (p, K) => { let r = 1, best = []; for (; r < 6 && best.length < K; r++) { best = []; const cx = Math.floor(p.x / H), cy = Math.floor(p.y / H), cz = Math.floor(p.z / H);
+        for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) { const l = grid.get(key(cx + x, cy + y, cz + z)); if (l) for (const id of l) best.push([SP[id].distanceToSquared(p), id]); } }
+      return best.sort((a, b) => a[0] - b[0]).slice(0, K); };
+    const bake = (k) => { const G = MANT.m[k]; G.userData.baked = true; const { hs, hc, hb } = G.userData.fit, [k0, up, fw, rot = 0, kz = 1, arm = 0.5] = MANT_FIT[k], s = sz.x / hs.x * k0, r = rot ? -1 : 1;
+      const M = toG.clone().multiply(new THREE.Matrix4().compose(V3(c.x - r * hc.x * s, bw.max.y - hb.max.y * s + up * sz.y, c.z - r * hc.z * s * kz + fw * sz.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), rot ? Math.PI : 0), V3(s, s, s * kz)));
+      for (const sm of G.children) { const src = sm.userData.src, g0 = src.geometry, A = new THREE.Matrix4().copy(M).multiply(src.matrixWorld), NA = new THREE.Matrix3().getNormalMatrix(A), gp = g0.attributes.position, gn = g0.attributes.normal, cnt = gp.count;
+        // welded points (the model splits vertices along its texture seams) and which points share an edge: the lift and the joint weights are smoothed over the
+        // surface, so a thin cloth or a rib moves as one piece instead of each vertex snapping to the plate under it or to a different joint than its neighbour
+        const uid = new Int32Array(cnt), U = [], wm = new Map(), p = V3(), n = V3(), sp = V3(), sn = V3();
+        for (let i = 0; i < cnt; i++) { p.fromBufferAttribute(gp, i).applyMatrix4(A); const kk = Math.round(p.x * 2e4) + ',' + Math.round(p.y * 2e4) + ',' + Math.round(p.z * 2e4); let u = wm.get(kk); if (u === undefined) { u = U.length; wm.set(kk, u); U.push(p.clone()); } uid[i] = u; }
+        const nu = U.length, adj = Array.from({ length: nu }, () => new Set()), ix = g0.index; if (ix) for (let t = 0; t < ix.count; t += 3) { const a = uid[ix.getX(t)], b = uid[ix.getX(t + 1)], d = uid[ix.getX(t + 2)]; adj[a].add(b).add(d); adj[b].add(a).add(d); adj[d].add(a).add(b); }
+        let W = [], Dp = [];
+        for (let u = 0; u < nu; u++) { const q0 = U[u], nb = near(q0, 8), acc = new Map(); sp.set(0, 0, 0); sn.set(0, 0, 0); let tw = 0;
+          for (const [d2, id] of nb) { const w = 1 / (d2 + 1e-3); tw += w; sp.addScaledVector(SP[id], w); sn.addScaledVector(SN[id], w); const j = SJ[id]; for (let e = 0; e < j.length; e += 2) acc.set(j[e], (acc.get(j[e]) || 0) + w * j[e + 1] / SW[id]); }
+          let dv = V3(); if (tw) { sp.multiplyScalar(1 / tw); sn.normalize(); const d = V3().subVectors(q0, sp).dot(sn), gap = MANT_GAP * sz.y; if (d < gap) dv = sn.clone().multiplyScalar(gap - d); }
+          const fa = nb.length ? Math.min(1, Math.max(0, (Math.sqrt(nb[0][0]) - 0.06) / 0.18)) : 1;   // away from the arm's surface an upper-arm share goes to its collarbone
+          const t0 = [...acc.values()].reduce((a, b) => a + b, 0) || 1; for (const [j, w] of [...acc]) if (UPA[j] >= 0) { const keep = Math.min(w * (1 - fa), arm * t0); acc.set(j, keep); acc.set(UPA[j], (acc.get(UPA[j]) || 0) + w - keep); }   // and at most MANT_FIT[k][5] of any point rides an upper arm (the cape's sides would smear across the chest in a swing)
+          const t = [...acc.values()].reduce((a, b) => a + b, 0) || 1; for (const [j, w] of acc) acc.set(j, w / t); if (!acc.size) acc.set(bi, 1); W.push(acc); Dp.push(dv); }
+        for (let it = 0; it < 3; it++) Dp = Dp.map((d, u) => { let m = d; for (const v of adj[u]) if (Dp[v].lengthSq() > m.lengthSq()) m = Dp[v]; return m; });   // a lift spreads to its neighbours...
+        for (let it = 0; it < 6; it++) Dp = Dp.map((d, u) => { if (!adj[u].size) return d; const m = V3(); for (const v of adj[u]) m.add(Dp[v]); return m.multiplyScalar(1 / adj[u].size).lerp(d, 0.5); });   // ...and is smoothed
+        for (let it = 0; it < 6; it++) W = W.map((w, u) => { if (!adj[u].size) return w; const m = new Map(); for (const [j, x] of w) m.set(j, x * 0.5); const f = 0.5 / adj[u].size; for (const v of adj[u]) for (const [j, x] of W[v]) m.set(j, (m.get(j) || 0) + x * f); return m; });
+        const P3 = new Float32Array(cnt * 3), N3 = new Float32Array(cnt * 3), JI = new Uint16Array(cnt * 4), JW = new Float32Array(cnt * 4);
+        const TOP = W.map(w => { const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), ws = top.reduce((a, e) => a + e[1], 0) || 1; return top.map(e => [e[0], e[1] / ws]); });
+        for (let i = 0; i < cnt; i++) { const u = uid[i], q0 = V3().copy(U[u]).add(Dp[u]), top = TOP[u]; P3.set([q0.x, q0.y, q0.z], i * 3);
+          for (let e = 0; e < 4; e++) { JI[i * 4 + e] = top[e] ? top[e][0] : 0; JW[i * 4 + e] = top[e] ? top[e][1] : 0; }
+          if (gn) { n.fromBufferAttribute(gn, i).applyMatrix3(NA).normalize(); N3.set([n.x, n.y, n.z], i * 3); } }
+        const g = sm.geometry; g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); if (gn) g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); else g.computeVertexNormals();
+        g.setAttribute('skinIndex', new THREE.BufferAttribute(JI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(JW, 4)); g.computeBoundingBox(); g.computeBoundingSphere(); } };
+    MANT.place = (k, f) => { if (f) MANT_FIT[k] = f; bake(k); };   // for tuning from the console / probes
+    MANT.bake = k => { if (MANT.m[k] && !MANT.m[k].userData.baked) bake(k); };   // fitted the first time the kind is worn (some 0.1-0.2 s each here, more on a phone; usually with the bag open, the game paused)
+    for (let k = 0; k < 4; k++) { const srcA = MANT_N[k] && P[MANT_N[k]]; if (!srcA) continue; const h = srcA.scene.clone(true); h.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(h), hs = hb.getSize(V3()), hc = hb.getCenter(V3());
+      const G = new THREE.Group(); G.userData.fit = { hs, hc, hb }; G.visible = false; bm.parent.add(G); G.position.copy(bm.position); G.quaternion.copy(bm.quaternion); G.scale.copy(bm.scale); MANT.m[k] = G;
+      h.traverse(o => { if (!o.isMesh) return; const g = new THREE.BufferGeometry(); g.setIndex(o.geometry.index); for (const a of ['uv']) if (o.geometry.attributes[a]) g.setAttribute(a, o.geometry.attributes[a]);
+        const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); L.mats.push(m); player.mats.push(m);
+        const n = o.geometry.attributes.position.count, ji = new Uint16Array(n * 4), jw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { ji[i * 4] = bi; jw[i * 4] = 1; }   // until fitted: the model as it is, on the chest joint (never drawn: hidden)
+        g.setAttribute('position', o.geometry.attributes.position); g.setAttribute('skinIndex', new THREE.BufferAttribute(ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(jw, 4));
+        const sm = new THREE.SkinnedMesh(g, m); sm.userData.src = o; sm.castShadow = true; sm.frustumCulled = false; sm.bindMode = bm.bindMode; G.add(sm); });
+      for (const sm of G.children) sm.bind(sk, bm.bindMatrix); } } }
+function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.bake) MANT.bake(k); for (const n in MANT.m) MANT.m[n].visible = +n === k; }
 // Chest shapes, step 3 (same request): gloves and boots. 건틀릿 (glove 0) and 사바톤 (boots 0) are the knight's own; 강철 손아귀 (1) a spiked blackened-steel
 // bracer, 뼈 주먹 (2) arm bones lashed round the forearm with a skull at the wrist, 무덤 장화 (boots 1) a grave-mud leather boot cuff wrapped in linen,
 // 강철 각반 (boots 2) a ridged steel greave with a winged knee cop: one model each (Magnific), worn on both forearms / both shins. These models come out at
@@ -3458,8 +3511,8 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   const oy = gripOf(BLADE_WC[kind] ? kind : 'gs').oy, L = BLADE_WC[kind] ? L0 : L0 - oy / 1.4;   // W1: the sword slides up through the fist by oy and its blade is shortened by as much (same reach); a mace / scythe head is where it is
   for (let i = 0; i < pos.count; i++) { v.fromArray(p0, i * 3).applyMatrix4(g.userData.toJ); if (v.y > 0.3) { const b = Math.min(1, (v.y - 0.3) / 0.14); v.x *= 1 + (W - 1) * b; v.x += A * b * Math.sin((v.y - 0.3) * 15); v.y = 0.3 + (v.y - 0.3) * L; v.x += SH * (v.y - 0.3); }   /* above the guard and ricasso */ v.x += GRIP_C[0]; v.y += oy; v.z += GRIP_C[1]; v.applyMatrix4(g.userData.fromJ); pos.setXYZ(i, v.x, v.y, v.z); }
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
-const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, 0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
-// was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame)
+const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, -0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
+// was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame; 15:02 the blade turned round, the point at x -0.77)
 function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); setMantKind(EQ.chest ? EQ.chest.v : -1); setLimbKind('g', EQ.gloves ? EQ.gloves.v : -1); setLimbKind('b', EQ.boots ? EQ.boots.v : -1); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
   { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
   const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });

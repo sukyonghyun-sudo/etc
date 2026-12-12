@@ -75,3 +75,4 @@
 - 12-12 13:56 interface size / toast layer: no clip changes.
 - 12-12 14:21 wave damage: no clip changes.
 - 12-12 14:51 bag fit: no clip changes.
+- 12-12 15:55: no clip changes. The chest mantles are now skinned to the knight's skeleton (they follow spine, collarbones, upper arms in every clip); the scythe's blade leads the posed cuts.
