@@ -929,3 +929,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Asked: this helmet looks smaller than a man's head; show me the armour assets alone.
 - Done: the armour assets sheet (`78_armour_assets.jpg`: every helmet, chest, glove and boot model alone, front / side / back). The knight's own helm is scaled 1.3x about a point a quarter up from its rim, in the bind pose, once at load (`HELM_K`, `?helmk=` to try others); the other three helmets size from its box, so all four grow alike.
 - Checked: 1 / 1.18 / 1.3 compared side by side in the gallery, all four helmets front and side (`79_helmet_size.jpg`), and in the game camera; skills, new-program, mantle and gallery probes errors 0.
+
+## 12-12 18:50 Whole-torso chest kind, one as a trial (user DM 18:13 / 18:17)
+- Asked: the chest kinds still look awkward (18:13); try a few before making them all (18:17).
+- Seen in the assets sheet: the three chest "kinds" were only shoulder mantles over the same base plate cuirass.
+- Done (trial, 사슬 갑옷 only): a new model, a mail shirt with short sleeves under a buckled brown leather vest and belt (`assets/props/t_mail.glb`, Magnific concept then image-to-3D). It is fitted with the mantle code (skinned to the knight's skeleton, weights from the nearest cuirass and arm points), and the knight's own plate cuirass is hidden while it is worn (`MANT_WHOLE`), with the collarbone plates cut as before. Fit [1.4, 0.16, 0.05, 0, 1.15, 0.4]. The lift off the plate is a quarter of the mantles' (the plate under it is hidden; the full lift smeared the sleeves into sheets). The old dark-iron tint for this kind was replaced by a warm lift. The other two kinds stay mantles until the user decides.
+- Tried and dropped: width by the full model (torso sank inside the under-tunic), 1.9x with the full lift (smeared sheets), arm shares 0.2-0.95, lower placements (the mail hem flared over the crouched thighs).
+- Checked: gallery front / side / back and in play through a three-hit combo (`80_mail_torso.jpg`, `tools/qa/gtorso.js`, `gtorso2.js`); skills, new-program, mantle, gallery and touch probes errors 0.

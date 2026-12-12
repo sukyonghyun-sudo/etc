@@ -844,7 +844,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 't_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -3435,7 +3435,9 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // cuirass / pauldron surface under it (MANT_GAP, along that surface's normal) and given the joint weights of the nearest cuirass and arm vertices (four
 // nearest, by inverse square distance, then smoothed over the surface): the pauldron ends ride the upper arms (at most arm of a point: the skull
 // pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
-const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+// 12-12 18:20 (user DM 18:13: the chest kinds still look awkward; try one first): 사슬 갑옷 is now a whole torso, not a mantle: a mail shirt under a buckled
+// leather vest and belt (t_mail), fitted the same way, and the knight's own plate cuirass is hidden while it is worn (MANT_WHOLE).
+const MANT = { m: {}, kind: -1 }, MANT_N = ['t_mail', null, 'c_bone', 'c_templar'], MANT_WHOLE = new Set([0]), MANT_FIT = [[1.4, 0.16, 0.05, 0, 1.15, 0.4], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -3467,7 +3469,7 @@ const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar
         let W = [], Dp = [];
         for (let u = 0; u < nu; u++) { const q0 = U[u], nb = near(q0, 8), acc = new Map(); sp.set(0, 0, 0); sn.set(0, 0, 0); let tw = 0;
           for (const [d2, id] of nb) { const w = 1 / (d2 + 1e-3); tw += w; sp.addScaledVector(SP[id], w); sn.addScaledVector(SN[id], w); const j = SJ[id]; for (let e = 0; e < j.length; e += 2) acc.set(j[e], (acc.get(j[e]) || 0) + w * j[e + 1] / SW[id]); }
-          let dv = V3(); if (tw) { sp.multiplyScalar(1 / tw); sn.normalize(); const d = V3().subVectors(q0, sp).dot(sn), gap = MANT_GAP * sz.y; if (d < gap) dv = sn.clone().multiplyScalar(gap - d); }
+          let dv = V3(); if (tw) { sp.multiplyScalar(1 / tw); sn.normalize(); const d = V3().subVectors(q0, sp).dot(sn), gap = (MANT_WHOLE.has(k) ? MANT_GAP * 0.25 : MANT_GAP) * sz.y; if (d < gap) dv = sn.clone().multiplyScalar(gap - d); }
           const fa = nb.length ? Math.min(1, Math.max(0, (Math.sqrt(nb[0][0]) - 0.06) / 0.18)) : 1;   // away from the arm's surface an upper-arm share goes to its collarbone
           const t0 = [...acc.values()].reduce((a, b) => a + b, 0) || 1; for (const [j, w] of [...acc]) if (UPA[j] >= 0) { const keep = Math.min(w * (1 - fa), arm * t0); acc.set(j, keep); acc.set(UPA[j], (acc.get(UPA[j]) || 0) + w - keep); }   // and at most MANT_FIT[k][5] of any point rides an upper arm (the cape's sides would smear across the chest in a swing)
           const t = [...acc.values()].reduce((a, b) => a + b, 0) || 1; for (const [j, w] of acc) acc.set(j, w / t); if (!acc.size) acc.set(bi, 1); W.push(acc); Dp.push(dv); }
@@ -3494,7 +3496,8 @@ const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar
         g.setAttribute('position', o.geometry.attributes.position); g.setAttribute('skinIndex', new THREE.BufferAttribute(ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(jw, 4));
         const sm = new THREE.SkinnedMesh(g, m); sm.userData.src = o; sm.castShadow = true; sm.frustumCulled = false; sm.bindMode = bm.bindMode; G.add(sm); });
       for (const sm of G.children) sm.bind(sk, bm.bindMatrix); } } }
-function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.bake) MANT.bake(k); for (const n in MANT.m) MANT.m[n].visible = +n === k; if (typeof setCut === 'function') setCut('arms', 'shoulder', !!MANT.m[k]); }
+function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.bake) MANT.bake(k); for (const n in MANT.m) MANT.m[n].visible = +n === k; if (typeof setCut === 'function') setCut('arms', 'shoulder', !!MANT.m[k]);
+  if (LOOK.body) for (const o of LOOK.body.meshes) o.visible = !(MANT.m[k] && MANT_WHOLE.has(k)); }
 // Chest shapes, step 3 (same request): gloves and boots. 건틀릿 (glove 0) and 사바톤 (boots 0) are the knight's own; 강철 손아귀 (1) a spiked blackened-steel
 // bracer, 뼈 주먹 (2) arm bones lashed round the forearm with a skull at the wrist, 무덤 장화 (boots 1) a grave-mud leather boot cuff wrapped in linen,
 // 강철 각반 (boots 2) a ridged steel greave with a winged knee cop: one model each (Magnific), worn on both forearms / both shins. These models come out at
@@ -3550,7 +3553,7 @@ cutRegion('arms', 'fore', LIMB.g.bones); cutRegion('legs', 'shin', LIMB.b.bones)
 function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; setCut(L.part, g === 'g' ? 'fore' : 'shin', !!L.m[k]); }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
-const CHEST_TINT = [[0.66, 0.68, 0.74], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: the mail's plate dark cold iron, the templar's warm bright steel, so each chest kind reads as another cuirass
+const CHEST_TINT = [[1.5, 1.32, 1.12], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
 function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
   for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }

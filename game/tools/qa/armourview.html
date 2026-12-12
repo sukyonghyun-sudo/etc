@@ -14,7 +14,7 @@ const hero = await load(A + 'chr2/warrior.glb'); const parts = {}; hero.scene.tr
 window.partNames = Object.keys(parts);
 const own = (names) => { const g = hero.scene.clone(true); g.traverse(o => { if (o.isMesh) o.visible = names.includes(o.material.name); }); return g; };
 items.h0 = own(['helmet']); items.c1 = own(['body']); items.c1a = own(['body', 'arms']); items.g0 = own(['arms']); items.b0 = own(['legs']);
-for (const n of ['h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel']) items[n] = (await load(A + 'props/' + n + '.glb')).scene;
+for (const n of ['h_bascinet', 'h_horned', 'h_crown', 'c_mail', 't_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel']) items[n] = (await load(A + 'props/' + n + '.glb')).scene;
 let cur = null; const box = new THREE.Box3();
 window.show = (id, yaw) => { if (cur) S.remove(cur); cur = items[id]; S.add(cur); cur.updateMatrixWorld(true);
   box.makeEmpty(); cur.traverse(o => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone(); if (o.isSkinnedMesh) { o.skeleton.update(); const bb = new THREE.Box3(), v = new THREE.Vector3(), p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { o.getVertexPosition(i, v); bb.expandByPoint(v.applyMatrix4(o.matrixWorld)); } box.union(bb); } else box.union(b.applyMatrix4(o.matrixWorld)); } });

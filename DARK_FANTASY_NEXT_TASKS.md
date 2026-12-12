@@ -275,4 +275,5 @@ Each item lists what "done" means.
 - [x] (16:25) Title gallery: view-only mode from the title screen — the hero with every armour kind (helmet, chest, gloves, boots, weapon) and his actions, the monsters and their attacks / moves, orbit camera
 - [x] (18:20, user 17:50) Armour still looked stuck on: the knight's own vambraces / greaves / collarbone plates hidden under other kinds, vambraces and greaves turned end for end and fitted snug, chest plate tinted per kind. The bone mantle's back (a leather hood) cut away 18:25.
 - [x] (18:35, user 18:13) Helmets looked smaller than the head: all four 1.3x. Armour assets sheet sent. Waiting: the user's answer on full cuirass models per chest kind (Magnific, about 4-5k credits) to replace the shared base plate.
+- [x] (18:50, user 18:17 "try a few first") 사슬 갑옷 as a whole torso replacing the plate (trial). Waiting: the user's verdict; if good, the same for 납골당 갑옷 (rib-cage cuirass) and 성전기사 갑주 (plate under a white surcoat), about 1,300 credits each. If not, back to the mantle (c_mail is still in assets).
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation
