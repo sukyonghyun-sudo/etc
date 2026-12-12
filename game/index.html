@@ -4464,13 +4464,13 @@ function galTick(d) { const Pl = player;
   if (GAL.mon) { const e = GAL.mon; e.tickBase(d); if (e.galOnce && e.cur && e.cur.time >= e.cur.getClip().duration - 0.03) { e.galOnce = false; if (!e.galHold) e.play(e.T.idle, true, 0.25, e.T.idleSp || 1); } }
   else if (GAL.live) { keys.clear(); held.clear(); stick.x = stick.y = 0; pressed.clear(); if (GAL.want) { pressed.add(GAL.want); GAL.want = null; } Pl.mana = 9999; for (const k in Pl.cds) Pl.cds[k] = 0;   // only the gallery's own button drives him
     updatePlayer(d); if (Pl.st === 'idle' || Pl.st === 'run') { GAL.live = false; GAL.back = 0.7; } }
-  else { Pl.tickBase(d); if (GAL.back > 0 && (GAL.back -= d) <= 0) galPlace(); }
+  else { Pl.swK = (Pl.swK || 0) * Math.max(0, 1 - d * 7); Pl.tickBase(d); if (GAL.back > 0 && (GAL.back -= d) <= 0) galPlace(); }   // 12-13 (user DM 00:00): the posed strike fades back into the guard here as in the game (zeroed at once it snapped)
   const s = GAL.mon ? GAL.mon.pos : Pl.pos; if (GAL.auto && !GAL.drag) GAL.yaw += d * 0.22;
   GAL.look.set(s.x, GAL.mon ? GAL.h * 0.5 : 1.05 + (Pl.airY || 0) * 0.5, s.z); const cp = Math.cos(GAL.pitch);
   { const th = Math.tan(camera.fov * Math.PI / 360) * 2 * GAL.dist, ox = (GAL.sx || 0) * th * camera.aspect; GAL.look.x -= Math.cos(GAL.yaw) * ox; GAL.look.z += Math.sin(GAL.yaw) * ox; GAL.look.y -= (GAL.sy || 0) * th; }   // the subject in the middle of the picture left free by the panel (galFrame)
   GAL.pos.set(GAL.look.x + Math.sin(GAL.yaw) * cp * GAL.dist, GAL.look.y + Math.sin(GAL.pitch) * GAL.dist, GAL.look.z + Math.cos(GAL.yaw) * cp * GAL.dist); }
 // the hero back on the stage, standing (after a move, before the next)
-function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.swK = 0; Pl.hitAnim = 0;   // 12-12 (user DM 23:14): swK only decays in the game loop, so a strike left it at 1 and the swing pose (hips sunk, legs bent) stayed on in the gallery
+function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.hitAnim = 0;   // (swK, the posed strike's weight, fades in galTick: 12-12 23:14 it stayed at 1 here and the knight sat in the air; 12-13 00:00 zeroed at once it snapped)
   if (Pl.st !== 'idle') Pl.set('idle'); Pl.play(clip, true, 0.25); GAL.back = 0; }
 const galDist0 = () => GAL.mon ? clamp(GAL.h * 1.9 + 2, 4.4, 13) : 5.6;   // far enough for the whole figure, its weapon raised
 function galOpen() { GAL.on = true; GAL.stage.copy(player.pos); GAL.ry = player.root.rotation.y; GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.mon = null; GAL.h = 2; GAL.dist = galDist0(); GAL.auto = true; GAL.live = false; galPlace(); }

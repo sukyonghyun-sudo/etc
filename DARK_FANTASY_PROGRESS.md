@@ -1011,3 +1011,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Fall: to the knees, then face down; knock-down uses 0.8-2.3 s and rises by running it back (chest offsets measured, gtmchest).
 - Checked on PC and the phone set (m/), gallery and game camera; regressions gskills, gnewprog, gcancel, ggallery, gmant, gtouch, gbossrot all errors 0. Picture: `DARK_FANTASY_REPORTS/2026-12-13/96_templar_clips.jpg`.
 - Still weak (own review): the fall's moment of hitting the ground kicks the feet up for about 0.1 s; the dark blade is hard to see against the night sky (same as before).
+
+## 2026-12-13 00:45 — scythe strike 2 snapped at the end in the gallery (user DM 00:00)
+- Cause: my 23:50 gallery fix. It set the posed strike's weight (swK) to 0 at once when the gallery put the hero back (0.7 s after a strike), so the weapon jumped: the scythe tip moved 2.0-3.6 m in one frame (gscy2).
+- Fix: the gallery now fades swK at the game's rate (7/s) every frame instead of zeroing it. Strike 2 back to guard: at most 28 deg of weapon turn per frame, shrinking smoothly; the gallery's reset is 8 cm.
+- Combat: strike 2 never snapped there (gscy2 fight: at most 29 deg per frame). The 23:14 fix still holds: 피격 after leap / strike 3 / Judgement / run stands in every frame (ggalseq).
+- Regressions gskills, gnewprog, gcancel, ggallery, gmant, gtouch errors 0.
+- Seen while measuring, not yet fixed: when the hero's 피격 clip ends in a fight, the left hand jumps up to 48 cm in a frame as it takes the handle again.

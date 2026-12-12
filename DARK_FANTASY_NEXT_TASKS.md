@@ -292,4 +292,6 @@ Each item lists what "done" means.
 - [x] (23:25) Knock-back cut (greatsword strike 3 3.0 -> 1.7 m, mace 1.45 -> 1.15 m), fireballs cut to about a quarter, boss waves rotate four bosses (user 22:23, 22:55)
 - [x] (23:50) Gallery 피격 sat in the air after a strike / leap: strike pose weight now reset when the gallery puts him back (user 23:14)
 - [x] (12-13 00:27) Templar walk / strikes / fall replaced with new generated clips; knee forward in every in-play frame; blade lined up with the forearm at impact (user 23:12-23:13)
+- [x] (12-13 00:45) Scythe strike 2 snap in the gallery (my 23:50 swK reset): swK now fades in the gallery (user 00:00)
+- [ ] Hero 피격 end in a fight: left hand jumps up to 48 cm in one frame when it takes the handle again (seen 12-13 00:40, gscy2)
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user
