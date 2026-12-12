@@ -579,3 +579,20 @@
   .g-hint{width:100%;font-size:10px;color:#80776a;text-align:center}
   @media (max-height:560px){#gal{left:6px;top:6px;bottom:6px;width:min(300px,40vw);padding:8px;gap:5px}#gal .btn{padding:6px}}
   @media (orientation:portrait) and (max-width:760px){#gal{left:6px;right:6px;top:auto;bottom:6px;width:auto;height:46vh;padding:8px;gap:5px}#gal .btn{padding:7px 4px}.g-grid{grid-template-columns:1fr 1fr 1fr}}
+  /* UI style A 단철 + E 성당 창 (12-12 22:10, user approved the recommended A+E at 20:50). Panels, the item sheet and tooltips get a blackened
+     hammered-iron frame with rivets and trefoil corners (assets/ui/fr_panel.webp, 9-slice, Magnific), drawn mostly outside the box so nothing inside
+     moves; the old gold corner brackets go. Buttons are iron plates with pointed ends (assets/ui/fr_ibtn.webp), drawn over their own padding so
+     their size and every layout stay as they were. Skill buttons are stained glass in the iron octagons (assets/ui/sk_*.webp). */
+  .panel.pn::after,#isheet::after{content:'';position:absolute;inset:-14px;border:24px solid transparent;border-image:url(assets/ui/fr_panel.webp) 40 round;pointer-events:none;z-index:6}
+  #tip::after,#tip2::after,#sdet::after{content:'';position:absolute;inset:-7px;border:14px solid transparent;border-image:url(assets/ui/fr_panel.webp) 40 round;pointer-events:none;z-index:6}
+  .panel.pn,#isheet,#tip,#tip2,#sdet{box-shadow:0 18px 40px rgba(0,0,0,.8),inset 0 0 44px rgba(0,0,0,.55)}
+  .panel.pn>.cn,#isheet>.cn,#tip>.cn,#tip2>.cn,#sdet>.cn{display:none}
+  .panel.pn>.x{right:16px;top:15px}
+  .btn{border:1px solid transparent;border-image:url(assets/ui/fr_ibtn.webp) 12 34 fill / 5px 13px stretch;background:transparent;box-shadow:none}
+  .btn:hover{box-shadow:none;border-image-source:url(assets/ui/fr_ibtn.webp);filter:brightness(1.18)}
+  .btn::before{left:5px;top:5px;bottom:5px}
+  .btn.red{border-image:url(assets/ui/fr_ibtn.webp) 12 34 / 5px 13px stretch;background:linear-gradient(180deg,#2a100c,#170807) padding-box;box-shadow:none}
+  .btn.red:hover{box-shadow:none}
+  body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
+  body.touch .panel.pn>.x{right:10px;top:10px}
+  body.touch .panel .body{padding-bottom:24px}   /* the last button clears the frame when scrolled to the end */

@@ -284,3 +284,6 @@ Each item lists what "done" means.
 - [x] (21:50, user 21:08 "legs bent like that, audit everything") Leg audit of every monster and hero clip (`tools/qa/gpose.js`) and a leg fixer for monsters (knee kept to the front, airborne knee folded at most 75 deg (40 behind the hip), foot within 50 deg of facing; 89_legs.jpg).
 - [ ] Hero legs: the audit flags crouched / rolling frames only (checked on pictures); revisit if the user sees a bad hero leg.
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation
+  - [x] (22:40) Step 1: iron frame on every panel, the item sheet and tooltips; iron plate buttons; stained-glass action buttons (6) and skill tree (12); thinner frame on phones (90_ui_ae.jpg, 91_ui_ae_phone.jpg)
+  - [ ] Step 2: inventory as one wide panel (doll · stats · bag) like the A mockup, tooltip order fixed
+  - [ ] Step 3: settings as vertical tabs (sound / display / controls / accessibility), item rarity frames (6), title menu on an iron plate

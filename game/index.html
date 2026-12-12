@@ -591,6 +591,23 @@
   .g-hint{width:100%;font-size:10px;color:#80776a;text-align:center}
   @media (max-height:560px){#gal{left:6px;top:6px;bottom:6px;width:min(300px,40vw);padding:8px;gap:5px}#gal .btn{padding:6px}}
   @media (orientation:portrait) and (max-width:760px){#gal{left:6px;right:6px;top:auto;bottom:6px;width:auto;height:46vh;padding:8px;gap:5px}#gal .btn{padding:7px 4px}.g-grid{grid-template-columns:1fr 1fr 1fr}}
+  /* UI style A 단철 + E 성당 창 (12-12 22:10, user approved the recommended A+E at 20:50). Panels, the item sheet and tooltips get a blackened
+     hammered-iron frame with rivets and trefoil corners (assets/ui/fr_panel.webp, 9-slice, Magnific), drawn mostly outside the box so nothing inside
+     moves; the old gold corner brackets go. Buttons are iron plates with pointed ends (assets/ui/fr_ibtn.webp), drawn over their own padding so
+     their size and every layout stay as they were. Skill buttons are stained glass in the iron octagons (assets/ui/sk_*.webp). */
+  .panel.pn::after,#isheet::after{content:'';position:absolute;inset:-14px;border:24px solid transparent;border-image:url(assets/ui/fr_panel.webp) 40 round;pointer-events:none;z-index:6}
+  #tip::after,#tip2::after,#sdet::after{content:'';position:absolute;inset:-7px;border:14px solid transparent;border-image:url(assets/ui/fr_panel.webp) 40 round;pointer-events:none;z-index:6}
+  .panel.pn,#isheet,#tip,#tip2,#sdet{box-shadow:0 18px 40px rgba(0,0,0,.8),inset 0 0 44px rgba(0,0,0,.55)}
+  .panel.pn>.cn,#isheet>.cn,#tip>.cn,#tip2>.cn,#sdet>.cn{display:none}
+  .panel.pn>.x{right:16px;top:15px}
+  .btn{border:1px solid transparent;border-image:url(assets/ui/fr_ibtn.webp) 12 34 fill / 5px 13px stretch;background:transparent;box-shadow:none}
+  .btn:hover{box-shadow:none;border-image-source:url(assets/ui/fr_ibtn.webp);filter:brightness(1.18)}
+  .btn::before{left:5px;top:5px;bottom:5px}
+  .btn.red{border-image:url(assets/ui/fr_ibtn.webp) 12 34 / 5px 13px stretch;background:linear-gradient(180deg,#2a100c,#170807) padding-box;box-shadow:none}
+  .btn.red:hover{box-shadow:none}
+  body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
+  body.touch .panel.pn>.x{right:10px;top:10px}
+  body.touch .panel .body{padding-bottom:24px}   /* the last button clears the frame when scrolled to the end */
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -3311,6 +3328,9 @@ const SKILL_ICON = {
   'boss-em': x => { x.save(); x.translate(64, 70); x.scale(0.9, 0.9); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 20, -16); x.bezierCurveTo(s * 50, -20, s * 56, -44, s * 44, -60); x.bezierCurveTo(s * 40, -40, s * 30, -32, s * 22, -2); x.closePath(); x.fillStyle = icLG(x, s * 20, 0, s * 50, -60, [[0, '#3a0a04'], [1, '#e8c69a']]); x.fill(); icInk(x, 2); }
     icSkull(x); x.restore(); },
 };
+// Stained-glass skill tree pictures (UI style E, 12-12 22:20, Magnific): the skill tree shows these; other places keep the drawn icons.
+const GLASS = new Set(['strike', 'judge', 'whirl', 'leap', 'trance', 'exec', 'font', 'storm2', 'oath', 'iron', 'quake2', 'vigil']);
+function treeIcon(k) { return GLASS.has(k) ? `assets/ui/gl_${k}.webp` : skillIcon(k); }
 function skillIcon(k) { return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON.strike)(x)); }
 
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
@@ -4136,7 +4156,7 @@ function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, 
     svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + 34}" x2="${colX(N.col)}" y2="${rowY(N.row) - 34}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
   for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - 58}" fill="${PS.level >= L ? '#a8916a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="10" letter-spacing="2">레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - 50}" x2="${W - 8}" y2="${rowY(r) - 50}" stroke="rgba(160,120,70,.16)"/>`;
   svg += '</svg>'; tree.innerHTML = svg + TREE_COLS.map((n, c) => `<div class="lbl" style="position:absolute;top:2px;left:${colX(c)}px;transform:translateX(-50%);color:#cdb68a">${n}</div>`).join('');
-  for (const N of TREE) { const st = nodeState(N), icon = N.act ? SK[N.act].icon : N.icon; const d = mkEl('div', `node${N.act ? '' : ' pas'}${selNode === N.id ? ' sel' : ''}${!st.lvlOk || !st.parOk ? ' lock' : ''}${st.can ? ' can' : ''}`, `<div class="nf" style="background-image:url(${skillIcon(icon)})"></div><div class="rk">${st.r}/${N.max}</div><i class="pl"></i>`);
+  for (const N of TREE) { const st = nodeState(N), icon = N.act ? SK[N.act].icon : N.icon; const d = mkEl('div', `node${N.act ? '' : ' pas'}${selNode === N.id ? ' sel' : ''}${!st.lvlOk || !st.parOk ? ' lock' : ''}${st.can ? ' can' : ''}`, `<div class="nf" style="background-image:url(${treeIcon(icon)})"></div><div class="rk">${st.r}/${N.max}</div><i class="pl"></i>`);
     d.style.left = colX(N.col) + 'px'; d.style.top = rowY(N.row) + 'px'; d.onclick = e => { if (e.target.classList.contains('pl')) { learn(N.id); } selNode = N.id; renderSkills(); }; tree.appendChild(d); }
   const N = TREE.find(n => n.id === selNode), st = nodeState(N), r = st.r; let h;
   if (N.act) { const S = SK[N.act]; h = `<h3>${S.n}</h3><div class="ty">${S.type} 스킬 · 랭크 ${r}/${N.max}</div><p>${S.d()}</p>${S.dmg ? `<p style="font-size:15px;color:#cdb68a">${S.dmg()}</p>` : ''}`;

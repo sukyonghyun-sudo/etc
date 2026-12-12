@@ -236,4 +236,7 @@ const SKILL_ICON = {
   'boss-em': x => { x.save(); x.translate(64, 70); x.scale(0.9, 0.9); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 20, -16); x.bezierCurveTo(s * 50, -20, s * 56, -44, s * 44, -60); x.bezierCurveTo(s * 40, -40, s * 30, -32, s * 22, -2); x.closePath(); x.fillStyle = icLG(x, s * 20, 0, s * 50, -60, [[0, '#3a0a04'], [1, '#e8c69a']]); x.fill(); icInk(x, 2); }
     icSkull(x); x.restore(); },
 };
+// Stained-glass skill tree pictures (UI style E, 12-12 22:20, Magnific): the skill tree shows these; other places keep the drawn icons.
+const GLASS = new Set(['strike', 'judge', 'whirl', 'leap', 'trance', 'exec', 'font', 'storm2', 'oath', 'iron', 'quake2', 'vigil']);
+function treeIcon(k) { return GLASS.has(k) ? `assets/ui/gl_${k}.webp` : skillIcon(k); }
 function skillIcon(k) { return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON.strike)(x)); }

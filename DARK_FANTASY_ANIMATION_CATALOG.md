@@ -88,3 +88,4 @@
 - 12-12 20:50 back of the head: every hero clip's head-joint position track is scaled 1.5x at load (neck 50 % longer, `?neck=`); no clip files changed.
 - 12-12 21:50 legs: monsters only, after each clip and the existing fixes, every frame: knee swung about the hip-ankle line to within 20 deg of the facing, an airborne knee folds at most 75 deg (40 behind the hip, `?kneeback=`), foot turned to within 50 deg of the facing (`legFix`, `?nolegfix` turns it off); not on the ghoul and the corpse eater (they crawl). No clip files changed. Audit `tools/qa/gpose.js`: before 42 of 88 monster clips flagged, after side / reverse knee and foot back 0.
 - 12-12 21:50 head during swings: hero only, the head joint is turned back when it is more than 30 deg off its standing direction (`?headyaw=`); scythe strike 3 92 -> 37 deg. No clip files changed.
+- 12-12 22:40 UI A+E: no clip changes.
