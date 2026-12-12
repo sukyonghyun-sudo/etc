@@ -96,7 +96,7 @@ const texLoad = f => { const n = f.replace(/\.webp$/, ''); return KTX && KTX_TEX
 const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(texLoad));   // impact fractures and stone fragments (generated images, see the asset catalog)
 const loadT = async (f, srgb) => { const t = await texLoad(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
-const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger'];
+const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
   'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
@@ -671,7 +671,7 @@ function cullActors() { camera.updateMatrixWorld(); _fm.multiplyMatrices(camera.
 // (user, 2026-12-11: no code-made sound, one consistent set). Buses: sfx and ambience -> master limiter; a light stone-hall reverb send per voice. Each effect has 1-4 takes,
 // picked at random and played at a slightly varied rate so repeats never match.
 let AC = null;
-const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, cast: 1, fire: 2, fbCast: 1, toll: 1,
+const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, cast: 1, fire: 2, fbCast: 1, toll: 1, creak: 2,
   amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_clash: 2, amb_boss: 1, ui_open: 1, ui_close: 1, ui_click: 2, ui_equip: 2, ui_gold: 2, ui_pickup: 1, ui_legend: 1, ui_deny: 1, ui_potion: 1, ui_level: 1, ui_quest: 1, ui_page: 1 };
 const SND = {}; let sndAsked = false;
 const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
@@ -711,6 +711,7 @@ const sfx = {
   boom: () => snd('boom', 0.85, 1, 0.35),
   roar: () => snd('roar', 0.9, 1, 0.45),
   crack: () => snd('crack', 0.75, 1, 0.3),
+  creak: (v = 0.6) => snd('creak', v, 1, 0.25),   // a hemp rope straining under a body (the hanged thing)
   cast: () => snd('cast', 0.6, 1, 0.35),
   fire: () => snd('fire', 0.7, 1, 0.3),
   toll };
@@ -788,7 +789,7 @@ function template(name, height) { const g = G[name]; g.animations.forEach(a => a
   g.scene.updateMatrixWorld(true); const b = new THREE.Box3(); g.scene.traverse(m => { if (m.isMesh && m.visible && !/greatsword/i.test(m.name)) b.expandByObject(m, true); }); const k = height / (b.max.y - b.min.y);
   TPL[name] = { g, k, y: -b.min.y * k }; }
 G.warrior.animations.push(...all[all.length - 1].animations); // retargeted text-to-motion clips (MG Run, MG Walk ...)
-template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05); template('warden', 2.2); template('eater', 2.0); template('bloat', 2.1); template('flagellant', 2.15); template('choir', 2.6); template('digger', 2.3);
+template('warrior', 1.9); template('templar', 1.86); template('ghoul', 1.95); template('apostate', 2.05); template('knight', 2.02); template('boss', 3.5); template('bellringer', 2.05); template('warden', 2.2); template('eater', 2.0); template('bloat', 2.1); template('flagellant', 2.15); template('choir', 2.6); template('digger', 2.3); template('hanged', 2.15);
 function collide(p, r) { for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } }
   const d = Math.hypot(p.x, p.z); if (d > ARENA) { p.x *= ARENA / d; p.z *= ARENA / d; } }
 // Hands and the templar's shield arm. The enemies' motion was made for a two-handed greatsword: the templar held his shield like a tray and every hand stood open.
@@ -961,10 +962,10 @@ class Actor {
   _gLow(g, v) { let lo = 9; for (const i of g.vi) { v.fromBufferAttribute(g.o.geometry.attributes.position, i); g.o.applyBoneTransform(i, v); v.applyMatrix4(g.o.matrixWorld); if (v.y < lo) { lo = v.y; if (g.P) g.P.copy(v); } } return lo; }
   groundFix(dt) { if (!this.rig) return; const G = this._gf || this.feetInit(); if (!G.length) return; const hero = this === player, v = _gfV;
     let tg = 0, meas = hero || (this._gfN = ((this._gfN || 0) + 1) % 3) === 0;
-    if (this.st === 'dead' || this.st === 'spawn' || (this.T && this.T.float) || this.lift.position.y < -0.05) meas = false;
-    else if (meas) { this.model.updateMatrixWorld(true); const y0 = this.pos.y; let lo = 9; for (const g of G) if (!hero || !g.toe) lo = Math.min(lo, this._gLow(g, v)); tg = clamp(y0 - lo, 0, 0.12); }
+    if (this.st === 'dead' || this.st === 'spawn' || this.st === 'hang' || (this.T && this.T.float) || this.lift.position.y < -0.05) meas = false;
+    else if (meas) { this.model.updateMatrixWorld(true); const y0 = this.pos.y; let lo = 9; for (const g of G) if (!hero || !g.toe) lo = Math.min(lo, this._gLow(g, v)); tg = clamp(y0 - lo, this.T && this.T.hang ? -0.45 : 0, 0.12); }   // (the hanged thing's grab lifts both feet behind it: it is lowered until they touch)
     if (meas || this.st === 'dead' || this.st === 'spawn' || (this.T && this.T.float)) this.gl = tg > (this.gl || 0) ? tg : (this.gl || 0) + (tg - (this.gl || 0)) * Math.min(1, dt * 6);
-    if (this.gl > 1e-4) { this.model.position.y += this.gl; this.glA = this.gl; }
+    if (Math.abs(this.gl) > 1e-4) { this.model.position.y += this.gl; this.glA = this.gl; }
     if (hero && meas && this.st !== 'dead') { if (this.gl > 1e-4) this.model.updateMatrixWorld(true); const t = this.rig.tk;
       for (const g of G) { if (!g.toe) continue; g.P = g.P || V3(); let tot = 0; for (let it = 0; it < 2; it++) { const lo = this._gLow(g, v) - this.pos.y; if (lo > -0.004) break; const f = /L/.test(g.b.name.replace(/^toe/i, '').slice(0, 1)) ? t && t.footL : t && t.footR; if (!f) break;
           _gfA.setFromMatrixPosition(f.matrixWorld); _gfD.copy(g.P).sub(_gfA).setY(0); const d = _gfD.length(); if (d < 0.07) break; _gfD.divideScalar(d); _gfX.crossVectors(_gfD, UPV).normalize();   // a foot up on its toes (the tip under the ankle) is left as it is
@@ -1035,7 +1036,7 @@ class Actor {
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
   // gone for good: free what this copy owns on the GPU (the bone textures of its skeletons); shared geometry and textures stay, and the materials are kept so their shader programs stay compiled
-  remove() { if (this.chm) { chainHide(this); scene.remove(this.chm.m, this.chm.hook); this.chm.m.dispose(); } scene.remove(this.root); this.mx.stopAllAction(); this.mx.uncacheRoot(this.model); this.model.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); }
+  remove() { if (this.rope) { scene.remove(this.rope); this.rope = null; } if (this.chm) { chainHide(this); scene.remove(this.chm.m, this.chm.hook); this.chm.m.dispose(); } scene.remove(this.root); this.mx.stopAllAction(); this.mx.uncacheRoot(this.model); this.model.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); }
 }
 
 // ---------------- player: armored greatsword warrior
@@ -1245,7 +1246,9 @@ const ET = {
   // 합창하는 살덩이 (fused choir): a slow giant of fused corpses; a chord of screams that stuns the hero within 7.5 m, a two-armed clawing grab close in (choirThink / choirAct)
   choir: { hp: 340, spd: 1.3, dmg: [34, 48], reach: 2.5, walk: 'Walk', walkSp: 1.0, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 1.25, end: 2.4, bash: true }], screamA: { n: 'Scream', sp: 1.0, peak: 1.15, end: 2.8, r: 7.5, stun: 1.3 }, death: ['Death'], kbk: 0.3, poise: 130, w: 0.8, s: [1.0, 1.06], minWave: 4, choir: true, tint: [0.84, 0.78, 0.78] },
   // 무덤 파는 자 (gravedigger): flings grave dirt from 4-8 m that buries the hero's feet, brings the spade down close in, calls two buried dead up once (digThink / digAct)
-  digger: { hp: 240, spd: 1.9, dmg: [30, 44], reach: 2.3, walk: 'Walk', walkSp: 1.1, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 1.0, end: 2.4 }], flingA: { n: 'Fling', sp: 1.0, rel: 1.55, end: 2.6 }, callA: { n: 'Summon', sp: 1.0, pounds: [1.0], end: 2.9 }, death: ['Death'], kbk: 0.8, w: 0.9, s: [1.0, 1.05], minWave: 3, digger: true, tint: [0.8, 0.76, 0.72] } };
+  digger: { hp: 240, spd: 1.9, dmg: [30, 44], reach: 2.3, walk: 'Walk', walkSp: 1.1, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.0, hit: 1.0, end: 2.4 }], flingA: { n: 'Fling', sp: 1.0, rel: 1.55, end: 2.6 }, callA: { n: 'Summon', sp: 1.0, pounds: [1.0], end: 2.9 }, death: ['Death'], kbk: 0.8, w: 0.9, s: [1.0, 1.05], minWave: 3, digger: true, tint: [0.8, 0.76, 0.72] },
+  // 목매단 것 (hanged thing): hangs out of reach on a rope and drifts after the hero, shudders and drops on him; a throttling lunge on the ground; hauled back up once (hangTick / hangThink / hangAct)
+  hanged: { hp: 200, spd: 1.7, dmg: [32, 46], reach: 2.0, walk: 'Walk', walkSp: 1.0, idle: 'Walk', idleSp: 0.3, hangN: 'Hang', atks: [{ n: 'Attack', sp: 1.0, hit: 1.0, end: 2.4 }], dropA: { n: 'Land', imp: 0.22, r: 1.4, end: 2.4, dmgK: 1.5 }, death: ['Death'], kbk: 1.0, w: 0.8, s: [1.0, 1.06], minWave: 3, hang: true, tint: [0.7, 0.68, 0.7] } };
 let boss = null;
 // Wave scaling (balance pass 2026-12-11). Measured with a test player that wears the better item, drinks below 35 % and spends its points: its damage grew
 // ~9.5x by wave 20 (weapon power follows item level = level + wave) while enemy health grew 2.2x and enemy damage not at all, so from wave 4 nothing could
@@ -1511,8 +1514,52 @@ function digAct(e, A, dt, d) { const t = e.stT * A.sp, Pl = player;
         const g = spawnEnemy('ghoul'); g.pos.copy(p); g.called = true; debris(p.clone().setY(0.1), 12, 0.9); dustWave(p, 0.9, 8, 0.1); n++; }
       if (n) feed('무덤 파는 자가 삽을 땅에 꽂아 망자를 불러냅니다', '#b8a98e'); } }
   if (t >= A.end) e.set('chase'); }
+// 목매단 것 (hanged thing, 2026-12-12, user DM 02:27 "grotesque monsters, each with its own attack"): a hanged convict, the neck stretched to twice its length
+// and bent, a torn execution hood, manacles with broken chain, the noose still knotted on with a cut length of rope down to the knees.
+// - Comes down out of the dark on a rope and hangs with its feet 2.1 m up, just over the hero's head and out of reach (no blade, skill or bolt touches it), turning slowly, the rope creaking, and drifts after
+//   the hero at 1.4 m/s. Within 1.2 m of him (or after 12 s) it shudders for 0.75 s (legs kicking, the rope creaking hard and shaking, dust sifting down) and still
+//   creeps over him at 1.8 m/s; the rope snaps and it falls 0.42 s onto the spot under it: within 1.4 m and not rolling, a heavy blow (1.5 x) that knocks the hero down (0.9 s, no roll for 0.6 s). Then it
+//   gets up for ~2 s, open to blows. On the ground its idle is the shamble slowed to 0.3 (the hanging clip dangles the feet), and the grab, which lifts both feet
+//   behind it, is lowered until they touch the floor (groundFix may sink this one by up to 0.45 m). No floor mark: the body overhead, its shadow, the creak and the shudder are the warning.
+// - On the ground: a broken-necked shamble and a two-handed throttling lunge.
+// - Once, below 40 % health: a rope comes down out of the dark, the noose takes it by the neck and it is hauled back up and hunts from above again, faster (1.9 m/s).
+// Times from the hand and hip motion (tools/qa/gbloatclip.js hanged Attack,Land): the grab peaks at 1.0 s; the landing clip has its own 4 m drop in 0.3 s, so the fall is
+// done by lifting the body and the clip waits at 0.22 s (feet reaching down, hips at standing height), plays on from there at the landing and is up by 2.6 s. At most two alive; from wave 3.
+const HANG_Y = 2.1, ROPE_TOP = 14, ropeGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6).translate(0, 0.5, 0), ropeMat = new THREE.MeshStandardMaterial({ color: 0xa08a68, roughness: 1 });   // (3.2 m put it off the top of the screen: the camera looks down at a slant)
+let hangSeen = false;
+const hangNeck = e => { if (e.neckB === undefined) { e.neckB = null; e.model.traverse(o => { if (!e.neckB && o.isBone && /^neck/i.test(o.name)) e.neckB = o; }); if (!e.neckB) e.model.traverse(o => { if (!e.neckB && o.isBone && /^head$/i.test(o.name)) e.neckB = o; }); }
+  e.root.updateMatrixWorld(true); return e.neckB ? V3().setFromMatrixPosition(e.neckB.matrixWorld) : e.pos.clone().setY(e.lift.position.y + 1.7); };
+function hangRope(e, shake = 0, bot = null) { if (!e.rope) { e.rope = new THREE.Mesh(ropeGeo, ropeMat); e.rope.castShadow = true; scene.add(e.rope); }
+  const n = hangNeck(e); if (bot !== null) n.y = bot; e.rope.visible = true; e.rope.position.copy(n); e.rope.scale.set(1, Math.max(0.01, ROPE_TOP - n.y), 1); e.rope.rotation.set(shake * Math.sin(now * 40) * 0.025, 0, shake * Math.cos(now * 37) * 0.025); }
+const hangRopeOff = e => { if (e.rope) e.rope.visible = false; };
+function hangTick(e, dt) { const Pl = player, T = e.T; e.hT = (e.hT || 0) + dt; const dx = Pl.pos.x - e.pos.x, dz = Pl.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+  if (e.hph === 'drift') { e.lift.position.y += (HANG_Y - e.lift.position.y) * Math.min(1, dt * 3);
+    e.root.rotation.y += dt * 0.35 * Math.sin(now * 0.4 + e.pos.x); e.lift.rotation.z = Math.sin(now * 1.2 + e.pos.z) * 0.06; e.lift.rotation.x = Math.sin(now * 0.9 + e.pos.x) * 0.04;   // turning slowly on the rope
+    if (Pl.st !== 'dead' && d > 0.05) { const v = Math.min(d, e.hsp * dt); e.pos.x += dx / d * v; e.pos.z += dz / d * v; collide(e.pos, 0.2); }
+    if ((e.crT = (e.crT ?? 0.5 + RS() * 2) - dt) <= 0) { e.crT = 2.2 + RS() * 2.5; sfx.creak(0.3); }
+    hangRope(e);
+    if (Pl.st !== 'dead' && (d < 1.2 || e.hT > 12)) { e.hph = 'shudder'; e.hT = 0; e.play(T.hangN, true, 0.1, 2.4); sfx.creak(0.9);
+      if (!hangSeen) { hangSeen = true; feed('머리 위에서 밧줄이 삐걱입니다 — 목매단 것이 떨어지기 전에 굴러 피하세요', '#b8a98e'); } }
+    return; }
+  if (e.hph === 'shudder') { hangRope(e, 1); if (Pl.st !== 'dead' && d > 0.05) { const v = Math.min(d, 1.8 * dt); e.pos.x += dx / d * v; e.pos.z += dz / d * v; }   // still creeping over him while it kicks
+    e.lift.rotation.z = Math.sin(now * 31) * 0.1; e.lift.rotation.x = Math.cos(now * 27) * 0.07; if (Math.random() < dt * 10) puff(e.pos.clone().setY(HANG_Y + 1.8), 1, 0.6, 0.5);   // kicking, dust sifting off the rope
+    if (e.hT >= 0.75) { e.hph = 'fall'; e.hT = 0; e.fy0 = e.lift.position.y; const n = hangNeck(e); hangRopeOff(e); debris(n, 6, 0.4); sfx.crack(); e.lift.rotation.set(0, 0, 0); e.play(T.dropA.n, false, 0.08, 0); e.cur.time = T.dropA.imp; }   // the rope snaps; held in the landing clip's last frame before the feet strike (the clip's own drop is too fast) while it falls
+    return; }
+  if (e.hph === 'fall') { const y = e.fy0 - 12 * e.hT * e.hT; e.lift.position.y = Math.max(0, y); if (y <= 0) hangLand(e); return; }
+  if (e.hph === 'hoist') { const k = sm(0, 0.45, e.hT), u = sm(0.45, 1.25, e.hT), n = hangNeck(e);   // a rope comes down to its neck, then it is hauled up kicking
+    if (e.hT < 0.45) hangRope(e, 0, ROPE_TOP + (n.y - ROPE_TOP) * k); else { hangRope(e, 0.6); e.lift.position.y = HANG_Y * u; e.lift.rotation.z = Math.sin(now * 23) * 0.08 * (1 - u); if (!e.yk) { e.yk = 1; sfx.creak(1); kick(0.15, 0.02); debris(e.pos.clone().setY(0.1), 6, 0.5); } }
+    if (e.hT >= 1.25) { e.hph = 'drift'; e.hT = 0; e.hsp = 1.9; e.play(T.hangN, true, 0.2, 1); } } }
+function hangLand(e) { const Pl = player, A = e.T.dropA; e.hph = null; e.lift.position.y = 0; e.set('atk'); e.ak = { hang: 'land', ...A }; e.hd = true; e.vel.set(0, 0, 0); e.cur.timeScale = 1; e.cur.time = A.imp;
+  dustWave(e.pos, 1.6, 12, 0.12); debris(e.pos.clone().setY(0.1), 12, 0.9); puff(e.pos, 6, 1.4, 0.9); sfx.thud(); sfx.stomp(); sfx.flesh(); kick(0.45, 0.05);
+  const d = Math.hypot(Pl.pos.x - e.pos.x, Pl.pos.z - e.pos.z);
+  if (d < A.r && Pl.st !== 'dead') { if (Pl.iframe > 0) dmgNum(Pl.pos, '흘림', '#b8a98e', 0.8);
+    else { const from = d > 0.05 ? e.pos.clone() : Pl.pos.clone().add(V3(Math.sin(e.root.rotation.y), 0, Math.cos(e.root.rotation.y)).multiplyScalar(-0.3)); hurtPlayer(Math.floor((A.dmgK || 1.2) * (e.T.dmg[0] + RS() * (e.T.dmg[1] - e.T.dmg[0])) * e.dmgK), from);
+      if (Pl.st !== 'dead') { Pl.set('hurt'); Pl.hurtDur = 0.9; Pl.stunT = 0.6; Pl.vel.set(0, 0, 0); Pl.play('MG Stagger', false, 0.06, 1.1); dmgNum(Pl.pos, '깔림', '#b8a98e', 0.9); } } } }
+function hangThink(e, d, dt) { if (!e.hoisted && e.hp < e.maxHp * 0.4 && player.st !== 'dead') { e.hoisted = true; e.set('hang'); e.hph = 'hoist'; e.hT = 0; e.yk = 0; e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); e.play(e.T.hangN, true, 0.2, 2.2); sfx.creak(0.8);
+    feed('목매단 것이 다시 어둠 속으로 끌려 올라갑니다', '#b8a98e'); return true; } return false; }
+function hangAct(e, A, dt, d) { if (e.stT >= A.end) { e.set('chase'); e.cd = 0.5; } }
 function spawnEnemy(kind, mbId) {
-  if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2) && !(t.choir && enemies.some(o => o.alive && o.T.choir)) && !(t.digger && enemies.filter(o => o.alive && o.T.digger).length >= 2)); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
+  if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2) && !(t.choir && enemies.some(o => o.alive && o.T.choir)) && !(t.digger && enemies.filter(o => o.alive && o.T.digger).length >= 2) && !(t.hang && enemies.filter(o => o.alive && o.T.hang).length >= 2)); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
   const T = ET[kind]; let x, z, tries = 0;
   do { const a = PACK ? PACK.a + (RS() - .5) * 0.9 : RS() * 6.28, d = PACK ? PACK.d + (RS() - .5) * 3 : 9 + RS() * 9; x = player.pos.x + Math.cos(a) * d; z = player.pos.z + Math.sin(a) * d; } while ((Math.hypot(x, z) > ARENA - 1 || solids.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1)) && tries++ < 30);
   const sc = (T.s[0] + RS() * (T.s[1] - T.s[0])) * (mbId ? MB[mbId].s : 1); const e = new Actor(T.tpl || kind, x, z, sc);
@@ -1523,7 +1570,7 @@ function spawnEnemy(kind, mbId) {
   e.root.rotation.y = Math.atan2(player.pos.x - x, player.pos.z - z);
   e.set('spawn'); if (T.rise) e.play(T.rise, false, 0.01, 0.9); else e.play(T.idle, true, 0.01, T.idleSp || 1); e.lift.position.y = T.float ? 0 : -2.2; if (T.float) e.mats.forEach(m => { m.transparent = true; m.opacity = 0; });
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
-  ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
+  if (!T.hang) ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); if (!T.hang) discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); if (!T.hang) puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); if (!T.hang) burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
   // (the floating apostate had a glow sprite at its feet: an upright card at floor level, so the ground and the steps cut it into a hard-edged patch; removed)
   if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); if (!cineSeen.has(wave)) { cineSeen.add(wave); startCine(e); } else bossEl.style.display = 'block'; }   // the entrance is shown once per boss wave; after a death and a retry the fight starts at once
   if (e.mb) { sfx.toll(70, 0.18, 5, 0.6); sfx.roar(); kick(0.5); bossEl.style.display = 'block'; }
@@ -1535,12 +1582,12 @@ let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that
 // turn every blow into a stagger) / (weight x poise). Under 1.2 a flinch and a short shove; to 2.6 a
 // stagger (hit animation, thrown off balance, 0.55 s before he fights again); above, he is hurled back leaning far over and takes 0.85 s to recover. The shove goes
 // the way the blade travelled (a sweep throws bodies sideways), the trunk twists with it, and heavy bodies (knight, boss) barely move.
-const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9, warden: 2.0, eater: 0.8, bloat: 2.2, flagellant: 0.9, choir: 3.0, digger: 1.1 };
+const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, bellringer: 0.9, warden: 2.0, eater: 0.8, bloat: 2.2, flagellant: 0.9, choir: 3.0, digger: 1.1, hanged: 0.9 };
 const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
 let guardSeen = false;
 function hurtEnemy(e, dmg, from, { kb = 4, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '' } = {}) {
-  if (!e.alive || e.st === 'spawn' && e.stT < 0.5) return;
+  if (!e.alive || e.st === 'hang' || e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) return;   // (the hanged thing is out of reach on its rope)
   let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
   if (e.T.guard && !(e.gb > 0) && e.st !== 'spawn' && e.st !== 'down' && !(e.st === 'atk' && !e.ak?.bash) && (sk === 'strike' || sk === 's2')) { const v = from.clone().sub(e.pos).setY(0).normalize();
     if (e.fwd().dot(v) > 0.34) { const sp = e.pos.clone().addScaledVector(e.fwd(), 0.7).add(V3(0, 1.3, 0));
@@ -1596,7 +1643,7 @@ function killEnemy(e, d) { const lying = e.st === 'down' && !e.kdR; if (e.T.bloa
 
 {{INPUT}}
 // ---------------- autopilot (preview)
-function autopilot() { const out = { mx: 0, mz: 0, acts: new Set() }; const alive = enemies.filter(e => e.alive && e.st !== 'spawn');
+function autopilot() { const out = { mx: 0, mz: 0, acts: new Set() }; const alive = enemies.filter(e => e.alive && e.st !== 'spawn' && e.st !== 'hang');
   const t = alive.sort((a, b) => a.pos.distanceTo(player.pos) - b.pos.distanceTo(player.pos))[0];
   if (t) { const d = t.pos.clone().sub(player.pos); const l = d.length(); if (l > 2.2) { out.mx = d.x / l; out.mz = d.z / l; } else out.acts.add('atk');
     const near = alive.filter(e => e.pos.distanceTo(player.pos) < 3.5).length; if (near >= 3 && canCast('s2')) out.acts.add('s2');
@@ -1610,7 +1657,7 @@ function autopilot() { const out = { mx: 0, mz: 0, acts: new Set() }; const aliv
   return out; }
 
 // ---------------- player update
-function nearestEnemies(p, r) { return enemies.filter(e => e.alive && !(e.st === 'spawn' && e.stT < 0.5) && e.pos.distanceTo(p) < r + e.rad).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); }
+function nearestEnemies(p, r) { return enemies.filter(e => e.alive && e.st !== 'hang' && !(e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) && e.pos.distanceTo(p) < r + e.rad).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); }
 function updatePlayer(dt) {
   const Pl = player; Pl.tickBase(dt);
   if (Pl.st !== 'dodge' || cineT > 0) { if (Pl.rollK || Pl.rollA) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); } if (Pl.st === 'dodge') Pl.set('idle'); }
@@ -1897,7 +1944,7 @@ function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st ===
 // ---------------- enemy AI
 // Enemy attacks keep their impact and end times, but the clip is driven by hand up to the impact: it gathers quickly, hangs in the wind-up so the blow can be read, then snaps through.
 // [a, pa, b, pb, lean back, lean into the blow, lunge m/s]: by a of the time to impact the clip is at pa of the way; it creeps to pb by b (the hold); the rest is the strike. The ghoul barely waits and springs; the knight hangs longest.
-const AW = { ghoul: [0.38, 0.6, 0.68, 0.66, 0.06, 0.26, 5.5], eater: [0.38, 0.6, 0.68, 0.66, 0.04, 0.2, 4.5], bloat: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], flagellant: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], choir: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], digger: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], templar: [0.4, 0.58, 0.72, 0.65, 0.1, 0.2, 3.4], knight: [0.36, 0.56, 0.76, 0.63, 0.13, 0.22, 3.2] };
+const AW = { ghoul: [0.38, 0.6, 0.68, 0.66, 0.06, 0.26, 5.5], eater: [0.38, 0.6, 0.68, 0.66, 0.04, 0.2, 4.5], bloat: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], flagellant: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], choir: [0.42, 0.6, 0.72, 0.66, 0.1, 0.24, 2.2], digger: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.2], hanged: [0.4, 0.58, 0.7, 0.65, 0.12, 0.26, 3.6], templar: [0.4, 0.58, 0.72, 0.65, 0.1, 0.2, 3.4], knight: [0.36, 0.56, 0.76, 0.63, 0.13, 0.22, 3.2] };
 const atkWarp = (u, W) => u < W[0] ? W[1] * (1 - (1 - u / W[0]) ** 2) : u < W[2] ? W[1] + (W[3] - W[1]) * (u - W[0]) / (W[2] - W[0]) : W[3] + (1 - W[3]) * Math.pow((u - W[2]) / (1 - W[2]), 1.7);
 const orbs = [];
 function updateEnemy(e, dt) {
@@ -1911,6 +1958,8 @@ function updateEnemy(e, dt) {
         puff(h, 4, 1.3, 0.8); dustWave(h, e.boss ? 2.6 : 1.1, e.boss ? 12 : 5, 0.14); sfx.thud(); if (h.distanceTo(player.pos) < 9) kick(e.boss ? 0.5 : e.kind === 'knight' ? 0.16 : 0.08); e.kb.multiplyScalar(0.2); } }
     if (e.kind === 'apostate') { e.mats.forEach(m => { m.transparent = true; m.opacity = 1 - sm(0, 0.8, e.deadT); }); e.lift.position.y += dt * 0.9; if (RS() < 0.5 && e.deadT < 0.8) ash(e.pos.clone().add(V3(0, 1 + RS(), 0)), 2, V3(0, 1, 0)); }
     if (e.deadT > 3.6) e.lift.position.y -= dt * 0.7; if (e.deadT > 5.4) { e.remove(); enemies.splice(enemies.indexOf(e), 1); } return; }
+  if (e.st === 'spawn' && T.hang) { if (e.curName !== T.hangN) e.play(T.hangN, true, 0.01, 1); const k = sm(0, 1.2, e.stT); e.lift.position.y = HANG_Y + (1 - k) * 9; hangRope(e); if (e.stT > 1.2) { e.set('hang'); e.hph = 'drift'; e.hsp = 1.4; e.hT = 0; } return; }   // lowered out of the dark on its rope
+  if (e.st === 'hang') { hangTick(e, dt); return; }
   if (e.st === 'spawn') { const k = sm(0, 1.0, e.stT); if (T.float) e.mats.forEach(m => m.opacity = k); else { e.lift.position.y = -2.2 * (1 - k); if (Math.random() < 0.3 && k < 1) puff(e.pos, 1, 1, 0.8); }
     if (e.boss && e.stT > 1.2 && !e.roared) { e.roared = true; sfx.roar(); kick(0.9); ringFX(e.pos, new THREE.Color(2.4, .35, .12), 1, 9, 1.2, 0.05); cracks(e.pos, 6, new THREE.Color(2.6, 0.45, 0.12)); chroma = 1; }
     if (e.stT > (e.boss ? 3.6 : T.rise ? 1.3 : 1.05)) { e.set('chase'); if (T.float) e.mats.forEach(m => { m.transparent = false; m.opacity = 1; }); } return; }
@@ -1930,7 +1979,7 @@ function updateEnemy(e, dt) {
   if (T.flag) flagTick(e, dt);
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
-  for (const o of enemies) { if (o === e || !o.alive) continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
+  for (const o of enemies) { if (o === e || !o.alive || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
   { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { e.lift.position.y = 0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06; }
   const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
@@ -1940,6 +1989,7 @@ function updateEnemy(e, dt) {
     if (A.flag) { flagAct(e, A, dt, d); return; }
     if (A.choir) { choirAct(e, A, dt, d); return; }
     if (A.dig) { digAct(e, A, dt, d); return; }
+    if (A.hang) { hangAct(e, A, dt, d); return; }
     if (A.bell) { e.faceTo(player.pos, dt, 3); e.vel.multiplyScalar(Math.exp(-dt * 10)); const t = e.stT * A.sp; while (e.tn < A.toll.length && t >= A.toll[e.tn]) { e.tn++; bellToll(e, e.tn === A.toll.length); } if (t >= A.end) e.set('chase'); return; }
     if (A.whirl) { // boss: spinning advance with periodic cuts
       e.faceTo(player.pos, dt, 2); const dir = player.pos.clone().sub(e.pos).setY(0); if (dir.length() > 1.2) e.pos.addScaledVector(dir.normalize(), dt * 1.6);
@@ -1969,6 +2019,7 @@ function updateEnemy(e, dt) {
   if (T.flag && flagThink(e, d, dt)) return;
   if (T.choir && choirThink(e, d, dt)) return;
   if (T.digger && digThink(e, d, dt)) return;
+  if (T.hang && hangThink(e, d, dt)) return;
   if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
     if (e.cd <= 0 && d < 12) { e.cd = 2.4 + RS(); const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
@@ -2197,7 +2248,7 @@ const playState = () => JSON.stringify({ w: wave, b: !!boss, n: enemies.length, 
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) { save(); sessionStorage.setItem('av_lost', playState()); } } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
-{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
+{ const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
   updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1)))]; wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
   renderer.setRenderTarget(composer.renderTarget2); await renderer.compileAsync(scene, camera);
