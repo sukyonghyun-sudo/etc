@@ -114,7 +114,7 @@ Each item lists what "done" means.
 - [ ] Discarding an item by dragging it out has no confirmation; no buy-back at the shop
 - [ ] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel
 - [x] Leap landing flash was a large white blob (2026-12-11: landing glow, sparks, light and flames toned down; big hit flashes capped at two per frame)
-- [ ] Judgement pillars merge with many enemies close; second basic strike registers late
+- [x] (12-12 11:26: one pillar per knot of targets within 1.6 m, wider, every target still hit as before; strike 2 measured landing on the frame its blade passes closest, already fixed by the 12-11 posed swings) Judgement pillars merge with many enemies close; second basic strike registers late
 
 ## Phase 3a/3b — Enemy roster and combat VFX (in progress)
 

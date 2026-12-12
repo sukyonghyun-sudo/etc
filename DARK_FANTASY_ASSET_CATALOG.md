@@ -158,3 +158,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 W5: no assets.
 - 12-12 W6: no new assets. The swap and the mace's armour sound reuse the existing clang, hit, hitH and ui_equip sounds (already catalogued) at other pitches.
 - 12-12 07:20 6-hour report: no new assets (the page reuses the report images 45-58 and one UI mockup listed above).
+
+- 12-12 11:26 Judgement crowd fix: no new assets (the shared pillar and the flames at the other targets' feet reuse the existing pillar shader and flame sprites).

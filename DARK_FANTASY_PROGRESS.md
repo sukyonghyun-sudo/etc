@@ -838,3 +838,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Regressions: gskills, gcancel, gtouch, gdig, gchoir all errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/66_hanged.jpg.
 - Credits: 4,160 (2 concept images 160, model 1,160, rig 120, 5 motions 2,100, applying them 600, the rope creak 20); total 68,355 of 100,000.
+
+## 2026-12-12 Judgement on a packed crowd; the second strike's timing (audit item, open since 12-10)
+- Seen (`tools/qa/gpillar.js`, new: eight ghouls packed within 2 m in front, then four spread out; Judgement cast on each): on the crowd, eight pillars of additive fire (16 meshes with their skirts) stood side by side and merged into one white-hot wall with the bodies lost inside it.
+- Now (`thunderSlash`): the targets are grouped into knots, each target joining the first pillar within 1.6 m of it; one pillar per knot, drawn up to 1.45 x wider for a bigger knot (`judgement(p, i, w)`), and the other targets in the knot get flames and a spark burst at their feet. Every target still takes its own blow and the splash round it, as before, now timed with its knot's pillar (at most 0.06 s from its old moment). Measured: the crowd drew 3 pillars (6 meshes) instead of 8 and the bodies show through the fire; damage per target 518-980 against 550-817 before (random rolls and crits; same blows); the spread case is unchanged (4 pillars, 219-267 each).
+- The second strike registering late (`tools/qa/gstrike.js`, new: a ghoul ahead, to the left and to the right, the combo chained, the time of the blow against the time the blade tip passes closest): strike 2's blow lands on the very frame its tip passes closest (0.27-0.30 s); strikes 1 and 3 land 0.07-0.1 s before the tip's closest point (the blade reaches the body first). Not late: the 12-11 posed swings, which register a blow when the swept blade crosses the body, had already fixed it. Closed with this measurement. (`__dbg.tip` added for the probe: the blade tip in world space.)
+- Regressions: gskills, gcancel, gtouch, ghang all errors 0.
+- Report images: `_qa/review/pillar/crowd.jpg` (before) and `qcrowd.jpg` (after), not published.
