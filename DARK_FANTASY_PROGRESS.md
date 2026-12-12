@@ -776,3 +776,14 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/61_helmet_shapes.jpg.
 - Credits: 3,960 (6 concept images 480, 3 models 3,480); total 46,135 of 100,000.
 - Next in this task: chest, gloves and boots shapes (pauldrons, breastplate, gauntlets, greaves) per item kind.
+
+## 2026-12-12 Chest shapes: a mantle per cuirass kind (user 01:51, step 2 of the armour work)
+- The four cuirass kinds now differ in shape over the shoulders: 판금 흉갑 (v 1) is the knight's own plate; 사슬 갑옷 (v 0) puts on a riveted mail cape with a buckled leather collar, 납골당 갑옷 (v 2) skull pauldrons joined by a collar of vertebrae and rib straps, 성전기사 갑주 (v 3) layered gold-trimmed pauldrons with a gorget and a torn white cloth with a red cross. New models made with Magnific (two concepts per kind, one picked, image-to-3D at 6,000 faces).
+- Files: assets/props/c_mail.glb (382 KB), c_bone (270 KB), c_templar (238 KB); phones assets/m/props (147-178 KB, 512 px) and assets/k/props (KTX2, 404-424 KB).
+- Fitting (`MANT` / `setMantKind` in ui_sys.js, called from applyGearLook): each mantle goes on the chest joint (the arms move under it), placed in the cuirass mesh's bind space through the joint's inverse bind matrix, like the helmets. `MANT_FIT` per kind is [width, lift, forward, turned, depth]: 1.55 x the cuirass's width (at 1.0 the mantles vanished inside the knight's own pauldrons, seen with an x-ray overlay in the probe), top 0.1 of the cuirass height lower, 1.6 x as deep as its own shape (the knight's breastplate is deeper than these mantles and showed through); the templar is turned half round so the red-cross cloth hangs on the back, where the game camera sees it. `MANT.place(kind, fit)` re-fits at run time for probes.
+- Materials join the 'body' part: finish by rarity at 45 % (`userData.fk`), legendary glow and hit flash as before.
+- Checked (`tools/qa/gmant.js` close-ups front / side / back, `tools/qa/gmant2.js` game camera facing toward, side and away): the four kinds read apart from the game camera (grey mail cape, the plain plate, pale skull-and-rib pauldrons, gold layered pauldrons with the red cross on the back); swapping cuirasses in play; errors 0.
+- Regressions: gskills errors 0, gcancel errors 0, gtouch (phone emulation, KTX2 mantles) all actions start in landscape / portrait / after turning, errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/62_chest_mantles.jpg.
+- Credits: 3,960 (6 concept images 480, 3 models 3,480); total 50,095 of 100,000.
+- Next in this task: gloves (gauntlets on the forearms) and boots (greaves on the shins) per item kind.
