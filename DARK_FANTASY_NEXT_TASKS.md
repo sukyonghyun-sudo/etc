@@ -313,3 +313,7 @@ Each item lists what "done" means.
 - [ ] Other enemy weapons by the same check (warden cleaver, bellringer bell, flagellant chains) at the game camera
 - [x] (12-13 03:55) Background music: the user's track (user 02:25), 음악 음량 setting
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user
+- [x] (12-13 04:20, user 03:51) 납골당 갑옷 back: bone backplate (spine, shoulder blades, ribs) fitted to the hunched back. Left: the lower ribs stand off the waist a little from the side.
+- [x] (12-13 04:20, user 02:49) 목매단 것 new attack clip, measured against the enemy attack spec.
+- [ ] (user 02:49 / 03:52) New whole-torso armours that look clearly different (not tints of the knight's plate) + a 4-piece set with a set bonus; concepts side by side first, fit checked front/side/back/game camera.
+- [ ] (user 02:49) Dual swords (approved): per-clip spec, pair model, clips, combo.
