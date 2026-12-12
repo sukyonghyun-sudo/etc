@@ -197,3 +197,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 02:40 bone armour worn again: c_bone (납골당 갑옷 skull pauldrons + vertebrae collar) and g_bone (뼈 주먹 bracer), already listed above, are loaded again; no new assets.
 - 12-13 02:42 dual-sword plan only: no asset changes (planned: one-handed sword pair, Magnific, to be catalogued when made).
 - 12-13 02:56 UI step 4: `assets/ui/bg_iron.webp` (used), `bg_leather.webp`, `bg_slate.webp` (for ?ptex comparison): seamless panel textures generated with Magnific on the user's paid plan (text to image, our prompts: sooty blackened iron plate / scorched black leather / dark slate), resized to 512 px, contrast and brightness set to a mean of 22/255, webp 23-28 KB each. Generated content, commercial use under the Magnific/Freepik plan, no third-party assets. 480 credits.
+- 12-13 03:13 trap fix (collision): no asset changes.
