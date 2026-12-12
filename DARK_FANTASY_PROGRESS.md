@@ -944,3 +944,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ## 12-12 18:55 Old saves' English item names made Korean (task list)
 - An item's name is made once, when it drops, so items saved before the names were Korean kept English names. On load, a name with Latin letters is made again the same way (legendary: its own name; common: the base name; magic: prefix + base name; rare: two words), its words chosen from the item's id, not the drop stream (same item, same name on every load; later drops unchanged). Korean names untouched; the save format unchanged.
 - Checked (`tools/qa/goldname.js`): a save written with English names on 6 items and the worn chest, reloaded through 이어하기 twice: all Korean, both loads alike, the other 4 items unchanged; skills and cancel probes errors 0.
+
+## 12-12 19:10 Helmets refitted one by one (user DM 18:59 "is that helmet size right?")
+- My answer: no. The 18:25 change (all four 1.3x) overshot; I had compared only at an angle and scaled all four alike although their shapes differ.
+- Measured (`tools/qa/ghelmsize.js`: the hero standing, posed vertices in his own frame): helmet width over shoulder span (pauldron to pauldron) 0.50 / 0.41 / 0.48 / 0.52 at 1x (통투구 / 바서닛 / 뿔 달린 면갑 / 텅 빈 왕관), 0.63 / 0.54 / 0.63 / 0.67 at 1.3x; real full plate about 0.42-0.46.
+- Done: each fitted to the same 0.52 on its own: the knight's helm 1.045 (`HELM_K`), the others from it 1.2 / 1.026 / 0.962 (`HELM_FIT`). The bascinet, the one that read small, grows; the rest are about as at first.
+- Checked: front on, whole figure, 1x / 1.3x / fitted (`82_helmet_fit.jpg`, `tools/qa/ghelmfront.js`); skills and new-program probes errors 0.

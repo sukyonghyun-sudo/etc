@@ -3415,7 +3415,10 @@ const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) f
 // 뿔 달린 면갑 (2) and 텅 빈 왕관 (3, also the 공허의 왕관 unique) are generated models (Magnific concept + image-to-3D, see the asset catalog) put on the head
 // joint: fitted to the knight's helmet in the bind pose (its depth front to back, its top), the knight's helmet hidden while another is worn. Their materials
 // join the 'helmet' part, so the finish by rarity (at 45 %: they have their own colours), the legendary glow and the hit flash work as before. HELM_FIT per kind: scale, lift (m), forward (m).
-const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.3), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.0, 0, 0], [1.0, 0, 0], [1.0, 0, 0]];
+// 18:59 (user DM: "is that helmet size right?"): no, 1.3x for all four overshot. Measured in the standing pose, helmet width over the shoulder span (pauldron to
+// pauldron) was 0.50 / 0.41 / 0.48 / 0.52 at 1x, 0.54-0.67 at 1.3x; real full plate is about 0.42-0.46. Each helmet is now fitted to the same 0.52 on its own
+// (the knight's helm 1.045, the others from it): the bascinet, the one that read small, grows; the crown and the horned helm stay about as they were.
+const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.045), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.2, 0, 0], [1.026, 0, 0], [0.962, 0, 0]];
 { const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
   if (hm && HELM_K !== 1) { const g = hm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), bw = new THREE.Box3(), Bi = hm.bindMatrix.clone().invert();   // 18:13 (user DM: the helmet looks smaller than a man's head): the knight's helmet grown HELM_K about a point a quarter up from its rim, so it grows up and out rather than down into the collar; the other helmets are sized from it
     for (let i = 0; i < q0.count; i++) bw.expandByPoint(v.fromBufferAttribute(q0, i).applyMatrix4(hm.bindMatrix)); const pv = bw.getCenter(V3()); pv.y = bw.min.y + (bw.max.y - bw.min.y) * 0.25;
