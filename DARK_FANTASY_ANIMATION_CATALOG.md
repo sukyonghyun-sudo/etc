@@ -69,3 +69,4 @@
 - 12-12 11:26 Judgement crowd fix and strike timing check: no clip changes (strike 2 measured: the blow lands on the frame its blade tip passes closest).
 - 12-12 12:05 start long-frame fix: no clip changes (the loading cover's 0.8 s fade is unchanged; it now waits for the post-load garbage collection when play starts at once).
 - 12-12 12:41 AO / shadow cost: no clip changes.
+- 12-12 12:55 King's Blessing save: no clip changes.

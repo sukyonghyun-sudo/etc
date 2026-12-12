@@ -860,3 +860,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Checked: whole render 6.8-6.9 ms -> 5.3 ms of CPU a frame (two runs each, same build, `?aoold&depthold` gives the old path); AO pass 2.9-3.1 -> 1.4-1.7 ms; draws per frame 939 -> 622, triangles 3.4 M -> 2.4 M; programs compiled during 15 s with ten enemy kinds: 3 -> 0 (154 -> 157 programs, all in the warm-up). Same frame old and new (`tools/qa/gshadcmp.js`, new: waves held, hero, ghoul and flagellant placed): 0.9 % of pixels differ, the same as two runs of the old path (spawn dust, torch flame). Phone (low quality) screenshot normal.
 - Regressions: gskills, gcancel, gchoir, gflag, gtouch all errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/68_ao_shadow_cost.jpg (left old path, right new, same frame).
+
+## 2026-12-12 King's Blessing kept across a reload and the title (audit item)
+- Seen: the blessing (bought from the king, 2 minutes, damage +15 %) lived only in the buff list, which the save never held; a reload, the phone dropping the page or a trip to the title threw away what had been paid for.
+- Now (`ui_sys.js`): the save carries the time left on kept buffs (`buf`, only the blessing: short buffs and debuffs are not kept); readSave checks it (known kind, 0-600 s), loadSave puts it back. Old saves have no `buf` and load as before; the save version and every other field are unchanged.
+- Checked (`tools/qa/gbless.js`, new: buy through the king's dialog button, 20 s of play, reload the page, quit to the title through the menu and continue, then let it run out): 120 s after buying, 100 s after 20 s, 99.7 s after the reload (icon with its time shown, screenshot), none on the title, 99 s after Continue, gone once its time is up. Price unchanged (75 at level 1; talking to the king the first time pays the quest's 60).
+- Regressions: gskills, gcancel, gtouch errors 0.

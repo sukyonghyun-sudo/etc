@@ -109,7 +109,7 @@ Each item lists what "done" means.
 - [ ] Ask whether the Fireball FX reference page is the user's own work
 
 ## From the systems audit (2026-12-10 night), open
-- [ ] King's Blessing is lost on reload (buffs are not saved)
+- [x] King's Blessing is lost on reload (buffs are not saved): its time left is saved and restored (12-12 12:55)
 - [ ] Enemy damage never scales with the wave (only count and life do)
 - [ ] Discarding an item by dragging it out has no confirmation; no buy-back at the shop
 - [ ] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel
