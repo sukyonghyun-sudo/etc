@@ -1,0 +1,39 @@
+# 회귀 검사 목록 (REGRESSION_TESTS)
+
+만든 날 2026-12-13. 모든 검사는 헤드리스 Playwright로 `game/index.html`을 av.test 가로채기로 연다(포트를 여는 서버 없음). 저장소 루트에서 실행. **오류 0**과 아래 "통과 조건"을 둘 다 봐야 통과다. 사진이 나오는 검사는 사진을 직접 보고 판단한다(숫자만으로 통과 처리 금지).
+`outDir`을 받는 검사에 경로를 안 주면 루트에 `undefined_*.png`가 생긴다 — 반드시 경로를 준다.
+
+## 매 커밋 전 (기본 세트, 약 6분)
+| # | 명령 | 보는 것 | 통과 조건 |
+|---|---|---|---|
+| R0 | `cd game/src && PYTHONUTF8=1 python mk.py ../index.html && python -c "import lintc; print(lintc.scan(['../index.html']))"` | 빌드·린트 | `[]` |
+| R1 | `node game/tools/qa/gskills.js` | 스킬·파이어볼, 그리기 수 | errors 0 |
+| R2 | `node game/tools/qa/gnewprog.js` | 플레이 중 새 셰이더 컴파일 | errors 0, 새 프로그램 없음 |
+| R3 | `node game/tools/qa/gcancel.js` | 공격·스킬 캔슬 시점 | errors 0, 로그의 시작 시각이 이전과 같음 |
+| R4 | `node game/tools/qa/gmant.js` | 몸통 갑옷 4종 | errors 0 + 사진 |
+| R5 | `node game/tools/qa/ggallery.js` | 타이틀 갤러리 모든 버튼 | errors 0 |
+| R6 | `node game/tools/qa/gdig.js` | 무덤 파는 자 흙 던지기 | errors 0 |
+| R7 | `node game/tools/qa/gtouch.js <outDir>` | 폰 터치 조작, 화면 돌리기 | errors 0, 스틱 방향으로 이동 |
+| R8 | `node game/tools/qa/gbossrot.js <outDir>` | 보스 4종 등장·처치 | 4종 모두 dead true |
+| R9 | `node game/tools/qa/gtmhit.js` | 성전기사 타격 시각 | 피해가 칼이 내려오는 순간 |
+
+## 해당 부위를 고쳤을 때 (반드시)
+| # | 명령 | 부위 | 통과 조건 |
+|---|---|---|---|
+| R10 | `node game/tools/qa/ghandgrip.js <outDir> [kinds]` | **무기를 든 모든 적의 손 확대**(대기·공격 3순간, 앞·옆), 손바닥↔무기 거리 | 사진에서 손잡이가 주먹 안, 거리 ≤ 0.02 m (12-13 04:04 재발로 추가) |
+| R11 | `node game/tools/qa/gherogrip.js <outDir>` | 주인공 대검·철퇴·낫 손 확대(대기·달리기·공격) | 사진에서 두 손이 손잡이 위 |
+| R12 | `node game/tools/qa/gknightgrip.js` | 기사 칼 손잡이↔손 거리, 모든 동작 | 모든 프레임 일정 |
+| R13 | `node game/tools/qa/gdigspade2.js` | 삽 꼭짓점이 손에 고정 | 모든 꼭짓점 이동 0 |
+| R14 | `node game/tools/qa/gatk.js [kinds]` | 적 공격 해부(타격 속도, 예비동작, 마지막 0.15 s) | `DARK_FANTASY_ENEMY_ATTACK_SPEC.md` 기준 |
+| R15 | `node game/tools/qa/gwhirlhits.js` | Whirl 판정 | 칼이 지날 때만 피해 |
+| R16 | `node game/tools/qa/ggear.js <outDir> '<sets JSON>'` | 갑옷 부위별 앞·옆·뒤 | 사진: 관통·뜸·같은 모양 없음 |
+| R17 | `node game/tools/qa/gboneback.js <outDir>` | 뼈 갑옷 등판 | 사진: 등 덮임, 파묻힘 없음 |
+| R18 | `node game/tools/qa/ghang.js <outDir>` | 목매단 것 매달림·낙하·공격·끌어올림 | errors 0 |
+| R19 | `node game/tools/qa/gmusic.js` | 배경음악·음량 | 재생, 슬라이더가 음량 바꿈 |
+| R20 | `node game/tools/qa/gfinal.js <outPrefix>` | PC·폰 프레임 비용 | 폰 그리기 ≤ 210, 삼각형 ≤ 1.2 M (12-13 04:30 값보다 나빠지지 않기) |
+| R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
+
+## 아직 없는 검사 (만들어야 함)
+- 주인공 피격·회복 동작에서 왼손 손잡이 이탈(K4).
+- 실제 폰(아이폰) 측정 — 방법 사용자 확인 필요.
+- 보스 등장 연출 전체(카메라·소리·UI) 영상 확인.
