@@ -883,3 +883,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Checked: 1280x720 at 100 / 120 / 130 %, 1920x1080 at 100 / 130 % (no cut, 1.56), 1024x640 at 75 / 100 / 130 %: no overlaps; the toast draws over the skills panel at every size (screenshots). Left: at 1920x1080 and 130 % the hover-only XP label ends 1 px below the screen; with the bag open on a short window at 120 % the bag covers the menu buttons (its X and Esc close it).
 - Regressions: gskills, gcancel, gtouch errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/70_ui_scale_toast.jpg.
+
+## 2026-12-12 Enemy damage by wave (audit item)
+- Seen: the audit note "enemy damage never scales with the wave" was out of date: every enemy gets `dmgK = WAVE_DMG(wave)` when it spawns (ghoul x1.21 at wave 1, x2.38 at 5, x4.50 at 10, measured), and melee, flung and thrown attacks all use it. The one enemy damage that did not grow was the bombardment (fire from the sides of the view, always 70-105 a ball), which only came more often.
+- Now (`tpl.html` updBombard): the bombardment's damage grows at half the enemies' rate (x1.1 / x1.7 / x2.75 at waves 1 / 5 / 10), half because it also comes more often each wave. The unused `orbs` code (no damage scaling either) is never spawned; it stays on the clean-up list.
+- Checked (`tools/qa/gwavedmg.js`, new: waves 1, 5 and 10, a hero standing still for 20 s with no other enemies): hits 8 / 17 / 21-22 in 20 s, 62-91 / 55-136 / 112-221 a hit (blast fall-off and armour under the top figure); screenshot of a wave-10 hit with its number (176).
+- Regressions: gskills, gcancel, gtouch errors 0.

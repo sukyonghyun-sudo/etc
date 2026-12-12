@@ -73,3 +73,4 @@
 - 12-12 13:20 discard confirm: no clip changes.
 - 12-12 13:20 6-hour report: no clip changes.
 - 12-12 13:56 interface size / toast layer: no clip changes.
+- 12-12 14:21 wave damage: no clip changes.

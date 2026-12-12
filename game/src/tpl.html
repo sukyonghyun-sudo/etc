@@ -656,10 +656,13 @@ function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fir
 let fbT = 4.5, fbSide = 1;
 function updBombard(dt) { if (player.st === 'dead' || cineT > 0 || wave < 1) return; fbT -= dt; if (fbT > 0) return;
   const n = boss ? 2 + (RS() < 0.5 ? 1 : 0) : RS() < (wave >= 2 ? 0.55 : 0.3) ? 2 : 1; fbT = Math.max(1.3, 3.3 - wave * 0.3) * (0.7 + RS() * 0.6) * (boss ? 0.85 : 1);
+  // 12-12: the bombardment was the one enemy damage that did not grow with the wave (always 70-105); it grows at half the enemies' rate, since it
+  // also comes more often each wave (x1.1 at wave 1, x1.7 at 5, x2.75 at 10; enemies x1.2 / x2.4 / x4.5)
+  const fk = 1 + (WAVE_DMG(wave) - 1) * 0.5;
   const ce = camera.matrixWorld.elements, ca = Math.atan2(ce[2], ce[0]); fbSide = -fbSide;   // they come in low from the left and the right of the view, so the whole flight is on screen
   for (let i = 0; i < n; i++) { const a = ca + ((i & 1 ? -fbSide : fbSide) < 0 ? Math.PI : 0) + (RS() - .5) * 0.8, d = 12.5 + RS() * 3, T = 1.3 + RS() * 0.3 + i * 0.24;
     const to = player.pos.clone().addScaledVector(player.vel, (0.35 + RS() * 0.45) * T).add(V3((RS() - .5) * 2 * i, 0, (RS() - .5) * 2 * i)); const dd = Math.hypot(to.x, to.z); if (dd > ARENA - 0.5) to.multiplyScalar((ARENA - 0.5) / dd); to.y = 0;
-    spawnFireball(V3(to.x + Math.cos(a) * d, 2.0 + RS() * 1.4, to.z + Math.sin(a) * d), to, { t: T, s: 0.9 + RS() * 0.25, arc: 0.5 + RS() * 0.7 }); } }
+    spawnFireball(V3(to.x + Math.cos(a) * d, 2.0 + RS() * 1.4, to.z + Math.sin(a) * d), to, { t: T, s: 0.9 + RS() * 0.25, arc: 0.5 + RS() * 0.7, dmg: [70 * fk, 105 * fk] }); } }
 // off-screen enemies are not drawn (main pass, shadow pass and ambient-occlusion pass) and animate in coarse steps; the margin keeps their shadows from popping
 const _fr = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphere();
 // Nothing that stands on the ground can be seen beyond the point where the top edge of the view meets it, so the volume used to cull the scattered

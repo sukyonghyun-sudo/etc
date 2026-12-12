@@ -110,7 +110,7 @@ Each item lists what "done" means.
 
 ## From the systems audit (2026-12-10 night), open
 - [x] King's Blessing is lost on reload (buffs are not saved): its time left is saved and restored (12-12 12:55)
-- [ ] Enemy damage never scales with the wave (only count and life do)
+- [x] Enemy damage never scales with the wave (only count and life do): enemies already did (WAVE_DMG); the bombardment now grows at half their rate (12-12 14:21)
 - [x] Discarding an item by dragging it out has no confirmation; no buy-back at the shop: rare and better items now ask first, both ways of dropping (12-12 13:20); buy-back not added
 - [x] Interface scale 120 % at 1280x720: life numbers slide under the action bar; toast draws behind an open panel: size cut only as far as the bottom row needs; toast above the panels (12-12 13:56)
 - [ ] Short window at 120 %: the open bag covers the menu buttons (X and Esc still close it); the hover XP label ends 1 px below a 1080p screen at 130 %
