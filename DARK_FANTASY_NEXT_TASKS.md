@@ -295,6 +295,8 @@ Each item lists what "done" means.
 - [x] (12-13 00:45) Scythe strike 2 snap in the gallery (my 23:50 swK reset): swK now fades in the gallery (user 00:00)
 - [x] (12-13 00:58) Gravedigger's spade bound rigidly to the hand (was skinned to the leg, stretched 4.7x) (user 00:40)
 - [x] (12-13 01:35) Knock-back by weight class after researching other games (`DARK_FANTASY_KNOCKBACK_RESEARCH.md`): strike 3 about half as far, light strikes ~0.2 m, bosses x0.3, repeat shoves shorter (user 00:44)
-- [ ] Ghoul knock-down uses a forward fall: shoved back, it lies with its head towards the hero (old, seen 12-13 in 98_knockback.jpg) -> enemy hit/fall review
+- [x] (12-13 02:00) Enemy attacks pushed (research + spec `DARK_FANTASY_ENEMY_ATTACK_SPEC.md`): upper-body push 1.15-1.7, longer hold + faster snap for knight/eater/choir/hanged, hit-stop on a landed blow, ground-slam dust, wind-up glint, digger quick recovery, ghoul falls away (user 23:57, 00:38)
+- [ ] Hanged thing's attack still limp (slow two-arm reach, 0.26 m in the last 0.15 s): a new clip per the spec (~420 credits) - ask/propose first
+- [x] Ghoul knock-down uses a forward fall: now turned with the shove so it falls away from the hero (12-13 02:00)
 - [ ] Hero 피격 end in a fight: left hand jumps up to 48 cm in one frame when it takes the handle again (seen 12-13 00:40, gscy2)
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user
