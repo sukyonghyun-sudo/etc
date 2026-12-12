@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 2026-12-13 01시 보고</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 28px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  ul { padding-left: 1.2em; margin: 8px 0; } li { margin: 4px 0; }
+  a { color: #c9a46a; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .tag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 3px; margin-right: 6px; border: 1px solid #4b5a3e; color: var(--text); }
+  .tag.ai { border-color: var(--accent); color: #e0a29a; }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ashen Vale — 6시간 진행 보고</h1>
+  <p class="sub">2026-12-12 19시 20분 → 12-13 01시 20분 · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · <a href="../2026-12-12/1920.html">이전 보고 (19시 20분)</a></p>
+
+  <div class="links">
+    <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기 (타이틀의 '갤러리'에서 장비·동작을 바로 볼 수 있어요)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_KNOCKBACK_RESEARCH.md">밀려남 조사 문서 (디아블로4·엘든링·PoE·로스트아크·하데스)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_NEXT_TASKS.md">남은 할 일 목록</a>
+  </div>
+
+  <div class="note"><b>제 반성 (이번 6시간)</b>
+    <ul style="margin:6px 0 0">
+      <li>22시대에 밀려남 숫자를 조사 없이 감으로 정했어요. 이번에 다른 게임 기준을 먼저 조사해 문서로 남기고 그 기준대로 다시 맞췄어요.</li>
+      <li>몬스터 동작을 몬스터별 조사 없이 한두 줄 문장으로 뽑았어요. 앞으로는 적마다 동작 명세를 먼저 쓰고, 코드로 고칠 수 있는 건 직접 고쳐요.</li>
+      <li>갤러리 피격 수정이 낫 2타 끝을 '뚝' 끊기게 만들었어요. 고치면서 다른 동작을 깨뜨리지 않았는지 동작 전부를 다시 재는 걸 기본으로 했어요.</li>
+    </ul></div>
+
+  <h2>이번 6시간 요약</h2>
+  <table>
+    <tr><th>시각</th><th>한 일</th><th>크레딧</th></tr>
+    <tr><td class="n">19:42</td><td>왕관 높이 (머리 뒤로 묻히던 것)</td><td class="n">0</td></tr>
+    <tr><td class="n">20:44</td><td>목이 몸에 박혀 보이던 것 — 목 50 % 늘림, 등판 목깃 낮춤 · 새 게임 첫 갑옷 되돌림</td><td class="n">0</td></tr>
+    <tr><td class="n">21:50</td><td>기본보다 못한 갑옷 정리, 투구 크기 0.47, 휘두를 때 머리 고정, 몬스터 다리 꺾임 점검·수정</td><td class="n">0</td></tr>
+    <tr><td class="n">22:15–22:47</td><td>UI 단철 틀 + 성당 창 스킬 아이콘 → 넓은 가방(장비 | 능력치 | 가방) → 설정 옆 탭·희귀도 테두리</td><td class="n">1,080</td></tr>
+    <tr><td class="n">23:33</td><td>밀려남 1차 줄임, 불덩이 줄임, 보스 웨이브 4종 돌아가며</td><td class="n">0</td></tr>
+    <tr><td class="n">23:50</td><td>갤러리 '피격'에서 공중에 앉던 것</td><td class="n">0</td></tr>
+    <tr><td class="n">00:27</td><td>성전기사 동작 6개 새로 (행군 걷기, 내려베기, 찌르기, 쓰러짐) · 타격 순간 칼날 정렬</td><td class="n">2,520</td></tr>
+    <tr><td class="n">00:45</td><td>낫 2타 끝 '뚝' (갤러리) — 서서히 풀리게</td><td class="n">0</td></tr>
+    <tr><td class="n">00:58</td><td>무덤 파는 자 삽이 껌처럼 늘어나던 것 — 삽을 손뼈에 단단히 묶음</td><td class="n">0</td></tr>
+    <tr><td class="n">01:35</td><td>밀려남 조사 후 체급별로 다시 맞춤</td><td class="n">0</td></tr>
+  </table>
+
+  <h2>1. 갑옷과 머리 (19:15 · 20:05 · 20:50–21:08 요청)</h2>
+  <ul>
+    <li><b>왕관</b> — 뿔 끝을 기사 투구 꼭대기에 맞춰서 6.4 cm 낮게 걸려 있었어요. 0.24 올림.</li>
+    <li><b>목</b> — 기사 목이 거의 없고(투구 관절이 쇄골 위 10 cm) 등판 목깃이 투구를 반쯤 가렸어요. 모든 동작에서 목 50 % 늘리고 목깃을 머리 뒤만 눌렀어요.</li>
+    <li><b>갑옷 정리</b> — 기본보다 못해 보이는 조각을 빼고, 투구를 어깨 폭의 0.47로, 휘두를 때 머리가 몸통보다 과하게 돌지 않게 했어요.</li>
+    <li><b>다리</b> — 몬스터 13종 모든 동작에서 무릎이 뒤로 꺾이는 프레임을 세서 고쳤어요.</li>
+  </ul>
+  <figure><img src="../2026-12-12/84_nape.jpg" alt="목 전후"><figcaption>목과 등판 목깃 — 전/후</figcaption></figure>
+  <figure><img src="../2026-12-12/89_legs.jpg" alt="다리 점검"><figcaption>몬스터 다리 꺾임 점검</figcaption></figure>
+
+  <h2>2. UI 단철 + 성당 창 (20:50 승인, 3단계까지)</h2>
+  <ul>
+    <li>1단계: 모든 창·버튼을 두드린 쇠 틀로, 스킬 버튼은 스테인드글라스 아이콘으로.</li>
+    <li>2단계: 가방을 넓은 한 창(장비 | 능력치 | 가방)으로.</li>
+    <li>3단계: 설정을 옆 탭으로, 아이템 칸에 희귀도 테두리.</li>
+    <li>남은 것: 창 안쪽 바탕을 그림으로 (22:21 요청, 4단계).</li>
+  </ul>
+  <figure><img src="../2026-12-12/90_ui_ae.jpg" alt="UI"><figcaption>UI 1단계 (PC)</figcaption></figure>
+  <figure><img src="../2026-12-12/92_bag_wide.jpg" alt="가방"><figcaption>UI 2단계 넓은 가방</figcaption></figure>
+
+  <h2>3. 전투 (22:23 · 22:55 · 23:13 · 00:00 · 00:40 · 00:44 요청)</h2>
+  <ul>
+    <li><b>보스</b> — 보스 웨이브가 4종을 돌아가며 나와요. 불덩이 폭격은 줄였어요.</li>
+    <li><b>성전기사</b> — 웅크린 게걸음 대신 똑바로 걷는 행군, 머리 위 내려베기·찌르기, 무릎 꿇고 엎어지는 쓰러짐. 찌르기가 왼쪽으로 빗나가던 것을 돌리고, 타격 순간 칼날이 팔과 일직선이 되게 했어요.</li>
+    <li><b>낫 2타</b> — 갤러리에서 끝에 한 프레임에 2~3.6 m 튀던 것을 서서히 풀리게. 전투는 원래 문제 없었어요(최대 29°/프레임).</li>
+    <li><b>무덤 파는 자 삽</b> — 자동 리깅이 삽날을 다리 뼈에 묶어서 최대 4.7배 늘어났어요. 삽 정점 243개를 손뼈에 묶어 모든 동작에서 길이 그대로.</li>
+  </ul>
+  <figure><img src="96_templar_clips.jpg" alt="성전기사"><figcaption>성전기사 새 동작</figcaption></figure>
+  <figure><img src="97_digger_spade.jpg" alt="삽"><figcaption>삽 늘어남 — 전/후</figcaption></figure>
+
+  <h2>4. 밀려남 — 조사 먼저, 그다음 적용 (00:44 요청)</h2>
+  <p>디아블로4·엘든링·PoE·로스트아크·하데스가 밀려남을 어떻게 정하는지 먼저 조사해 <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/DARK_FANTASY_KNOCKBACK_RESEARCH.md">문서</a>로 남겼어요. 공통 원칙: 평타는 거의 안 밀고, 마무리 타만 밀고, 무게대로 다르고, 보스는 거의 안 밀리고, 연달아 밀리면 덜 밀려요.</p>
+  <table>
+    <tr><th>대검 3타 (실제 1·2·3타 연속)</th><th>전</th><th>후</th><th>기준</th></tr>
+    <tr><td>구울 (가벼움)</td><td class="n">1.66 m</td><td class="n">0.91 m</td><td class="n">0.9~1.2</td></tr>
+    <tr><td>식인자 (가벼움)</td><td class="n">2.00 m</td><td class="n">1.11 m</td><td class="n">0.9~1.2</td></tr>
+    <tr><td>성전기사 (보통)</td><td class="n">1.49 m</td><td class="n">0.74 m</td><td class="n">0.6~0.9</td></tr>
+    <tr><td>기사 (무거움)</td><td class="n">0.77 m</td><td class="n">0.43 m</td><td class="n">0.2~0.4</td></tr>
+    <tr><td>평타 1·2타 (7종)</td><td class="n">0.23~1.97 m</td><td class="n">0.09~0.39 m</td><td class="n">0.05~0.35</td></tr>
+  </table>
+  <figure><img src="98_knockback.jpg" alt="밀려남 전후"><figcaption>노란 기둥 = 3타 맞기 전 서 있던 자리. 위: 전, 아래: 후. 구울은 넘어지는 동작이 앞으로 엎어지는 동작이라 머리가 주인공 쪽을 향해요(예전부터, 적 동작 검토 때 고침).</figcaption></figure>
+
+
+  <h2>확인한 것</h2>
+  <table>
+    <tr><th>검사</th><th>결과</th></tr>
+    <tr><td>스킬·취소·터치·망토·갤러리·보스 회귀 검사 (변경마다)</td><td>오류 0</td></tr>
+    <tr><td>밀려남 7종 × 무기 3 × 1~3타</td><td>거의 모두 기준 안. 조금 넘는 곳: 식인자 3타 1.14~1.29 m(기준 1.2), 기사 3타 0.37~0.43 m(기준 0.4)</td></tr>
+    <tr><td>성전기사 타격 빈도</td><td>20초에 6번 (바꾸기 전과 같음), 모든 프레임 무릎 앞</td></tr>
+    <tr><td>삽 길이</td><td>6개 동작 모두 일정 (PC·폰)</td></tr>
+    <tr><td>Pages</td><td>커밋마다 게임·사진 주소 200 확인 뒤 보고</td></tr>
+  </table>
+
+  <h2>Magnific 크레딧</h2>
+  <p>이번 6시간: 3,600 (UI 시안 1,080 + 성전기사 동작 6개 2,520). 누적 약 <b>73,500 / 100,000</b>.</p>
+
+  <h2>남은 일 (이 순서로)</h2>
+  <ol>
+    <li>적 13종 공격 동작 — 적마다 조사해 동작 명세(예비동작·버팀·타격·멈춤·몸 실림·회복·효과)를 쓰고 코드로 강화, 꼭 필요할 때만 새로 생성 (23:57 · 00:38 요청). 무덤 파는 자 내려찍기 뒤 삽이 뒤로 솟는 것도 여기서.</li>
+    <li>뼈 망토·뼈 주먹 다시 맞춰 판금 옆에 비교 (23:02)</li>
+    <li>쌍검 등 4번째 무기 계획 (23:02)</li>
+    <li>UI 4단계: 창 안쪽 바탕 그림 (22:21)</li>
+    <li>주인공 피격 끝에 왼손이 한 프레임 48 cm 튀는 것</li>
+  </ol>
+</main>
+</body>
+</html>

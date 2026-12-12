@@ -294,5 +294,7 @@ Each item lists what "done" means.
 - [x] (12-13 00:27) Templar walk / strikes / fall replaced with new generated clips; knee forward in every in-play frame; blade lined up with the forearm at impact (user 23:12-23:13)
 - [x] (12-13 00:45) Scythe strike 2 snap in the gallery (my 23:50 swK reset): swK now fades in the gallery (user 00:00)
 - [x] (12-13 00:58) Gravedigger's spade bound rigidly to the hand (was skinned to the leg, stretched 4.7x) (user 00:40)
+- [x] (12-13 01:35) Knock-back by weight class after researching other games (`DARK_FANTASY_KNOCKBACK_RESEARCH.md`): strike 3 about half as far, light strikes ~0.2 m, bosses x0.3, repeat shoves shorter (user 00:44)
+- [ ] Ghoul knock-down uses a forward fall: shoved back, it lies with its head towards the hero (old, seen 12-13 in 98_knockback.jpg) -> enemy hit/fall review
 - [ ] Hero 피격 end in a fight: left hand jumps up to 48 cm in one frame when it takes the handle again (seen 12-13 00:40, gscy2)
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user
