@@ -1099,3 +1099,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Hero (`gherogrip.js` now prints hand-to-weapon gaps): mace and scythe gaps the same at every moment (6-10 cm from the wrist-end joint); greatsword is part of the body mesh. Idle and run photos occluded - not judged.
 - Regressions: gbossrot (boss and warden dead true, errors 0), gskills, gcancel errors 0.
 - 12-13 05:36: hero grip photos from 2.4 m (`DIST=2.4 gherogrip.js`; `LOW=1` views from below added but they did not help): greatsword, mace and scythe held in the hands while standing, running and in strikes 1-2. `112_hero_grip.jpg`. K1 audit done (awaiting the user).
+
+## 12-13 05:51 — 대검·Whirl 명세 (로드맵 단계 1, 코드 변경 없음)
+- New probe `gswingspec.js`: every 1/60 s of each greatsword strike (from standing) and the Whirl: blade-tip and right-hand speed, pelvis-joint height, forward travel, shoulder-to-hand reach.
+- Measured now: the blade crosses almost its whole arc in 0.10-0.13 s around the hit (tip 69-81 m/s), then the blade and hands stand still for ~0.35 s; the right hand jumps 16 m/s for one frame at the end of strike 1 and 12 m/s at the start of strike 2; the Whirl stops dead at 2.32 s. Forward travel 0.75-1.24 m; pelvis joint drops 16-26 cm.
+- Spec `DARK_FANTASY_GREATSWORD_SPEC.md`: phase table per strike (windup / drive / hit / follow-through / recovery, cancels), tip 25-45 m/s peaking at the hit, swing 0.18-0.25 s, no frozen hold, hand jumps <= 8 m/s, travel 0.3-0.5 / 0.6-0.9 m, Whirl end; two ways to build it (generated clips vs reworked code pose) for the user to choose. Chart `113_swing_profile.png`.

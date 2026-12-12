@@ -109,3 +109,4 @@
 - 12-13 04:51 templar: no clip change; the sword is fitted to the fist (grip in the fist hole in every clip), bladeAim uses the new blade line.
 - 12-13 05:18: 뼈 갑옷 등판·목깃이 정적 고정 → 흉갑 관절 가중치 스킨(움직임을 따라 휨). 해골 어깨는 그대로 위팔을 따라 돎.
 - 12-13 05:31: 보스 Attack1·Attack2·Leap — 칼 관절을 손에 고정(기사와 같은 GRIP_AUTO). 동작 파일은 그대로.
+- 12-13 05:51: 대검 3타·Whirl 현재 동작 측정(gswingspec.js) — 휘두름 0.10–0.13 s, 칼끝 69–81 m/s, 타격 뒤 0.35 s 정지, 1타 끝·2타 시작 손 튐. 목표는 DARK_FANTASY_GREATSWORD_SPEC.md.
