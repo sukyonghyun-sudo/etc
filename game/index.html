@@ -887,7 +887,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : ['c_bone', 'g_bone'])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', ...(Q.has('tswordold') ? [] : ['w_tsword']), 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : ['c_bone', 'g_bone'])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -1599,7 +1599,7 @@ const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
 function sndLoad() { if (sndAsked || !AC) return; sndAsked = true;
   for (const [k, n] of Object.entries(SND_N)) for (let i = 0; i < n; i++) loadSnd(k + '_' + i + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { (SND[k] = SND[k] || []).push(buf); if (k.startsWith('amb_')) ambStart(); }).catch(() => { }); }
 const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
-  AC._sg = AC.createGain(); AC._sg.connect(AC._mg); AC._ag = AC.createGain(); AC._ag.connect(AC._mg);
+  AC._sg = AC.createGain(); AC._sg.connect(AC._mg); AC._ag = AC.createGain(); AC._ag.connect(AC._mg); AC._mug = AC.createGain(); AC._mug.connect(AC._mg);
   const n = Math.floor(sr * 2.2), ir = AC.createBuffer(2, n, sr);   // the room: a decaying impulse response (a reverb setting, not a sound of its own)
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.72 + (Math.random() * 2 - 1) * 0.28; d[i] = l * (1 - i / n) ** 3.4 * Math.min(1, i / (sr * 0.012)); } }
   AC._rv = AC.createConvolver(); AC._rv.buffer = ir; const rg = AC.createGain(); rg.gain.value = 0.7; AC._rv.connect(rg).connect(AC._mg);
@@ -1647,6 +1647,18 @@ function ambience() { if (!AC || AC._amb) return; AC._amb = true; ambOn = true; 
     if (AMB.amb_fire) { const d = fires.reduce((m, f) => Math.min(m, Math.hypot(f.x - player.pos.x, f.z - player.pos.z)), 99); AMB.amb_fire.gain.setTargetAtTime(0.4 * (1 - sm(3, 10, d)), t, 0.4); }
     if (t > nextBell) { nextBell = t + 30 + Math.random() * 25; snd('toll', 0.25, 0.95 + Math.random() * 0.1, 0.6, 'a'); }
     if (t > nextClash) { nextClash = t + 8 + Math.random() * 12; snd('amb_clash', 0.22, 1, 0.6, 'a'); } }, 250); }
+// Background music (user DM 12-13 02:25: their own track "The Cathedral's Lament"). Streamed from an <audio> element (the whole song decoded would hold about
+// 70 MB) into its own bus (settings: 음악 음량). It fades in, fades its own ending out over the last 4 s and comes back in from the top; it pauses while the
+// tab is hidden. ?nomusic leaves it off.
+let MUS = null;
+function musicOn() { if (!AC || MUS || Q.has('nomusic')) return; try { const el = new Audio(A + 'music/cathedral_lament.mp3'); el.loop = true; el.preload = 'auto';
+    const g = AC.createGain(); g.gain.value = 0; AC.createMediaElementSource(el).connect(g).connect(AC._mug); MUS = { el, g };
+    const go = () => el.play().catch(() => { }); go(); g.gain.setTargetAtTime(1, AC.currentTime, 1.5);
+    document.addEventListener('visibilitychange', () => document.hidden ? el.pause() : go());
+    setInterval(() => { const d = el.duration, t = el.currentTime; if (!(d > 8)) return; const out = d - t < 4; if (out !== MUS.out) { MUS.out = out; g.gain.setTargetAtTime(out ? 0 : 1, AC.currentTime, out ? 1.0 : 1.5); } }, 250); } catch (e) { MUS = null; } }
+// the title plays it too: browsers allow sound only after a touch or a key, so the first one anywhere starts the mixer and the song
+{ const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); sfxOn(); if (typeof applyAudio === 'function') applyAudio(); musicOn(); };
+  addEventListener('pointerdown', first, true); addEventListener('keydown', first, true); }
 
 // ---------------------------------------------------------------- camera shake / hitstop / slowmo
 let shake = 0, hitstop = 0, slowmoT = 0, chroma = 0;
@@ -1743,6 +1755,13 @@ const POSE_FIX = {"templar":{"mixamorigLeftShoulder_08":[-0.5469,-0.44,0.5781,-0
   // The templar's sword is a loose bone with its own baked track: it slides along its blade through the right hand (the clips were made for a longer two-handed sword held by the blade).
   // It is seated in the hand instead, every frame: where the node sits in the hand bone's own frame, hilt in the fist just under the crossguard, blade leaving on the thumb side as the walk clip has it.
   POSE_GRIP = {"templar":{"node":"Greatsword_joint","hand":"mixamorigRightHand_034","position":[38.36,8.403,10.814],"quaternion":[0.0686,-0.0811,-0.7436,0.6602],"scale":0.3937}};
+// 12-13 (user DM 02:35 "they don't even hold the sword properly"): the knight's sword is a loose joint with its own track too, and through his strikes it slid
+// 11-31 cm against the fist; by the end of the first strike it hung behind his shoulder with the hand empty. It is held where the idle clip's first frame has
+// it, every frame, like the templar's (POSE_GRIP), the offset measured once from the template. ?gripold leaves it loose.
+const GRIP_AUTO = Q.has('gripold') ? {} : { knight: { node: /^Greatsword_joint/, hand: /R_wrist(_\d+)?$/, clip: 'Idle' } };
+function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM = null; const m = SkeletonUtils.clone(T.g.scene); let nd = null, hd = null; m.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; });
+    const cl = T.g.animations.find(a => a.name.includes(G.clip)); if (nd && hd && cl) { const mx = new THREE.AnimationMixer(m); mx.clipAction(cl).play(); mx.setTime(0); m.updateMatrixWorld(true); T.gripM = hd.matrixWorld.clone().invert().multiply(nd.matrixWorld); mx.stopAllAction(); } }
+  if (!T.gripM) return null; let nd = null, hd = null; A.model.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; }); return nd && hd ? [nd, hd, T.gripM] : null; }
 const BLADE_AIM = new Set(Q.has('tmold') || Q.has('noaim') ? [] : ['templar']), _bm1 = new THREE.Matrix4(), _bm2 = new THREE.Matrix4(), _bm3 = new THREE.Matrix4(), _bm4 = new THREE.Matrix4(),
   _bv1 = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion();
 // the blade's direction in the sword node's own frame: from the fist to the vertex of the sword mesh farthest from it (measured once per kind, in the pose of the moment)
@@ -1750,8 +1769,17 @@ function bladeAxis(model, g, jw) { let sw = null; model.traverse(o => { if (!sw 
   const pos = sw.geometry.attributes.position, v = new THREE.Vector3(), hp = new THREE.Vector3().setFromMatrixPosition(g[1].matrixWorld), tip = new THREE.Vector3(); let best = -1;
   for (let k = 0; k < pos.count; k++) { sw.getVertexPosition(k, v); sw.localToWorld(v); const d = v.distanceToSquared(hp); if (d > best) { best = d; tip.copy(v); } }
   const inv = jw.clone().invert(); return tip.applyMatrix4(inv).sub(hp.clone().applyMatrix4(inv)).normalize(); }
+// 12-13 (user DM 02:35 "the digger's spade still stretches"): the spade was rebound to the right hand (00:58), but Meshy had fused it to the right foot and
+// knee: 36 faces join spade corners (rigid on the hand) to the foot, toes and shin, and those faces stretched into long spikes whenever the hand moved. Those
+// joining faces are dropped (once, on the shared geometry); the spade and the foot each keep their own faces. ?spadeold leaves them.
+function cutJoins(model, hand, far) { if (Q.has('spadeold')) return; model.traverse(o => { if (!o.isSkinnedMesh || o.geometry.userData.cut) return; const G = o.geometry; G.userData.cut = true;
+    const bones = o.skeleton.bones, hi = bones.findIndex(b => hand.test(b.name)); if (hi < 0 || !G.index) return; const SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, n = SI.count, kind = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { let bi = 0, bw = -1; for (let c = 0; c < 4; c++) { const w = SW.getComponent(i, c); if (w > bw) { bw = w; bi = SI.getComponent(i, c); } } kind[i] = bi === hi && bw > 0.999 ? 1 : far.test(bones[bi].name) ? 2 : 0; }
+    const I = G.index.array, keep = []; let cut = 0; for (let t = 0; t < I.length; t += 3) { const k = kind[I[t]] | kind[I[t + 1]] | kind[I[t + 2]]; if (k === 3) { cut++; continue; } keep.push(I[t], I[t + 1], I[t + 2]); }
+    if (cut) { G.setIndex(keep); G.userData.cutN = cut; } }); }
 class Actor {
   constructor(name, x, z, scale = 1) { const T = TPL[name]; this.tp = T; this.root = new THREE.Group(); this.root.position.set(x, 0, z);
+    if (name === 'digger') cutJoins(T.g.scene, /RightHand$/, /(Leg|Foot|Toe)/);
     this.model = SkeletonUtils.clone(T.g.scene); this.model.scale.multiplyScalar(T.k * scale); this.model.position.y = T.y * scale; this.lift = new THREE.Group(); this.lift.add(this.model); this.root.add(this.lift);
     this.mats = []; this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); return c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; } });
     scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); this.nm = name; this.fix = undefined; this.walkW = 0; this.thrK = 0; this.thrE = 0; this.stride = 0; this.my = T.y * scale; this.myD = 0; }
@@ -1866,10 +1894,11 @@ class Actor {
     _t5.decompose(_tj, _tq2, _td); _tq.slerp(_tq2, w); _tp.lerp(_tw, w); t.palmL.matrixWorld.decompose(_tj, _tq2, _td); const D = _tp.distanceTo(_tx);
     if (D > rch) _tp.sub(_tx).multiplyScalar(rch / D).add(_tx);   // out of reach: the wrist stays on the forearm, a little off the hilt, rather than leaving the arm
     _tz.sub(_tx); _t4.compose(_tp, _tq, _td); this._setWorld(t.palmL, _t4); _tw.copy(_tp); this._reach(t.upperarmL, t.armL, eL, _tw, _tz); }
-  initFix() { const F = POSE_FIX[this.nm]; this.fix = null; if (!F) return; const by = {}; this.model.traverse(o => { by[o.name] = o; }); const W = (POSE_WALK[this.nm] || {}), S = POSE_SEAT[this.nm];
+  initFix() { const F = POSE_FIX[this.nm], GA = GRIP_AUTO[this.nm]; this.fix = null; if (!F && !GA) return; const by = {}; this.model.traverse(o => { by[o.name] = o; }); const W = (POSE_WALK[this.nm] || {}), S = POSE_SEAT[this.nm];
+    if (!F) { this.fix = []; this.grip = gripAuto(this, GA); return; }
     this.fix = Object.entries(F).filter(([n]) => by[n]).map(([n, q]) => [by[n], new THREE.Quaternion(...q), W[n] ? new THREE.Quaternion(...W[n]) : null]);
     if (S && by[S.node]) { by[S.node].position.fromArray(S.position); by[S.node].quaternion.fromArray(S.quaternion); }
-    const H = POSE_GRIP[this.nm]; this.grip = H && by[H.node] && by[H.hand] ? [by[H.node], by[H.hand], new THREE.Matrix4().compose(V3().fromArray(H.position), new THREE.Quaternion().fromArray(H.quaternion), V3(H.scale, H.scale, H.scale))] : null; }
+    const H = POSE_GRIP[this.nm]; this.grip = H && by[H.node] && by[H.hand] ? [by[H.node], by[H.hand], new THREE.Matrix4().compose(V3().fromArray(H.position), new THREE.Quaternion().fromArray(H.quaternion), V3(H.scale, H.scale, H.scale))] : GA ? gripAuto(this, GA) : null; }
   // 12-12 21:20 (user DM 21:08, a photo of the templar running in the gallery: "legs still bent like that ... check them all"): the generated and retargeted
   // clips twist some legs so the knee bends out sideways or backwards and the foot turns round (tools/qa/gpose.js measures every clip). After the clip, for
   // each leg of a living monster: the knee is swung about the hip-ankle line (hip and ankle stay where the clip put them) until it points within KNEE_TOL of
@@ -1889,7 +1918,26 @@ class Actor {
       const b = Math.atan2(fz * _lt.x - fx * _lt.z, fx * _lt.x + fz * _lt.z); if (Math.abs(b) > FOOT_TOL) this._rot(l.A, UPV, Math.sign(b) * FOOT_TOL - b); } }
   applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
     for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); }
-    const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); if (BLADE_AIM.has(this.nm)) this.bladeAim(g); } }   // the sword goes where the hand is
+    const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); if (BLADE_AIM.has(this.nm)) this.bladeAim(g); if (this.nm === 'templar' && !this._tsw && P.w_tsword) this.fitTSword(g); } }   // the sword goes where the hand is
+  // 12-13 (user DM 02:35 "the monsters' swords are far too small"): the templar's own sword was a needle, 3 cm wide and near black, a stick at the game camera.
+  // A crusader's arming sword is put in its place (generated with Magnific: broad fullered blade, wide iron cross, leather grip, wheel pommel), 1.0 m long
+  // overall like a real one, its grip's middle in the fist and its blade along the old blade's line (so the strikes, the aim and the hit timing are unchanged),
+  // its cross across the old blade's flat. The old mesh stays, hidden, for the blade's line. ?tswordold keeps the old sword.
+  fitTSword(g) { this._tsw = true; let old = null; this.model.traverse(o => { if (!old && o.isMesh && /greatsword/i.test(o.name)) old = o; }); if (!old) return; const T = this.tp, j = g[0];
+    if (!T.tsFit) { this.model.updateMatrixWorld(true); const inv = j.matrixWorld.clone().invert(), v = V3(), fist = V3().setFromMatrixPosition(g[1].matrixWorld).applyMatrix4(inv);
+      const pos = old.geometry.attributes.position, pts = []; for (let k = 0; k < pos.count; k += 2) { old.getVertexPosition(k, v); old.localToWorld(v); pts.push(v.clone().applyMatrix4(inv)); }
+      let tip = fist, far = -1; for (const q of pts) { const d = q.distanceToSquared(fist); if (d > far) { far = d; tip = q; } } const ax = tip.clone().sub(fist).normalize(), L = Math.sqrt(far);
+      let gd = V3(1, 0, 0), wmax = -1, gt = 0; for (const q of pts) { const r = q.clone().sub(fist), t = r.dot(ax); if (t < -0.25 * L || t > 0.25 * L) continue; r.addScaledVector(ax, -t); if (r.length() > wmax) { wmax = r.length(); gd = r.clone().normalize(); gt = t; } }
+      const guard = fist.clone().addScaledVector(ax, gt); ax.copy(tip).sub(guard).normalize();   // the old cross on the blade's line: the new cross goes there (the hilt as POSE_GRIP seated it)
+      // the new sword in its own frame: point (lowest), pommel (highest), the cross (widest vertex) and the grip's middle between cross and pommel
+      const sw = P.w_tsword.scene; sw.updateMatrixWorld(true); let lo = null, hi = null, wide = null, ww = -1; sw.traverse(o => { if (!o.isMesh) return; const q = o.geometry.attributes.position; for (let k = 0; k < q.count; k++) { v.fromBufferAttribute(q, k).applyMatrix4(o.matrixWorld);
+        if (!lo || v.y < lo.y) lo = v.clone(); if (!hi || v.y > hi.y) hi = v.clone(); const w = Math.hypot(v.x, v.z); if (w > ww) { ww = w; wide = v.clone(); } } });
+      const nAx = V3(0, -1, 0), nGd = V3(wide.x, 0, wide.z).normalize(), grip = V3(0, wide.y, 0), len = hi.y - lo.y;
+      const oB = new THREE.Matrix4().makeBasis(ax, gd.addScaledVector(ax, -gd.dot(ax)).normalize(), V3().crossVectors(ax, gd).normalize());
+      const nB = new THREE.Matrix4().makeBasis(nAx, nGd, V3().crossVectors(nAx, nGd).normalize()), Rm = oB.multiply(nB.transpose());
+      const sc = 1.0 / j.matrixWorld.getMaxScaleOnAxis() / len; T.tsFit = { q: new THREE.Quaternion().setFromRotationMatrix(Rm), sc, off: guard.clone().sub(grip.clone().multiplyScalar(sc).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(Rm))) }; }
+    const F = T.tsFit, h = new THREE.Group(), m = P.w_tsword.scene.clone(true); h.quaternion.copy(F.q); h.scale.setScalar(F.sc); h.position.copy(F.off); h.add(m); j.add(h);
+    m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; o.material = c; this.mats.push(c); } }); old.visible = false; this.tsw = h; }
   // 12-12 (templar's new clips): the text-to-motion wrists do not cock the blade into the cut (at the thrust it pointed back past his own hip, at the slash's
   // impact straight up). Around each strike's impact the blade is turned about the fist onto the forearm's line, so arm and sword reach out as one.
   bladeAim(g) { const c = this.cur, A = c && this.T && this.T.atks && this.T.atks.find(a => a.n === this.curName); if (!A) return; const t = c.time, h = A.hit;
@@ -3431,7 +3479,7 @@ function skillIcon(k) { return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
 const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
@@ -3442,7 +3490,7 @@ const pick = a => a[Math.floor(RS() * a.length)];
 const lerpN = (a, b, t) => a + (b - a) * t;
 
 // ---------------- audio routing (master / effects / ambience) + UI sounds
-function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
+function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._mug) AC._mug.gain.value = SETTINGS.music * 0.5; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
 // interface sounds: Magnific takes in the same dark, dry set as the game sounds (assets/sfx/ui_*); hover stays silent
 const uiSnd = {
   open: () => snd('ui_open', 0.35, 1, 0.05), close: () => snd('ui_close', 0.3, 1, 0.05),
@@ -3459,9 +3507,15 @@ const uiSnd = {
   page: () => snd('ui_page', 0.6, 1, 0.05) };
 
 // ---------------- player state
+const ECON = { gold: 0, potion: 0, item: [0, 0, 0, 0], xp: 0 };   // drop and experience tallies for the balance probe (gbalance.js), never shown
 const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0, bosses: 0, bestWave: 0, deaths: 0, time: 0, talked: false,
   skills: { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }, q: {} };
-const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
+// Economy (12-13, user DM 02:54 "items, gold, skills and experience fill too fast"; research and numbers in DARK_FANTASY_ECONOMY_BALANCE.md). Measured over 20
+// minutes of autopilot: level 10 at 2.6 min and 28 at 20 min, 25 items a minute with 2 legendaries a minute, 100,000 gold against 500-1,000 gold prices.
+// Now: early levels still come every minute or so, level 10 at about 8-12 minutes (Diablo IV's benchmark), drops are fewer and each one counts more (Loot
+// Reborn), legendaries are an event, gold buys something. ?econold plays the old numbers for comparison.
+const ECO_OLD = Q.has('econold');
+const xpNeed = ECO_OLD ? L => Math.round(90 * Math.pow(L, 1.6)) : L => Math.round(120 * L * L);
 const INV_N = 60, INV = new Array(INV_N).fill(null);
 const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
 const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
@@ -3527,7 +3581,9 @@ function makeItem(base, rar, ilvl, leg = null) {
 // same way, its words chosen from the item's id instead of the drop stream (the same item always gets the same name; later drops are not shifted).
 function koName(it) { if (!it.name || !/[A-Za-z]/.test(it.name)) return; const B = BASES[it.base]; if (!B) return; const h = (it.id * 2654435761) >>> 0, at = (a, k) => a[(h >>> k) % a.length], bn = B.names[(it.v || 0) % B.names.length];
   it.name = it.leg && LEG[it.leg] ? LEG[it.leg].name : it.rar === 0 ? bn : it.rar === 1 ? at(PRE, 3) + ' ' + bn : at(RW1, 5) + '의 ' + at(RW2[it.base] || RW2.weapon, 11); }
-function rollRarity(bonus = 0) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
+function rollRarity(bonus = 0) { if (ECO_OLD) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
+  // the bonus (elites 0.1-0.15, bosses 0.25) was taken off the roll itself, so it moved every threshold at once: an elite's item was legendary 1 time in 6
+  const r = RS(), l = 0.015 + bonus * 0.06, ra = l + 0.12 + bonus * 0.4, m = ra + 0.33 + bonus * 0.5; return r < l ? 3 : r < ra ? 2 : r < m ? 1 : 0; }
 function rollItem(ilvl, bonus = 0, base = null, minRar = 0) { base = base || pick(['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet', 'weapon', 'chest']);
   const rar = Math.max(minRar, rollRarity(bonus)); let leg = null; if (rar === 3) { const ls = Object.keys(LEG).filter(k => LEG[k].base === base); leg = ls.length ? pick(ls) : null; if (!leg) return rollItem(ilvl, bonus, base, 2); }
   return makeItem(base, rar, ilvl, leg); }
@@ -3849,7 +3905,7 @@ function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) ret
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
 
 // ---------------- xp / level
-function gainXP(n) { if (n <= 0) return; PS.xp += Math.round(n); let up = 0; while (PS.xp >= xpNeed(PS.level)) { PS.xp -= xpNeed(PS.level); PS.level++; PS.pts++; up++; } if (up) levelUp(up); uiDirty.hud = true; }
+function gainXP(n) { if (n <= 0) return; ECON.xp += Math.round(n); PS.xp += Math.round(n); let up = 0; while (PS.xp >= xpNeed(PS.level)) { PS.xp -= xpNeed(PS.level); PS.level++; PS.pts++; up++; } if (up) levelUp(up); uiDirty.hud = true; }
 function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; const p = player.pos;
   // candle gold rising off the ground: a thin ring of light, a wave of dust, embers climbing past the hero (a flat bright disc and a flash of 60 washed the whole view out)
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
@@ -3897,7 +3953,7 @@ let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const 
 // kept for good, one more on the GPU for every new item kind picked up in a session).
 const lootTexCache = {}; const lootTex = url => { const c = lootTexCache[url] || (lootTexCache[url] = { t: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }), n: 0 }); c.n++; return c.t; };
 const lootTexFree = url => { const c = lootTexCache[url]; if (c && --c.n <= 0) { c.t.dispose(); delete lootTexCache[url]; } };
-function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
+function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; else if (o.kind === 'gold') ECON.gold += o.amt; else ECON.potion++; const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
   const g = new THREE.Group(); g.position.copy(p); scene.add(g);
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
@@ -3935,13 +3991,21 @@ function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
-function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
+function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) PS.bosses++;   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
   const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
+  if (ECO_OLD) { lootOld(e, w, ilvl, gm, DR); return; }
+  // new drop table: an item about a third as often (Path of Exile's ordinary monster: about 8 %), gold half as often and about a third as much, potions 60 %
+  const pg = (a, b) => Math.round((a + w * b) * gm);
+  if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); if (RS() < 0.5) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(60, 15) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : i === 0 ? 2 : 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(120, 25) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.elite) { if (RS() < 0.65) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); if (RS() < 0.2) dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: pg(8, 2.5) }); return; }   // elites (7.5 % of all) gave two thirds of every item and gold
+  if (RS() < DR[0] * 0.35) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1] * 0.5) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((2 + RS() * 4 + w * 0.6) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2] * 0.6) spawnLoot(e.pos, { kind: 'potion' }); }
+function lootOld(e, w, ilvl, gm, DR) {
   if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((90 + w * 25) * gm) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }
@@ -4340,10 +4404,10 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', '전체 음량', 'range', 0, 1], ['sfx', '효과음 음량', 'range', 0, 1], ['amb', '환경음 음량', 'range', 0, 1], ['shake', '화면 흔들림', 'range', 0, 1.5], ['uiScale', '인터페이스 크기', 'range', 0.75, 1.3],
-  ['nums', '피해 숫자 표시', 'tog'], ['bars', '적 체력 바', 'tog'], ['fps', '프레임 표시 (FPS)', 'tog'], ['nearcam', '근접 카메라 (V)', 'tog'], ['maxres', '최대 해상도', 'tog'], ['quality', '그래픽 품질', 'seg']];
+  ['nums', '피해 숫자 표시', 'tog'], ['bars', '적 체력 바', 'tog'], ['fps', '프레임 표시 (FPS)', 'tog'], ['nearcam', '근접 카메라 (V)', 'tog'], ['maxres', '최대 해상도', 'tog'], ['quality', '그래픽 품질', 'seg'], ['music', '음악 음량', 'range', 0, 1]];   // music last: rows before it keep their place
 // Settings in side tabs (UI style A step 3, 12-12 22:40): every row is still built in the same order (probes and saved settings unchanged); the tab only
 // shows its own rows. Sound / screen / combat display / accessibility.
-const SET_TABS = [['snd', '소리'], ['gfx', '화면'], ['cmb', '전투 표시'], ['acc', '접근성']], SET_GRP = { master: 'snd', sfx: 'snd', amb: 'snd', quality: 'gfx', maxres: 'gfx', fps: 'gfx', nums: 'cmb', bars: 'cmb', nearcam: 'cmb', shake: 'acc', uiScale: 'acc' }; let setTab = 'snd';
+const SET_TABS = [['snd', '소리'], ['gfx', '화면'], ['cmb', '전투 표시'], ['acc', '접근성']], SET_GRP = { master: 'snd', sfx: 'snd', amb: 'snd', music: 'snd', quality: 'gfx', maxres: 'gfx', fps: 'gfx', nums: 'cmb', bars: 'cmb', nearcam: 'cmb', shake: 'acc', uiScale: 'acc' }; let setTab = 'snd';
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam);
   const nav = mkEl('div', 'stabs', SET_TABS.map(([g, n]) => `<button class="st${g === setTab ? ' on' : ''}" data-g="${g}">${n}</button>`).join('')); b.append(nav); const rows = mkEl('div', 'srows'); rows.dataset.g = setTab; b.append(rows);
   nav.onclick = e => { const t = e.target.closest('.st'); if (!t || t.dataset.g === setTab) return; setTab = t.dataset.g; rows.dataset.g = setTab; nav.querySelectorAll('.st').forEach(x => x.classList.toggle('on', x === t)); uiSnd.click(); };
@@ -4380,9 +4444,9 @@ let DLGOPT = [];
 function talk() { if (!PS.talked) { PS.talked = true; questEvent('talk'); } openPanel('dlg'); say(DLG.hello); }
 H.prompt.addEventListener('click', () => talk());
 const WARES = () => [{ id: 'pot', n: '치유 물약', d: '체력을 회복합니다. 최대 9개까지 들 수 있습니다.', icon: potionIcon(), price: 35 + PS.level * 3 },
-  { id: 'arms', n: '봉인된 성물함 — 무기', d: '마법 등급 이상의 무작위 무기.', icon: itemIcon({ base: 'weapon', v: 0, rar: 2 }), price: 220 + PS.level * 30, base: 'weapon' },
-  { id: 'armor', n: '봉인된 성물함 — 방어구', d: '마법 등급 이상의 무작위 방어구.', icon: itemIcon({ base: 'chest', v: 1, rar: 2 }), price: 180 + PS.level * 25, base: () => pick(['helm', 'chest', 'gloves', 'boots']) },
-  { id: 'jewel', n: '봉인된 성물함 — 장신구', d: '마법 등급 이상의 무작위 반지 또는 목걸이.', icon: itemIcon({ base: 'ring', v: 0, rar: 2 }), price: 260 + PS.level * 30, base: () => pick(['ring', 'amulet']) }];
+  { id: 'arms', n: '봉인된 성물함 — 무기', d: '마법 등급 이상의 무작위 무기.', icon: itemIcon({ base: 'weapon', v: 0, rar: 2 }), price: ECO_OLD ? 220 + PS.level * 30 : 400 + PS.level * 60, base: 'weapon' },
+  { id: 'armor', n: '봉인된 성물함 — 방어구', d: '마법 등급 이상의 무작위 방어구.', icon: itemIcon({ base: 'chest', v: 1, rar: 2 }), price: ECO_OLD ? 180 + PS.level * 25 : 320 + PS.level * 50, base: () => pick(['helm', 'chest', 'gloves', 'boots']) },
+  { id: 'jewel', n: '봉인된 성물함 — 장신구', d: '마법 등급 이상의 무작위 반지 또는 목걸이.', icon: itemIcon({ base: 'ring', v: 0, rar: 2 }), price: ECO_OLD ? 260 + PS.level * 30 : 450 + PS.level * 60, base: () => pick(['ring', 'amulet']) }];
 function buy(w, row) { if (PS.gold < w.price) { uiSnd.deny(); say(DLG.poor); row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); return; }
   if (w.id === 'pot') { if (PS.potions >= 9) { feed('물약을 더 들 수 없습니다', '#ff8a6a'); uiSnd.deny(); return; } PS.gold -= w.price; PS.potions++; uiSnd.gold(); feed('치유 물약 구매', '#ff8a6a'); }
   else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
@@ -4430,7 +4494,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventL
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
 function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; }
-  sfxOn(); ambience(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
+  sfxOn(); ambience(); musicOn(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
   try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
@@ -4491,10 +4555,10 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
       // why it reloaded (12-12, iPhone reloads mid-fight): the phone took the GPU away (the game reloaded itself), or Safari dropped the page (only a heartbeat)
       let why = '화면 다시 불러옴', st = null; try { const L = sessionStorage.getItem('av_lost'), H = sessionStorage.getItem('av_hb'); if (L) { st = JSON.parse(L); why = '다시 불러옴(그래픽 회수)'; } else if (H) { st = JSON.parse(H); why = '다시 불러옴(사파리)'; } sessionStorage.removeItem('av_lost'); sessionStorage.removeItem('av_hb'); } catch (er) { }
       feed(why + ' · 저장된 곳에서 이어 함' + (st && st.w ? ` · 웨이브 ${st.w}${st.b ? ' 보스전' : ''} · 적 ${st.n}` : ''), '#a48e68');
-      const un = () => { sfxOn(); ambience(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
+      const un = () => { sfxOn(); ambience(); musicOn(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
   if (IS_TOUCH) document.body.classList.add('touch');
   const pm = performance.memory; if (started && pm) { coverHold = true; let h0 = pm.usedJSHeapSize, n = 0; const w = setInterval(() => { const h = pm.usedJSHeapSize; if (h < h0 - 16 * 1048576 || ++n >= 15) { clearInterval(w); lift(); } h0 = Math.max(h0, h); }, 100); } else lift(); }   // (after the resume above, which starts play)
-const UIDBG = { tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
+const UIDBG = { ECON, tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
   learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear
 
 // ---------------- camera: high isometric follow
@@ -4684,7 +4748,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

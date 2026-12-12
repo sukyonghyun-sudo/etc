@@ -104,3 +104,4 @@
 - 12-13 02:42 dual-sword plan only (planned: 7 hero clips, dual idle / run and a five-strike combo, spec first): no changes yet.
 - 12-13 02:56 UI panel textures: no animation changes.
 - 12-13 03:13 trap fix (collision): no animation changes.
+- 12-13 03:55 enemy weapons, no clip changes: knight's sword held where the idle clip's first frame has it in every clip (GRIP_AUTO; it slid 11-31 cm and left the hand in strike 1); templar's new arming sword on the old blade's line (bladeAim unchanged); gravedigger's spade no longer has faces joined to the foot (no stretching spikes).

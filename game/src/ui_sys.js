@@ -3,7 +3,7 @@
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
 const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
@@ -14,7 +14,7 @@ const pick = a => a[Math.floor(RS() * a.length)];
 const lerpN = (a, b, t) => a + (b - a) * t;
 
 // ---------------- audio routing (master / effects / ambience) + UI sounds
-function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
+function applyAudio() { if (!AC || !AC._mg) return; AC._mg.gain.value = SETTINGS.master; AC._sg.gain.value = SETTINGS.sfx; AC._ag.gain.value = SETTINGS.amb; if (AC._mug) AC._mug.gain.value = SETTINGS.music * 0.5; if (AC._sw) { AC._sw.gain.value = SETTINGS.sfx; AC._aw.gain.value = SETTINGS.amb; } }
 // interface sounds: Magnific takes in the same dark, dry set as the game sounds (assets/sfx/ui_*); hover stays silent
 const uiSnd = {
   open: () => snd('ui_open', 0.35, 1, 0.05), close: () => snd('ui_close', 0.3, 1, 0.05),
@@ -31,9 +31,15 @@ const uiSnd = {
   page: () => snd('ui_page', 0.6, 1, 0.05) };
 
 // ---------------- player state
+const ECON = { gold: 0, potion: 0, item: [0, 0, 0, 0], xp: 0 };   // drop and experience tallies for the balance probe (gbalance.js), never shown
 const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0, bosses: 0, bestWave: 0, deaths: 0, time: 0, talked: false,
   skills: { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }, q: {} };
-const xpNeed = L => Math.round(90 * Math.pow(L, 1.6));
+// Economy (12-13, user DM 02:54 "items, gold, skills and experience fill too fast"; research and numbers in DARK_FANTASY_ECONOMY_BALANCE.md). Measured over 20
+// minutes of autopilot: level 10 at 2.6 min and 28 at 20 min, 25 items a minute with 2 legendaries a minute, 100,000 gold against 500-1,000 gold prices.
+// Now: early levels still come every minute or so, level 10 at about 8-12 minutes (Diablo IV's benchmark), drops are fewer and each one counts more (Loot
+// Reborn), legendaries are an event, gold buys something. ?econold plays the old numbers for comparison.
+const ECO_OLD = Q.has('econold');
+const xpNeed = ECO_OLD ? L => Math.round(90 * Math.pow(L, 1.6)) : L => Math.round(120 * L * L);
 const INV_N = 60, INV = new Array(INV_N).fill(null);
 const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
 const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
@@ -99,7 +105,9 @@ function makeItem(base, rar, ilvl, leg = null) {
 // same way, its words chosen from the item's id instead of the drop stream (the same item always gets the same name; later drops are not shifted).
 function koName(it) { if (!it.name || !/[A-Za-z]/.test(it.name)) return; const B = BASES[it.base]; if (!B) return; const h = (it.id * 2654435761) >>> 0, at = (a, k) => a[(h >>> k) % a.length], bn = B.names[(it.v || 0) % B.names.length];
   it.name = it.leg && LEG[it.leg] ? LEG[it.leg].name : it.rar === 0 ? bn : it.rar === 1 ? at(PRE, 3) + ' ' + bn : at(RW1, 5) + '의 ' + at(RW2[it.base] || RW2.weapon, 11); }
-function rollRarity(bonus = 0) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
+function rollRarity(bonus = 0) { if (ECO_OLD) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
+  // the bonus (elites 0.1-0.15, bosses 0.25) was taken off the roll itself, so it moved every threshold at once: an elite's item was legendary 1 time in 6
+  const r = RS(), l = 0.015 + bonus * 0.06, ra = l + 0.12 + bonus * 0.4, m = ra + 0.33 + bonus * 0.5; return r < l ? 3 : r < ra ? 2 : r < m ? 1 : 0; }
 function rollItem(ilvl, bonus = 0, base = null, minRar = 0) { base = base || pick(['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet', 'weapon', 'chest']);
   const rar = Math.max(minRar, rollRarity(bonus)); let leg = null; if (rar === 3) { const ls = Object.keys(LEG).filter(k => LEG[k].base === base); leg = ls.length ? pick(ls) : null; if (!leg) return rollItem(ilvl, bonus, base, 2); }
   return makeItem(base, rar, ilvl, leg); }
@@ -421,7 +429,7 @@ function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) ret
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
 
 // ---------------- xp / level
-function gainXP(n) { if (n <= 0) return; PS.xp += Math.round(n); let up = 0; while (PS.xp >= xpNeed(PS.level)) { PS.xp -= xpNeed(PS.level); PS.level++; PS.pts++; up++; } if (up) levelUp(up); uiDirty.hud = true; }
+function gainXP(n) { if (n <= 0) return; ECON.xp += Math.round(n); PS.xp += Math.round(n); let up = 0; while (PS.xp >= xpNeed(PS.level)) { PS.xp -= xpNeed(PS.level); PS.level++; PS.pts++; up++; } if (up) levelUp(up); uiDirty.hud = true; }
 function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; const p = player.pos;
   // candle gold rising off the ground: a thin ring of light, a wave of dust, embers climbing past the hero (a flat bright disc and a flash of 60 washed the whole view out)
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
@@ -469,7 +477,7 @@ let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const 
 // kept for good, one more on the GPU for every new item kind picked up in a session).
 const lootTexCache = {}; const lootTex = url => { const c = lootTexCache[url] || (lootTexCache[url] = { t: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }), n: 0 }); c.n++; return c.t; };
 const lootTexFree = url => { const c = lootTexCache[url]; if (c && --c.n <= 0) { c.t.dispose(); delete lootTexCache[url]; } };
-function spawnLoot(pos, o) { const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
+function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; else if (o.kind === 'gold') ECON.gold += o.amt; else ECON.potion++; const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
   const g = new THREE.Group(); g.position.copy(p); scene.add(g);
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
@@ -507,13 +515,21 @@ function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
-function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
+function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) PS.bosses++;   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
   const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
+  if (ECO_OLD) { lootOld(e, w, ilvl, gm, DR); return; }
+  // new drop table: an item about a third as often (Path of Exile's ordinary monster: about 8 %), gold half as often and about a third as much, potions 60 %
+  const pg = (a, b) => Math.round((a + w * b) * gm);
+  if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); if (RS() < 0.5) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(60, 15) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : i === 0 ? 2 : 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(120, 25) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.elite) { if (RS() < 0.65) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); if (RS() < 0.2) dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: pg(8, 2.5) }); return; }   // elites (7.5 % of all) gave two thirds of every item and gold
+  if (RS() < DR[0] * 0.35) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1] * 0.5) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((2 + RS() * 4 + w * 0.6) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2] * 0.6) spawnLoot(e.pos, { kind: 'potion' }); }
+function lootOld(e, w, ilvl, gm, DR) {
   if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((90 + w * 25) * gm) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }

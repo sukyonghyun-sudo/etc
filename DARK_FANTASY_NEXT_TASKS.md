@@ -307,4 +307,9 @@ Each item lists what "done" means.
 - [ ] Optional: enemy bars for the targeted enemy only (a setting), if the fights still read busy
 - [x] Ghoul knock-down uses a forward fall: now turned with the shove so it falls away from the hero (12-13 02:00)
 - [ ] Hero 피격 end in a fight: left hand jumps up to 48 cm in one frame when it takes the handle again (seen 12-13 00:40, gscy2)
+- [x] (12-13 03:55) Economy rebalanced after research (user 02:54): `DARK_FANTASY_ECONOMY_BALANCE.md`, 104_economy.jpg
+- [ ] Economy follow-up: a gold sink worth wanting (upgrade / reroll an item), and an eye on deaths past wave 20 (soften late enemy health if it is too hard)
+- [x] (12-13 03:55) Enemy weapons (user 02:35): templar's new arming sword, knight's sword held in every frame, spade faces joined to the foot removed (105_enemy_weapons.jpg)
+- [ ] Other enemy weapons by the same check (warden cleaver, bellringer bell, flagellant chains) at the game camera
+- [x] (12-13 03:55) Background music: the user's track (user 02:25), 음악 음량 setting
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user
