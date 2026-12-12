@@ -3,7 +3,7 @@
 // usage: node gswingview.js outDir [combo|tap|whirl|seq e.g. s1@0,dodge@0.65; also run@t stop@t hurt@t die@t] [frames=60] [every=2]
 const { open } = require('./lib'); const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const out = process.argv[2], SC = process.argv[3] || 'combo', NF = +(process.argv[4] || 60), EV = +(process.argv[5] || 2);
-(async () => { fs.mkdirSync(out, { recursive: true }); const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart', width: 1200, height: 600 });
+(async () => { fs.mkdirSync(out, { recursive: true }); const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart' + (process.env.XQ || ''), width: 1200, height: 600 });
   await p.evaluate(() => { const P = __dbg.player; __dbg.holdWaves(); for (const e of __dbg.enemies.splice(0)) e.remove(); P.maxHp = P.hp = 1e7; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.root.rotation.y = 0; P.st = 'idle'; P.mp = P.maxMp = 1e4; for (const k in P.cds) P.cds[k] = 0; });
   await step(20); await p.evaluate(z => { window.__zoom = z; }, +(process.env.ZOOM || 1));   // ZOOM=2: the game-view camera twice as far (whole arcs in frame)
   const draw = async (file) => p.evaluate(() => { const T = __dbg.THREE, R = __dbg.renderer, P = __dbg.player, S = __dbg.scene, c = new T.PerspectiveCamera(38, 1, 0.1, 80), W = R.domElement.width, H = R.domElement.height;

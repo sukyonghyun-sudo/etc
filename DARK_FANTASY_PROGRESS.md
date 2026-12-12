@@ -1104,3 +1104,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - New probe `gswingspec.js`: every 1/60 s of each greatsword strike (from standing) and the Whirl: blade-tip and right-hand speed, pelvis-joint height, forward travel, shoulder-to-hand reach.
 - Measured now: the blade crosses almost its whole arc in 0.10-0.13 s around the hit (tip 69-81 m/s), then the blade and hands stand still for ~0.35 s; the right hand jumps 16 m/s for one frame at the end of strike 1 and 12 m/s at the start of strike 2; the Whirl stops dead at 2.32 s. Forward travel 0.75-1.24 m; pelvis joint drops 16-26 cm.
 - Spec `DARK_FANTASY_GREATSWORD_SPEC.md`: phase table per strike (windup / drive / hit / follow-through / recovery, cancels), tip 25-45 m/s peaking at the hit, swing 0.18-0.25 s, no frozen hold, hand jumps <= 8 m/s, travel 0.3-0.5 / 0.6-0.9 m, Whirl end; two ways to build it (generated clips vs reworked code pose) for the user to choose. Chart `113_swing_profile.png`.
+
+## 12-13 06:15 — 대검 자세 튐 고침 (K8)
+- 원인(측정으로 확인): ① 연타 다음 타가 엉덩이 회전·허리 비틀기·숙임·가라앉음을 0에서 시작 ② 동작 칼↔코드 칼 회전 보간이 반 바퀴 근처에서 반대쪽으로 뒤집힘 ③ Whirl 가라앉음 계단.
+- 고침: 네 값을 칼처럼 감기 동안 이전 타에서 이어받음, 회전은 처음 고른 쪽으로 계속(반 바퀴 넘게 벌어지면 칼이 몸 앞을 지나는 쪽), Whirl 가라앉음 0.2 s.
+- 결과(`gswingspec.js`): 손 튐 4곳 → 0, 골반 한 프레임 14.8 → 3.1 cm, 대기 복귀 칼끝 167 → 36 m/s. 사진 `DARK_FANTASY_REPORTS/2026-12-13/114_pop_fix.jpg`. `?swpop` = 옛 것.

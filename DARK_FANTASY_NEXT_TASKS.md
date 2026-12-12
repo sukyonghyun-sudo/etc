@@ -290,6 +290,7 @@ Each item lists what "done" means.
   - [ ] Optional: title menu on an iron plate
   - [x] Step 4 (user 22:21): painted panel interiors in place of the CSS gradients
     - [x] (12-13 02:56) done: painted iron panel tile under every panel (102_panel_texture.jpg)
+- [x] (12-13 06:15) Greatsword pose pops (K8): chained-strike body pop, blade flip back to the guard, Whirl sink step — fixed, R25 pops none (114_pop_fix.jpg). Left for the swing rework: 0.07 s wind-up flick (tip 77-107 m/s), Whirl end hold 0.15 s.
 - [x] (12-13 03:13, user 02:56 photo) Hero stuck by the ossuary altar: narrow gaps sealed, push-out repeated, unstick fallback (103_altar_trap.jpg)
 - [x] (23:25) Knock-back cut (greatsword strike 3 3.0 -> 1.7 m, mace 1.45 -> 1.15 m), fireballs cut to about a quarter, boss waves rotate four bosses (user 22:23, 22:55)
 - [x] (23:50) Gallery 피격 sat in the air after a strike / leap: strike pose weight now reset when the gallery puts him back (user 23:14)
