@@ -805,7 +805,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -3240,6 +3240,43 @@ const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar
       const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.userData.fit = { hs, hc, hb }; holder.add(h); holder.visible = false; ch.add(holder); MANT.m[k] = holder; MANT.place(k, MANT_FIT[k]);
       h.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); o.material = m; L.mats.push(m); player.mats.push(m); } }); } } }
 function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; for (const n in MANT.m) MANT.m[n].visible = +n === k; }
+// Chest shapes, step 3 (same request): gloves and boots. 건틀릿 (glove 0) and 사바톤 (boots 0) are the knight's own; 강철 손아귀 (1) a spiked blackened-steel
+// bracer, 뼈 주먹 (2) arm bones lashed round the forearm with a skull at the wrist, 무덤 장화 (boots 1) a grave-mud leather boot cuff wrapped in linen,
+// 강철 각반 (boots 2) a ridged steel greave with a winged knee cop: one model each (Magnific), worn on both forearms / both shins. These models come out at
+// a slant, so the fit is by principal axes: the limb's own vertices skinned to the forearm / shin joint (taken in that joint's space) give its axis, middle,
+// length and girth; the model's vertices give its own; the model is turned onto the limb's axis with its wider end at the elbow / knee, stretched to the
+// limb's length x LIMB_FIT[0] and its girth x LIMB_FIT[1] (over the knight's own plate), rolled about the limb by LIMB_FIT[2] (right) / [3] (left),
+// moved LIMB_FIT[4] x length toward the hand / foot. Finish of the gloves / boots at 45 %.
+const LIMB = { g: { m: {}, kind: -1, part: 'arms', bones: ['armR_053', 'armL_028'] }, b: { m: {}, kind: -1, part: 'legs', bones: ['leg2R_020', 'leg2L_017'] } };
+const LIMB_N = { g: [null, 'g_steel', 'g_bone'], b: [null, 'b_grave', 'b_steel'] };
+const LIMB_FIT = { g: [null, [0.95, 1.18, 0, 0, 0], [0.95, 1.18, 0, 0, 0]], b: [null, [0.95, 1.15, 0, 0, 0], [0.95, 1.15, 0, 0, 0]] };
+function axisOf(pts) { const c = V3(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length); const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j]; }
+  let a = V3(0.3, 1, 0.2).normalize(); for (let it = 0; it < 40; it++) a = V3(C[0] * a.x + C[1] * a.y + C[2] * a.z, C[3] * a.x + C[4] * a.y + C[5] * a.z, C[6] * a.x + C[7] * a.y + C[8] * a.z).normalize();
+  let t0 = 1e9, t1 = -1e9; const ts = pts.map(p => { const t = V3().subVectors(p, c).dot(a); t0 = Math.min(t0, t); t1 = Math.max(t1, t); return t; });
+  const rs = pts.map((p, i) => V3().subVectors(p, c).addScaledVector(a, -ts[i]).length()), sorted = rs.slice().sort((x, y) => x - y), r = sorted[Math.floor(sorted.length * 0.9)];
+  let wa = 0, na = 0, wb = 0, nb = 0; const tm = (t0 + t1) / 2; ts.forEach((t, i) => { if (t < tm) { wa += rs[i]; na++; } else { wb += rs[i]; nb++; } });
+  return { c, a, t0, t1, r, endA: wa / Math.max(1, na), endB: wb / Math.max(1, nb) }; }
+LIMB.place = (g, k, side, f) => { const L = LIMB[g], h = L.m[k][side], { lim, mod } = h.userData.fit, [kl, kr, rollR, rollL, shift] = f;
+  const a = lim.a, b = mod.a, sl = (lim.t1 - lim.t0) * kl / (mod.t1 - mod.t0), sr = lim.r * kr / mod.r;
+  const u = Math.abs(b.y) < 0.9 ? V3(0, 1, 0).cross(b).normalize() : V3(1, 0, 0).cross(b).normalize(), w = V3().crossVectors(b, u);
+  const B = new THREE.Matrix4().makeBasis(u, b, w), S = new THREE.Matrix4().copy(B).multiply(new THREE.Matrix4().makeScale(sr, sl, sr)).multiply(B.clone().transpose());
+  const R = new THREE.Matrix4().makeRotationAxis(a, side ? rollL : rollR).multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(b, a)));
+  const mid = V3().copy(lim.c).addScaledVector(a, (lim.t0 + lim.t1) / 2 + shift * (lim.t1 - lim.t0)), mm = V3().copy(mod.c).addScaledVector(b, (mod.t0 + mod.t1) / 2);
+  h.matrix.makeTranslation(mid.x, mid.y, mid.z).multiply(R).multiply(S).multiply(new THREE.Matrix4().makeTranslation(-mm.x, -mm.y, -mm.z)); };
+for (const g of ['g', 'b']) { const L = LIMB[g], P0 = LOOK[L.part], sm = P0 && P0.meshes.find(o => o.isSkinnedMesh); if (!sm) continue;
+  const sk = sm.skeleton, q = sm.geometry.attributes.position, si = sm.geometry.attributes.skinIndex, sw = sm.geometry.attributes.skinWeight;
+  const lims = L.bones.map(n => { const bi = sk.bones.findIndex(b => b.name === n); if (bi < 0) return null; const M = new THREE.Matrix4().copy(sk.boneInverses[bi]).multiply(sm.bindMatrix), pts = [];
+    for (let i = 0; i < q.count; i++) for (let j = 0; j < 4; j++) if (si.getComponent(i, j) === bi && sw.getComponent(i, j) > 0.5) { pts.push(V3().fromBufferAttribute(q, i).applyMatrix4(M)); break; }
+    if (pts.length < 20) return null; const lim = axisOf(pts); if (lim.a.dot(lim.c) < 0) lim.a.negate();
+    return { bone: sk.bones[bi], lim }; });
+  for (let k = 0; k < LIMB_N[g].length; k++) { const src = LIMB_N[g][k] && P[LIMB_N[g][k]]; if (!src) continue; L.m[k] = [];
+    const s0 = src.scene.clone(true); s0.updateMatrixWorld(true); const mp = []; s0.traverse(o => { if (o.isMesh) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) mp.push(V3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); } });
+    const mod = axisOf(mp); if (mod.endA < mod.endB) mod.a.negate();   // the model's axis runs from its wide end (elbow / knee) to its narrow end
+    lims.forEach((bl, side) => { if (!bl) return; const h0 = side ? src.scene.clone(true) : s0, holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.userData.fit = { lim: bl.lim, mod };
+      holder.add(h0); holder.visible = false; bl.bone.add(holder); L.m[k][side] = holder; LIMB.place(g, k, side, LIMB_FIT[g][k]);
+      h0.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const m = o.material.clone(); m.userData.c0 = m.color.clone(); m.userData.fk = 0.45; m.envMapIntensity = 0.7; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); o.material = m; P0.mats.push(m); player.mats.push(m); } }); }); } }
+function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
 const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], null];   // the ossuary cuirass is bone-pale
@@ -3256,7 +3293,7 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, 0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame)
-function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); setMantKind(EQ.chest ? EQ.chest.v : -1); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
+function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); setMantKind(EQ.chest ? EQ.chest.v : -1); setLimbKind('g', EQ.gloves ? EQ.gloves.v : -1); setLimbKind('b', EQ.boots ? EQ.boots.v : -1); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
   { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
   const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
   shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }
@@ -4028,7 +4065,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, SWP, WPN, BILE, HELM, MANT, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, SWP, WPN, BILE, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

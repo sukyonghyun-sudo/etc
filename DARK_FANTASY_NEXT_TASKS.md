@@ -227,10 +227,11 @@ Each item lists what "done" means.
 - [x] P1 combat foundation repair (12-12 01:xx): code inside comments (tpl 999, 1495, 1500), mace strike-1 heavy flag, combo wraps after strike 3, hurt world-freeze only on big hits
 - [x] P2 (12-12 02:xx) blade sweep = hit detection for basic strikes
 - [x] P3 (12-12 03:xx) dodge cost: 2 roll charges, i-frames 0.3 s, HUD charges
-- [ ] USER 12-12 01:51 (next): armour and helmets change shape, not only colour: helmet models per helmet kind on the head bone, then rigid armour pieces (pauldrons, chest plate, gauntlets, greaves, cloak) per chest/glove/boot item (Magnific 3D, checked on screen)
+- [x] (12-12 09시 50분: helmets, chest, gloves, boots all done) USER 12-12 01:51: armour and helmets change shape, not only colour: helmet models per helmet kind on the head bone, then rigid armour pieces (pauldrons, chest plate, gauntlets, greaves, cloak) per chest/glove/boot item (Magnific 3D, checked on screen)
 - [x] (12-12 09시: helmets — 바서닛, 뿔 달린 면갑, 텅 빈 왕관 models on the head joint, 통투구 the knight's own; 3,960 credits) Helmet shapes per helmet kind
 - [x] (12-12 09시 반: chest — 사슬 갑옷 mail cape, 납골당 갑옷 skull/vertebrae pauldrons, 성전기사 갑주 layered pauldrons with a red-cross cloth, on the chest joint; 판금 흉갑 the knight's own; 3,960 credits) Chest shapes per cuirass kind
-- [ ] Armour shapes: rigid pieces per chest (사슬 갑옷, 판금 흉갑, 납골당 갑옷, 성전기사 갑주), gloves (건틀릿, 강철 손아귀, 뼈 주먹) and boots (사바톤, 무덤 장화, 강철 각반) kind — pauldrons and breastplate on the chest / shoulder joints, gauntlets on the forearms, greaves on the shins (Magnific 3D, checked on screen)
+- [x] (12-12 09시 50분: gloves — 강철 손아귀 spiked steel bracer, 뼈 주먹 bone bracer; boots — 무덤 장화 linen-wrapped grave boot cuff, 강철 각반 winged steel greave; on the forearm / shin joints of both sides, fitted by principal axes; 5,280 credits) Gloves and boots shapes
+- [x] (12-12 09시 50분: done in three steps below) Armour shapes: rigid pieces per chest (사슬 갑옷, 판금 흉갑, 납골당 갑옷, 성전기사 갑주), gloves (건틀릿, 강철 손아귀, 뼈 주먹) and boots (사바톤, 무덤 장화, 강철 각반) kind — pauldrons and breastplate on the chest / shoulder joints, gauntlets on the forearms, greaves on the shins (Magnific 3D, checked on screen)
 - [ ] P4 enemy warnings, recovery windows, ring slots
 - [ ] P5 boss fairness: stagger gauge/break, whirl wind-up, floor warnings, new move per phase
 - [ ] P6 scripted wave compositions, behaviour-based difficulty (cap HP/damage growth)
