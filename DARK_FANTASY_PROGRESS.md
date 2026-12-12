@@ -866,3 +866,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Now (`ui_sys.js`): the save carries the time left on kept buffs (`buf`, only the blessing: short buffs and debuffs are not kept); readSave checks it (known kind, 0-600 s), loadSave puts it back. Old saves have no `buf` and load as before; the save version and every other field are unchanged.
 - Checked (`tools/qa/gbless.js`, new: buy through the king's dialog button, 20 s of play, reload the page, quit to the title through the menu and continue, then let it run out): 120 s after buying, 100 s after 20 s, 99.7 s after the reload (icon with its time shown, screenshot), none on the title, 99 s after Continue, gone once its time is up. Price unchanged (75 at level 1; talking to the king the first time pays the quest's 60).
 - Regressions: gskills, gcancel, gtouch errors 0.
+
+## 2026-12-12 Discarding a rare item asks first (audit item)
+- Seen: an item dragged out of the bag (or dropped with the phone sheet's drop button) went straight to the ground with no question. It can be picked up again, but ground items are not saved, so after a reload or a trip to the title it was gone, rare and legendary ones too. Selling them already asked.
+- Now (`ui_panels.js` discardCell): both ways of dropping go through one function; rare and better items (and legendaries) open the confirm box (item name in its rarity colour, a line that ground items are lost on reload or at the title; Cancel keeps it, 버리기 drops it). Common and magic items drop at once, as before.
+- Checked (`tools/qa/gdiscard.js`, new: real mouse drags out of the bag): common ring dropped at once and lies on the ground; rare amulet: the box opens (screenshot), Cancel keeps it in the bag, a second drag and 버리기 drops it.
+- Regressions: gskills, gcancel, gtouch errors 0.
+- Buy-back at the shop: not added (selling and discarding now both ask first).

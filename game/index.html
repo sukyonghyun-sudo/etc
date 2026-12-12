@@ -3870,8 +3870,12 @@ function openSheet(c, shop = false) { const it = shop ? INV[+c.dataset.i] : cell
   sheet.querySelector('.is-b').innerHTML = itemTip(it, { compare: !eqd, equipped: eqd }) + (cur ? `<div class="tt-x is-cur">바꿀 장비: <b style="color:${RAR[cur.rar].c}">${cur.name}</b></div>` : '');
   sheetUse.textContent = shop ? '판매' : eqd ? '해제' : '장착'; sheetUse.classList.toggle('red', shop); sheetDrop.style.display = shop ? 'none' : ''; sheet.classList.add('on'); sheet.scrollTop = 0; }
 sheetUse.onclick = () => { const c = sheetC, shop = sheetShop; closeSheet(); if (!c) return; if (shop) sellAt(+c.dataset.i); else if (cellItem(c)) useCell(c); };
-sheetDrop.onclick = () => { const c = sheetC; closeSheet(); const it = c && cellItem(c); if (!it || !started) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
-  const L = dropItem(player.pos, it); L.noAuto = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
+sheetDrop.onclick = () => { const c = sheetC; closeSheet(); const it = c && cellItem(c); if (!it || !started) return; discardCell(c, it); };
+// 12-12: dropping an item (dragged out of the bag, or the sheet's drop button) puts it on the ground; it can be picked up again, but ground items are
+// not saved, so after a reload or a trip to the title it is gone. Rare and better items ask first, as selling them does; common ones drop at once.
+function discardCell(c, it) { const go = () => { if (cellItem(c) !== it) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
+    const L = dropItem(player.pos, it); L.noAuto = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
+  if (it.rar >= 2 || it.leg) confirmBox('아이템 버리기', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 바닥에 버릴까요?<br>다시 주울 수 있지만, 타이틀로 나가거나 다시 불러오면 바닥의 아이템은 사라집니다.`, go, '버리기'); else go(); }
 $('#isx').onclick = closeSheet;
 addEventListener('pointerdown', e => { if (sheetC && !e.target.closest('#isheet') && !e.target.closest('#p-inv .cell, #sgrid .cell')) closeSheet(); }, true);
 document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'top'); tip2El.classList.remove('on'); } });
@@ -3924,7 +3928,7 @@ addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = n
     if (ts) { if (!fitsSlot(d.it, ts)) { uiSnd.deny(); return; } if (fs) { [EQ[fs], EQ[ts]] = [EQ[ts], EQ[fs]]; } else { const i = +from.dataset.i; INV[i] = EQ[ts]; EQ[ts] = d.it; } d.it.isNew = false; afterEquip(ts); return; }
     const ti = +tc.dataset.i; if (fs) { const o = INV[ti]; if (o && !fitsSlot(o, fs)) { uiSnd.deny(); return; } INV[ti] = EQ[fs]; EQ[fs] = o; afterEquip(o ? fs : null); return; }
     const fi = +from.dataset.i; [INV[fi], INV[ti]] = [INV[ti], INV[fi]]; uiSnd.pickup(); renderInv(); save(); return; }
-  if (!tgt?.closest('.panel') && started) { const fs = from.dataset.s; if (fs) EQ[fs] = null; else INV[+from.dataset.i] = null; const L = dropItem(player.pos, d.it); L.noAuto = true; feed('버림: ' + d.it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); } });
+  if (!tgt?.closest('.panel') && started) discardCell(from, d.it); });
 
 // ---------------- character sheet
 function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</span><span class="v${up ? ' up' : ''}">${v}</span>`; const sh = n => `<div class="sh lbl">${n}</div>`;
