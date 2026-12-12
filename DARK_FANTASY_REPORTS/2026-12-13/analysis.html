@@ -73,7 +73,26 @@
   <figure><img src="109_templar_grip.jpg" alt="성전기사 칼 쥐기 전후"><figcaption>109 — 성전기사 손 확대, 전후</figcaption></figure>
   <figure><img src="110_bone_tight.jpg" alt="뼈 갑옷 전후"><figcaption>110 — 뼈 갑옷: 위 = 전, 아래 = 후 (게임 안, 대기·달리기·3연타, 옆·뒤)</figcaption></figure>
   <figure><img src="111_boss_grip.jpg" alt="보스 칼 쥐기 전후"><figcaption>111 — 잊혀진 기사: 손 확대 전후, 타격 순간 옆모습</figcaption></figure>
-  <p>무기를 든 다른 적(묘지 파수병 식칼·관 뚜껑 방패, 종지기 종, 고행자 채찍, 무덤 파는 자 삽)은 손 확대(2.2 m)로 봤고 다 쥐고 있습니다. 합창단은 맨손입니다. <b>주인공 대검·철퇴·낫의 대기·달리기 손 확대는 몸에 가려 아직 판단 못 했습니다(미검증).</b></p>
+  <p>무기를 든 다른 적(묘지 파수병 식칼·관 뚜껑 방패, 종지기 종, 고행자 채찍, 무덤 파는 자 삽)은 손 확대(2.2 m)로 봤고 다 쥐고 있습니다. 합창단은 맨손입니다. 주인공 대검·철퇴·낫은 05:36에 2.4 m 앞·옆에서 대기·달리기·1·2타 모두 쥐고 있는 것을 확인했습니다(112번).</p>
+
+  <h2>2-1. 05:34 이후 한 일 (주무시는 동안, 새 지시 없음)</h2>
+  <p>기준서 2.2 "튐 없음"과 운영 규칙 2장 "같은 부류 전부 확인"에 따라, 대검을 1/60초마다 재다가 찾은 <b>한 프레임 튐</b>을 원인부터 확인해 고쳤어요. 자세 모양·타격 시각·칼끝 최고 속도는 바꾸지 않았습니다(주소 끝 <code>?swpop</code> = 옛 것).</p>
+  <div class="tw"><table>
+    <tr><th>시각</th><th>찾은 것</th><th>원인 (확인한 것)</th><th>결과</th><th>상태</th></tr>
+    <tr><td>05:51</td><td>대검 3연타·Whirl 명세서</td><td>칼이 타격 앞뒤 0.1초에 휙 지나가고 타격 뒤 0.35초 완전히 멈춤</td><td>목표 수치표 (<code>DARK_FANTASY_GREATSWORD_SPEC.md</code>), 113번 그래프</td><td><span class="st part">질문 2·4 답 대기</span></td></tr>
+    <tr><td>06:15</td><td>대검 연타 2·3타 시작에 몸이 한 프레임 벌떡 섬, 한 번 베고 돌아갈 때 칼이 뒤집힘, Whirl 시작 골반 뚝</td><td>새 타가 엉덩이·허리·가라앉음을 0에서 시작 / 칼 회전 보간이 반 바퀴 근처에서 반대쪽으로 바뀜 / Whirl 가라앉음 계단</td><td>손 튐 4곳 → 0, 골반 한 프레임 14.8 → 3.1 cm, 대기 복귀 칼끝 167 → 36 m/s</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>06:30–06:47</td><td>같은 부류: 철퇴·낫 3연타·Whirl, 심판·도약</td><td>대기 자세가 휘두름 시작/끝 프레임에 통째로 꺼지고 켜짐 / 감기 동안 칼 방향을 직선으로 섞어서 반대 방향이면 뒤집힘 / 자세가 거의 꺼져도 손을 손잡이에 꽉 붙임 / 팔 계산 전환 폭이 한 프레임보다 좁음</td><td>3무기 × 8개 동작 모두 튐 0 (철퇴 3 → 0, 낫 12 → 0). 대검 2타 감기 시작 칼끝 107 → 79 m/s</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>07:00</td><td>K4 맞은 뒤 왼손이 손잡이로 튐 (12-12 기록만 해 둔 것)</td><td>왼손 쥐기가 손이 가까워지면 2–3프레임 만에 잡고, 공격·대기 자세가 시작되면 한 번에 놓음</td><td>맞은 뒤 왼손 18 → 9 m/s(부드러운 곡선), 심판·대기 복귀 왼손 튐 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>07:02</td><td>심판·도약 시작 칼끝 115–128 m/s</td><td>측정 오류: 궤적이 꺼져 있을 때 칼끝 점을 다시 골라 다른 끝으로 바뀜(손은 1–2 m/s)</td><td>게임 변경 없음, 측정기에서 제외</td><td><span class="st ok">확인</span></td></tr>
+  </table></div>
+  <figure><img src="112_hero_grip.jpg" alt="주인공 3무기 손"><figcaption>112 — 주인공 대검·철퇴·낫 손 (2.4 m, 대기·달리기·1·2타)</figcaption></figure>
+  <figure><img src="113_swing_profile.png" alt="대검 칼끝 속도 그래프"><figcaption>113 — 대검 3타·Whirl 칼끝·손 속도 (고치기 전 측정)</figcaption></figure>
+  <figure><img src="114_pop_fix.jpg" alt="대검 튐 전후"><figcaption>114 — 대검: 위 = 전, 아래 = 후 (2타 시작, 대기 복귀)</figcaption></figure>
+  <figure><img src="115_pop_all.jpg" alt="철퇴·낫 튐 전후"><figcaption>115 — 철퇴·낫 연타 전후, 대검 2타 시작</figcaption></figure>
+  <figure><img src="116_lefthand.jpg" alt="왼손 전후"><figcaption>116 — 맞은 뒤 왼손, 낫 심판 전후</figcaption></figure>
+  <p>회귀 검사: 스킬(R1)·캔슬(R3)·Whirl 판정(R15) 오류 0, 손 확대(R11) 거리 그대로(철퇴 6.4 cm, 낫 9.8/6.3 cm), 측정 R25(3무기 × 9개 동작 + 피격). 크레딧 0. <b>직접 플레이로 보신 게 아니라서 모두 "확인 전"입니다.</b></p>
+  <p>남은 동작 문제(모양을 정해야 하는 것, 질문 6): 낫 2타 시작에 두 손이 빠르게 출발(감기 곡선이 처음에 가장 빠름), Whirl 끝 0.15초 정지 뒤 다시 움직임, 도약 착지에서 3프레임에 0.9 m 떨어짐.</p>
+
 
   <h2>3. 기술 스택</h2>
   <ul>
@@ -201,6 +220,7 @@
   <div class="q"><b>3. 폰 측정</b> — 실제 폰 수치가 필요해요. 폰 화면 녹화 + 게임 주소 끝 <code>?fps</code>(화면에 FPS 표시) 영상을 보내 주실 수 있을까요?</div>
   <div class="q"><b>4. 속도 체감</b> — 달리기 5.0 m/s, 3연타 0.30/0.28/0.46 s. 직접 해 보시고 느린지 빠른지만 말씀해 주세요.</div>
   <div class="q"><b>5. 순서</b> — 쌍검·새 갑옷 세트를 기준서 순서대로 전투 핵심(단계 1) 뒤로 미뤄도 될까요?</div>
+  <div class="q"><b>6. 동작 모양 3가지</b> — 질문 2에서 고르신 방식으로 함께 다듬으려고 해요: ① 공격 감기를 "처음부터 빠르게"(지금) 대신 "천천히 시작해서 빨라지게" ② Whirl 마지막 자세에서 0.15초 멈춤 대신 감속하며 바로 대기로 ③ 도약 착지 낙하를 조금 덜 급하게. 셋 다 이렇게 바꿔도 될까요?</div>
 
   <h2>15. 이번 작업 기록 (기준서 12장 형식)</h2>
   <div class="tw"><table>
@@ -212,6 +232,7 @@
     <tr><td>테스트 환경</td><td>회사 PC, Playwright 헤드리스 Chrome(GPU), 포트 안 엶. 실제 폰 없음</td></tr>
     <tr><td>회귀 결과</td><td>gskills·gnewprog·gcancel·gmant·ggallery·gdig·gtouch·gboneback·gbonemove·ghandgrip 오류 0, gbossrot 보스 처치 정상, gtmhit 7회 적중, gfinal 위 7장</td></tr>
     <tr><td>되돌리기</td><td>주소 끝 <code>?tsseatold</code>(성전기사 칼), <code>?bonerigid</code>(뼈 갑옷), <code>?gripold</code>(기사·보스 칼)</td></tr>
+    <tr><td>05:34 이후</td><td>2-1장. 바꾼 파일 <code>game/src/tpl.html</code>(자세 튐), 검사 <code>gswingspec.js</code>(새, 3무기·스킬·피격·두 손)·<code>gswingview.js</code>·<code>gherogrip.js</code>. 커밋 3b4fcc5, b45f49b, fd84e8e, bbbb08b, d21934f, a51efdd, a980d8c. 되돌리기 <code>?swpop</code></td></tr>
     <tr><td>크레딧</td><td>04:33 이후 0</td></tr>
   </table></div>
 </main>
