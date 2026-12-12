@@ -2223,9 +2223,9 @@ function updateEnemy(e, dt) {
     if (A.leap && e.stT < A.hit / A.sp) { const k = sm(0.15, A.hit / A.sp, e.stT); e.pos.lerpVectors(e.leapFrom, e.leapTo, k); }
     e.faceTo(player.pos, dt, e.stT < A.hit / A.sp * 0.7 ? 5 : 0.8);
     if (!A.leap) { const hu = e.stT / (A.hit / A.sp); if (e.boss) { if (hu > 0.35 && hu < 1 && d > T.reach * 0.55) e.pos.addScaledVector(e.fwd(), 2.6 * dt); }   // steps into the blow
-      else { const W = AW[e.kind] || AW.templar, Th = A.hit / A.sp, Te = A.end / A.sp, c = e.cur; e.ampT = now; if (e.stT < dt * 1.5) { e.gl = false; e.afz = 0; }
+      else { const W = AW[e.kind] || AW.templar, Th = A.hit / A.sp, Te = A.end / A.sp, c = e.cur; e.ampT = now; if (e.stT < dt * 1.5) { e.glint = false; e.afz = 0; }
         if (e.afz > 0 && !ATK_OLD) { e.afz -= dt; e.stT -= dt * 0.92; }   // the blow lands: the attacker hangs in it for a few frames (hit-stop), then follows through
-        if (!ATK_OLD && !e.gl && hu >= W[0] && hu < 1) { e.gl = true; const sb = strikerOf(e, A); if (sb) { const gp = V3().setFromMatrixPosition(sb.matrixWorld); glowFX(gp, new THREE.Color(0.75, 0.22, 0.06), A.heavy ? 0.55 : 0.38, 0.2); } }   // a dull ember glint at the top of the wind-up: the blow is coming (no floor markers)
+        if (!ATK_OLD && !e.glint && hu >= W[0] && hu < 1) { e.glint = true;   /* 12-13 07:30 (K9): this flag was named gl, the same name as the ground lift (groundFix), so the glint set the lift to true = 1 m: the body jumped up a metre in a frame and sank back */ const sb = strikerOf(e, A); if (sb) { const gp = V3().setFromMatrixPosition(sb.matrixWorld); glowFX(gp, new THREE.Color(0.75, 0.22, 0.06), A.heavy ? 0.55 : 0.38, 0.2); } }   // a dull ember glint at the top of the wind-up: the blow is coming (no floor markers)
         if (!ATK_OLD && A.rec && hu > 1 && e.stT > Th + A.rec && c && e.curName === A.n) e.play(e.T.idle, true, 0.35, e.T.idleSp || 1);   // back to guard instead of the clip's own long recovery
         if (c && e.curName === A.n) { c.timeScale = 0; c.time = Math.min(c.getClip().duration - 0.01, hu < 1 ? A.hit * atkWarp(hu, W) : A.hit + (A.end - A.hit) * Math.pow(Math.min(1, (e.stT - Th) / (Te - Th)), 1.5)); }   // after the impact: stuck in the blow for a moment, then the recovery
         e.leanT.set(hu < W[2] ? -W[4] * sm(0, W[0], hu) : hu < 1.3 ? W[5] : 0, 0, 0);
