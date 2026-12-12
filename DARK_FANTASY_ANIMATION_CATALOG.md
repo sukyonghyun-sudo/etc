@@ -81,4 +81,5 @@
 - 12-12 18:35 helmet size: no clip changes (the helmet mesh's bind-pose points are scaled; its weights and the skeleton are as they were).
 - 12-12 18:50 mail torso: no clip changes (the new torso is skinned to the knight's existing skeleton and follows every clip; the plate cuirass is hidden, not removed).
 - 12-12 18:50 front-view sheet: no clip changes (gallery idle).
+- 12-12 18:55 old item names: no clip changes.
 - 12-12 18:25 bone mantle back: no clip changes.

@@ -174,4 +174,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 18:20 armour swap: no new assets (g_steel, g_bone, b_grave, b_steel turned end for end and fitted closer; the knight's own vambraces / greaves / collarbone plates hidden while another kind is worn).
 - 12-12 18:35 helmet size: no new assets (the knight's own helm scaled 1.3x in code; the other helmets follow its box).
 - 12-12 18:50 front-view sheet: no new assets.
+- 12-12 18:55 old item names: no new assets.
 - 12-12 18:25 bone mantle back: no new assets (c_bone's back slab left out when fitted).

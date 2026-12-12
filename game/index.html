@@ -3373,6 +3373,10 @@ function makeItem(base, rar, ilvl, leg = null) {
   else if (rar === 1) it.name = pick(PRE) + ' ' + B.names[v];
   else it.name = pick(RW1) + '의 ' + pick(RW2[base]);
   return it; }
+// 12-12: items saved before the names were Korean keep their English name (a name is made once, when the item drops): on load such a name is made again the
+// same way, its words chosen from the item's id instead of the drop stream (the same item always gets the same name; later drops are not shifted).
+function koName(it) { if (!it.name || !/[A-Za-z]/.test(it.name)) return; const B = BASES[it.base]; if (!B) return; const h = (it.id * 2654435761) >>> 0, at = (a, k) => a[(h >>> k) % a.length], bn = B.names[(it.v || 0) % B.names.length];
+  it.name = it.leg && LEG[it.leg] ? LEG[it.leg].name : it.rar === 0 ? bn : it.rar === 1 ? at(PRE, 3) + ' ' + bn : at(RW1, 5) + '의 ' + at(RW2[it.base] || RW2.weapon, 11); }
 function rollRarity(bonus = 0) { const r = RS() - bonus; return r < 0.035 ? 3 : r < 0.19 ? 2 : r < 0.55 ? 1 : 0; }
 function rollItem(ilvl, bonus = 0, base = null, minRar = 0) { base = base || pick(['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'amulet', 'weapon', 'chest']);
   const rar = Math.max(minRar, rollRarity(bonus)); let leg = null; if (rar === 3) { const ls = Object.keys(LEG).filter(k => LEG[k].base === base); leg = ls.length ? pick(ls) : null; if (!leg) return rollItem(ilvl, bonus, base, 2); }
@@ -3752,7 +3756,7 @@ function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return n
 function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.PS || typeof d.PS !== 'object' || !(d.PS.level >= 1)) return null;
     d.INV = (Array.isArray(d.INV) ? d.INV : []).slice(0, INV.length).map(cleanItem); if (!d.EQ || typeof d.EQ !== 'object') d.EQ = {}; for (const k in d.EQ) d.EQ[k] = cleanItem(d.EQ[k]); if (!(d.wave >= 1)) d.wave = 1;
     d.buf = (Array.isArray(d.buf) ? d.buf : []).filter(b => b && KEEP_BUFF.has(b.k) && b.t > 0 && b.t <= 600).map(b => ({ k: b.k, t: +b.t, dur: Math.max(+b.dur || 0, +b.t) })); return d; } catch (e) { return null; } }
-function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.skills = Object.assign({ strike: 1, s1: 1, s2: 1, s3: 1 }, d.PS.skills); d.INV.forEach((it, i) => INV[i] = it); for (const s of SLOTS) EQ[s] = d.EQ[s] || null; itemSeq = d.seq || 1000;
+function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.skills = Object.assign({ strike: 1, s1: 1, s2: 1, s3: 1 }, d.PS.skills); d.INV.forEach((it, i) => INV[i] = it); for (const s of SLOTS) EQ[s] = d.EQ[s] || null; itemSeq = d.seq || 1000; for (const it of [...INV, ...Object.values(EQ)]) if (it) koName(it);
   BUFFS.length = 0; for (const b of d.buf || []) BUFFS.push({ k: b.k, t: b.t, dur: b.dur }); uiDirty.buffs = true;
   for (const Q of QUESTS) qState(Q.id); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
 function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {};

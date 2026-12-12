@@ -940,3 +940,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ## 12-12 18:50 Every armour piece worn, front view (user DM 18:45)
 - Asked: show the armour and helmets worn, at the right proportions, from the front.
 - Done: `81_armour_front.jpg`, the gallery hero standing, front, whole figure, rare finish, one piece changed at a time from the knight's own set (4 helmets, 4 chests, 3 gloves, 3 boots); probe `tools/qa/gfront.js`. No game change. Errors 0.
+
+## 12-12 18:55 Old saves' English item names made Korean (task list)
+- An item's name is made once, when it drops, so items saved before the names were Korean kept English names. On load, a name with Latin letters is made again the same way (legendary: its own name; common: the base name; magic: prefix + base name; rare: two words), its words chosen from the item's id, not the drop stream (same item, same name on every load; later drops unchanged). Korean names untouched; the save format unchanged.
+- Checked (`tools/qa/goldname.js`): a save written with English names on 6 items and the worn chest, reloaded through 이어하기 twice: all Korean, both loads alike, the other 4 items unchanged; skills and cancel probes errors 0.
