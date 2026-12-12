@@ -131,8 +131,12 @@ const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) f
 // 뿔 달린 면갑 (2) and 텅 빈 왕관 (3, also the 공허의 왕관 unique) are generated models (Magnific concept + image-to-3D, see the asset catalog) put on the head
 // joint: fitted to the knight's helmet in the bind pose (its depth front to back, its top), the knight's helmet hidden while another is worn. Their materials
 // join the 'helmet' part, so the finish by rarity (at 45 %: they have their own colours), the legendary glow and the hit flash work as before. HELM_FIT per kind: scale, lift (m), forward (m).
-const HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.0, 0, 0], [1.0, 0, 0], [1.0, 0, 0]];
+const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.3), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.0, 0, 0], [1.0, 0, 0], [1.0, 0, 0]];
 { const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
+  if (hm && HELM_K !== 1) { const g = hm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), bw = new THREE.Box3(), Bi = hm.bindMatrix.clone().invert();   // 18:13 (user DM: the helmet looks smaller than a man's head): the knight's helmet grown HELM_K about a point a quarter up from its rim, so it grows up and out rather than down into the collar; the other helmets are sized from it
+    for (let i = 0; i < q0.count; i++) bw.expandByPoint(v.fromBufferAttribute(q0, i).applyMatrix4(hm.bindMatrix)); const pv = bw.getCenter(V3()); pv.y = bw.min.y + (bw.max.y - bw.min.y) * 0.25;
+    for (let i = 0; i < q0.count; i++) { v.fromBufferAttribute(q0, i).applyMatrix4(hm.bindMatrix).sub(pv).multiplyScalar(HELM_K).add(pv).applyMatrix4(Bi); P3.set([v.x, v.y, v.z], i * 3); }
+    g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); }
   if (hm) { const g = hm.geometry, q = g.attributes.position, bi = g.attributes.skinIndex.getX(0), bone = hm.skeleton.bones[bi], inv = hm.skeleton.boneInverses[bi];
     const bw = new THREE.Box3(), v = V3(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(hm.bindMatrix));   // the knight's helmet, bind pose
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); HELM.box = [c.toArray(), sz.toArray()]; HELM.base = hm;

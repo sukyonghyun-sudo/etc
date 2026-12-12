@@ -924,3 +924,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Seen (`tools/qa/gbonemant.js`, new): the ossuary mantle model (c_bone) carries its skulls and vertebrae on the front only; its back is one plain leather slab that rose behind the helmet like a hood, and the game camera mostly sees the hero's back.
 - Now (`ui_sys.js` MANT bake, MANT_FIT[2] back -0.12): the mantle's triangles behind the shoulders (more than 0.12 of the cuirass's depth behind its centre, within 0.32 of its width either side, below its top) are left out when it is fitted: 5 % of the model. From behind: the cuirass's back plate with the bone shoulder pieces at its sides, as the concept (a shoulder piece) has it; the front is unchanged.
 - Checked: before / after (`77_bone_mantle_back.jpg`); mantle, skills, new-shader probes errors 0, 0 new programs.
+
+## 12-12 18:35 Helmets sized to the head (user DM 18:13)
+- Asked: this helmet looks smaller than a man's head; show me the armour assets alone.
+- Done: the armour assets sheet (`78_armour_assets.jpg`: every helmet, chest, glove and boot model alone, front / side / back). The knight's own helm is scaled 1.3x about a point a quarter up from its rim, in the bind pose, once at load (`HELM_K`, `?helmk=` to try others); the other three helmets size from its box, so all four grow alike.
+- Checked: 1 / 1.18 / 1.3 compared side by side in the gallery, all four helmets front and side (`79_helmet_size.jpg`), and in the game camera; skills, new-program, mantle and gallery probes errors 0.
