@@ -108,3 +108,4 @@
 - 12-13 04:20 hanged thing Attack: new clip (arms raised high, then a whole-body lunge down and forward, both hands grabbing at chest height, a crouched recovery). Hit 1.00 → 1.06 s. Striker peak 12.6 m/s at the hit, last 0.15 s 0.86 m. `_qa/mg16/hanged_orig.glb` = the old file.
 - 12-13 04:51 templar: no clip change; the sword is fitted to the fist (grip in the fist hole in every clip), bladeAim uses the new blade line.
 - 12-13 05:18: 뼈 갑옷 등판·목깃이 정적 고정 → 흉갑 관절 가중치 스킨(움직임을 따라 휨). 해골 어깨는 그대로 위팔을 따라 돎.
+- 12-13 05:31: 보스 Attack1·Attack2·Leap — 칼 관절을 손에 고정(기사와 같은 GRIP_AUTO). 동작 파일은 그대로.

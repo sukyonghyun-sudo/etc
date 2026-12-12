@@ -851,7 +851,9 @@ const POSE_FIX = {"templar":{"mixamorigLeftShoulder_08":[-0.5469,-0.44,0.5781,-0
 // 12-13 (user DM 02:35 "they don't even hold the sword properly"): the knight's sword is a loose joint with its own track too, and through his strikes it slid
 // 11-31 cm against the fist; by the end of the first strike it hung behind his shoulder with the hand empty. It is held where the idle clip's first frame has
 // it, every frame, like the templar's (POSE_GRIP), the offset measured once from the template. ?gripold leaves it loose.
-const GRIP_AUTO = Q.has('gripold') ? {} : { knight: { node: /^Greatsword_joint/, hand: /R_wrist(_\d+)?$/, clip: 'Idle' } };
+// 12-13 05:31 (audit after the user's 04:04/04:01 photos, hands of every armed enemy): the forgotten knight (boss) has the same loose sword joint; from the
+// idle 45 cm (joint to wrist) it drifted to 30-112 cm in his strikes, the fist empty in the photos. Held the same way. ?gripold leaves both loose.
+const GRIP_AUTO = Q.has('gripold') ? {} : { knight: { node: /^Greatsword_joint/, hand: /R_wrist(_\d+)?$/, clip: 'Idle' }, boss: { node: /^Greatsword_joint/, hand: /^handr(_\d+)?$/, clip: 'Idle' } };
 function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM = null; const m = SkeletonUtils.clone(T.g.scene); let nd = null, hd = null; m.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; });
     const cl = T.g.animations.find(a => a.name.includes(G.clip)); if (nd && hd && cl) { const mx = new THREE.AnimationMixer(m); mx.clipAction(cl).play(); mx.setTime(0); m.updateMatrixWorld(true); T.gripM = hd.matrixWorld.clone().invert().multiply(nd.matrixWorld); mx.stopAllAction(); } }
   if (!T.gripM) return null; let nd = null, hd = null; A.model.traverse(o => { if (!nd && G.node.test(o.name)) nd = o; if (!hd && o.isBone && G.hand.test(o.name)) hd = o; }); return nd && hd ? [nd, hd, T.gripM] : null; }

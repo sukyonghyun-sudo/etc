@@ -9,7 +9,7 @@ const DIST = +(process.env.DIST || 0.9), KINDS = (process.argv[3] || 'templar,kn
   for (const k of KINDS) {
     const info = await p.evaluate(([k, LEFT]) => { for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; const e = __dbg.spawnEnemy(k); e.pos.set(0, 0, 0); e.root.rotation.y = 0; e.st = 'gal'; e.lift.position.y = 0; e.root.visible = e.model.visible = true; e.hp = e.maxHp = 1e9; window.__e = e;
       const bones = {}; e.model.traverse(o => { if (o.isBone) bones[o.name] = o; }); const N = Object.keys(bones);
-      const hand = LEFT ? N.find(n => /left.?hand$|lefthand(_\d+)?$|hand.?l$|l_wrist(_\d+)?$|hand_l$/i.test(n)) : N.find(n => /right.?hand$|righthand(_\d+)?$|hand.?r$|r_wrist(_\d+)?$|hand_r$/i.test(n)), mid = N.find(n => /(right.?hand.?middle1|r_middle1|middle_01_r|middle1_r)/i.test(n) || (/middle/i.test(n) && /r/i.test(n) && /1/.test(n) && /right|_r|r_/i.test(n)));
+      const hand = LEFT ? N.find(n => /left.?hand$|lefthand(_\d+)?$|hand.?l(_\d+)?$|l_wrist(_\d+)?$|hand_l$/i.test(n)) : N.find(n => /right.?hand$|righthand(_\d+)?$|hand.?r(_\d+)?$|r_wrist(_\d+)?$|hand_r$/i.test(n)), mid = N.find(n => /(right.?hand.?middle1|r_middle1|middle_01_r|middle1_r)/i.test(n) || (/middle/i.test(n) && /r/i.test(n) && /1/.test(n) && /right|_r|r_/i.test(n)));
       window.__hb = bones[hand]; window.__mb = bones[mid];
       const clips = [e.T.idle || 'Idle', ...(e.T.atks || []).map(a => a.n)].filter((c, i, a) => a.indexOf(c) === i && e.clip(c));
       return { hand, mid, clips: clips.map(c => [c, e.clip(c).duration]) }; }, [k, !!process.env.LEFT]);

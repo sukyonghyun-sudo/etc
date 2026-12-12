@@ -1092,3 +1092,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - After: top 1 % 7.3–7.9 cm (the bones' own thickness), beyond 8 cm 0.3–1 %; collar top 10 % 11.7–12.1 → 6.3–6.7 cm. Pictures `110_bone_tight.jpg`.
 - Regressions: gskills, gnewprog, gcancel, gmant, ggallery, gdig, gtouch errors 0; gboneback/gbonemove errors 0. gfinal (bone set not worn there) two runs: phone 111-228 calls, 0.59-1.25 M triangles - over R20's 210 / 1.2 M at single moments in both runs, the same spread as 04:30 (enemy count); K5 stays open.
 - Other armed enemies, hands from 2.2 m (`DIST=2.2 [LEFT=1] ghandgrip.js`): warden cleaver and lid, bell-ringer bell, flagellant whip, digger spade held in the photos; choir bare-handed; boss and the hero's three weapons still to check.
+
+## 12-13 05:31 — 보스 칼 쥐기 (K1 감사 중 발견)
+- Hands of every armed enemy from 2.2-3.2 m (`DIST=… [LEFT=1] ghandgrip.js`; the hand regex now also takes `handr_53`): the forgotten knight (boss) had an empty fist in his strikes; his sword joint drifted 30-112 cm from the wrist (45 cm in the idle), as the knight's did before 12-13 02:35.
+- Fix: `GRIP_AUTO.boss` (tpl.html), the knight's way: the sword held where the idle clip's first frame has it. `gswordhold.js`: 45 cm at every sampled moment; `gbossblade.js`: at each hit moment the blade points at the hero (before: behind him or hidden). `111_boss_grip.jpg`. `?gripold` the old way.
+- Hero (`gherogrip.js` now prints hand-to-weapon gaps): mace and scythe gaps the same at every moment (6-10 cm from the wrist-end joint); greatsword is part of the body mesh. Idle and run photos occluded - not judged.
+- Regressions: gbossrot (boss and warden dead true, errors 0), gskills, gcancel errors 0.

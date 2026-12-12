@@ -32,6 +32,8 @@
 | R19 | `node game/tools/qa/gmusic.js` | 배경음악·음량 | 재생, 슬라이더가 음량 바꿈 |
 | R20 | `node game/tools/qa/gfinal.js <outPrefix>` | PC·폰 프레임 비용 | 폰 그리기 ≤ 210, 삼각형 ≤ 1.2 M (12-13 04:30 값보다 나빠지지 않기) |
 | R22 | `node game/tools/qa/gbonemove.js <outDir>` | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가) |
+| R23 | `node game/tools/qa/gswordhold.js` | 칼 관절이 따로 있는 적(보스·기사·성전기사) 손↔칼 관절 거리, 대기·모든 공격 | 보스·기사는 모든 순간 같은 값 (성전기사는 칼날 겨누기로 달라짐 — R10 주먹 구멍 거리로 봄) |
+| R24 | `node game/tools/qa/gbossblade.js <outDir>` | 보스 타격 순간 칼날 방향(옆 5 m) | 사진: 칼이 주먹 안, 칼날이 주인공 쪽 |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)
