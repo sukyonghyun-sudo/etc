@@ -105,7 +105,7 @@ Each item lists what "done" means.
 - [x] Fireballs from left and right, longer tail, calmer core (2026-12-10 evening; brightness kept low because the user found the light too strong)
 - [x] Shader stutter during play removed; static prop matrices frozen; darker dust
 - [x] Two long frames about 1 s after play starts (0.5 s and 0.9 s): the first big garbage collection of loading leftovers (~33 MB); the loading cover now holds up to 1.5 s for it when play starts at once (12-12 12:05)
-- [ ] Ambient-occlusion pass re-fetches its override program per object type (about 0.8 ms a frame)
+- [x] Ambient-occlusion pass re-fetches its override program per object type (about 0.8 ms a frame): it also redrew the whole shadow map; now one normal material per mesh kind and no shadow redraw, render CPU 6.9 -> 5.3 ms; three mid-fight shader compiles (chain, choir shells, shadow depth) moved to the warm-up (12-12 12:41)
 - [ ] Ask whether the Fireball FX reference page is the user's own work
 
 ## From the systems audit (2026-12-10 night), open
