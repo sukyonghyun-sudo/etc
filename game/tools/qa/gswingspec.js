@@ -16,7 +16,7 @@ const { open } = require('./lib'); const fs = require('fs'); const [, , O, XQ] =
         pelvis: bones.coreIK ? +W(bones.coreIK).y.toFixed(3) : null, fwd: +(P.pos.clone().sub(p0).length()).toFixed(3), yaw: +P.root.rotation.y.toFixed(3),
         reachR: bones.upperarmR && bones.armR_end ? +W(bones.upperarmR).distanceTo(W(bones.armR_end)).toFixed(3) : null, reachL: bones.upperarmL && bones.armL_end ? +W(bones.upperarmL).distanceTo(W(bones.armL_end)).toFixed(3) : null,
         tipH: tip ? +tip.y.toFixed(3) : null };
-      const hp = bones.palmR ? W(bones.palmR) : null; r.hv = lastH && hp ? +(hp.distanceTo(lastH) * 60).toFixed(2) : 0; r.swK = +(P.swK || 0).toFixed(3); r.clip = P.curName; r.myR = +(P.model.rotation.y).toFixed(3); r.myY = +(P.model.position.y).toFixed(3); r.hl = hp ? hp.clone().applyMatrix4(inv).toArray().map(x => +x.toFixed(3)) : null; lastH = hp; rows.push(r); last = tip && tip.clone(); lastL = tl && tl.clone(); } return rows; }, [kick, N]).then(rows => { out[label] = rows; });
+      const hp = bones.palmR ? W(bones.palmR) : null; r.hv = lastH && hp ? +(hp.distanceTo(lastH) * 60).toFixed(2) : 0; r.swK = +(P.swK || 0).toFixed(3); r.stK = +(P.stK || 0).toFixed(3); r.clip = P.curName; r.myR = +(P.model.rotation.y).toFixed(3); r.myY = +(P.model.position.y).toFixed(3); r.hl = hp ? hp.clone().applyMatrix4(inv).toArray().map(x => +x.toFixed(3)) : null; lastH = hp; rows.push(r); last = tip && tip.clone(); lastL = tl && tl.clone(); } return rows; }, [kick, N]).then(rows => { out[label] = rows; });
   for (const k of [0, 1, 2]) { await sample('s' + k, k, 80); await step(40); }
   await sample('whirl', 'whirl', 170);
   await step(60); await sample('single', [0], 100); await step(60); await sample('combo', [0, 0.36, 0.86], 170);

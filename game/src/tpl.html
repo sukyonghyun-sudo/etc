@@ -867,6 +867,10 @@ function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + 
 // Which way round is chosen once, when the blend starts or the fade back to the guard begins: the shorter way, unless the two are more than about two-thirds of a turn
 // apart; then the way that carries the blade past the front of the body (a man lifts his sword back up in front of him, he does not swing it round behind his legs).
 const _swm = new THREE.Quaternion(), _swy = new THREE.Vector3();
+function swBones(P, r) { if (P._swB) return P._swB; const t = r.tk, L = [t.legL, t.leg2L, t.footL, t.legR, t.leg2R, t.footR, t.coreIK, r.chest, r.neck, r.sword, t.palmR, t.palmL, t.upperarmR, t.armR, t.armR && t.armR.children[0], t.upperarmL, t.armL, t.armL && t.armL.children[0]];
+  return P._swB = [...new Set(L.filter(Boolean))].map(o => [o, new THREE.Quaternion(), new THREE.Vector3()]); }
+function swLo(P, r, k, f) { const B = !SW_POP && k < 0.25 ? swBones(P, r) : null; if (B) for (const [o, q, p] of B) { q.copy(o.quaternion); p.copy(o.position); } f(k);
+  if (B) { const w = sm(0, 0.25, k); for (const [o, q, p] of B) { o.quaternion.slerp(_swqa.copy(q), 1 - w); o.position.lerp(p, 1 - w); } P.model.updateMatrixWorld(true); } }
 function swSlerp(P, a, b, t) { const pq = P._swQ || (P._swQ = new THREE.Quaternion()); swSlerpRaw(a, b, t, _swqa); _swqb.set(-b.x, -b.y, -b.z, -b.w); swSlerpRaw(a, _swqb, t, _swqb);
   let pick; if (!P._swQok || P._swK1 || t < 0.02) { const d = a.dot(b); if (Math.abs(d) > 0.5) pick = d >= 0 ? _swqa : _swqb;
       else { const ry = P.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), fr = q => (_swy.set(0, 1, 0).applyQuaternion(q), _swy.x * fx + _swy.z * fz);
@@ -984,9 +988,10 @@ class Actor {
       _tp.copy(S.hd).addScaledVector(_tz, -S.hd.dot(_tz)); const l2 = _tp.lengthSq(); if (SW_POP) { if (l2 < 0.04) _tp.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)); }
       else if (l2 < 0.06) { _swv.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)).normalize(); _tp.normalize().lerp(_swv, 1 - sm(0.02, 0.06, l2)); }   // the side the hands swing out to: eased over from the blade's heading to straight ahead (it switched in one frame)
       _tp.normalize();
-      if (!SW_POP && q2 <= 4e-4 && q2 > -0.02) { _swv.copy(_ts).addScaledVector(_tz, hh).addScaledVector(_tp, Math.sqrt(Math.max(q2, 0))); }   // the two arms' spheres just miss each other: eased from the meeting point over to the fallback below (it switched in one frame)
+      if (!SW_POP && q2 <= 4e-4 && q2 > -0.12) { _swv.copy(_ts).addScaledVector(_tz, hh).addScaledVector(_tp, Math.sqrt(Math.max(q2, 0))); }   // the two arms' spheres just miss each other: eased from the meeting point over to the fallback below (it switched in one frame;
+      // 12-13 06:45: the first easing window, 0.02 wide, was crossed in one frame by the scythe's third strike, q2 falling 0.02 a frame: hand 21 cm in a frame)
       if (q2 > 4e-4) _sm.copy(_ts).addScaledVector(_tz, hh).addScaledVector(_tp, Math.sqrt(q2));
-      else { _sm.copy(_ts).add(_tc).multiplyScalar(0.5); _sm.y -= 0.06; _tp.copy(_sm).sub(_ts); const b = _tp.dot(S.hd), c = _tp.lengthSq() - ra * ra; _sm.addScaledVector(S.hd, Math.max(0.05, -b + Math.sqrt(Math.max(0, b * b - c)))); if (!SW_POP && q2 > -0.02) _sm.lerp(_swv, sm(-0.02, 4e-4, q2)); }
+      else { _sm.copy(_ts).add(_tc).multiplyScalar(0.5); _sm.y -= 0.06; _tp.copy(_sm).sub(_ts); const b = _tp.dot(S.hd), c = _tp.lengthSq() - ra * ra; _sm.addScaledVector(S.hd, Math.max(0.05, -b + Math.sqrt(Math.max(0, b * b - c)))); if (!SW_POP && q2 > -0.12) _sm.lerp(_swv, sm(-0.12, 4e-4, q2)); }
       _sh.lerp(_sm, xk); }
     _tp.setFromMatrixPosition(_t2).multiply(_pv2).applyQuaternion(_tq2); _tj.copy(_sh).sub(_tp);   // the sword's origin, so the right hand's grip lands on that point
     _t4.compose(_tj, _tq2, _pv2);
@@ -1157,8 +1162,9 @@ class Actor {
     if (on) { this._rot(r.chest, fl.ax, a * 0.5); this._rot(r.chest, UPV, a * 0.3 * fl.side); this._rot(r.neck, fl.ax, a * 0.3); this._rot(r.head, fl.ax, a * 0.35); }
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
-    if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK)); else this._swQok = false;
-    if (stc) this.poseStance(r, sm(0, 1, this.stK) * (sv && !SW_POP ? 1 - sm(0, 1, this.swK) : 1), stS);   // 12-13 06:30 (mace / scythe audit): the guard stance was shut off outright while a posed strike had any weight at all, so it vanished the frame a strike began and came back whole the frame the strike's weight ran out (hands 14-20 cm in a frame); now it gives way as the strike takes over
+    if (sv) swLo(this, r, sm(0, 1, this.swK), k => this.poseSwing(r, this.swS, k));   // 12-13 06:45: the last quarter of a strike's weight lets go of every joint it moved (the arm solve and the fixed grip still held the arms fully at a weight of 0.003, and the scythe's hands jumped 22 cm the frame it let go)
+    else this._swQok = false;
+    if (stc) swLo(this, r, sm(0, 1, this.stK) * (sv && !SW_POP ? 1 - sm(0, 1, this.swK) : 1), k => this.poseStance(r, k, stS));   // (the guard stance likewise set the hands on its grip in full at any weight: scythe 14 m/s the frame it came on)   // 12-13 06:30 (mace / scythe audit): the guard stance was shut off outright while a posed strike had any weight at all, so it vanished the frame a strike began and came back whole the frame the strike's weight ran out (hands 14-20 cm in a frame); now it gives way as the strike takes over
     if (gp) this.poseGripL(r); if (this === player) { if (rk < 0.003 && this.st !== 'dead') this.aimHead(r, !(sv || th)); this.wrapHands(r); } this.toesFollow(r.tk); }
   // 12-12 20:55 (user DM 20:54: in the gallery the head turns away in the scythe swings): the clips turn the chest with the cut and the poses add more (the scythe's
   // turning reap up to 124 degrees), the neck only partly undoing it, so the head looked 92 degrees off where he faces. The eyes stay on the target: past HEAD_YAW
@@ -1374,6 +1380,12 @@ function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs';
   for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
+// 12-13 06:45 (mace audit): the wind-up turned the blade from where it was (F) to the cut's start by mixing the two directions as straight lines and rescaling; when
+// they point nearly opposite ways the mix passes through almost nothing and its direction flips in a frame (mace second strike: hands 16 m/s). Now the blade's whole
+// frame is turned from one to the other the short way round.
+const _fmA = new THREE.Quaternion(), _fmB = new THREE.Quaternion(), _fmM = new THREE.Matrix4(), _fmX = V3(), _fmZ = V3();
+function swFrameQ(d, x, out) { _fmX.copy(x).addScaledVector(d, -x.dot(d)).normalize(); _fmZ.crossVectors(_fmX, d).normalize(); return out.setFromRotationMatrix(_fmM.makeBasis(_fmX, d, _fmZ)); }
+function swFrameMix(F, wA) { swFrameQ(F.d, F.x, _fmA); swFrameQ(SW_V, SW_X, _fmB); _fmA.slerp(_fmB, wA); SW_V.set(0, 1, 0).applyQuaternion(_fmA); SW_X.set(1, 0, 0).applyQuaternion(_fmA); }
 const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * z, y, -Math.sin(ry) * x + Math.cos(ry) * z);   // hero frame (left, up, forward) to world
 const toHero = (ry, v, out) => out.set(Math.cos(ry) * v.x - Math.sin(ry) * v.z, v.y, Math.sin(ry) * v.x + Math.cos(ry) * v.z);
 // Where the sword and the feet are at strike time at (see ATK.sw). Wind-up: from wherever the blade was when the strike began (the guard, or the end of the last cut) up to
@@ -1388,7 +1400,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   pl(al, SW_V); pl(al + Math.PI / 2, SW_X); pl(al * W.cock, SW_HD); const az = Math.atan2(SW_HD.x, SW_HD.z);
   const drop = W.drop * (ph < 1 ? 0.25 * wA : ph < 2 ? 0.25 + 0.75 * (ph - 1) : 1 - 0.5 * sm(hit + W.tC, hit + W.tC + 0.4, at)), yaw = W.hy * az * (ph < 1 ? wA : 1);
   SW_H.fromArray(W.pv).addScaledVector(SW_HD, ext); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
-  if (wA < 1 && F) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); SW_H.lerp(F.h, 1 - wA); }
+  if (wA < 1 && F) { if (SW_POP) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); } else swFrameMix(F, wA); SW_H.lerp(F.h, 1 - wA); }
   const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() });
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   // the arms: cocked through the wind-up, thrown out in the first half of the cut so they are straight well before the contact, held out through it, eased a little after.
@@ -2029,7 +2041,7 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
   SW_V.set(Math.sin(L[0] * D) * Math.cos(L[1] * D), Math.sin(L[1] * D), Math.cos(L[0] * D) * Math.cos(L[1] * D)); SW_X.set(SW_V.z, 0, -SW_V.x).normalize();
   const ha = L[0] * L[5] * D; SW_HD.set(Math.sin(ha), -0.1, Math.cos(ha)).normalize(); const drop = C.drop * (t < C.T0 ? 0.5 * wA : SW_POP || t >= C.T0 + C.ramp ? 1 : 0.5 + 0.5 * sm(0, 1, (t - C.T0) / C.ramp));   // 12-13: it went from half to all of the sink in one frame at the end of the wind-up (pelvis 7.7 cm); now over the unwinding   // in the spin the arms point almost along the blade: both straight out, the blade carrying on from them
   SW_H.fromArray(C.pv).addScaledVector(SW_HD, L[2]); SW_H.y -= drop;
-  if (wA < 1 && F) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); SW_H.lerp(F.h, 1 - wA); }
+  if (wA < 1 && F) { if (SW_POP) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); } else swFrameMix(F, wA); SW_H.lerp(F.h, 1 - wA); }
   const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); S.xk = t < C.T0 ? wA : 1; S.xr = L[4]; S.gy = L[6]; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd);   // arms held out from the shoulders (see poseSwing)
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   S.tw = L[3] * (t < C.T0 ? wA : 1); S.yaw = 0; S.drop = drop; S.pit = 0.08;
