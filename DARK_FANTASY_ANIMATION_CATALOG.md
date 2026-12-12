@@ -28,7 +28,8 @@
 ## 적
 | 적 | 출처 | 비고 |
 |---|---|---|
-| templar / knight / boss | Fikso 세트 리타깃(`cfgTem/Pal/Boss.json`) | 같은 생성 동작 파이프라인으로 교체 가능(다음 과제) |
+| templar | 12-13: Magnific 생성 동작 6개 리타깃(`cfgTemMG.json`, chr3/temanim.glb) — 대기·걷기·내려베기·찌르기·쓰러짐 | 이전 Fikso 동작은 `?tmold` |
+| knight / boss | Fikso 세트 리타깃(`cfgPal/Boss.json`) | 같은 생성 동작 파이프라인으로 교체 가능(다음 과제) |
 | ghoul | 모델 자체 22클립 | |
 | apostate | 절차 동작(떠다님) | |
 | bellringer (종지기) | Magnific 생성(12-11): Meshy 자동 리그 + 문장으로 만든 동작 5개 — Idle(구부정하게 숨 고르기 4 s), Walk(절뚝이는 걸음 3 s, 제자리화, 0.63 m/s → 2.1배), Ring(종을 머리 위로 들어 세 번 흔듦 3.5 s, 울림 1.5/2.1/2.7 s), Attack(어깨 뒤로 감았다 대각으로 내려침 2.5 s, 타격 1.05 s), Death(무릎 꿇고 앞으로 엎어짐 3 s) | `tools/mergeclips.mjs`로 한 파일에 합침. 타격·울림 시각은 오른손 높이·속도를 재서 맞춤 |
@@ -93,3 +94,4 @@
 - 12-12 22:45 settings tabs and rarity frames: no clip changes.
 - 12-12 23:25 knock-back / fireballs / rotating bosses: no clip changes (the new bosses use their monsters' clips, scaled).
 - 12-12 23:50 gallery 피격: no clip changes; the procedural strike pose (swK) is now reset when the gallery returns the hero to the stage.
+- 12-13 00:27 templar (user DMs 23:12-23:13: walk read as a backward knee, attack / move / fall looked bad): Idle, Walk, Attack1, Attack2 and Death replaced by Magnific text-to-motion clips retargeted onto the templar's own rig (chr3/temanim.glb, cfgTemMG.json). Walk: upright forward march, 1.24 m/s at 1x, played at 1.8x for 2.25 m/s, knee forward in every in-play frame (smallest 8 cm). Attack1: overhead diagonal cut, clip 0.25-1.6 s, turned 0.7 rad, impact 0.8 s at 1.4x. Attack2: lunge thrust, clip 0.6-1.6 s, turned 0.6 rad, impact 0.5 s at 1.1x. Death: knees 0.8-1.4 s, face down 2.0-2.3 s; knock-down falls 0.8-2.3 and rises 2.3-0.8. New code layer bladeAim(): around each strike's impact the sword turns about the fist onto the forearm's line (the new wrists pointed the thrust's blade backwards). The unused crouched Run is dropped. `?tmold` = old set.

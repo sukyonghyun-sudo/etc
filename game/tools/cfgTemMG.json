@@ -1,0 +1,85 @@
+{
+ "source": "D:/claude-work/ashen-vale/_qa/magnific/tem/tem_src.glb",
+ "target": "../assets/chr3/templar.glb",
+ "out": "D:/claude-work/ashen-vale/_qa/magnific/tem/temanim_raw.glb",
+ "fps": 30,
+ "plain": true,
+ "inPlaceAll": true,
+ "skip": "Greatsword|Object",
+ "clips": [
+  {
+   "src": "t_idle",
+   "name": "TM Idle",
+   "loop": true
+  },
+  {
+   "src": "t_walk1",
+   "name": "TM Walk",
+   "loop": true
+  },
+  {
+   "src": "t_walk2",
+   "name": "TM Walk2",
+   "loop": true
+  },
+  {
+   "src": "t_atk1",
+   "name": "TM Attack1",
+   "from": 0.25,
+   "to": 1.6,
+   "yaw": -0.7
+  },
+  {
+   "src": "t_atk2",
+   "name": "TM Attack2",
+   "from": 0.6,
+   "to": 1.6,
+   "yaw": -0.6
+  },
+  {
+   "src": "t_death",
+   "name": "TM Death"
+  }
+ ],
+ "hips": "mixamorig:Hips_01",
+ "feet": [
+  "mixamorig:LeftFoot_057",
+  "L_Ankle"
+ ],
+ "map": {
+  "mixamorig:Hips_01": "Pelvis",
+  "mixamorig:Spine_02": "Spine1",
+  "mixamorig:Spine1_03": "Spine2",
+  "mixamorig:Spine2_04": "Spine3",
+  "mixamorig:Neck_05": "Neck",
+  "mixamorig:Head_06": "Head",
+  "mixamorig:LeftUpLeg_055": "L_Hip",
+  "mixamorig:LeftLeg_056": "L_Knee",
+  "mixamorig:LeftFoot_057": "L_Ankle",
+  "mixamorig:RightUpLeg_060": "R_Hip",
+  "mixamorig:RightLeg_061": "R_Knee",
+  "mixamorig:RightFoot_062": "R_Ankle",
+  "mixamorig:LeftShoulder_08": "L_Collar",
+  "mixamorig:LeftArm_00": "L_Shoulder",
+  "mixamorig:LeftForeArm_09": "L_Elbow",
+  "mixamorig:LeftHand_010": "L_Wrist",
+  "mixamorig:RightShoulder_031": "R_Collar",
+  "mixamorig:RightArm_032": "R_Shoulder",
+  "mixamorig:RightForeArm_033": "R_Elbow",
+  "mixamorig:RightHand_034": "R_Wrist"
+ },
+ "aim": {
+  "mixamorig:Spine_02": "mixamorig:Spine1_03",
+  "mixamorig:Spine1_03": "mixamorig:Spine2_04",
+  "mixamorig:Spine2_04": "mixamorig:Neck_05",
+  "mixamorig:Neck_05": "mixamorig:Head_06",
+  "mixamorig:LeftUpLeg_055": "mixamorig:LeftLeg_056",
+  "mixamorig:LeftLeg_056": "mixamorig:LeftFoot_057",
+  "mixamorig:RightUpLeg_060": "mixamorig:RightLeg_061",
+  "mixamorig:RightLeg_061": "mixamorig:RightFoot_062",
+  "mixamorig:LeftArm_00": "mixamorig:LeftForeArm_09",
+  "mixamorig:LeftForeArm_09": "mixamorig:LeftHand_010",
+  "mixamorig:RightArm_032": "mixamorig:RightForeArm_033",
+  "mixamorig:RightForeArm_033": "mixamorig:RightHand_034"
+ }
+}

@@ -1003,3 +1003,11 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Fix: `galPlace()` sets `Pl.swK = 0` with the other resets. One line; the game itself was never affected (its loop fades `swK`).
 - Checked (ggalseq, 6 first moves x 2 timings x 3 moments): every 피격 now stands; MG Hit still plays at weight 1. Before/after: `DARK_FANTASY_REPORTS/2026-12-12/95_gallery_hit.jpg`.
 - Regressions: gskills, gnewprog, gcancel, gtouch, ggallery, gmant all errors 0.
+
+## 2026-12-13 00:27 — templar walk, strikes and fall replaced (user DMs 23:12-23:13)
+- New clips: 6 Magnific text-to-motion clips (2,520 credits) retargeted onto the templar's own rig (`tools/retarget_mg.mjs` new plain mode + per-clip yaw, `tools/cfgTemMG.json`), loaded from `chr3/temanim.glb` and given the old clips' names, so every use picks them up. `?tmold` keeps the old set for comparison.
+- Walk: upright forward march instead of the crouched sideways shuffle. In play (gwshot, game fight) the knee points forward in every frame, smallest 8 cm (no backward knee). Played at 1.8x (planted foot 1.24 m/s at 1x, templar 2.25 m/s).
+- Strikes: overhead diagonal cut (impact clip 0.8 s at 1.4x = 0.57 s after the start) and a lunge thrust (0.5 s at 1.1x = 0.45 s). gtmhit: 6 hits in 20 s at exactly those clip times, as many as the old set. The thrust first went 38 deg to his left with the blade pointing back past his hip (gtmsword): clips turned (0.6 / 0.7 rad) and a new `bladeAim()` lines the blade up with the forearm around each impact; now the thrust reaches 0.87 m forward with the blade forward.
+- Fall: to the knees, then face down; knock-down uses 0.8-2.3 s and rises by running it back (chest offsets measured, gtmchest).
+- Checked on PC and the phone set (m/), gallery and game camera; regressions gskills, gnewprog, gcancel, ggallery, gmant, gtouch, gbossrot all errors 0. Picture: `DARK_FANTASY_REPORTS/2026-12-13/96_templar_clips.jpg`.
+- Still weak (own review): the fall's moment of hitting the ground kicks the feet up for about 0.1 s; the dark blade is hard to see against the night sky (same as before).

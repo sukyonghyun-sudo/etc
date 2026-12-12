@@ -96,7 +96,8 @@ function srcLocalsAt(A, time) { const chans = A.listChannels().map(sampler); con
 let holdW = null, holdSet = new Set(CFG.hold?.bones || []);
 if (CFG.hold) { const hl = srcLocalsAt(srcAnims.get(CFG.hold.clip), CFG.hold.t || 0); const hc = new Map(); holdW = nm => worldOf(S, S.byName.get(nm), hl, hc); }
 const clipList = CFG.clips.map(c => typeof c === 'string' ? { src: c, name: c } : c);
-for (const { src: clipName, name: outName, speed = 1, inPlace: clipInPlace, from: clipFrom, to: clipTo, loop: clipLoop } of clipList) { CFG.inPlace = clipInPlace ?? CFG.inPlaceAll;
+for (const { src: clipName, name: outName, speed = 1, inPlace: clipInPlace, from: clipFrom, to: clipTo, loop: clipLoop, yaw: clipYaw = 0 } of clipList) { CFG.inPlace = clipInPlace ?? CFG.inPlaceAll;
+  const Ry = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), clipYaw);   // yaw: turn the whole clip about the vertical (12-12: the templar's thrust went 38 deg to his left)
   const A = srcAnims.get(clipName); if (!A) { console.log('missing clip', clipName); continue; }
   const chans = A.listChannels().map(sampler); let dur = 0; for (const c of chans) dur = Math.max(dur, c.t[c.t.length - 1]);
   const T0 = clipFrom || 0; if (clipTo) dur = Math.min(dur, clipTo); dur -= T0;   // trim (loops cut on matching foot contacts)
@@ -119,8 +120,8 @@ for (const { src: clipName, name: outName, speed = 1, inPlace: clipInPlace, from
     // desired target worlds (virtual tree)
     const want = {};
     for (const nm of order) { const sn = MAP[nm]; const p = tParentAnat[nm];
-      if (sn && S.bind.has(sn)) { const D = (holdSet.has(nm) ? rot(holdW(sn)) : rot(sW(sn))).multiply(rot(sBind[sn]).invert()); const Q = D.multiply(rot(aligned[nm]));
-        let P, scl; if (nm === hipT) { const d = pos(sW(sn)).sub(sHipRestScene); d.y -= gOff; d.multiplyScalar(scaleK); if (CFG.inPlace) { d.x = 0; d.z = 0; } P = tHipSceneP.clone().add(d); scl = new Vector3(tHipSceneS, tHipSceneS, tHipSceneS); }
+      if (sn && S.bind.has(sn)) { const D = Ry.clone().multiply((holdSet.has(nm) ? rot(holdW(sn)) : rot(sW(sn))).multiply(rot(sBind[sn]).invert())); const Q = D.multiply(rot(aligned[nm]));
+        let P, scl; if (nm === hipT) { const d = pos(sW(sn)).sub(sHipRestScene); d.y -= gOff; d.multiplyScalar(scaleK); d.applyQuaternion(Ry); if (CFG.inPlace) { d.x = 0; d.z = 0; } P = tHipSceneP.clone().add(d); scl = new Vector3(tHipSceneS, tHipSceneS, tHipSceneS); }
         else { const pm = want[p].clone().multiply(relAligned[nm]); P = pos(pm); scl = new Vector3(); pm.decompose(new Vector3(), new Quaternion(), scl); }
         want[nm] = new Matrix4().compose(P, Q, scl); }
       else want[nm] = p ? want[p].clone().multiply(relAligned[nm]) : aligned[nm].clone(); }
@@ -145,6 +146,14 @@ for (const { src: clipName, name: outName, speed = 1, inPlace: clipInPlace, from
   console.log('clip', clipName, 'frames', nF, 'dur', dur.toFixed(2));
 }
 
+// ---------- plain (12-12, templar): body tracks only. The game seats that rig's sword, shield and fists itself (POSE_GRIP / POSE_SEAT / POSE_FIX), so no grip post here.
+if (CFG.plain) { const odoc = new Document(); const obuf = odoc.createBuffer(); const scn = odoc.createScene('anim'); const onodes = new Map();
+  const onode = nm => { if (!onodes.has(nm)) { const n = odoc.createNode(nm); scn.addChild(n); onodes.set(nm, n); } return onodes.get(nm); };
+  const acc = (type, arr) => odoc.createAccessor().setType(type).setArray(arr).setBuffer(obuf);
+  for (const C of out.clips) { const tin = acc('SCALAR', new Float32Array(C.frames).map((_, i) => i / FPS)); const anim = odoc.createAnimation(C.name);
+    const chan = (nm, path, type, arr) => { const smp = odoc.createAnimationSampler().setInput(tin).setOutput(acc(type, new Float32Array(arr))).setInterpolation('LINEAR'); anim.addSampler(smp); anim.addChannel(odoc.createAnimationChannel().setTargetNode(onode(nm)).setTargetPath(path).setSampler(smp)); };
+    for (const k in C.tracks) { if (CFG.skip && new RegExp(CFG.skip).test(k)) continue; chan(k, 'rotation', 'VEC4', C.tracks[k].r); if (k === hipT) chan(k, 'translation', 'VEC3', C.tracks[k].t); } }
+  await new NodeIO().write(CFG.out, odoc); console.log('wrote', CFG.out); process.exit(0); }
 // ---------- post: idle finger grip, greatsword on the right palm, write GLB
 const tByName = T.byName; const FING = /little|ring|middle|pointer|thumb/i;
 const idleA = tgtDoc.getRoot().listAnimations().find(a => a.getName() === (CFG.gripClip || 'Unsheathed Idle'));
