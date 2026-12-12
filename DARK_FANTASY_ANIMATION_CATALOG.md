@@ -101,3 +101,4 @@
 - 12-13 02:00 enemy attacks (all melee kinds): no new clips. In code: upper-body pose push AMP (ghoul 1.15, templar 1.25, knight 1.6, bellringer 1.35, warden 1.3, eater 1.6, bloat 1.15, flagellant 1.2, choir 1.5, digger 1.15, hanged 1.7), wind-up warp AW retuned for knight/eater/choir/hanged, 0.075/0.11 s hit-stop on a landed blow, digger Attack returns to Idle 0.6 s after the impact (rec), ghoul knock-down turned to fall with the shove. `?atkold` = before.
 - 12-13 02:10 HUD info trimmed: no animation changes.
 - 12-13 02:40 bone mantle: rigid pieces; each skull pauldron turns with the upper arm by 70 % of the arm's turn from the bind pose (MANT.follow, per frame). No clip changes.
+- 12-13 02:55 dual-sword plan only (planned: 7 hero clips, dual idle / run and a five-strike combo, spec first): no changes yet.

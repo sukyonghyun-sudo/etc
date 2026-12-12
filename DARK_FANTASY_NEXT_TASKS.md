@@ -300,6 +300,8 @@ Each item lists what "done" means.
 - [x] (12-13 02:10) Too much on screen (user 01:53): research `DARK_FANTASY_HUD_INFO_RESEARCH.md`; common enemy bars only 3.5 s after the last blow, monster tips once ever and one per 10 s, repeating event lines once, feed 4 lines, gold pickups merged
 - [x] (12-13 02:40, user 12-12 23:02) Bone armour worn again: bone mantle as three rigid pieces (collar on the chest, a skull pauldron on each collarbone fitted to the knight's pauldron it replaces, turning 70 % with the upper arm); bone fists back (101_bone_armour.jpg)
 - [ ] Bone pauldron mid-swing: the ribs of the raised arm's pauldron fan out under the arm (seen from the front); try a lower follow on the raise or trim the lowest ribs
+- [x] (12-13 02:55, user 12-12 23:02) 4th weapon plan: dual swords (`DARK_FANTASY_DUAL_SWORD_PLAN.md`) sent
+- [ ] Dual swords: build after the user's go-ahead (~5,500 credits: sword pair model + 7 clips)
 - [ ] Optional: enemy bars for the targeted enemy only (a setting), if the fights still read busy
 - [x] Ghoul knock-down uses a forward fall: now turned with the shove so it falls away from the hero (12-13 02:00)
 - [ ] Hero 피격 end in a fight: left hand jumps up to 48 cm in one frame when it takes the handle again (seen 12-13 00:40, gscy2)
