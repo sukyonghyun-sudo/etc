@@ -102,3 +102,4 @@
 - 12-13 02:10 HUD info trimmed: no animation changes.
 - 12-13 02:40 bone mantle: rigid pieces; each skull pauldron turns with the upper arm by 70 % of the arm's turn from the bind pose (MANT.follow, per frame). No clip changes.
 - 12-13 02:42 dual-sword plan only (planned: 7 hero clips, dual idle / run and a five-strike combo, spec first): no changes yet.
+- 12-13 02:56 UI panel textures: no animation changes.

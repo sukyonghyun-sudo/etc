@@ -1052,3 +1052,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ## 2026-12-13 02:42 — dual swords planned (user DM 12-12 23:02)
 - Research and plan: `DARK_FANTASY_DUAL_SWORD_PLAN.md` (Nioh dual swords, Lost Ark Deathblade, Elden Ring paired weapons, balance threads). One item = a pair; five-strike combo at about 40 % a blow; 'blood rhythm' stacks spent on the finisher; skills change shape only; lightest WPHYS. Needs a sword-pair model and 7 clips, about 5,500 credits; waiting for the user's go-ahead. No code changed.
+
+## 2026-12-13 02:56 — UI step 4: painted panel interiors (user DM 12-12 22:21)
+- Six seamless textures generated with Magnific (two each: scorched leather, dark slate, sooty blackened iron; 480 credits), checked tiled 2x2 for seams, cut to 512 px webp with contrast and brightness set to a mean of 22/255 (the old fill's 12-17 plus a little), spread 5.
+- `ui.css .pn`: the old grain and gradient stay as shading over a 384 px tile (`--ptex`, default `assets/ui/bg_iron.webp`); `?ptex=leather|slate|none` to compare (ui_sys.js).
+- Compared in the settings and bag panels with new probe `tools/qa/gptex.js`: iron chosen (warm soot, sits with the bronze trim and the hammered frame; leather reads busier, slate cold). Empty panel area brightness 19.5 -> 23.7 of 255; text and buttons unchanged. `DARK_FANTASY_REPORTS/2026-12-13/102_panel_texture.jpg`. Regressions gaeset (desktop, phone), gtouch, ggallery, gskills: errors 0.

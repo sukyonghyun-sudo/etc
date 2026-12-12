@@ -1,3 +1,5 @@
+// 12-13 UI step 4 (user 12-12 22:21: the panels' insides are code-drawn gradients): a painted tile (Magnific, 512 px, darkened to the old fill's brightness) under every panel's grain and shading; ?ptex=iron|leather|slate|none to compare
+{ const t = Q.get('ptex'); if (t && /^(iron|leather|slate|none)$/.test(t)) document.documentElement.style.setProperty('--ptex', t === 'none' ? 'none' : 'url(assets/ui/bg_' + t + '.webp)'); }   // iron (sooty blackened plate) by default: warm like the bronze trim and the hammered frame
 // ================================================================ RPG SYSTEMS: stats · items · loot · xp · skills · quests · buffs · save
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';

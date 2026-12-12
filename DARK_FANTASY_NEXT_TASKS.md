@@ -288,7 +288,8 @@ Each item lists what "done" means.
   - [x] (22:30) Step 2: the bag as one wide panel (equipment and figure · stats the gear gives · bag), stacked when a phone is upright (92_bag_wide.jpg)
   - [x] (22:45) Step 3: settings in side tabs (소리 / 화면 / 전투 표시 / 접근성; there are no key settings yet, so no controls tab), rarity frames on item cells (4 rarities, not 6) (93_settings_rarity.jpg)
   - [ ] Optional: title menu on an iron plate
-  - [ ] Step 4 (user 22:21): painted panel interiors in place of the CSS gradients
+  - [x] Step 4 (user 22:21): painted panel interiors in place of the CSS gradients
+    - [x] (12-13 02:56) done: painted iron panel tile under every panel (102_panel_texture.jpg)
 - [x] (23:25) Knock-back cut (greatsword strike 3 3.0 -> 1.7 m, mace 1.45 -> 1.15 m), fireballs cut to about a quarter, boss waves rotate four bosses (user 22:23, 22:55)
 - [x] (23:50) Gallery 피격 sat in the air after a strike / leap: strike pose weight now reset when the gallery puts him back (user 23:14)
 - [x] (12-13 00:27) Templar walk / strikes / fall replaced with new generated clips; knee forward in every in-play frame; blade lined up with the forearm at impact (user 23:12-23:13)
