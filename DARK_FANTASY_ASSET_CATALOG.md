@@ -160,3 +160,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 07:20 6-hour report: no new assets (the page reuses the report images 45-58 and one UI mockup listed above).
 
 - 12-12 11:26 Judgement crowd fix: no new assets (the shared pillar and the flames at the other targets' feet reuse the existing pillar shader and flame sprites).
+- 12-12 12:05 start long-frame fix: no new assets.

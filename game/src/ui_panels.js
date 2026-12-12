@@ -2,7 +2,8 @@
 const PNL = {}; $$('.panel').forEach(p => PNL[p.id.slice(2)] = p);
 const openP = new Set(); let zTop = 10, backToPause = false;
 const SIDE = new Set(['inv', 'char']);
-const uiPaused = () => started && openP.size > 0;
+let coverHold = false;   // the game clock waits under the loading cover (uiBoot)
+const uiPaused = () => started && (openP.size > 0 || coverHold);
 // A menu that covers the whole phone screen (user DM 12-11 23:29: learning a skill "restarted the game" on the iPhone; Safari drops a page that uses too
 // much memory and reloads it, which lands on the title): behind such a panel the 3D picture is not drawn at all, and the resolution scaler does not climb
 // while the game is paused (a paused frame is cheap, so it used to raise the resolution and reallocate every render target in the menu).
@@ -293,7 +294,10 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
   // pre-compile the direct-to-screen portrait path while the loading screen is still up
   renderPortrait($('#dollc'), 172, 250, player.pos.clone().add(V3(0, 1.3, -4)), player.pos.clone().add(V3(0, 1, 0)), 30);
   { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); }
-  const ld = $('#load'); ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850);
+  const ld = $('#load'), lift = () => { coverHold = false; ld.style.pointerEvents = 'none'; ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850); };
+  // 12-12: the big garbage collection after loading (the heap drops ~33 MB; 75-750 ms) fell in the first second of play when play starts at once (a reload in
+  // the middle of play, autoplay). Then, where the browser reports its heap (Chrome), the cover stays up and the game clock waits until that collection has run
+  // (the heap falls by 16 MB or more), at most 1.5 s. From the title the player is not playing yet, so the cover lifts at once as before.
   if (!started) { titleOn = true; refreshTitle(); $('#title').classList.add('on'); } else { uiDirty.all = true; }
   // The page was reloaded in the middle of play (the phone took the GPU away, or Safari dropped the page for memory): straight back into the saved game
   // instead of the title, which looked like the game had started over. Sound needs a touch on phones, so it starts with the first one.
@@ -302,6 +306,7 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
       let why = '화면 다시 불러옴', st = null; try { const L = sessionStorage.getItem('av_lost'), H = sessionStorage.getItem('av_hb'); if (L) { st = JSON.parse(L); why = '다시 불러옴(그래픽 회수)'; } else if (H) { st = JSON.parse(H); why = '다시 불러옴(사파리)'; } sessionStorage.removeItem('av_lost'); sessionStorage.removeItem('av_hb'); } catch (er) { }
       feed(why + ' · 저장된 곳에서 이어 함' + (st && st.w ? ` · 웨이브 ${st.w}${st.b ? ' 보스전' : ''} · 적 ${st.n}` : ''), '#a48e68');
       const un = () => { sfxOn(); ambience(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
-  if (IS_TOUCH) document.body.classList.add('touch'); }
+  if (IS_TOUCH) document.body.classList.add('touch');
+  const pm = performance.memory; if (started && pm) { coverHold = true; let h0 = pm.usedJSHeapSize, n = 0; const w = setInterval(() => { const h = pm.usedJSHeapSize; if (h < h0 - 16 * 1048576 || ++n >= 15) { clearInterval(w); lift(); } h0 = Math.max(h0, h); }, 100); } else lift(); }   // (after the resume above, which starts play)
 const UIDBG = { tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
   learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear

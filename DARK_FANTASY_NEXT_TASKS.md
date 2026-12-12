@@ -104,7 +104,7 @@ Each item lists what "done" means.
 - [ ] Templar: blade still crosses his own shield for a few frames in both attacks; Attack1 bends him double and turns his back in recovery (authored clip)
 - [x] Fireballs from left and right, longer tail, calmer core (2026-12-10 evening; brightness kept low because the user found the light too strong)
 - [x] Shader stutter during play removed; static prop matrices frozen; darker dust
-- [ ] Two long frames about 1 s after play starts (0.5 s and 0.9 s): cause not found, not shader compiles
+- [x] Two long frames about 1 s after play starts (0.5 s and 0.9 s): the first big garbage collection of loading leftovers (~33 MB); the loading cover now holds up to 1.5 s for it when play starts at once (12-12 12:05)
 - [ ] Ambient-occlusion pass re-fetches its override program per object type (about 0.8 ms a frame)
 - [ ] Ask whether the Fireball FX reference page is the user's own work
 

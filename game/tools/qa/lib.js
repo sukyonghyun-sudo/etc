@@ -3,7 +3,7 @@
 const { chromium, webkit } = require('playwright-core'); const fs = require('fs'), path = require('path');
 const ROOT = process.env.AV_ROOT || path.resolve(__dirname, '../../..');
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
-async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'game/index.html', ctxOpts = {} } = {}) {
+async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'game/index.html', ctxOpts = {}, cover = true } = {}) {
   // ENGINE=webkit: Playwright's WebKit (Safari's engine; set PLAYWRIGHT_BROWSERS_PATH to where it is installed, e.g. _tools/ms-playwright) for Safari-only questions
   const b = process.env.ENGINE === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });
@@ -14,6 +14,8 @@ async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'g
   p.on('pageerror', e => { errs.push(e.message); console.log('ERR:', e.message.slice(0, 300)); }); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) console.log('CERR:', m.text().slice(0, 200)); });
   await p.addInitScript(() => localStorage.setItem('av_zoom', '0.85'));
   const t0 = Date.now(); await p.goto('http://av.test/' + page + query); await p.waitForFunction(() => window.__ready, null, { timeout: 300000 }); console.log('ready in', ((Date.now() - t0) / 1000).toFixed(1), 's');
+  // 12-12: when play starts at once the loading cover holds the game clock until the post-load garbage collection has run (<= 1.5 s); wait for it to lift
+  if (cover) await p.waitForFunction(() => { const l = document.getElementById('load'); return !l || l.style.opacity === '0'; }, null, { timeout: 30000 });
   const step = (n, dt = 1 / 30) => p.evaluate(([n, dt]) => window.__step(n, dt), [n, dt]);
   return { b, p, errs, step, shot: async (file, clip) => { await p.screenshot({ path: file, ...(clip ? { clip } : {}) }); console.log('shot', path.basename(file)); } };
 }
