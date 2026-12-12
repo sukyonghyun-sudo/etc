@@ -1,6 +1,6 @@
-// Helmets front on, whole figure, plate cuirass (12-12 user DM 18:59): the four helmets on one page build. usage: node ghelmfront.js outDir prefix [page]
-const { open } = require('./lib'); const fs = require('fs'); const [, , O, pre, page] = process.argv; fs.mkdirSync(O, { recursive: true });
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq', width: 700, height: 900, page: page || undefined });
+// Helmets front on, whole figure, plate cuirass (12-12 user DM 18:59): the four helmets on one page build. usage: node ghelmfront.js outDir prefix [page] [extra query]
+const { open } = require('./lib'); const fs = require('fs'); const [, , O, pre, page, xq] = process.argv; fs.mkdirSync(O, { recursive: true });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq' + (xq || ''), width: 700, height: 900, page: page || undefined });
   await step(8); await p.click('#tgal'); await step(10); await p.addStyleTag({ content: '#gal{opacity:0!important;pointer-events:none!important}' }); await p.evaluate(() => { __dbg.gal.auto = false; });
   const setTo = async (k, l) => { for (let i = 0; i < 13; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === l) return; await p.evaluate(k => document.querySelector(`[data-gs="${k}"][data-d="1"]`).click(), k); await step(1); } throw new Error('no ' + l); };
   await setTo('rar', '희귀'); await setTo('chest', '판금 흉갑');

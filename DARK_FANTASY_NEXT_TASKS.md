@@ -278,4 +278,9 @@ Each item lists what "done" means.
 - [x] (20:50, user 20:34 "a new game starts in something odd": the starter chest is 사슬 갑옷, so the trial was everyone's first look; reverted to the mail cape) (18:50, user 18:17 "try a few first") 사슬 갑옷 as a whole torso replacing the plate (trial). Waiting: the user's verdict; if good, the same for 납골당 갑옷 (rib-cage cuirass) and 성전기사 갑주 (plate under a white surcoat), about 1,300 credits each. If not, back to the mantle (c_mail is still in assets).
 - [x] (18:50, user 18:45) Front-view sheet of every armour piece worn (81_armour_front.jpg).
 - [x] (20:50, user 20:05) Back of the head driven into the body: neck 50 % longer, back plate collar lowered behind the head (84_nape.jpg).
+- [x] (21:50, user 20:50 "armour worse than our base armour has no reason to exist") Cut: 사슬 갑옷 mail cape, 납골당 bone mantle, 성전기사 mantle, 뼈 주먹 bracers and 무덤 장화 cuffs no longer worn; those kinds show the knight's own pieces, tinted. Kept: 강철 손아귀, 강철 각반, the three helmets (86_armour_cut.jpg).
+- [x] (21:50, user 20:52 "helmets still a bit big") Helmet width / shoulder span 0.52 -> 0.47, each helmet on its own (`?helmr=` to try others; 87_helmet_size.jpg).
+- [x] (21:50, user 20:54) Head turned away during scythe swings: head held within 30 deg of where it looks standing (92 -> 37 deg on strike 3; 88_scythe_head.jpg). Left: 심판 (skill pose) not limited yet, head up to ~55 deg.
+- [x] (21:50, user 21:08 "legs bent like that, audit everything") Leg audit of every monster and hero clip (`tools/qa/gpose.js`) and a leg fixer for monsters (knee kept to the front, airborne knee folded at most 75 deg (40 behind the hip), foot within 50 deg of facing; 89_legs.jpg).
+- [ ] Hero legs: the audit flags crouched / rolling frames only (checked on pictures); revisit if the user sees a bad hero leg.
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation

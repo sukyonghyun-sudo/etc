@@ -158,7 +158,10 @@ for (const part of ['body', 'clothes']) { const sm = NAPE < 1 && LOOK[part] && L
     if (v.y > y0) { const w = (1 - sst(1.0 * hc, 2.0 * hc, Math.abs(v.x - ph.x))) * sst(ph.z + 0.2 * hc, ph.z - 0.2 * hc, v.z); v.y = y0 + (v.y - y0) * (1 - (1 - NAPE) * w); }
     v.applyMatrix4(Bi); P3.set([v.x, v.y, v.z], i * 3); }
   g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); }
-const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.045), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.2, 0, 0], [1.026, 0, 0], [0.962, +(new URLSearchParams(location.search).get('crownup') || 0.24), 0]];   // 19:15 (user DM: the crown too low?): yes, its spike tips were lined up with the helm's top, so the bowl under the ring sat 6 cm below the knight's own helm and sank into the back plate; lifted so the bowls match and the spikes rise above
+// 20:55 (user DM 20:52: the helmets still look a bit big): measured again, helmet width / shoulder span was 0.52-0.54. Each refitted to HELM_R of it (the knight's
+// helm by HELM_K, the others by their own HELM_FIT size, all scaling with HELM_K); ?helmr= tries another target.
+const HELM_R = +(new URLSearchParams(location.search).get('helmr') || 0.47);
+const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 0.846 * HELM_R / 0.45), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.294, 0, 0], [1.101, 0, 0], [1.035, +(new URLSearchParams(location.search).get('crownup') || 0.24), 0]];   // 19:15 (user DM: the crown too low?): yes, its spike tips were lined up with the helm's top, so the bowl under the ring sat 6 cm below the knight's own helm and sank into the back plate; lifted so the bowls match and the spikes rise above
 { const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
   if (hm && HELM_K !== 1) { const g = hm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), bw = new THREE.Box3(), Bi = hm.bindMatrix.clone().invert();   // 18:13 (user DM: the helmet looks smaller than a man's head): the knight's helmet grown HELM_K about a point a quarter up from its rim, so it grows up and out rather than down into the collar; the other helmets are sized from it
     for (let i = 0; i < q0.count; i++) bw.expandByPoint(v.fromBufferAttribute(q0, i).applyMatrix4(hm.bindMatrix)); const pv = bw.getCenter(V3()); pv.y = bw.min.y + (bw.max.y - bw.min.y) * 0.25;
@@ -184,7 +187,9 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
 // 12-12 18:20 the whole-torso mail (t_mail) was tried on 사슬 갑옷; 20:34 the user saw the new game start in it ("something odd") - the starting chest is
 // 사슬 갑옷, so the trial changed everyone's first look. Back to the mail cape over dark iron plate. MANT_WHOLE (hide the cuirass) stays for a later whole-torso kind.
-const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+// 20:50 (user DM: "a towel-sized thing called a mantle"; armour worse than the knight's own has no reason to exist): the mail cape, the bone and the templar
+// mantles all looked worse than the bare cuirass beside it, so no chest kind adds a mantle now; each keeps its finish (CHEST_TINT), the starter's is the knight's own.
+const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, null, null], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -253,7 +258,9 @@ function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.b
 // limb's length x LIMB_FIT[0] and its girth x LIMB_FIT[1] (over the knight's own plate), rolled about the limb by LIMB_FIT[2] (right) / [3] (left),
 // moved LIMB_FIT[4] x length toward the hand / foot. Finish of the gloves / boots at 45 %.
 const LIMB = { g: { m: {}, kind: -1, part: 'arms', bones: ['armR_053', 'armL_028'] }, b: { m: {}, kind: -1, part: 'legs', bones: ['leg2R_020', 'leg2L_017'] } };
-const LIMB_N = { g: [null, 'g_steel', 'g_bone'], b: [null, 'b_grave', 'b_steel'] };
+// 12-12 20:50 (user DM: armour that looks worse than the knight's own has no reason to exist): judged side by side with the knight's own pieces, the bone fist
+// (brown wraps) and the grave boots (droopy bandages) looked worse, so those kinds wear the knight's own piece in their own finish (LIMB_TINT); steel kept.
+const LIMB_N = { g: [null, 'g_steel', null], b: [null, null, 'b_steel'] }, LIMB_TINT = { g: [null, null, [1.12, 1.05, 0.86]], b: [null, [0.74, 0.7, 0.64], null] };
 const LIMB_FIT = { g: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]], b: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]] };   // 17:50: snug now the knight's own piece is not under it; flipped: each model's flared end (cuff, knee plate) was at the wrist / ankle
 function axisOf(pts) { const c = V3(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length); const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j]; }
@@ -300,7 +307,7 @@ cutRegion('arms', 'fore', LIMB.g.bones); cutRegion('legs', 'shin', LIMB.b.bones)
 function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; setCut(L.part, g === 'g' ? 'fore' : 'shin', !!L.m[k]); }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
-const CHEST_TINT = [[0.66, 0.68, 0.74], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
+const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
 function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
   for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
@@ -315,7 +322,7 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, -0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame; 15:02 the blade turned round, the point at x -0.77)
 function applyGearLook(E = EQ) {   // E: the gallery shows other gear without touching what is worn
-  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves); paintPart('legs', E.boots); paintPart('Material.001', E.weapon);
+  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves, E.gloves && LIMB_TINT.g[E.gloves.v]); paintPart('legs', E.boots, E.boots && LIMB_TINT.b[E.boots.v]); paintPart('Material.001', E.weapon);
   { const P = LOOK.clothes; if (P) { const c = E.chest ? CLOTH[E.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
   const wc = wcOf(E.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = E.weapon ? FIN[E.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (E.weapon && E.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
   shapeBlade(wc === 'gs' ? (E.weapon ? E.weapon.v : 0) : wc); }

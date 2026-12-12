@@ -179,3 +179,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 19:40 crown lift: no new assets.
 - 12-12 18:25 bone mantle back: no new assets (c_bone's back slab left out when fitted).
 - 12-12 20:50 back of the head / starting chest: no new assets; props/t_mail.glb (and m/, k/ copies) is no longer loaded (사슬 갑옷 back on c_mail), kept for a later whole-torso kind.
+- 12-12 21:50 armour cut (user 20:50): props/c_mail, c_bone, c_templar, g_bone and b_grave (and m/, k/ copies) are no longer loaded (they looked worse than the knight's own plate); kept in assets, licences as listed above. g_steel, b_steel and the three helmets are still worn. Helmets fitted to 0.47 of the shoulder span. No new assets.

@@ -110,7 +110,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -792,6 +792,13 @@ function gripMirror() { const R = new THREE.Matrix4().fromArray(THR.gR), r = pla
 function handBones(model, s) { const by = {}; model.traverse(o => { if (o.isBone) by[o.name.replace(/_\d+$/, '').toLowerCase()] = o; }); s = s.toLowerCase();
   const f = ['pointer', 'middle', 'ring', 'little'].map(n => [by[n + 2 + s], by[n + 3 + s], by[n + 4 + s], by[n + 4 + s + '_end']]), th = [by['thumb2' + s], by['thumb3' + s], by['thumb3' + s + '_end']];
   return f.every(c => c.every(Boolean)) && th.every(Boolean) ? { f, th, sg: 0 } : null; }
+const KNEE_MAX = 75 * Math.PI / 180, KNEE_BACK = +(Q.get('kneeback') || 40) * Math.PI / 180, KNEE_TOL = 20 * Math.PI / 180, FOOT_TOL = 50 * Math.PI / 180, LEG_OFF = Q.has('nolegfix'), LEG_SKIP = new Set(['ghoul', 'eater']), _lf = V3(), _lh = V3(), _lk = V3(), _la = V3(), _lx = V3(), _ln = V3(), _ld = V3(), _lc = V3(), _lt = V3();
+// a leg's hip, knee, ankle and toe joints, whichever naming the rig uses (Mixamo-style, the generated rigs, the knight's and the boss's)
+function legChains(m) { const by = {}; m.traverse(o => { if (o.isBone) by[o.name.replace(/^mixamorig/, '').replace(/_\d+$/, '')] = o; }); const pick = a => a.map(n => by[n]).find(Boolean), out = [];
+  for (const [s, Sd, l] of [['L', 'Left', 'l'], ['R', 'Right', 'r']]) { const H = pick([Sd + 'UpLeg', 'Upper_leg' + s, s + '_leg', 'thigh_stretch' + l, 'leg' + s]), K = pick([Sd + 'Leg', 'Bottom_low_leg' + s, s + '_knee', 'leg_stretch' + l, 'leg2' + s]),
+      A = pick([Sd + 'Foot', 'Foot' + s, s + '_ankle', 'foot' + l, 'foot' + s]), T = pick([Sd + 'ToeBase', 'Toe' + s, s + '_toes', 'toes_01' + l, 'foot' + s + '_end']); if (H && K && A && T) out.push({ H, K, A, T }); }
+  return out; }
+const HEAD_YAW = +(new URLSearchParams(location.search).get('headyaw') || 30) * Math.PI / 180, _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion();
 const _wa = V3(), _wd = V3(), _wj = V3(), _we = V3(), _wv = V3(), _wk = V3(), _wq = new THREE.Quaternion();
 function findRig(model) { let head = null, sword = null; const B = {}; model.traverse(o => { const n = o.name; if (!sword && /^Greatsword_joint/i.test(n)) sword = o; if (!o.isBone) return; if (!head && /^(mixamorig)?headx?_?\d*$/i.test(n)) head = o;
     const m = /^(leg2?[LR]|foot[LR]|toe[LR]|coreIK|spine_2|upperarm[LR]|arm[LR]|palm[LR])_\d+$/.exec(n); if (m) B[m[1]] = o; });
@@ -934,6 +941,23 @@ class Actor {
     this.fix = Object.entries(F).filter(([n]) => by[n]).map(([n, q]) => [by[n], new THREE.Quaternion(...q), W[n] ? new THREE.Quaternion(...W[n]) : null]);
     if (S && by[S.node]) { by[S.node].position.fromArray(S.position); by[S.node].quaternion.fromArray(S.quaternion); }
     const H = POSE_GRIP[this.nm]; this.grip = H && by[H.node] && by[H.hand] ? [by[H.node], by[H.hand], new THREE.Matrix4().compose(V3().fromArray(H.position), new THREE.Quaternion().fromArray(H.quaternion), V3(H.scale, H.scale, H.scale))] : null; }
+  // 12-12 21:20 (user DM 21:08, a photo of the templar running in the gallery: "legs still bent like that ... check them all"): the generated and retargeted
+  // clips twist some legs so the knee bends out sideways or backwards and the foot turns round (tools/qa/gpose.js measures every clip). After the clip, for
+  // each leg of a living monster: the knee is swung about the hip-ankle line (hip and ankle stay where the clip put them) until it points within KNEE_TOL of
+  // his facing; a foot off the ground folds its knee at most KNEE_MAX (the run's heel kicked up behind him, sole to the sky, read as a broken leg); a foot
+  // turned more than FOOT_TOL from his facing is turned back about the vertical at the ankle. Crawlers are left as they are.
+  legFix() { if (this === player || !this.alive || this.vis === false || LEG_OFF || LEG_SKIP.has(this.nm)) return; const L = this._legs || (this._legs = legChains(this.model)); if (!L.length) return;
+    this.root.updateMatrixWorld(true); const ry = this.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry); _lf.set(fx, 0, fz);
+    let y0 = 1e9; for (const l of L) y0 = Math.min(y0, l.A.matrixWorld.elements[13]);
+    for (const l of L) { const air = l.A.matrixWorld.elements[13] - y0; _lh.setFromMatrixPosition(l.H.matrixWorld); _lk.setFromMatrixPosition(l.K.matrixWorld); _la.setFromMatrixPosition(l.A.matrixWorld);
+      _lx.copy(_la).sub(_lh); const len = _lx.length(); if (len < 1e-4) continue; _lx.multiplyScalar(1 / len); _ln.copy(_lk).sub(_lh); _ln.addScaledVector(_lx, -_ln.dot(_lx));
+      _ld.copy(_lf).addScaledVector(_lx, -_lf.dot(_lx)); const nl = _ln.length(), dl = _ld.length();
+      if (nl > 0.04 * len && dl > 0.35) { _ln.multiplyScalar(1 / nl); _ld.multiplyScalar(1 / dl); const a = Math.atan2(_lc.crossVectors(_ln, _ld).dot(_lx), _ln.dot(_ld));
+        if (Math.abs(a) > KNEE_TOL) { this._rot(l.H, _lx, a - Math.sign(a) * KNEE_TOL); l.H.updateWorldMatrix(false, true); } }
+      if (air > 0.12 * len) { _lk.setFromMatrixPosition(l.K.matrixWorld); _la.setFromMatrixPosition(l.A.matrixWorld); _ln.copy(_lk).sub(_lh); _ld.copy(_la).sub(_lk); const th = _ln.angleTo(_ld), km = (_lh.x - _la.x) * fx + (_lh.z - _la.z) * fz > 0.15 * len ? KNEE_BACK : KNEE_MAX;   // a foot in the air: the knee folds at most KNEE_MAX, a foot lifted behind the hip at most KNEE_BACK (12-12 21:55: at 75 the templar's rear foot still hung at knee height behind him)
+        if (th > km) { _lc.crossVectors(_ln, _ld).normalize(); this._rot(l.K, _lc, km - th); l.K.updateWorldMatrix(false, true); } }
+      _la.setFromMatrixPosition(l.A.matrixWorld); _lt.setFromMatrixPosition(l.T.matrixWorld).sub(_la); if (_lt.x * _lt.x + _lt.z * _lt.z < 1e-6) continue;
+      const b = Math.atan2(fz * _lt.x - fx * _lt.z, fx * _lt.x + fz * _lt.z); if (Math.abs(b) > FOOT_TOL) this._rot(l.A, UPV, Math.sign(b) * FOOT_TOL - b); } }
   applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
     for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); }
     const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); } }   // the sword goes where the hand is
@@ -1012,10 +1036,21 @@ class Actor {
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
     if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK));
     if (stc) this.poseStance(r, sm(0, 1, this.stK), stS);
-    if (gp) this.poseGripL(r); if (this === player) this.wrapHands(r); this.toesFollow(r.tk); }
+    if (gp) this.poseGripL(r); if (this === player) { if (rk < 0.003 && this.st !== 'dead') this.aimHead(r, !(sv || th)); this.wrapHands(r); } this.toesFollow(r.tk); }
+  // 12-12 20:55 (user DM 20:54: in the gallery the head turns away in the scythe swings): the clips turn the chest with the cut and the poses add more (the scythe's
+  // turning reap up to 124 degrees), the neck only partly undoing it, so the head looked 92 degrees off where he faces. The eyes stay on the target: past HEAD_YAW
+  // from where it looks while he stands (tracked outside swings and thrusts: the guard stances turn it a little), the head joint is turned back, a tenth of the
+  // excess left so it still leans into the turn. Its forward line comes from the bind pose (root +Z).
   // W1 (12-12): the fingers close round the handle. Each joint of each finger bends about the line of the knuckles, only as far as brings the next joint onto the
   // handle's surface (or past its nearest point to it), from the knuckle out, so the hand wraps whatever the handle's thickness; the thumb folds over the other way.
   // A left hand that has let go of the handle relaxes into a loose half-curl instead.
+  aimHead(r, free) { const h = r.head; if (this._hf === undefined) { this._hf = null; let sk = null; this.model.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(h)) sk = o; });
+      if (sk) { this.model.updateMatrixWorld(true); const bi = sk.skeleton.bones.indexOf(h), M = sk.matrixWorld.clone().multiply(sk.bindMatrixInverse).multiply(_hm.copy(sk.skeleton.boneInverses[bi]).invert());
+        M.decompose(_pv1, _hq, _pv2); const ry = this.root.rotation.y; this._hf = V3(Math.sin(ry), 0, Math.cos(ry)).applyQuaternion(_hq.invert()); } }
+    if (!this._hf) return; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_hq); const f = _pv1.copy(this._hf).applyQuaternion(_hq), ry = this.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+    if (f.x * f.x + f.z * f.z < 0.25) return; const a = Math.atan2(fz * f.x - fx * f.z, fx * f.x + fz * f.z), L = HEAD_YAW;
+    if (free || this._hy0 === undefined) { this._hy0 = this._hy0 === undefined ? a : this._hy0 + (a - this._hy0) * 0.2; return; }
+    let d = a - this._hy0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) <= L) return; this._rot(h, UPV, Math.sign(d) * (L + (Math.abs(d) - L) * 0.1) - d); }
   wrapHands(r) { const H = this._hands || (this._hands = { R: handBones(this.model, 'R'), L: handBones(this.model, 'L') }); if (!r.sword || !H.R) return; const sw = r.sword, G = gripOf(WPN.kind);
     sw.updateWorldMatrix(true, false); const M = sw.matrixWorld; _wa.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(M); _wd.setFromMatrixColumn(M, 1); const sc = _wd.length(); _wd.multiplyScalar(1 / sc); const rad = G.r * sc;
     this.wrapHand(H.R, rad); if (H.L) this.wrapHand(H.L, rad); }
@@ -1037,7 +1072,7 @@ class Actor {
         if (best > 0.01) { _wq.setFromAxisAngle(ax, best); this._rotQ(b, _wq); } } } }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
-    this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold();
+    this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold(); this.legFix();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.0012, dt)); }
     if (this.rp && dt > 0) { const k = Math.min(1, dt / this.rp.t); this.pos.x += (this.rp.x - this.pos.x) * k; this.pos.z += (this.rp.z - this.pos.z) * k; this.rp.t -= dt; if (this.rp.t <= 0) this.rp = null; }   // W4: dragged by the scythe to a point, over 0.22 s, whatever else shoves it
     if (this.alive) collide(this.pos, this.rad);
@@ -2343,7 +2378,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

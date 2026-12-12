@@ -844,7 +844,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'c_mail', 'c_bone', 'c_templar', 'g_steel', 'g_bone', 'b_grave', 'b_steel'];
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel'];
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
@@ -1656,6 +1656,13 @@ function gripMirror() { const R = new THREE.Matrix4().fromArray(THR.gR), r = pla
 function handBones(model, s) { const by = {}; model.traverse(o => { if (o.isBone) by[o.name.replace(/_\d+$/, '').toLowerCase()] = o; }); s = s.toLowerCase();
   const f = ['pointer', 'middle', 'ring', 'little'].map(n => [by[n + 2 + s], by[n + 3 + s], by[n + 4 + s], by[n + 4 + s + '_end']]), th = [by['thumb2' + s], by['thumb3' + s], by['thumb3' + s + '_end']];
   return f.every(c => c.every(Boolean)) && th.every(Boolean) ? { f, th, sg: 0 } : null; }
+const KNEE_MAX = 75 * Math.PI / 180, KNEE_BACK = +(Q.get('kneeback') || 40) * Math.PI / 180, KNEE_TOL = 20 * Math.PI / 180, FOOT_TOL = 50 * Math.PI / 180, LEG_OFF = Q.has('nolegfix'), LEG_SKIP = new Set(['ghoul', 'eater']), _lf = V3(), _lh = V3(), _lk = V3(), _la = V3(), _lx = V3(), _ln = V3(), _ld = V3(), _lc = V3(), _lt = V3();
+// a leg's hip, knee, ankle and toe joints, whichever naming the rig uses (Mixamo-style, the generated rigs, the knight's and the boss's)
+function legChains(m) { const by = {}; m.traverse(o => { if (o.isBone) by[o.name.replace(/^mixamorig/, '').replace(/_\d+$/, '')] = o; }); const pick = a => a.map(n => by[n]).find(Boolean), out = [];
+  for (const [s, Sd, l] of [['L', 'Left', 'l'], ['R', 'Right', 'r']]) { const H = pick([Sd + 'UpLeg', 'Upper_leg' + s, s + '_leg', 'thigh_stretch' + l, 'leg' + s]), K = pick([Sd + 'Leg', 'Bottom_low_leg' + s, s + '_knee', 'leg_stretch' + l, 'leg2' + s]),
+      A = pick([Sd + 'Foot', 'Foot' + s, s + '_ankle', 'foot' + l, 'foot' + s]), T = pick([Sd + 'ToeBase', 'Toe' + s, s + '_toes', 'toes_01' + l, 'foot' + s + '_end']); if (H && K && A && T) out.push({ H, K, A, T }); }
+  return out; }
+const HEAD_YAW = +(new URLSearchParams(location.search).get('headyaw') || 30) * Math.PI / 180, _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion();
 const _wa = V3(), _wd = V3(), _wj = V3(), _we = V3(), _wv = V3(), _wk = V3(), _wq = new THREE.Quaternion();
 function findRig(model) { let head = null, sword = null; const B = {}; model.traverse(o => { const n = o.name; if (!sword && /^Greatsword_joint/i.test(n)) sword = o; if (!o.isBone) return; if (!head && /^(mixamorig)?headx?_?\d*$/i.test(n)) head = o;
     const m = /^(leg2?[LR]|foot[LR]|toe[LR]|coreIK|spine_2|upperarm[LR]|arm[LR]|palm[LR])_\d+$/.exec(n); if (m) B[m[1]] = o; });
@@ -1798,6 +1805,23 @@ class Actor {
     this.fix = Object.entries(F).filter(([n]) => by[n]).map(([n, q]) => [by[n], new THREE.Quaternion(...q), W[n] ? new THREE.Quaternion(...W[n]) : null]);
     if (S && by[S.node]) { by[S.node].position.fromArray(S.position); by[S.node].quaternion.fromArray(S.quaternion); }
     const H = POSE_GRIP[this.nm]; this.grip = H && by[H.node] && by[H.hand] ? [by[H.node], by[H.hand], new THREE.Matrix4().compose(V3().fromArray(H.position), new THREE.Quaternion().fromArray(H.quaternion), V3(H.scale, H.scale, H.scale))] : null; }
+  // 12-12 21:20 (user DM 21:08, a photo of the templar running in the gallery: "legs still bent like that ... check them all"): the generated and retargeted
+  // clips twist some legs so the knee bends out sideways or backwards and the foot turns round (tools/qa/gpose.js measures every clip). After the clip, for
+  // each leg of a living monster: the knee is swung about the hip-ankle line (hip and ankle stay where the clip put them) until it points within KNEE_TOL of
+  // his facing; a foot off the ground folds its knee at most KNEE_MAX (the run's heel kicked up behind him, sole to the sky, read as a broken leg); a foot
+  // turned more than FOOT_TOL from his facing is turned back about the vertical at the ankle. Crawlers are left as they are.
+  legFix() { if (this === player || !this.alive || this.vis === false || LEG_OFF || LEG_SKIP.has(this.nm)) return; const L = this._legs || (this._legs = legChains(this.model)); if (!L.length) return;
+    this.root.updateMatrixWorld(true); const ry = this.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry); _lf.set(fx, 0, fz);
+    let y0 = 1e9; for (const l of L) y0 = Math.min(y0, l.A.matrixWorld.elements[13]);
+    for (const l of L) { const air = l.A.matrixWorld.elements[13] - y0; _lh.setFromMatrixPosition(l.H.matrixWorld); _lk.setFromMatrixPosition(l.K.matrixWorld); _la.setFromMatrixPosition(l.A.matrixWorld);
+      _lx.copy(_la).sub(_lh); const len = _lx.length(); if (len < 1e-4) continue; _lx.multiplyScalar(1 / len); _ln.copy(_lk).sub(_lh); _ln.addScaledVector(_lx, -_ln.dot(_lx));
+      _ld.copy(_lf).addScaledVector(_lx, -_lf.dot(_lx)); const nl = _ln.length(), dl = _ld.length();
+      if (nl > 0.04 * len && dl > 0.35) { _ln.multiplyScalar(1 / nl); _ld.multiplyScalar(1 / dl); const a = Math.atan2(_lc.crossVectors(_ln, _ld).dot(_lx), _ln.dot(_ld));
+        if (Math.abs(a) > KNEE_TOL) { this._rot(l.H, _lx, a - Math.sign(a) * KNEE_TOL); l.H.updateWorldMatrix(false, true); } }
+      if (air > 0.12 * len) { _lk.setFromMatrixPosition(l.K.matrixWorld); _la.setFromMatrixPosition(l.A.matrixWorld); _ln.copy(_lk).sub(_lh); _ld.copy(_la).sub(_lk); const th = _ln.angleTo(_ld), km = (_lh.x - _la.x) * fx + (_lh.z - _la.z) * fz > 0.15 * len ? KNEE_BACK : KNEE_MAX;   // a foot in the air: the knee folds at most KNEE_MAX, a foot lifted behind the hip at most KNEE_BACK (12-12 21:55: at 75 the templar's rear foot still hung at knee height behind him)
+        if (th > km) { _lc.crossVectors(_ln, _ld).normalize(); this._rot(l.K, _lc, km - th); l.K.updateWorldMatrix(false, true); } }
+      _la.setFromMatrixPosition(l.A.matrixWorld); _lt.setFromMatrixPosition(l.T.matrixWorld).sub(_la); if (_lt.x * _lt.x + _lt.z * _lt.z < 1e-6) continue;
+      const b = Math.atan2(fz * _lt.x - fx * _lt.z, fx * _lt.x + fz * _lt.z); if (Math.abs(b) > FOOT_TOL) this._rot(l.A, UPV, Math.sign(b) * FOOT_TOL - b); } }
   applyFix(dt) { if (this.fix === undefined) this.initFix(); if (!this.fix) return; this.walkW += ((this.curName === 'Walk' ? 1 : 0) - this.walkW) * Math.min(1, dt * 6);
     for (const [b, q, w] of this.fix) { b.quaternion.copy(q); if (w && this.walkW > 0.002) b.quaternion.slerp(w, this.walkW); }
     const g = this.grip; if (g) { g[1].updateWorldMatrix(true, false); g[0].parent.updateWorldMatrix(true, false); _pm3.copy(g[0].parent.matrixWorld).invert().multiply(g[1].matrixWorld).multiply(g[2]).decompose(g[0].position, g[0].quaternion, _pv2); } }   // the sword goes where the hand is
@@ -1876,10 +1900,21 @@ class Actor {
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
     if (sv) this.poseSwing(r, this.swS, sm(0, 1, this.swK));
     if (stc) this.poseStance(r, sm(0, 1, this.stK), stS);
-    if (gp) this.poseGripL(r); if (this === player) this.wrapHands(r); this.toesFollow(r.tk); }
+    if (gp) this.poseGripL(r); if (this === player) { if (rk < 0.003 && this.st !== 'dead') this.aimHead(r, !(sv || th)); this.wrapHands(r); } this.toesFollow(r.tk); }
+  // 12-12 20:55 (user DM 20:54: in the gallery the head turns away in the scythe swings): the clips turn the chest with the cut and the poses add more (the scythe's
+  // turning reap up to 124 degrees), the neck only partly undoing it, so the head looked 92 degrees off where he faces. The eyes stay on the target: past HEAD_YAW
+  // from where it looks while he stands (tracked outside swings and thrusts: the guard stances turn it a little), the head joint is turned back, a tenth of the
+  // excess left so it still leans into the turn. Its forward line comes from the bind pose (root +Z).
   // W1 (12-12): the fingers close round the handle. Each joint of each finger bends about the line of the knuckles, only as far as brings the next joint onto the
   // handle's surface (or past its nearest point to it), from the knuckle out, so the hand wraps whatever the handle's thickness; the thumb folds over the other way.
   // A left hand that has let go of the handle relaxes into a loose half-curl instead.
+  aimHead(r, free) { const h = r.head; if (this._hf === undefined) { this._hf = null; let sk = null; this.model.traverse(o => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.includes(h)) sk = o; });
+      if (sk) { this.model.updateMatrixWorld(true); const bi = sk.skeleton.bones.indexOf(h), M = sk.matrixWorld.clone().multiply(sk.bindMatrixInverse).multiply(_hm.copy(sk.skeleton.boneInverses[bi]).invert());
+        M.decompose(_pv1, _hq, _pv2); const ry = this.root.rotation.y; this._hf = V3(Math.sin(ry), 0, Math.cos(ry)).applyQuaternion(_hq.invert()); } }
+    if (!this._hf) return; h.updateWorldMatrix(true, false); h.getWorldQuaternion(_hq); const f = _pv1.copy(this._hf).applyQuaternion(_hq), ry = this.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+    if (f.x * f.x + f.z * f.z < 0.25) return; const a = Math.atan2(fz * f.x - fx * f.z, fx * f.x + fz * f.z), L = HEAD_YAW;
+    if (free || this._hy0 === undefined) { this._hy0 = this._hy0 === undefined ? a : this._hy0 + (a - this._hy0) * 0.2; return; }
+    let d = a - this._hy0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) <= L) return; this._rot(h, UPV, Math.sign(d) * (L + (Math.abs(d) - L) * 0.1) - d); }
   wrapHands(r) { const H = this._hands || (this._hands = { R: handBones(this.model, 'R'), L: handBones(this.model, 'L') }); if (!r.sword || !H.R) return; const sw = r.sword, G = gripOf(WPN.kind);
     sw.updateWorldMatrix(true, false); const M = sw.matrixWorld; _wa.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(M); _wd.setFromMatrixColumn(M, 1); const sc = _wd.length(); _wd.multiplyScalar(1 / sc); const rad = G.r * sc;
     this.wrapHand(H.R, rad); if (H.L) this.wrapHand(H.L, rad); }
@@ -1901,7 +1936,7 @@ class Actor {
         if (best > 0.01) { _wq.setFromAxisAngle(ax, best); this._rotQ(b, _wq); } } } }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
-    this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold();
+    this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold(); this.legFix();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.0012, dt)); }
     if (this.rp && dt > 0) { const k = Math.min(1, dt / this.rp.t); this.pos.x += (this.rp.x - this.pos.x) * k; this.pos.z += (this.rp.z - this.pos.z) * k; this.rp.t -= dt; if (this.rp.t <= 0) this.rp = null; }   // W4: dragged by the scythe to a point, over 0.22 s, whatever else shoves it
     if (this.alive) collide(this.pos, this.rad);
@@ -3438,7 +3473,10 @@ for (const part of ['body', 'clothes']) { const sm = NAPE < 1 && LOOK[part] && L
     if (v.y > y0) { const w = (1 - sst(1.0 * hc, 2.0 * hc, Math.abs(v.x - ph.x))) * sst(ph.z + 0.2 * hc, ph.z - 0.2 * hc, v.z); v.y = y0 + (v.y - y0) * (1 - (1 - NAPE) * w); }
     v.applyMatrix4(Bi); P3.set([v.x, v.y, v.z], i * 3); }
   g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); }
-const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.045), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.2, 0, 0], [1.026, 0, 0], [0.962, +(new URLSearchParams(location.search).get('crownup') || 0.24), 0]];   // 19:15 (user DM: the crown too low?): yes, its spike tips were lined up with the helm's top, so the bowl under the ring sat 6 cm below the knight's own helm and sank into the back plate; lifted so the bowls match and the spikes rise above
+// 20:55 (user DM 20:52: the helmets still look a bit big): measured again, helmet width / shoulder span was 0.52-0.54. Each refitted to HELM_R of it (the knight's
+// helm by HELM_K, the others by their own HELM_FIT size, all scaling with HELM_K); ?helmr= tries another target.
+const HELM_R = +(new URLSearchParams(location.search).get('helmr') || 0.47);
+const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 0.846 * HELM_R / 0.45), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.294, 0, 0], [1.101, 0, 0], [1.035, +(new URLSearchParams(location.search).get('crownup') || 0.24), 0]];   // 19:15 (user DM: the crown too low?): yes, its spike tips were lined up with the helm's top, so the bowl under the ring sat 6 cm below the knight's own helm and sank into the back plate; lifted so the bowls match and the spikes rise above
 { const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
   if (hm && HELM_K !== 1) { const g = hm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), bw = new THREE.Box3(), Bi = hm.bindMatrix.clone().invert();   // 18:13 (user DM: the helmet looks smaller than a man's head): the knight's helmet grown HELM_K about a point a quarter up from its rim, so it grows up and out rather than down into the collar; the other helmets are sized from it
     for (let i = 0; i < q0.count; i++) bw.expandByPoint(v.fromBufferAttribute(q0, i).applyMatrix4(hm.bindMatrix)); const pv = bw.getCenter(V3()); pv.y = bw.min.y + (bw.max.y - bw.min.y) * 0.25;
@@ -3464,7 +3502,9 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
 // 12-12 18:20 the whole-torso mail (t_mail) was tried on 사슬 갑옷; 20:34 the user saw the new game start in it ("something odd") - the starting chest is
 // 사슬 갑옷, so the trial changed everyone's first look. Back to the mail cape over dark iron plate. MANT_WHOLE (hide the cuirass) stays for a later whole-torso kind.
-const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+// 20:50 (user DM: "a towel-sized thing called a mantle"; armour worse than the knight's own has no reason to exist): the mail cape, the bone and the templar
+// mantles all looked worse than the bare cuirass beside it, so no chest kind adds a mantle now; each keeps its finish (CHEST_TINT), the starter's is the knight's own.
+const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, null, null], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -3533,7 +3573,9 @@ function setMantKind(k) { if (MANT.kind === k) return; MANT.kind = k; if (MANT.b
 // limb's length x LIMB_FIT[0] and its girth x LIMB_FIT[1] (over the knight's own plate), rolled about the limb by LIMB_FIT[2] (right) / [3] (left),
 // moved LIMB_FIT[4] x length toward the hand / foot. Finish of the gloves / boots at 45 %.
 const LIMB = { g: { m: {}, kind: -1, part: 'arms', bones: ['armR_053', 'armL_028'] }, b: { m: {}, kind: -1, part: 'legs', bones: ['leg2R_020', 'leg2L_017'] } };
-const LIMB_N = { g: [null, 'g_steel', 'g_bone'], b: [null, 'b_grave', 'b_steel'] };
+// 12-12 20:50 (user DM: armour that looks worse than the knight's own has no reason to exist): judged side by side with the knight's own pieces, the bone fist
+// (brown wraps) and the grave boots (droopy bandages) looked worse, so those kinds wear the knight's own piece in their own finish (LIMB_TINT); steel kept.
+const LIMB_N = { g: [null, 'g_steel', null], b: [null, null, 'b_steel'] }, LIMB_TINT = { g: [null, null, [1.12, 1.05, 0.86]], b: [null, [0.74, 0.7, 0.64], null] };
 const LIMB_FIT = { g: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]], b: [null, [0.95, 1.04, 0, 0, 0, 1], [0.95, 1.04, 0, 0, 0, 1]] };   // 17:50: snug now the knight's own piece is not under it; flipped: each model's flared end (cuff, knee plate) was at the wrist / ankle
 function axisOf(pts) { const c = V3(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length); const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j]; }
@@ -3580,7 +3622,7 @@ cutRegion('arms', 'fore', LIMB.g.bones); cutRegion('legs', 'shin', LIMB.b.bones)
 function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; setCut(L.part, g === 'g' ? 'fore' : 'shin', !!L.m[k]); }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
-const CHEST_TINT = [[0.66, 0.68, 0.74], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
+const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
 function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
   for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }
@@ -3595,7 +3637,7 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, -0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame; 15:02 the blade turned round, the point at x -0.77)
 function applyGearLook(E = EQ) {   // E: the gallery shows other gear without touching what is worn
-  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves); paintPart('legs', E.boots); paintPart('Material.001', E.weapon);
+  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves, E.gloves && LIMB_TINT.g[E.gloves.v]); paintPart('legs', E.boots, E.boots && LIMB_TINT.b[E.boots.v]); paintPart('Material.001', E.weapon);
   { const P = LOOK.clothes; if (P) { const c = E.chest ? CLOTH[E.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
   const wc = wcOf(E.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = E.weapon ? FIN[E.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (E.weapon && E.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
   shapeBlade(wc === 'gs' ? (E.weapon ? E.weapon.v : 0) : wc); }
@@ -4478,7 +4520,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

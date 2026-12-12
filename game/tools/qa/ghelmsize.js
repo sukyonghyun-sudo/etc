@@ -1,8 +1,8 @@
 // Helmet sizes against the body (12-12 user DM 18:59 "is that helmet size right?"): the hero standing in the gallery, every part's posed vertices in
 // the hero's own frame: each helmet's width / height / depth against the shoulder span (pauldron to pauldron), the cuirass width and the figure's height.
-// usage: node ghelmsize.js [helmk]
+// usage: node ghelmsize.js [extra query, e.g. '&helmr=0.45']
 const { open } = require('./lib');
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed&helmk=' + (process.argv[2] || 1.045), width: 800, height: 600 });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed' + (process.argv[2] || ''), width: 800, height: 600 });
   await step(8); await p.click('#tgal'); await step(10); await p.evaluate(() => { __dbg.gal.auto = false; });
   const setTo = async (k, l) => { for (let i = 0; i < 13; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === l) return; await p.evaluate(k => document.querySelector(`[data-gs="${k}"][data-d="1"]`).click(), k); await step(1); } throw new Error('no ' + l); };
   const meas = () => p.evaluate(() => { const T = __dbg.THREE, L = __dbg.LOOK, pl = __dbg.player; pl.model.updateMatrixWorld(true); const inv = pl.root.matrixWorld.clone().invert(), v = new T.Vector3();
