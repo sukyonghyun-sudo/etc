@@ -889,3 +889,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Now (`tpl.html` updBombard): the bombardment's damage grows at half the enemies' rate (x1.1 / x1.7 / x2.75 at waves 1 / 5 / 10), half because it also comes more often each wave. The unused `orbs` code (no damage scaling either) is never spawned; it stays on the clean-up list.
 - Checked (`tools/qa/gwavedmg.js`, new: waves 1, 5 and 10, a hero standing still for 20 s with no other enemies): hits 8 / 17 / 21-22 in 20 s, 62-91 / 55-136 / 112-221 a hit (blast fall-off and armour under the top figure); screenshot of a wave-10 hit with its number (176).
 - Regressions: gskills, gcancel, gtouch errors 0.
+
+## 2026-12-12 The bag no longer covers the menu buttons on short desktop windows
+- Seen (`tools/qa/gbagfit.js`, new: the bag's box against the menu buttons at several window and interface sizes, and whether the bag button closes it): the bag is centred on the right of the window and fitted to its full height, so on a 720-high window it covered the menu buttons, the bag button included (at 100 % as well as 120 %).
+- Now (`ui_panels.js` fitPanel, desktop only): the bag fits between the top of the window and the top of the menu buttons and is centred in that space. Phones unchanged.
+- Checked: 1280x720, 1366x768, 1920x1080, 1024x640 at 100 % and 120 %: the bag never meets the buttons, the bag button closes it every time (fit 0.95 on 720p, unchanged on 768p and 1080p). Screenshot 1280x720 at 120 %.
+- Regressions: gskills, gcancel, gdiscard, gtouch errors 0.

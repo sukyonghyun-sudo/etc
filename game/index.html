@@ -3813,7 +3813,11 @@ function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector(
   const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
   // a phone held upright gets full-width panels that scroll instead of a whole panel shrunk to fit the height (12-11: text was unreadably small)
   const port = IS_TOUCH && innerHeight > innerWidth;
-  P.style.setProperty('--fit', Math.max(0.55, Math.min(1, port ? 1 : ui, port ? 1 : (innerHeight - 20) / h, (innerWidth - 12) / w)).toFixed(3)); }
+  let fit = Math.min(1, port ? 1 : ui, port ? 1 : (innerHeight - 20) / h, (innerWidth - 12) / w);
+  // 12-12: on a desktop the bag sits on the right, over the menu buttons; on a short window (720 high) it covered them, the one that closes it too.
+  // It now fits between the top of the window and the top of those buttons, centred in that space (scaled about its own vertical centre).
+  if (P.id === 'p-inv' && !IS_TOUCH) { const m = $('#mic').getBoundingClientRect(), top = 10, bot = m.top - 10; if (bot - top > 200) { fit = Math.min(fit, (bot - top) / h); P.style.top = ((top + bot) / 2).toFixed(1) + 'px'; } else P.style.top = ''; }
+  P.style.setProperty('--fit', Math.max(0.55, fit).toFixed(3)); }
 addEventListener('resize', () => { for (const n of openP) fitPanel(PNL[n]); });
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }

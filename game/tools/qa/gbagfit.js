@@ -1,0 +1,12 @@
+// The bag on a desktop window must not cover the menu buttons (12-12): at several window sizes and interface sizes, the bag's box against the
+// menu buttons' box, whether the bag button can be clicked to close it, and a screenshot. usage: node gbagfit.js [out]
+const { open } = require('./lib'); const O = process.argv[2] || 'D:/claude-work/ashen-vale/_qa/review/bagfit/'; require('fs').mkdirSync(O, { recursive: true });
+(async () => { for (const [W, H] of [[1280, 720], [1366, 768], [1920, 1080], [1024, 640]]) { const { b, p, errs, step } = await open({ query: '?fixed&hq', width: W, height: H });
+  await p.evaluate(() => localStorage.clear()); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await p.evaluate(() => { const c = document.getElementById('cfy'); if (c && c.offsetParent) c.click(); }); await step(20); await p.evaluate(() => __dbg.holdWaves());
+  for (const s of [1, 1.2]) { await p.evaluate(s => { __dbg.ui.open('set'); const r = [...document.querySelectorAll('#setb .row')].find(x => x.firstChild.textContent === '인터페이스 크기'); const i = r.querySelector('input[type=range]'); i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); __dbg.ui.close('set'); }, s); await step(4); await p.waitForTimeout(400);
+    await (await p.$('[data-p="inv"]')).click({ timeout: 5000 }); await step(4); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const a = document.getElementById('p-inv').getBoundingClientRect(), m = document.getElementById('mic').getBoundingClientRect(); return { bag: [a.left, a.top, a.right, a.bottom].map(Math.round), menuTop: Math.round(m.top), covers: a.bottom > m.top && a.right > m.left && a.left < m.right, fit: getComputedStyle(document.getElementById('p-inv')).getPropertyValue('--fit'), open: document.getElementById('p-inv').classList.contains('open') }; });
+    await p.screenshot({ path: O + `${W}x${H}_${s}.png` });
+    let closed = false; try { await (await p.$('[data-p="inv"]')).click({ timeout: 3000 }); await step(4); closed = !(await p.evaluate(() => document.getElementById('p-inv').classList.contains('open'))); } catch (e) { closed = 'button covered'; }
+    console.log(`${W}x${H} @${s}`, JSON.stringify(r), 'bag button closes it:', closed); if (closed !== true) await p.evaluate(() => __dbg.ui.close('inv')); await p.waitForTimeout(300); }
+  console.log('  errors', errs.length, errs.slice(0, 2)); await b.close(); } })();
