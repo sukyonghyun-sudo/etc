@@ -138,6 +138,26 @@ const LOOK = (() => { const P = {}; player.model.traverse(o => { if (o.isMesh) f
 // 18:59 (user DM: "is that helmet size right?"): no, 1.3x for all four overshot. Measured in the standing pose, helmet width over the shoulder span (pauldron to
 // pauldron) was 0.50 / 0.41 / 0.48 / 0.52 at 1x, 0.54-0.67 at 1.3x; real full plate is about 0.42-0.46. Each helmet is now fitted to the same 0.52 on its own
 // (the knight's helm 1.045, the others from it): the bascinet, the one that read small, grows; the crown and the horned helm stay about as they were.
+// 20:05 (user DM: from behind the back of the head looks driven into the body): the knight is built with almost no neck (head joint some 10 cm over the
+// collarbones, bind pose and idle alike), so his high back plate rose over half of every helmet's height from behind. The clips carry the head joint's
+// place under the top of the spine (spine_4 -> head, about 12 cm) in every pose; it is made NECK times longer in every clip of the hero, once at load:
+// the head, the helmet and the skin weighted to them ride it, the turn of the head and everything else in the clips is as it was.
+const NECK = +(new URLSearchParams(location.search).get('neck') ?? 0.5);
+if (NECK !== 0 && player.rig && player.rig.head) { const tn = player.rig.head.name + '.position';
+  for (const c of player.tp.g.animations) for (const t of c.tracks) if (t.name === tn || t.name.endsWith('/' + tn) || t.name.endsWith('.' + tn)) { const v = t.values; for (let k = 0; k < v.length; k++) v[k] *= 1 + NECK; }
+  player.rig.head.position.multiplyScalar(1 + NECK); }
+// ...and the back plate itself: behind the head its collar rose past the head joint (top 1.55-1.58 m against the joint's 1.54) in a dome that wrapped
+// the back of every helmet. Behind the head (within some two neck-lengths either side, behind the head joint), the cuirass and the cloth under it are
+// pressed down above a line 0.3 of the way from the collarbones to the head joint: each point keeps NAPE of its height over that line, fading out to
+// the sides and towards the front, so the plate ends in a low roll under the helmet instead of a hood. In the bind pose, once at load.
+const NAPE = +(new URLSearchParams(location.search).get('nape') ?? 0.25);
+for (const part of ['body', 'clothes']) { const sm = NAPE < 1 && LOOK[part] && LOOK[part].meshes.find(o => o.isSkinnedMesh); if (!sm) continue; const sk = sm.skeleton, bp = re => { const i = sk.bones.findIndex(b => re.test(b.name)); return i < 0 ? null : V3().setFromMatrixPosition(sk.boneInverses[i].clone().invert()); };
+  const ph = bp(/^head_/), pl = bp(/^clavicleL_/), pr = bp(/^clavicleR_/); if (!ph || !pl || !pr) continue; const yc = (pl.y + pr.y) / 2, hc = ph.y - yc; if (!(hc > 0)) continue;
+  const y0 = yc + 0.3 * hc, g = sm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), Bi = sm.bindMatrix.clone().invert(), sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < q0.count; i++) { v.fromBufferAttribute(q0, i).applyMatrix4(sm.bindMatrix);
+    if (v.y > y0) { const w = (1 - sst(1.0 * hc, 2.0 * hc, Math.abs(v.x - ph.x))) * sst(ph.z + 0.2 * hc, ph.z - 0.2 * hc, v.z); v.y = y0 + (v.y - y0) * (1 - (1 - NAPE) * w); }
+    v.applyMatrix4(Bi); P3.set([v.x, v.y, v.z], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); }
 const HELM_K = +(new URLSearchParams(location.search).get('helmk') || 1.045), HELM = { m: {}, kind: 0 }, HELM_N = [null, 'h_bascinet', 'h_horned', 'h_crown'], HELM_FIT = [null, [1.2, 0, 0], [1.026, 0, 0], [0.962, +(new URLSearchParams(location.search).get('crownup') || 0.24), 0]];   // 19:15 (user DM: the crown too low?): yes, its spike tips were lined up with the helm's top, so the bowl under the ring sat 6 cm below the knight's own helm and sank into the back plate; lifted so the bowls match and the spikes rise above
 { const L = LOOK.helmet, hm = L && L.meshes.find(o => o.isSkinnedMesh);
   if (hm && HELM_K !== 1) { const g = hm.geometry, q0 = g.attributes.position, P3 = new Float32Array(q0.count * 3), v = V3(), bw = new THREE.Box3(), Bi = hm.bindMatrix.clone().invert();   // 18:13 (user DM: the helmet looks smaller than a man's head): the knight's helmet grown HELM_K about a point a quarter up from its rim, so it grows up and out rather than down into the collar; the other helmets are sized from it
@@ -162,9 +182,9 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // cuirass / pauldron surface under it (MANT_GAP, along that surface's normal) and given the joint weights of the nearest cuirass and arm vertices (four
 // nearest, by inverse square distance, then smoothed over the surface): the pauldron ends ride the upper arms (at most arm of a point: the skull
 // pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
-// 12-12 18:20 (user DM 18:13: the chest kinds still look awkward; try one first): 사슬 갑옷 is now a whole torso, not a mantle: a mail shirt under a buckled
-// leather vest and belt (t_mail), fitted the same way, and the knight's own plate cuirass is hidden while it is worn (MANT_WHOLE).
-const MANT = { m: {}, kind: -1 }, MANT_N = ['t_mail', null, 'c_bone', 'c_templar'], MANT_WHOLE = new Set([0]), MANT_FIT = [[1.4, 0.16, 0.05, 0, 1.15, 0.4], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+// 12-12 18:20 the whole-torso mail (t_mail) was tried on 사슬 갑옷; 20:34 the user saw the new game start in it ("something odd") - the starting chest is
+// 사슬 갑옷, so the trial changed everyone's first look. Back to the mail cape over dark iron plate. MANT_WHOLE (hide the cuirass) stays for a later whole-torso kind.
+const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_WHOLE = new Set([]), MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -280,7 +300,7 @@ cutRegion('arms', 'fore', LIMB.g.bones); cutRegion('legs', 'shin', LIMB.b.bones)
 function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; setCut(L.part, g === 'g' ? 'fore' : 'shin', !!L.m[k]); }
 const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29];
-const CHEST_TINT = [[1.5, 1.32, 1.12], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
+const CHEST_TINT = [[0.66, 0.68, 0.74], null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8]];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
 function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
   for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } }

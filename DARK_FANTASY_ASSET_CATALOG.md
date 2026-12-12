@@ -178,3 +178,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 19:10 helmet refit: no new assets.
 - 12-12 19:40 crown lift: no new assets.
 - 12-12 18:25 bone mantle back: no new assets (c_bone's back slab left out when fitted).
+- 12-12 20:50 back of the head / starting chest: no new assets; props/t_mail.glb (and m/, k/ copies) is no longer loaded (사슬 갑옷 back on c_mail), kept for a later whole-torso kind.

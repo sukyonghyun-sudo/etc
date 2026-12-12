@@ -85,3 +85,4 @@
 - 12-12 19:10 helmet refit: no clip changes.
 - 12-12 19:40 crown lift: no clip changes.
 - 12-12 18:25 bone mantle back: no clip changes.
+- 12-12 20:50 back of the head: every hero clip's head-joint position track is scaled 1.5x at load (neck 50 % longer, `?neck=`); no clip files changed.
