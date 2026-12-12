@@ -171,3 +171,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 15:55 mantles skinned / scythe turned: no new assets (c_mail, c_bone, c_templar and w_scythe as listed above, now fitted differently).
 - 12-12 16:25 title gallery: no new assets (the hero's armour models, weapons and the 13 monster models already listed above, shown as they are).
 - 12-12 18:20 armour swap: no new assets (g_steel, g_bone, b_grave, b_steel turned end for end and fitted closer; the knight's own vambraces / greaves / collarbone plates hidden while another kind is worn).
+- 12-12 18:25 bone mantle back: no new assets (c_bone's back slab left out when fitted).

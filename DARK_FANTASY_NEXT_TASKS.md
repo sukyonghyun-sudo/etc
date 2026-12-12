@@ -273,5 +273,5 @@ Each item lists what "done" means.
 - [x] Armour looks twisted and driven into the body: chest mantles skinned to the skeleton and refitted (15:55). Left: bone mantle's back reads as a leather patch.
 - [x] Scythe swings with its back: blade turned to lead the cut (15:55)
 - [x] (16:25) Title gallery: view-only mode from the title screen — the hero with every armour kind (helmet, chest, gloves, boots, weapon) and his actions, the monsters and their attacks / moves, orbit camera
-- [x] (18:20, user 17:50) Armour still looked stuck on: the knight's own vambraces / greaves / collarbone plates hidden under other kinds, vambraces and greaves turned end for end and fitted snug, chest plate tinted per kind. Left: the bone mantle's back still reads as a leather hood.
+- [x] (18:20, user 17:50) Armour still looked stuck on: the knight's own vambraces / greaves / collarbone plates hidden under other kinds, vambraces and greaves turned end for end and fitted snug, chest plate tinted per kind. The bone mantle's back (a leather hood) cut away 18:25.
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation

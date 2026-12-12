@@ -151,7 +151,7 @@ function setHelmKind(k) { if (!HELM.m[k]) k = 0; if (HELM.kind === k) return; HE
 // cuirass / pauldron surface under it (MANT_GAP, along that surface's normal) and given the joint weights of the nearest cuirass and arm vertices (four
 // nearest, by inverse square distance, then smoothed over the surface): the pauldron ends ride the upper arms (at most arm of a point: the skull
 // pauldrons 0.7, the mail and the templar's 0.25, whose sides would otherwise smear across the chest in a swing), the collar the neck, the cape the spine. Finish of the chest at 45 %.
-const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
+const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar'], MANT_FIT = [[1.35, 0.03, 0, 0, 1.25, 0.25], null, [1.3, 0, 0, 0, 1.35, 0.7, -0.12], [1.45, -0.02, 0, 1, 1.6, 0.25]], MANT_GAP = 0.035;
 { const L = LOOK.body, bm = L && L.meshes.find(o => o.isSkinnedMesh), am = LOOK.arms && LOOK.arms.meshes.find(o => o.isSkinnedMesh), ch = player.rig && player.rig.chest, sk = bm && bm.skeleton, bi = sk && ch ? sk.bones.indexOf(ch) : -1;
   if (bi >= 0) { const q = bm.geometry.attributes.position, bw = new THREE.Box3(), v = V3(), toG = bm.bindMatrix.clone().invert(); for (let i = 0; i < q.count; i++) bw.expandByPoint(v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix));
     const c = bw.getCenter(V3()), sz = bw.getSize(V3()); MANT.box = [c.toArray(), sz.toArray()];
@@ -172,7 +172,7 @@ const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar
     const near = (p, K) => { let r = 1, best = []; for (; r < 6 && best.length < K; r++) { best = []; const cx = Math.floor(p.x / H), cy = Math.floor(p.y / H), cz = Math.floor(p.z / H);
         for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) for (let z = -r; z <= r; z++) { const l = grid.get(key(cx + x, cy + y, cz + z)); if (l) for (const id of l) best.push([SP[id].distanceToSquared(p), id]); } }
       return best.sort((a, b) => a[0] - b[0]).slice(0, K); };
-    const bake = (k) => { const G = MANT.m[k]; G.userData.baked = true; const { hs, hc, hb } = G.userData.fit, [k0, up, fw, rot = 0, kz = 1, arm = 0.5] = MANT_FIT[k], s = sz.x / hs.x * k0, r = rot ? -1 : 1;
+    const bake = (k) => { const G = MANT.m[k]; G.userData.baked = true; const { hs, hc, hb } = G.userData.fit, [k0, up, fw, rot = 0, kz = 1, arm = 0.5, back = 0, bx = 0.32, by = 0] = MANT_FIT[k], s = sz.x / hs.x * k0, r = rot ? -1 : 1;
       const M = toG.clone().multiply(new THREE.Matrix4().compose(V3(c.x - r * hc.x * s, bw.max.y - hb.max.y * s + up * sz.y, c.z - r * hc.z * s * kz + fw * sz.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), rot ? Math.PI : 0), V3(s, s, s * kz)));
       for (const sm of G.children) { const src = sm.userData.src, g0 = src.geometry, A = new THREE.Matrix4().copy(M).multiply(src.matrixWorld), NA = new THREE.Matrix3().getNormalMatrix(A), gp = g0.attributes.position, gn = g0.attributes.normal, cnt = gp.count;
         // welded points (the model splits vertices along its texture seams) and which points share an edge: the lift and the joint weights are smoothed over the
@@ -195,7 +195,10 @@ const MANT = { m: {}, kind: -1 }, MANT_N = ['c_mail', null, 'c_bone', 'c_templar
         for (let i = 0; i < cnt; i++) { const u = uid[i], q0 = V3().copy(U[u]).add(Dp[u]), top = TOP[u]; P3.set([q0.x, q0.y, q0.z], i * 3);
           for (let e = 0; e < 4; e++) { JI[i * 4 + e] = top[e] ? top[e][0] : 0; JW[i * 4 + e] = top[e] ? top[e][1] : 0; }
           if (gn) { n.fromBufferAttribute(gn, i).applyMatrix3(NA).normalize(); N3.set([n.x, n.y, n.z], i * 3); } }
-        const g = sm.geometry; g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); if (gn) g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); else g.computeVertexNormals();
+        const g = sm.geometry; if (back) { const I = g0.index.array, sg = Math.sign(back), cut = Math.abs(back) * sz.z, out = i => sg * (P3[i * 3 + 2] - c.z) > cut && Math.abs(P3[i * 3] - c.x) < bx * sz.x && P3[i * 3 + 1] < bw.max.y + by * sz.y, keep = [];
+          for (let t = 0; t < I.length; t += 3) if (!(out(I[t]) && out(I[t + 1]) && out(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]); g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); g.userData.cut = 1 - keep.length / I.length; }
+        else g.setIndex(g0.index);   // back: the panel behind the shoulders (beyond back x the cuirass's depth behind its centre, within bx of its width either side, below its top + by) left out: the bone mantle's is a plain leather slab, a hood from behind
+        g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); if (gn) g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); else g.computeVertexNormals();
         g.setAttribute('skinIndex', new THREE.BufferAttribute(JI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(JW, 4)); g.computeBoundingBox(); g.computeBoundingSphere(); } };
     MANT.place = (k, f) => { if (f) MANT_FIT[k] = f; bake(k); };   // for tuning from the console / probes
     MANT.bake = k => { if (MANT.m[k] && !MANT.m[k].userData.baked) bake(k); };   // fitted the first time the kind is worn (some 0.1-0.2 s each here, more on a phone; usually with the bag open, the game paused)
