@@ -76,3 +76,4 @@
 - 12-12 14:21 wave damage: no clip changes.
 - 12-12 14:51 bag fit: no clip changes.
 - 12-12 15:55: no clip changes. The chest mantles are now skinned to the knight's skeleton (they follow spine, collarbones, upper arms in every clip); the scythe's blade leads the posed cuts.
+- 12-12 16:25 title gallery: no clip changes. The gallery plays the clips already in the game (the hero's moves through the game's own attack / dash / skill code; each monster's clips by their names, including ones the game does not use in a fight such as the ghoul's crawl and eating clips).

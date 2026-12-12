@@ -1180,6 +1180,7 @@ const wph = () => WPHYS[WPN.kind] || WPHYS.gs;
 // the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
 // weapon's head (gear look, ui_sys.js) so the ribbon follows the mace head or the scythe's point.
 const WPN = { kind: 'gs', m: {}, swapT: -9 };
+const GAL = { on: false, mon: null, live: false, want: null, back: 0, auto: true, drag: false, yaw: 0, pitch: 0.16, dist: 4.2, h: 2, ry: 0, stage: V3(), look: V3(), pos: V3() };   // the title's gallery (galTick)
 // W6 (12-12): taking up another kind of weapon is seen: the new one grows into the hands out of a burst of embers along it (0.35 s, a little past full size
 // and back), a low ring of steel, and the stance it is carried in eases in afresh. Run from the hero's pose each frame (swapLook).
 function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
@@ -2176,6 +2177,7 @@ function updateCamera(dt) { const Pp = player.pos;
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
   let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
+  if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize(); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     tgtLook = B.clone().add(V3(0, 2.3, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6, 0)); rate = 2.2; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
@@ -2188,6 +2190,50 @@ function updateCamera(dt) { const Pp = player.pos;
   fovKick = Math.max(0, fovKick - dt * 3); const fv = BASE_FOV() * (cineE ? 40 / 36 : 1) - fovKick * 2.2 + clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 3.2); rays.position.set(Pp.x * 0.6, 0, Pp.z * 0.6);
   moon.position.copy(Pp).addScaledVector(MOON_DIR, 60); moon.target.position.copy(Pp); heroLight.position.copy(Pp).add(V3(0, 3.2 + (player.airY || 0) * 1.7, 0.8)); }
+
+// ---------------- gallery (user DM 12-12 15:01: a view-only gallery from the title: our hero in each armour and doing each move, each monster and its attacks)
+// Run instead of the title's idle while GAL.on: nothing here touches the save, the worn items or the fight (no enemies are spawned, no wave runs). The hero
+// stays where the title shows him (the stage); a move that travels (a lunge, the roll, the leap) is played out and he is put back on the stage after it. A
+// monster is an Actor of its own, never in the enemies list (no AI, no hits), shown on the stage while the hero is hidden. Its clips are played as they are.
+// The camera circles the subject: drag to turn it, wheel / two fingers to come closer, slow turning on its own unless switched off.
+function galTick(d) { const Pl = player;
+  if (GAL.mon) { const e = GAL.mon; e.tickBase(d); if (e.galOnce && e.cur && e.cur.time >= e.cur.getClip().duration - 0.03) { e.galOnce = false; if (!e.galHold) e.play(e.T.idle, true, 0.25, e.T.idleSp || 1); } }
+  else if (GAL.live) { keys.clear(); held.clear(); stick.x = stick.y = 0; pressed.clear(); if (GAL.want) { pressed.add(GAL.want); GAL.want = null; } Pl.mana = 9999; for (const k in Pl.cds) Pl.cds[k] = 0;   // only the gallery's own button drives him
+    updatePlayer(d); if (Pl.st === 'idle' || Pl.st === 'run') { GAL.live = false; GAL.back = 0.7; } }
+  else { Pl.tickBase(d); if (GAL.back > 0 && (GAL.back -= d) <= 0) galPlace(); }
+  const s = GAL.mon ? GAL.mon.pos : Pl.pos; if (GAL.auto && !GAL.drag) GAL.yaw += d * 0.22;
+  GAL.look.set(s.x, GAL.mon ? GAL.h * 0.5 : 1.05 + (Pl.airY || 0) * 0.5, s.z); const cp = Math.cos(GAL.pitch);
+  { const th = Math.tan(camera.fov * Math.PI / 360) * 2 * GAL.dist, ox = (GAL.sx || 0) * th * camera.aspect; GAL.look.x -= Math.cos(GAL.yaw) * ox; GAL.look.z += Math.sin(GAL.yaw) * ox; GAL.look.y -= (GAL.sy || 0) * th; }   // the subject in the middle of the picture left free by the panel (galFrame)
+  GAL.pos.set(GAL.look.x + Math.sin(GAL.yaw) * cp * GAL.dist, GAL.look.y + Math.sin(GAL.pitch) * GAL.dist, GAL.look.z + Math.cos(GAL.yaw) * cp * GAL.dist); }
+// the hero back on the stage, standing (after a move, before the next)
+function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.hitAnim = 0;
+  if (Pl.st !== 'idle') Pl.set('idle'); Pl.play(clip, true, 0.25); GAL.back = 0; }
+const galDist0 = () => GAL.mon ? clamp(GAL.h * 1.9 + 2, 4.4, 13) : 5.6;   // far enough for the whole figure, its weapon raised
+function galOpen() { GAL.on = true; GAL.stage.copy(player.pos); GAL.ry = player.root.rotation.y; GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.mon = null; GAL.h = 2; GAL.dist = galDist0(); GAL.auto = true; GAL.live = false; galPlace(); }
+function galClose() { galMon(null); GAL.live = false; galPlace(); GAL.on = false; if (trail) trail.target = 0; }
+// a hero move: 'idle', 'run', 'a0'-'a2' (the strikes of the weapon held), 'dodge', 's1'-'s3' (the skills), 'hit', 'stagger', 'death'
+function galHero(m) { const Pl = player; galPlace(); if (m === 'run') { Pl.play(RUN_CLIP, true, 0.2); return; } if (m === 'idle') return;
+  if (m[0] === 'a') { Pl.combo = +m[1]; startAttack(); GAL.live = true; return; }
+  if (m === 'dodge' || m[0] === 's') { Pl.rolls = ROLL_N; GAL.want = m; GAL.live = true; return; }
+  const f = GAL.stage.clone().add(V3(Math.sin(GAL.ry), 0, Math.cos(GAL.ry)).multiplyScalar(2));   // a blow from in front of him
+  if (m === 'hit') { Pl.hitFrom(f, 0.75); Pl.hitAnim = 0.2; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); Pl.play('MG Hit', false, 0.05, 1.7); GAL.back = 1.0; }
+  else if (m === 'stagger') { Pl.hitFrom(f, 1.3); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.stunT = 0; Pl.play('MG Stagger', false, 0.06, 1.6); GAL.live = true; }
+  else if (m === 'death') { Pl.set('dead'); Pl.dth = 1; Pl.play('MG Death', false, 0.1); } }
+// show a monster kind (null: back to the hero), standing as it does when it waits
+function galMon(kind) { if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const T = ET[kind]; if (!T) return;
+  const sc = (T.s[0] + T.s[1]) / 2, e = new Actor(T.tpl || kind, GAL.stage.x, GAL.stage.z, sc); Object.assign(e, { kind, T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: T.spd, cd: 9, boss: !!T.boss, sc0: sc }); { const c0 = e.clip.bind(e); e.clip = n => e.tp.g.animations.find(a => a.name === n) || c0(n); }   // a clip by its exact name first ('Attack' is part of 'Attack2')
+  if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
+  e.root.rotation.y = GAL.ry; e.play(T.idle, true, 0.01, T.idleSp || 1); e.model.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(e.model, true); GAL.h = clamp(b.max.y - b.min.y, 1, 6); GAL.mon = e; GAL.dist = galDist0(); }
+// the clips of the monster shown, with a name for those the game uses
+function galClips() { const e = GAL.mon; if (!e) return []; const T = e.T, out = [], seen = new Set(), add = (n, label, once, hold, sp = 1) => { const c = e.clip(n); if (!c || seen.has(c.name)) return; seen.add(c.name); out.push({ n: c.name, label, once, hold, sp }); };
+  add(T.idle, '대기', false, false, T.idleSp || 1); if (T.walk) add(T.walk, '이동', false, false, T.walkSp || 1); (T.atks || []).forEach((a, i) => add(a.n, '공격 ' + (i + 1), true, false, a.sp || 1));
+  for (const [k, l] of [['bell', '종 울리기'], ['leap', '도약'], ['whirl', '회전']]) if (T[k] && T[k].n) add(T[k].n, l, true, false, T[k].sp || 1);
+  if (T.rise) add(T.rise, '일어나기', true, false); (T.hitA || []).forEach((n, i) => add(n, '피격 ' + (i + 1), true, false)); (T.death || []).forEach((n, i) => add(n, '쓰러짐' + (T.death.length > 1 ? ' ' + (i + 1) : ''), true, true));
+  const RAW = [[/crawl_bite/i, '기며 물기'], [/crawl_idol/i, '엎드려 대기'], [/crawl_to_state/i, '일어서기'], [/state_to_crawl/i, '엎드리기'], [/crawl/i, '기어가기'], [/defen/i, '막기'], [/eating|feed/i, '뜯어먹기']   /* not 'eat' alone: 'Creature' holds it */, [/swell/i, '부풀기'], [/throw/i, '사슬 던지기'], [/whip/i, '채찍질'], [/fling/i, '흙 던지기'], [/summon/i, '소환'], [/hang/i, '매달림'], [/land/i, '내려앉기'], [/run/i, '달리기'], [/exec/i, '처형'], [/walk/i, '걷기'], [/idle/i, '대기'], [/death|die/i, '쓰러짐'], [/hit|hurt/i, '피격'], [/jump|leap/i, '도약'], [/roar|scream|taunt/i, '포효'], [/attack|atk/i, '공격']];
+  for (const c of e.tp.g.animations) if (!seen.has(c.name)) { seen.add(c.name); const r = RAW.find(([re]) => re.test(c.name)); let l = r ? r[1] : c.name; for (let i = 2; out.some(o => o.label === l); i++) l = (r ? r[1] : c.name) + ' ' + i; out.push({ n: c.name, label: l, once: true, hold: false, sp: 1 }); }   // any other clip in the model, by its own name
+  return out; }
+function galMonPlay(i) { const e = GAL.mon, c = galClips()[i]; if (!e || !c) return; e.root.rotation.y = GAL.ry; e.pos.copy(GAL.stage); e.play(c.n, !c.once, 0.15, c.sp); e.galOnce = c.once; e.galHold = c.hold; }
 
 // ---------------- main loop
 let started = AUTO || Q.has('nostart'), last = performance.now(), frameN = 0;
@@ -2202,7 +2248,7 @@ function frame(dtReal) {
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); }
-    else if (!started) { player.tickBase(d); }
+    else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
@@ -2297,7 +2343,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, composer, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, composer, gal: GAL, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

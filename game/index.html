@@ -570,6 +570,27 @@
 #p-cred .body a{color:#6e160f}
 .qd .lbl{color:#6b5236;text-shadow:none}.qd p.rw{color:#4a1610;font-weight:600}
 .qd .rule{margin-left:0;margin-right:0;background:linear-gradient(90deg,#6b5236,rgba(107,82,54,.2) 70%,transparent)}.qd .rule::after{background:#5e140d}
+  /* the title's gallery (12-12) */
+  #gal{position:fixed;left:14px;top:14px;bottom:14px;width:320px;z-index:19;display:none;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box;background:var(--grain),linear-gradient(180deg,rgba(18,17,17,.94),rgba(9,9,10,.9));border:1px solid #000;box-shadow:inset 0 0 0 1px rgba(110,92,64,.32),0 8px 30px rgba(0,0,0,.6);color:#bdb5a8}
+  body.gal #gal{display:flex}
+  .g-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .g-t{font-family:var(--ft);font-weight:700;letter-spacing:.14em;color:#d8cdb6;font-size:15px}
+  #gal .btn{padding:8px 8px;text-align:center;font-size:12px;letter-spacing:.04em}
+  #gal #gx{width:auto;padding:7px 14px}
+  .g-tabs{display:flex;gap:6px}
+  #gal .btn.on{color:#f0e2c4;background:linear-gradient(180deg,rgba(138,26,16,.6),rgba(70,12,8,.6))}
+  #gbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+  .g-row{display:flex;align-items:center;gap:6px}
+  .g-l{width:40px;flex:none;font-size:12px;color:#9f9583}
+  .g-v{flex:1;text-align:center;font-size:13px;color:#e1d6bf}
+  #gal .g-a{width:36px;flex:none;padding:6px 0;font-size:15px}
+  .g-h{margin-top:8px;font-size:11px;letter-spacing:.08em;color:#a48e68;border-bottom:1px solid rgba(110,92,64,.3);padding-bottom:4px}
+  .g-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .g-foot{display:flex;flex-wrap:wrap;gap:6px}
+  .g-foot .btn{flex:1}
+  .g-hint{width:100%;font-size:10px;color:#80776a;text-align:center}
+  @media (max-height:560px){#gal{left:6px;top:6px;bottom:6px;width:min(300px,40vw);padding:8px;gap:5px}#gal .btn{padding:6px}}
+  @media (orientation:portrait) and (max-width:760px){#gal{left:6px;right:6px;top:auto;bottom:6px;width:auto;height:46vh;padding:8px;gap:5px}#gal .btn{padding:7px 4px}.g-grid{grid-template-columns:1fr 1fr 1fr}}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -708,11 +729,17 @@
   <div class="tm">
     <button class="btn" id="tcont">이어하기 <span class="lbl" id="tcinfo"></span></button>
     <button class="btn" id="tnew">새 게임</button>
+    <button class="btn" id="tgal">갤러리</button>
     <button class="btn" id="tset">설정</button>
     <button class="btn" id="tcred">크레딧</button>
   </div>
   <div class="hint">WASD 이동 · LMB / J 공격 · Space 대시 · Q E R 스킬 · 1 물약<br>F 상호작용 · V 근접 시점 · 휠 확대/축소 · I 가방 · C 캐릭터 · K 스킬 · L 퀘스트 · M 지도 · Esc 메뉴</div>
 </div><div class="ver">ASHEN VALE · 제1막 · 납골당</div></div>
+<!-- 12-12 (user DM 15:01): the title's gallery, view only: the hero in each armour and doing each move, each monster and its moves -->
+<div id="gal"><div class="g-top"><span class="g-t">갤러리</span><button class="btn" id="gx">닫기</button></div>
+  <div class="g-tabs"><button class="btn" data-gt="hero">주인공</button><button class="btn" data-gt="mon">괴물</button></div>
+  <div id="gbody"></div>
+  <div class="g-foot"><button class="btn" id="grot">자동 회전 끄기</button><button class="btn" id="gcam">시점 처음으로</button><div class="g-hint">끌기: 돌려 보기 · 휠 / 두 손가락: 확대·축소 · Esc: 닫기</div></div></div>
 <!-- 12-12: the toast is its own layer above the panels (inside #hud it drew behind any centred panel) -->
 <div id="toast"></div>
 
@@ -2017,6 +2044,7 @@ const wph = () => WPHYS[WPN.kind] || WPHYS.gs;
 // the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
 // weapon's head (gear look, ui_sys.js) so the ribbon follows the mace head or the scythe's point.
 const WPN = { kind: 'gs', m: {}, swapT: -9 };
+const GAL = { on: false, mon: null, live: false, want: null, back: 0, auto: true, drag: false, yaw: 0, pitch: 0.16, dist: 4.2, h: 2, ry: 0, stage: V3(), look: V3(), pos: V3() };   // the title's gallery (galTick)
 // W6 (12-12): taking up another kind of weapon is seen: the new one grows into the hands out of a burst of embers along it (0.35 s, a little past full size
 // and back), a low ring of steel, and the stance it is carried in eases in afresh. Run from the hero's pose each frame (swapLook).
 function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
@@ -3513,10 +3541,11 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, -0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame; 15:02 the blade turned round, the point at x -0.77)
-function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); setMantKind(EQ.chest ? EQ.chest.v : -1); setLimbKind('g', EQ.gloves ? EQ.gloves.v : -1); setLimbKind('b', EQ.boots ? EQ.boots.v : -1); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
-  { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
-  const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
-  shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }
+function applyGearLook(E = EQ) {   // E: the gallery shows other gear without touching what is worn
+  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves); paintPart('legs', E.boots); paintPart('Material.001', E.weapon);
+  { const P = LOOK.clothes; if (P) { const c = E.chest ? CLOTH[E.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
+  const wc = wcOf(E.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = E.weapon ? FIN[E.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (E.weapon && E.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
+  shapeBlade(wc === 'gs' ? (E.weapon ? E.weapon.v : 0) : wc); }
 function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
@@ -3805,7 +3834,7 @@ function titleCamera() { const t = performance.now() / 1000 * 0.05 + 2.2; camera
 let hudT = 0, lastMana = 100;
 let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
 function uiFrame(dt, paused) { if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
-  if (titleOn) titleCamera();
+  if (titleOn && !GAL.on) titleCamera();   // the gallery's own camera (updateCamera) while it is open
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
   if (!paused && started) { updateLoot(dt); bossPhases(); }
@@ -4147,6 +4176,46 @@ function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); els
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게임을 시작할까요? 저장된 진행 상황을 덮어씁니다.', () => beginPlay(false), '시작'); else beginPlay(false); };
+// ---------------- gallery (user DM 12-12 15:01: from the title, a view-only gallery to check our models: the hero in each helmet, armour, gloves, boots and
+// weapon doing each move, and each monster doing each of its moves). The engine side is galTick (tpl.html); here the panel. The gear shown is a set of its own
+// (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
+const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
+const GAL_ROWS = [['helm', '투구', 0, 3], ['chest', '갑옷', -1, 3], ['gloves', '장갑', -1, 2], ['boots', '장화', -1, 2], ['weapon', '무기', 0, 11], ['rar', '등급', 0, 3]];
+const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k]);
+const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
+const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }
+const galMoves = () => [['idle', '대기'], ['run', '달리기'], ['a0', '1타'], ['a1', '2타'], ['a2', '3타'], ['dodge', SK.dodge.n], ['s1', SK.s1.n], ['s2', SK.s2.n], ['s3', SK.s3.n], ['hit', '피격'], ['stagger', '비틀거림'], ['death', '쓰러짐']];
+// where the subject sits on screen: beside the panel (desktop, phone held sideways) or above it (phone held upright)
+function galFrame() { const r = $('#gal').getBoundingClientRect(); if (r.width > innerWidth * 0.7) { GAL.sx = 0; GAL.sy = (innerHeight - r.top) / innerHeight / 2; } else { GAL.sx = r.right / innerWidth / 2; GAL.sy = 0; } }
+function galRender() { const B = $('#gbody'); let h = ''; document.querySelectorAll('#gal [data-gt]').forEach(b => b.classList.toggle('on', b.dataset.gt === GALS.tab));
+  if (GALS.tab === 'hero') { h += GAL_ROWS.map(([k, l]) => `<div class="g-row"><span class="g-l">${l}</span><button class="btn g-a" data-gs="${k}" data-d="-1" aria-label="${l} 이전">‹</button><span class="g-v"${k === 'rar' ? ` style="color:${RAR[GALS.g.rar].c}"` : ''}>${galName(k, GALS.g[k])}</span><button class="btn g-a" data-gs="${k}" data-d="1" aria-label="${l} 다음">›</button></div>`).join('');
+    h += `<div class="g-h">동작 · ${WC_NAME[WPN.kind]}</div><div class="g-grid">` + galMoves().map(([m, l]) => `<button class="btn${GALS.mv === m ? ' on' : ''}" data-gm="${m}">${l}</button>`).join('') + '</div>'; }
+  else { h += '<div class="g-grid">' + GAL_KINDS.map(k => `<button class="btn${GALS.mk === k ? ' on' : ''}" data-gk="${k}">${galEsc(ENAME[k] || k)}</button>`).join('') + '</div>';
+    if (GALS.mk) h += `<div class="g-h">동작 · ${galEsc(ENAME[GALS.mk] || GALS.mk)}</div><div class="g-grid">` + galClips().map((c, i) => `<button class="btn${GALS.mc === i ? ' on' : ''}" data-gc="${i}">${galEsc(c.label)}</button>`).join('') + '</div>'; }
+  B.innerHTML = h; $('#grot').textContent = GAL.auto ? '자동 회전 끄기' : '자동 회전 켜기'; }
+function galEnter() { if (GAL.on) return; sfxOn(); uiSnd.open(); $('#title').classList.remove('on'); document.body.classList.add('gal'); galOpen(); Object.assign(GALS, { tab: 'hero', mv: 'idle', mk: null, mc: -1 }); galGear(); galHero('idle'); galRender(); galFrame(); }
+function galExit() { if (!GAL.on) return; uiSnd.close(); galClose(); applyGearLook(); document.body.classList.remove('gal'); $('#title').classList.add('on'); }
+$('#tgal').onclick = galEnter; $('#gx').onclick = galExit;
+$('#grot').onclick = () => { GAL.auto = !GAL.auto; };
+$('#gcam').onclick = () => { GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.dist = galDist0(); };
+$('#gal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !GAL.on) return; const d = b.dataset; uiSnd.click();
+  if (d.gt) { GALS.tab = d.gt; if (d.gt === 'hero') { galMon(null); Object.assign(GALS, { mk: null, mc: -1 }); galGear(); galHero(GALS.mv = 'idle'); } else if (!GALS.mk) { GALS.mk = GAL_KINDS[0]; GALS.mc = 0; galMon(GALS.mk); } }
+  else if (d.gs) { const R = GAL_ROWS.find(r => r[0] === d.gs); let v = GALS.g[d.gs] + +d.d; if (v > R[3]) v = R[2]; if (v < R[2]) v = R[3]; GALS.g[d.gs] = v; galGear(); if (d.gs === 'weapon') galHero(GALS.mv = 'idle'); }
+  else if (d.gm) { GALS.mv = d.gm; galHero(d.gm); }
+  else if (d.gk) { GALS.mk = d.gk; GALS.mc = 0; galMon(d.gk); }
+  else if (d.gc) { GALS.mc = +d.gc; galMonPlay(GALS.mc); }
+  galRender(); });
+addEventListener('keydown', e => { if (GAL.on && keyOf(e) === 'escape') galExit(); });
+addEventListener('resize', () => { if (GAL.on) galFrame(); });
+// turning the camera: drag on the picture; closer / further: wheel, or two fingers (the game's own wheel zoom is left alone)
+{ const pts = new Map(); let pd0 = 0;
+  addEventListener('pointerdown', e => { if (!GAL.on || e.target !== renderer.domElement) return; pts.set(e.pointerId, [e.clientX, e.clientY]); GAL.drag = true; if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } }, true);
+  addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!GAL.on || !p) return;
+    if (pts.size === 1) { GAL.yaw -= (e.clientX - p[0]) * 0.008; GAL.pitch = clamp(GAL.pitch + (e.clientY - p[1]) * 0.006, -0.12, 1.2); }
+    p[0] = e.clientX; p[1] = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd0 && dd) GAL.dist = clamp(GAL.dist * pd0 / dd, 1.6, 14); pd0 = dd; } }, true);
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) GAL.drag = false; pd0 = 0; }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  addEventListener('wheel', e => { if (!GAL.on || e.target !== renderer.domElement) return; e.preventDefault(); e.stopImmediatePropagation(); GAL.dist = clamp(GAL.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 1.6, 14); }, { capture: true, passive: false }); }
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
 function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
   // pre-compile the direct-to-screen portrait path while the loading screen is still up
@@ -4190,6 +4259,7 @@ function updateCamera(dt) { const Pp = player.pos;
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
   let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
+  if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize(); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     tgtLook = B.clone().add(V3(0, 2.3, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6, 0)); rate = 2.2; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
@@ -4202,6 +4272,50 @@ function updateCamera(dt) { const Pp = player.pos;
   fovKick = Math.max(0, fovKick - dt * 3); const fv = BASE_FOV() * (cineE ? 40 / 36 : 1) - fovKick * 2.2 + clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 3.2); rays.position.set(Pp.x * 0.6, 0, Pp.z * 0.6);
   moon.position.copy(Pp).addScaledVector(MOON_DIR, 60); moon.target.position.copy(Pp); heroLight.position.copy(Pp).add(V3(0, 3.2 + (player.airY || 0) * 1.7, 0.8)); }
+
+// ---------------- gallery (user DM 12-12 15:01: a view-only gallery from the title: our hero in each armour and doing each move, each monster and its attacks)
+// Run instead of the title's idle while GAL.on: nothing here touches the save, the worn items or the fight (no enemies are spawned, no wave runs). The hero
+// stays where the title shows him (the stage); a move that travels (a lunge, the roll, the leap) is played out and he is put back on the stage after it. A
+// monster is an Actor of its own, never in the enemies list (no AI, no hits), shown on the stage while the hero is hidden. Its clips are played as they are.
+// The camera circles the subject: drag to turn it, wheel / two fingers to come closer, slow turning on its own unless switched off.
+function galTick(d) { const Pl = player;
+  if (GAL.mon) { const e = GAL.mon; e.tickBase(d); if (e.galOnce && e.cur && e.cur.time >= e.cur.getClip().duration - 0.03) { e.galOnce = false; if (!e.galHold) e.play(e.T.idle, true, 0.25, e.T.idleSp || 1); } }
+  else if (GAL.live) { keys.clear(); held.clear(); stick.x = stick.y = 0; pressed.clear(); if (GAL.want) { pressed.add(GAL.want); GAL.want = null; } Pl.mana = 9999; for (const k in Pl.cds) Pl.cds[k] = 0;   // only the gallery's own button drives him
+    updatePlayer(d); if (Pl.st === 'idle' || Pl.st === 'run') { GAL.live = false; GAL.back = 0.7; } }
+  else { Pl.tickBase(d); if (GAL.back > 0 && (GAL.back -= d) <= 0) galPlace(); }
+  const s = GAL.mon ? GAL.mon.pos : Pl.pos; if (GAL.auto && !GAL.drag) GAL.yaw += d * 0.22;
+  GAL.look.set(s.x, GAL.mon ? GAL.h * 0.5 : 1.05 + (Pl.airY || 0) * 0.5, s.z); const cp = Math.cos(GAL.pitch);
+  { const th = Math.tan(camera.fov * Math.PI / 360) * 2 * GAL.dist, ox = (GAL.sx || 0) * th * camera.aspect; GAL.look.x -= Math.cos(GAL.yaw) * ox; GAL.look.z += Math.sin(GAL.yaw) * ox; GAL.look.y -= (GAL.sy || 0) * th; }   // the subject in the middle of the picture left free by the panel (galFrame)
+  GAL.pos.set(GAL.look.x + Math.sin(GAL.yaw) * cp * GAL.dist, GAL.look.y + Math.sin(GAL.pitch) * GAL.dist, GAL.look.z + Math.cos(GAL.yaw) * cp * GAL.dist); }
+// the hero back on the stage, standing (after a move, before the next)
+function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.hitAnim = 0;
+  if (Pl.st !== 'idle') Pl.set('idle'); Pl.play(clip, true, 0.25); GAL.back = 0; }
+const galDist0 = () => GAL.mon ? clamp(GAL.h * 1.9 + 2, 4.4, 13) : 5.6;   // far enough for the whole figure, its weapon raised
+function galOpen() { GAL.on = true; GAL.stage.copy(player.pos); GAL.ry = player.root.rotation.y; GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.mon = null; GAL.h = 2; GAL.dist = galDist0(); GAL.auto = true; GAL.live = false; galPlace(); }
+function galClose() { galMon(null); GAL.live = false; galPlace(); GAL.on = false; if (trail) trail.target = 0; }
+// a hero move: 'idle', 'run', 'a0'-'a2' (the strikes of the weapon held), 'dodge', 's1'-'s3' (the skills), 'hit', 'stagger', 'death'
+function galHero(m) { const Pl = player; galPlace(); if (m === 'run') { Pl.play(RUN_CLIP, true, 0.2); return; } if (m === 'idle') return;
+  if (m[0] === 'a') { Pl.combo = +m[1]; startAttack(); GAL.live = true; return; }
+  if (m === 'dodge' || m[0] === 's') { Pl.rolls = ROLL_N; GAL.want = m; GAL.live = true; return; }
+  const f = GAL.stage.clone().add(V3(Math.sin(GAL.ry), 0, Math.cos(GAL.ry)).multiplyScalar(2));   // a blow from in front of him
+  if (m === 'hit') { Pl.hitFrom(f, 0.75); Pl.hitAnim = 0.2; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); Pl.play('MG Hit', false, 0.05, 1.7); GAL.back = 1.0; }
+  else if (m === 'stagger') { Pl.hitFrom(f, 1.3); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.stunT = 0; Pl.play('MG Stagger', false, 0.06, 1.6); GAL.live = true; }
+  else if (m === 'death') { Pl.set('dead'); Pl.dth = 1; Pl.play('MG Death', false, 0.1); } }
+// show a monster kind (null: back to the hero), standing as it does when it waits
+function galMon(kind) { if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const T = ET[kind]; if (!T) return;
+  const sc = (T.s[0] + T.s[1]) / 2, e = new Actor(T.tpl || kind, GAL.stage.x, GAL.stage.z, sc); Object.assign(e, { kind, T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: T.spd, cd: 9, boss: !!T.boss, sc0: sc }); { const c0 = e.clip.bind(e); e.clip = n => e.tp.g.animations.find(a => a.name === n) || c0(n); }   // a clip by its exact name first ('Attack' is part of 'Attack2')
+  if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
+  e.root.rotation.y = GAL.ry; e.play(T.idle, true, 0.01, T.idleSp || 1); e.model.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(e.model, true); GAL.h = clamp(b.max.y - b.min.y, 1, 6); GAL.mon = e; GAL.dist = galDist0(); }
+// the clips of the monster shown, with a name for those the game uses
+function galClips() { const e = GAL.mon; if (!e) return []; const T = e.T, out = [], seen = new Set(), add = (n, label, once, hold, sp = 1) => { const c = e.clip(n); if (!c || seen.has(c.name)) return; seen.add(c.name); out.push({ n: c.name, label, once, hold, sp }); };
+  add(T.idle, '대기', false, false, T.idleSp || 1); if (T.walk) add(T.walk, '이동', false, false, T.walkSp || 1); (T.atks || []).forEach((a, i) => add(a.n, '공격 ' + (i + 1), true, false, a.sp || 1));
+  for (const [k, l] of [['bell', '종 울리기'], ['leap', '도약'], ['whirl', '회전']]) if (T[k] && T[k].n) add(T[k].n, l, true, false, T[k].sp || 1);
+  if (T.rise) add(T.rise, '일어나기', true, false); (T.hitA || []).forEach((n, i) => add(n, '피격 ' + (i + 1), true, false)); (T.death || []).forEach((n, i) => add(n, '쓰러짐' + (T.death.length > 1 ? ' ' + (i + 1) : ''), true, true));
+  const RAW = [[/crawl_bite/i, '기며 물기'], [/crawl_idol/i, '엎드려 대기'], [/crawl_to_state/i, '일어서기'], [/state_to_crawl/i, '엎드리기'], [/crawl/i, '기어가기'], [/defen/i, '막기'], [/eating|feed/i, '뜯어먹기']   /* not 'eat' alone: 'Creature' holds it */, [/swell/i, '부풀기'], [/throw/i, '사슬 던지기'], [/whip/i, '채찍질'], [/fling/i, '흙 던지기'], [/summon/i, '소환'], [/hang/i, '매달림'], [/land/i, '내려앉기'], [/run/i, '달리기'], [/exec/i, '처형'], [/walk/i, '걷기'], [/idle/i, '대기'], [/death|die/i, '쓰러짐'], [/hit|hurt/i, '피격'], [/jump|leap/i, '도약'], [/roar|scream|taunt/i, '포효'], [/attack|atk/i, '공격']];
+  for (const c of e.tp.g.animations) if (!seen.has(c.name)) { seen.add(c.name); const r = RAW.find(([re]) => re.test(c.name)); let l = r ? r[1] : c.name; for (let i = 2; out.some(o => o.label === l); i++) l = (r ? r[1] : c.name) + ' ' + i; out.push({ n: c.name, label: l, once: true, hold: false, sp: 1 }); }   // any other clip in the model, by its own name
+  return out; }
+function galMonPlay(i) { const e = GAL.mon, c = galClips()[i]; if (!e || !c) return; e.root.rotation.y = GAL.ry; e.pos.copy(GAL.stage); e.play(c.n, !c.once, 0.15, c.sp); e.galOnce = c.once; e.galHold = c.hold; }
 
 // ---------------- main loop
 let started = AUTO || Q.has('nostart'), last = performance.now(), frameN = 0;
@@ -4216,7 +4330,7 @@ function frame(dtReal) {
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); }
-    else if (!started) { player.tickBase(d); }
+    else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
@@ -4311,7 +4425,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => location.relo
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
   composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, composer, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { texslim: TEXSLIM, composer, gal: GAL, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 window.__ready = true;

@@ -558,3 +558,24 @@
 #p-cred .body a{color:#6e160f}
 .qd .lbl{color:#6b5236;text-shadow:none}.qd p.rw{color:#4a1610;font-weight:600}
 .qd .rule{margin-left:0;margin-right:0;background:linear-gradient(90deg,#6b5236,rgba(107,82,54,.2) 70%,transparent)}.qd .rule::after{background:#5e140d}
+  /* the title's gallery (12-12) */
+  #gal{position:fixed;left:14px;top:14px;bottom:14px;width:320px;z-index:19;display:none;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box;background:var(--grain),linear-gradient(180deg,rgba(18,17,17,.94),rgba(9,9,10,.9));border:1px solid #000;box-shadow:inset 0 0 0 1px rgba(110,92,64,.32),0 8px 30px rgba(0,0,0,.6);color:#bdb5a8}
+  body.gal #gal{display:flex}
+  .g-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .g-t{font-family:var(--ft);font-weight:700;letter-spacing:.14em;color:#d8cdb6;font-size:15px}
+  #gal .btn{padding:8px 8px;text-align:center;font-size:12px;letter-spacing:.04em}
+  #gal #gx{width:auto;padding:7px 14px}
+  .g-tabs{display:flex;gap:6px}
+  #gal .btn.on{color:#f0e2c4;background:linear-gradient(180deg,rgba(138,26,16,.6),rgba(70,12,8,.6))}
+  #gbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+  .g-row{display:flex;align-items:center;gap:6px}
+  .g-l{width:40px;flex:none;font-size:12px;color:#9f9583}
+  .g-v{flex:1;text-align:center;font-size:13px;color:#e1d6bf}
+  #gal .g-a{width:36px;flex:none;padding:6px 0;font-size:15px}
+  .g-h{margin-top:8px;font-size:11px;letter-spacing:.08em;color:#a48e68;border-bottom:1px solid rgba(110,92,64,.3);padding-bottom:4px}
+  .g-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .g-foot{display:flex;flex-wrap:wrap;gap:6px}
+  .g-foot .btn{flex:1}
+  .g-hint{width:100%;font-size:10px;color:#80776a;text-align:center}
+  @media (max-height:560px){#gal{left:6px;top:6px;bottom:6px;width:min(300px,40vw);padding:8px;gap:5px}#gal .btn{padding:6px}}
+  @media (orientation:portrait) and (max-width:760px){#gal{left:6px;right:6px;top:auto;bottom:6px;width:auto;height:46vh;padding:8px;gap:5px}#gal .btn{padding:7px 4px}.g-grid{grid-template-columns:1fr 1fr 1fr}}

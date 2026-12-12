@@ -272,5 +272,5 @@ Each item lists what "done" means.
 ## User DM 2026-12-12 14:59-15:02
 - [x] Armour looks twisted and driven into the body: chest mantles skinned to the skeleton and refitted (15:55). Left: bone mantle's back reads as a leather patch.
 - [x] Scythe swings with its back: blade turned to lead the cut (15:55)
-- [ ] Title gallery: view-only mode from the title screen — the hero with every armour kind (helmet, chest, gloves, boots, weapon) and his actions, the monsters and their attacks / moves, orbit camera
+- [x] (16:25) Title gallery: view-only mode from the title screen — the hero with every armour kind (helmet, chest, gloves, boots, weapon) and his actions, the monsters and their attacks / moves, orbit camera
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation

@@ -132,10 +132,16 @@
   <div class="tm">
     <button class="btn" id="tcont">이어하기 <span class="lbl" id="tcinfo"></span></button>
     <button class="btn" id="tnew">새 게임</button>
+    <button class="btn" id="tgal">갤러리</button>
     <button class="btn" id="tset">설정</button>
     <button class="btn" id="tcred">크레딧</button>
   </div>
   <div class="hint">WASD 이동 · LMB / J 공격 · Space 대시 · Q E R 스킬 · 1 물약<br>F 상호작용 · V 근접 시점 · 휠 확대/축소 · I 가방 · C 캐릭터 · K 스킬 · L 퀘스트 · M 지도 · Esc 메뉴</div>
 </div><div class="ver">ASHEN VALE · 제1막 · 납골당</div></div>
+<!-- 12-12 (user DM 15:01): the title's gallery, view only: the hero in each armour and doing each move, each monster and its moves -->
+<div id="gal"><div class="g-top"><span class="g-t">갤러리</span><button class="btn" id="gx">닫기</button></div>
+  <div class="g-tabs"><button class="btn" data-gt="hero">주인공</button><button class="btn" data-gt="mon">괴물</button></div>
+  <div id="gbody"></div>
+  <div class="g-foot"><button class="btn" id="grot">자동 회전 끄기</button><button class="btn" id="gcam">시점 처음으로</button><div class="g-hint">끌기: 돌려 보기 · 휠 / 두 손가락: 확대·축소 · Esc: 닫기</div></div></div>
 <!-- 12-12: the toast is its own layer above the panels (inside #hud it drew behind any centred panel) -->
 <div id="toast"></div>

@@ -297,6 +297,46 @@ function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); els
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
 $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게임을 시작할까요? 저장된 진행 상황을 덮어씁니다.', () => beginPlay(false), '시작'); else beginPlay(false); };
+// ---------------- gallery (user DM 12-12 15:01: from the title, a view-only gallery to check our models: the hero in each helmet, armour, gloves, boots and
+// weapon doing each move, and each monster doing each of its moves). The engine side is galTick (tpl.html); here the panel. The gear shown is a set of its own
+// (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
+const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
+const GAL_ROWS = [['helm', '투구', 0, 3], ['chest', '갑옷', -1, 3], ['gloves', '장갑', -1, 2], ['boots', '장화', -1, 2], ['weapon', '무기', 0, 11], ['rar', '등급', 0, 3]];
+const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k]);
+const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
+const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }
+const galMoves = () => [['idle', '대기'], ['run', '달리기'], ['a0', '1타'], ['a1', '2타'], ['a2', '3타'], ['dodge', SK.dodge.n], ['s1', SK.s1.n], ['s2', SK.s2.n], ['s3', SK.s3.n], ['hit', '피격'], ['stagger', '비틀거림'], ['death', '쓰러짐']];
+// where the subject sits on screen: beside the panel (desktop, phone held sideways) or above it (phone held upright)
+function galFrame() { const r = $('#gal').getBoundingClientRect(); if (r.width > innerWidth * 0.7) { GAL.sx = 0; GAL.sy = (innerHeight - r.top) / innerHeight / 2; } else { GAL.sx = r.right / innerWidth / 2; GAL.sy = 0; } }
+function galRender() { const B = $('#gbody'); let h = ''; document.querySelectorAll('#gal [data-gt]').forEach(b => b.classList.toggle('on', b.dataset.gt === GALS.tab));
+  if (GALS.tab === 'hero') { h += GAL_ROWS.map(([k, l]) => `<div class="g-row"><span class="g-l">${l}</span><button class="btn g-a" data-gs="${k}" data-d="-1" aria-label="${l} 이전">‹</button><span class="g-v"${k === 'rar' ? ` style="color:${RAR[GALS.g.rar].c}"` : ''}>${galName(k, GALS.g[k])}</span><button class="btn g-a" data-gs="${k}" data-d="1" aria-label="${l} 다음">›</button></div>`).join('');
+    h += `<div class="g-h">동작 · ${WC_NAME[WPN.kind]}</div><div class="g-grid">` + galMoves().map(([m, l]) => `<button class="btn${GALS.mv === m ? ' on' : ''}" data-gm="${m}">${l}</button>`).join('') + '</div>'; }
+  else { h += '<div class="g-grid">' + GAL_KINDS.map(k => `<button class="btn${GALS.mk === k ? ' on' : ''}" data-gk="${k}">${galEsc(ENAME[k] || k)}</button>`).join('') + '</div>';
+    if (GALS.mk) h += `<div class="g-h">동작 · ${galEsc(ENAME[GALS.mk] || GALS.mk)}</div><div class="g-grid">` + galClips().map((c, i) => `<button class="btn${GALS.mc === i ? ' on' : ''}" data-gc="${i}">${galEsc(c.label)}</button>`).join('') + '</div>'; }
+  B.innerHTML = h; $('#grot').textContent = GAL.auto ? '자동 회전 끄기' : '자동 회전 켜기'; }
+function galEnter() { if (GAL.on) return; sfxOn(); uiSnd.open(); $('#title').classList.remove('on'); document.body.classList.add('gal'); galOpen(); Object.assign(GALS, { tab: 'hero', mv: 'idle', mk: null, mc: -1 }); galGear(); galHero('idle'); galRender(); galFrame(); }
+function galExit() { if (!GAL.on) return; uiSnd.close(); galClose(); applyGearLook(); document.body.classList.remove('gal'); $('#title').classList.add('on'); }
+$('#tgal').onclick = galEnter; $('#gx').onclick = galExit;
+$('#grot').onclick = () => { GAL.auto = !GAL.auto; };
+$('#gcam').onclick = () => { GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.dist = galDist0(); };
+$('#gal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !GAL.on) return; const d = b.dataset; uiSnd.click();
+  if (d.gt) { GALS.tab = d.gt; if (d.gt === 'hero') { galMon(null); Object.assign(GALS, { mk: null, mc: -1 }); galGear(); galHero(GALS.mv = 'idle'); } else if (!GALS.mk) { GALS.mk = GAL_KINDS[0]; GALS.mc = 0; galMon(GALS.mk); } }
+  else if (d.gs) { const R = GAL_ROWS.find(r => r[0] === d.gs); let v = GALS.g[d.gs] + +d.d; if (v > R[3]) v = R[2]; if (v < R[2]) v = R[3]; GALS.g[d.gs] = v; galGear(); if (d.gs === 'weapon') galHero(GALS.mv = 'idle'); }
+  else if (d.gm) { GALS.mv = d.gm; galHero(d.gm); }
+  else if (d.gk) { GALS.mk = d.gk; GALS.mc = 0; galMon(d.gk); }
+  else if (d.gc) { GALS.mc = +d.gc; galMonPlay(GALS.mc); }
+  galRender(); });
+addEventListener('keydown', e => { if (GAL.on && keyOf(e) === 'escape') galExit(); });
+addEventListener('resize', () => { if (GAL.on) galFrame(); });
+// turning the camera: drag on the picture; closer / further: wheel, or two fingers (the game's own wheel zoom is left alone)
+{ const pts = new Map(); let pd0 = 0;
+  addEventListener('pointerdown', e => { if (!GAL.on || e.target !== renderer.domElement) return; pts.set(e.pointerId, [e.clientX, e.clientY]); GAL.drag = true; if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } }, true);
+  addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!GAL.on || !p) return;
+    if (pts.size === 1) { GAL.yaw -= (e.clientX - p[0]) * 0.008; GAL.pitch = clamp(GAL.pitch + (e.clientY - p[1]) * 0.006, -0.12, 1.2); }
+    p[0] = e.clientX; p[1] = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd0 && dd) GAL.dist = clamp(GAL.dist * pd0 / dd, 1.6, 14); pd0 = dd; } }, true);
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) GAL.drag = false; pd0 = 0; }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  addEventListener('wheel', e => { if (!GAL.on || e.target !== renderer.domElement) return; e.preventDefault(); e.stopImmediatePropagation(); GAL.dist = clamp(GAL.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 1.6, 14); }, { capture: true, passive: false }); }
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
 function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
   // pre-compile the direct-to-screen portrait path while the loading screen is still up

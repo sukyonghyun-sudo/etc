@@ -261,10 +261,11 @@ function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; cons
   pos.needsUpdate = true; }   // normals kept: the bend is small and the normal map carries the detail
 const BLADE_WC = { mace: [0.78, 1, 0, 0], scythe: [0.826, 1, 0, -0.683] };   // the hidden greatsword's tip moved onto the mace head / the scythe's point (the trail's source; 12-12: the scythe's
 // was on the back of the head, 1.4 m from the point, since the shaft is centred in the hands it is measured again: point at x 0.78, y 1.43 in the joint's frame; 15:02 the blade turned round, the point at x -0.77)
-function applyGearLook() { setHelmKind(EQ.helm ? EQ.helm.v : 0); setMantKind(EQ.chest ? EQ.chest.v : -1); setLimbKind('g', EQ.gloves ? EQ.gloves.v : -1); setLimbKind('b', EQ.boots ? EQ.boots.v : -1); paintPart('helmet', EQ.helm); paintPart('body', EQ.chest, EQ.chest && CHEST_TINT[EQ.chest.v]); paintPart('arms', EQ.gloves); paintPart('legs', EQ.boots); paintPart('Material.001', EQ.weapon);
-  { const P = LOOK.clothes; if (P) { const c = EQ.chest ? CLOTH[EQ.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
-  const wc = wcOf(EQ.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = EQ.weapon ? FIN[EQ.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (EQ.weapon && EQ.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
-  shapeBlade(wc === 'gs' ? (EQ.weapon ? EQ.weapon.v : 0) : wc); }
+function applyGearLook(E = EQ) {   // E: the gallery shows other gear without touching what is worn
+  setHelmKind(E.helm ? E.helm.v : 0); setMantKind(E.chest ? E.chest.v : -1); setLimbKind('g', E.gloves ? E.gloves.v : -1); setLimbKind('b', E.boots ? E.boots.v : -1); paintPart('helmet', E.helm); paintPart('body', E.chest, E.chest && CHEST_TINT[E.chest.v]); paintPart('arms', E.gloves); paintPart('legs', E.boots); paintPart('Material.001', E.weapon);
+  { const P = LOOK.clothes; if (P) { const c = E.chest ? CLOTH[E.chest.v % CLOTH.length] : CLOTH_NONE; for (const m of P.mats) { m.color.setRGB(...c); m.userData.c0.copy(m.color); } } }
+  const wc = wcOf(E.weapon); setWeaponKind(wc); for (const k in WPN.m) WPN.m[k].traverse(o => { if (o.isMesh && !o.userData.own) { const m = o.material, f = E.weapon ? FIN[E.weapon.rar] : FIN_NONE; m.color.setRGB(...f); m.userData.c0.copy(m.color); if (E.weapon && E.weapon.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); } });
+  shapeBlade(wc === 'gs' ? (E.weapon ? E.weapon.v : 0) : wc); }
 function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(ST, calcStats()); applyGearLook(); player.maxHp = ST.maxHp; player.hp = Math.min(ST.maxHp, Math.max(1, hpF * ST.maxHp)); player.mana = Math.min(player.mana, ST.maxMana); uiDirty.stats = true; }
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
