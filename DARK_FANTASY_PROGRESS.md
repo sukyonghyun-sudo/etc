@@ -811,3 +811,16 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Regressions: gskills errors 0, gcancel errors 0, gtouch (phone emulation) all actions start in landscape / portrait / after turning, errors 0, gflag and gbloat unchanged, errors 0.
 - Report image: DARK_FANTASY_REPORTS/2026-12-12/64_fused_choir.jpg.
 - Credits: 4,140 (2 concept images 160, model 1,160, rig 120, 5 motions 2,100, applying them 600); total 59,515 of 100,000.
+
+## 2026-12-12 New enemy: 무덤 파는 자 (gravedigger), fourth of the grotesque monsters (user DM 02:27)
+- Model, rig and six clips made with Magnific (concept B of two: a tall gaunt gravedigger in a wide-brimmed rotted hat and a long mud-caked coat, grey skin pulled over the bones, a rope belt hung with keys, a long iron spade; Meshy image-to-3D at 15,000 faces, Meshy rig, six text-to-motion clips): Idle, Walk, Attack, Fling, Summon, Death. Merged with `tools/mergeclips.mjs` (all in place but Death), resampled, meshopt + webp 1024 (519 KB), phones 512 (464 KB, KTX2 717 KB).
+- Times from the hand motion (`tools/qa/gbloatclip.js digger Attack,Fling,Summon`): the spade raised overhead by 0.7 s and brought down at 1.0 s; the fling scoops low from 0.6 s and throws up and forward at 1.55 s; the call raises the spade in both hands to 0.8 s and drives it into the ground at 1.0 s.
+- Behaviour (`digThink` / `digAct` / `clodsFly` / `updClods` / `buryHero` in tpl.html): 240 health, 1.9 m/s, mass 1.1, 2.3 m tall; from wave 3, at most two alive.
+  - Grave dirt: every 5-7.5 s with the hero 4-8 m away and not already buried, it scoops (dirt kicked up at the blade) and at 1.55 s flings seven clods of earth from its hand in an arc to where the hero will be 0.45 s later (0.4 s flight at 6 m). A hero within 1.3 m of the landing and not mid-roll takes 30 % of a blow and is buried to the ankles for 1.8 s: a mound of earth round the feet that sinks as it wears off, walking keys do nothing (`moveMul` 0), no roll; each roll press is a struggle ('몸부림') that takes 0.4 s off. A new 매장 debuff icon (a leg sunk in earth). Attacks and skills still work, so a buried hero can fight what comes.
+  - The call: once, below half health, it drives the spade into the ground and two buried dead (ghouls) claw up 1.9 m either side of the hero.
+  - Close in: the spade brought down overhead.
+  - First-sighting hints in the feed for the dirt and for being buried.
+- Checked (`tools/qa/gdig.js`, game camera; `genemy.js` close-up): dirt flung from 6 m leaves the hand 1.57 s in and lands 0.40 s later: buried 1.77 s, -10, 매장 icon; walking 0.4 s moved 0.00 m; a roll press while buried struggles (hero stays, 0.4 s off) and the hero is free after 1.40 s, icon gone; a roll as the dirt flies: not buried; at 45 % health the call: two ghouls rise 1.03 s in, 1.9 m either side of the hero; the spade hits 1.03 s in for -33; errors 0.
+- Regressions: gskills, gcancel, gtouch, gchoir, gflag all errors 0.
+- Report image: DARK_FANTASY_REPORTS/2026-12-12/65_gravedigger.jpg.
+- Credits: 4,680 (2 concept images 160, model 1,160, rig 120, 6 motions 2,520, applying them 720); total 64,195 of 100,000.
