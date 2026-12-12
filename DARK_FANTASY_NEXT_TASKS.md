@@ -286,4 +286,5 @@ Each item lists what "done" means.
 - [ ] UI style A (wrought-iron frames) + E (cathedral-window skill icons), the user chose the recommendation
   - [x] (22:15) Step 1: iron frame on every panel, the item sheet and tooltips; iron plate buttons; stained-glass action buttons (6) and skill tree (12); thinner frame on phones (90_ui_ae.jpg, 91_ui_ae_phone.jpg)
   - [x] (22:30) Step 2: the bag as one wide panel (equipment and figure · stats the gear gives · bag), stacked when a phone is upright (92_bag_wide.jpg)
-  - [ ] Step 3: settings as vertical tabs (sound / display / controls / accessibility), item rarity frames (6), title menu on an iron plate
+  - [x] (22:45) Step 3: settings in side tabs (소리 / 화면 / 전투 표시 / 접근성; there are no key settings yet, so no controls tab), rarity frames on item cells (4 rarities, not 6) (93_settings_rarity.jpg)
+  - [ ] Optional: title menu on an iron plate

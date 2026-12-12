@@ -213,15 +213,21 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 // ---------------- settings
 const SET_ROWS = [['master', '전체 음량', 'range', 0, 1], ['sfx', '효과음 음량', 'range', 0, 1], ['amb', '환경음 음량', 'range', 0, 1], ['shake', '화면 흔들림', 'range', 0, 1.5], ['uiScale', '인터페이스 크기', 'range', 0.75, 1.3],
   ['nums', '피해 숫자 표시', 'tog'], ['bars', '적 체력 바', 'tog'], ['fps', '프레임 표시 (FPS)', 'tog'], ['nearcam', '근접 카메라 (V)', 'tog'], ['maxres', '최대 해상도', 'tog'], ['quality', '그래픽 품질', 'seg']];
-function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam); for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`);
+// Settings in side tabs (UI style A step 3, 12-12 22:40): every row is still built in the same order (probes and saved settings unchanged); the tab only
+// shows its own rows. Sound / screen / combat display / accessibility.
+const SET_TABS = [['snd', '소리'], ['gfx', '화면'], ['cmb', '전투 표시'], ['acc', '접근성']], SET_GRP = { master: 'snd', sfx: 'snd', amb: 'snd', quality: 'gfx', maxres: 'gfx', fps: 'gfx', nums: 'cmb', bars: 'cmb', nearcam: 'cmb', shake: 'acc', uiScale: 'acc' }; let setTab = 'snd';
+function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam);
+  const nav = mkEl('div', 'stabs', SET_TABS.map(([g, n]) => `<button class="st${g === setTab ? ' on' : ''}" data-g="${g}">${n}</button>`).join('')); b.append(nav); const rows = mkEl('div', 'srows'); rows.dataset.g = setTab; b.append(rows);
+  nav.onclick = e => { const t = e.target.closest('.st'); if (!t || t.dataset.g === setTab) return; setTab = t.dataset.g; rows.dataset.g = setTab; nav.querySelectorAll('.st').forEach(x => x.classList.toggle('on', x === t)); uiSnd.click(); };
+  for (const [k, n, t, mn, mx] of SET_ROWS) { const r = mkEl('div', 'row', `<span>${n}</span>`); r.dataset.g = SET_GRP[k];
     if (t === 'range') { const i = mkEl('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = 0.01; i.value = SETTINGS[k]; const pct = () => i.style.setProperty('--v', ((i.value - mn) / (mx - mn) * 100) + '%'); pct(); const v = mkEl('span', 'num', ''); v.style.cssText = 'width:44px;text-align:right;font-size:12px;color:#e9cf98';
       const show = () => v.textContent = Math.round(i.value * 100) + '%'; show(); i.oninput = () => { SETTINGS[k] = +i.value; pct(); show(); applyAudio(); if (k === 'uiScale') uiResize(); saveSettings(); }; i.onchange = () => { if (k === 'sfx' || k === 'master') sfx.hit(false); };
       const w = mkEl('div'); w.style.cssText = 'display:flex;align-items:center;gap:10px'; w.append(i, v); r.append(w); }
     else if (t === 'tog') { const g = mkEl('div', 'tg' + (SETTINGS[k] ? ' on' : '')); g.onclick = () => { SETTINGS[k] = !SETTINGS[k]; g.classList.toggle('on', SETTINGS[k]); saveSettings(); uiSnd.click(); if (k === 'maxres') applyRes(); }; r.append(g); }
     else { const s = mkEl('div', 'seg', `<span data-q="low">낮음</span><span data-q="high">높음</span>`); s.querySelector(`[data-q="${HQ ? 'high' : 'low'}"]`).classList.add('on');
       s.onclick = e => { const q = e.target.dataset.q; if (!q || (q === 'high') === HQ) return; confirmBox('그래픽 품질', `그래픽 품질을 <b>${q === 'high' ? '높음' : '낮음'}</b>으로 바꿀까요? 게임을 다시 불러옵니다${started ? ' (진행 상황은 먼저 저장됩니다)' : ''}.`, () => { LS.set('ashenvale.q', q); if (started) save(); const u = new URL(location.href); u.searchParams.delete('low'); u.searchParams.delete('hq'); location.href = u.toString(); }, '다시 불러오기'); }; r.append(s); }
-    b.append(r); }
-  const f = mkEl('div', '', ''); f.style.cssText = 'display:flex;gap:10px;margin-top:14px'; const rs = mkEl('button', 'btn sm', '기본값으로'), del = mkEl('button', 'btn sm red', '저장 데이터 삭제');
+    rows.append(r); }
+  const f = mkEl('div', 'sfoot', ''); f.style.cssText = 'display:flex;gap:10px;margin-top:14px'; const rs = mkEl('button', 'btn sm', '기본값으로'), del = mkEl('button', 'btn sm red', '저장 데이터 삭제');
   rs.onclick = () => { Object.assign(SETTINGS, SET_DEF); saveSettings(); applyAudio(); uiResize(); renderSettings(); };
   del.disabled = !readSave(); del.onclick = () => confirmBox('저장 삭제', '저장된 진행 상황을 삭제할까요? 되돌릴 수 없습니다.', () => { LS.del(SAVE_KEY); if (started) { window.__noSave = true; location.reload(); return; } renderSettings(); refreshTitle(); feed('저장 데이터를 삭제했습니다', '#a48e68'); }, '삭제');   /* erased while playing: back to the title, or the autosave would write it straight back */ f.append(rs, del); b.append(f); }
 

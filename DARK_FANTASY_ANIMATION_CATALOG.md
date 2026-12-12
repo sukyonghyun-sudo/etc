@@ -90,3 +90,4 @@
 - 12-12 21:50 head during swings: hero only, the head joint is turned back when it is more than 30 deg off its standing direction (`?headyaw=`); scythe strike 3 92 -> 37 deg. No clip files changed.
 - 12-12 22:15 UI A+E: no clip changes.
 - 12-12 22:30 wide bag: no clip changes.
+- 12-12 22:45 settings tabs and rarity frames: no clip changes.

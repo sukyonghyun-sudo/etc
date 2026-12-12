@@ -273,6 +273,10 @@
   .cell.r2::before{content:'';position:absolute;left:-1px;top:-1px;width:7px;height:7px;border-left:2px solid var(--r2);border-top:2px solid var(--r2);z-index:2}
   .cell.r3{box-shadow:inset 0 0 0 1px var(--r3),inset 0 0 18px rgba(190,52,30,.55)}
   .cell.r3::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(190,52,30,.35) 45%,transparent 60%) 0 0/250% 100%;animation:leg 2.6s linear infinite;z-index:2;pointer-events:none}
+  /* rarity frames (UI step 3): iron for common/magic, gold corners for rare, gold with gems for legendary */
+  .cell.r0::after,.cell.r1::after,.cell.r2::after,.cell.r3::after{content:'';position:absolute;inset:-1px;background:center/100% 100% no-repeat;pointer-events:none;z-index:4}
+  .cell.r0::after{background-image:url(assets/ui/fr_r0.webp)}.cell.r1::after{background-image:url(assets/ui/fr_r1.webp)}.cell.r2::after{background-image:url(assets/ui/fr_r2.webp)}.cell.r3::after{background-image:url(assets/ui/fr_r3.webp)}
+  .cell.r1::after{outline:1px solid var(--r1);outline-offset:-4px}.cell.r2::after{outline:1px solid var(--r2);outline-offset:-4px}.cell.r3::after{outline:1px solid var(--r3);outline-offset:-4px}.cell.r2::before{display:none}.cell.ok::after,.cell.no::after,.cell.sel::after{display:none}
   @keyframes leg{from{background-position:120% 0}to{background-position:-130% 0}}
   .cell.ok{box-shadow:inset 0 0 0 2px var(--good)}
   .cell.no{box-shadow:inset 0 0 0 2px var(--bad)}
@@ -607,3 +611,14 @@
   #p-inv .tabs,#p-inv .grid,#p-inv .foot{grid-column:3}#p-inv .foot{margin-top:8px}
   @media (max-height:560px){#p-inv{width:1004px}#p-inv .body{grid-template-columns:340px 172px 1fr}}
   @media (orientation:portrait){body.touch #p-inv .body{display:block}body.touch #p-inv .istat{grid-template-columns:1fr auto 1fr auto;margin:0 0 10px;font-size:13px;gap:4px 8px}}
+  /* UI style A step 3 (12-12 22:40): settings in side tabs - a column of tabs on the left, the tab's rows on the right; upright phones put the tabs in a row */
+  #p-set{width:min(640px,94vw)}
+  #setb{display:grid;grid-template-columns:132px 1fr;column-gap:18px;align-items:start}
+  .stabs{display:flex;flex-direction:column;gap:4px;padding-top:4px}
+  .stabs .st{position:relative;text-align:left;background:none;border:0;padding:9px 10px 9px 14px;font-family:var(--ft);font-weight:700;font-size:13px;letter-spacing:.05em;color:#7d7466;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(110,92,64,.18)}
+  .stabs .st:hover{color:#cdb68a}.stabs .st.on{color:var(--bone);background:linear-gradient(90deg,rgba(120,30,20,.35),rgba(0,0,0,.2));box-shadow:inset 0 0 0 1px rgba(146,124,86,.55)}
+  .stabs .st.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
+  .srows .row{display:none}.srows[data-g="snd"] .row[data-g="snd"],.srows[data-g="gfx"] .row[data-g="gfx"],.srows[data-g="cmb"] .row[data-g="cmb"],.srows[data-g="acc"] .row[data-g="acc"]{display:flex}
+  .srows{min-height:196px}
+  .sfoot{grid-column:1/-1}
+  @media (orientation:portrait){body.touch #setb{display:block}body.touch .stabs{flex-direction:row;margin-bottom:10px}body.touch .stabs .st{flex:1;text-align:center;padding:10px 2px}body.touch .stabs .st.on::before{left:0;right:0;top:auto;bottom:0;width:auto;height:2px}}
