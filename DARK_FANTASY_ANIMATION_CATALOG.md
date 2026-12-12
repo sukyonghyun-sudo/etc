@@ -91,3 +91,4 @@
 - 12-12 22:15 UI A+E: no clip changes.
 - 12-12 22:30 wide bag: no clip changes.
 - 12-12 22:45 settings tabs and rarity frames: no clip changes.
+- 12-12 23:25 knock-back / fireballs / rotating bosses: no clip changes (the new bosses use their monsters' clips, scaled).

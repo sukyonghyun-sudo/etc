@@ -1560,9 +1560,9 @@ function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fir
   const d = player.pos.distanceTo(p); if (d < f.r) { if (f.chill && player.iframe <= 0) addBuff('chill', 3); hurtPlayer(Math.floor((f.dmg[0] + RS() * (f.dmg[1] - f.dmg[0])) * (1 - 0.4 * d / f.r)), p); }
   for (const e of enemies) { if (!e.alive || e.boss) continue; const de = e.pos.distanceTo(p); if (de < f.r && de > 0.01) { e.kb.addScaledVector(e.pos.clone().sub(p).setY(0).normalize(), 7 * (1 - de / f.r)); e.hitFrom(p, 1); e.flashT = now; e.flashCol.setRGB(1, 0.6, 0.3); } } }   // the blast throws the horde about too
 // the bombardment: fire comes down on the hero from every side, aimed a little ahead of where they are running
-let fbT = 4.5, fbSide = 1;
+let fbT = 6, fbSide = 1; const FB_GAP = +(Q.get('fbgap') || 1);
 function updBombard(dt) { if (player.st === 'dead' || cineT > 0 || wave < 1) return; fbT -= dt; if (fbT > 0) return;
-  const n = boss ? 2 + (RS() < 0.5 ? 1 : 0) : RS() < (wave >= 2 ? 0.55 : 0.3) ? 2 : 1; fbT = Math.max(1.3, 3.3 - wave * 0.3) * (0.7 + RS() * 0.6) * (boss ? 0.85 : 1);
+  const n = boss ? 2 : RS() < (wave >= 4 ? 0.4 : 0) ? 2 : 1; fbT = Math.max(3.5, 7 - wave * 0.35) * (0.8 + RS() * 0.4) * (boss ? 0.85 : 1) * FB_GAP;   // 12-12 23:2x (user DM 22:55 "fireballs everywhere"): was every 1.3-3.3 s, 1-3 at a time (65 a minute at wave 1, 204 with the boss); now every 3.5-7 s, one (two from wave 4 at times, two with the boss); ?fbgap= scales the gap
   // 12-12: the bombardment was the one enemy damage that did not grow with the wave (always 70-105); it grows at half the enemies' rate, since it
   // also comes more often each wave (x1.1 at wave 1, x1.7 at 5, x2.75 at 10; enemies x1.2 / x2.4 / x4.5)
   const fk = 1 + (WAVE_DMG(wave) - 1) * 0.5;
@@ -2115,7 +2115,7 @@ const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
 // the bodies; shake: the camera kick and screen punch; turn: how fast the hero can still turn into a wind-up (a heavy head will not come round quickly); pitch: the
 // whoosh and the impact sound (a maul is lower, a scythe higher); blunt: crushes (no cut marks: a dull blow, dust, dents on armour); deep: long cuts that bleed more.
 const WPHYS = { gs: { mass: 6, kb: 1, fk: 1, hold: 1, shake: 1, turn: 22, pitch: 1 },
-  mace: { mass: 8, kb: 1.45, fk: 1.5, hold: 1.45, shake: 1.45, turn: 11, pitch: 0.78, blunt: true },
+  mace: { mass: 8, kb: +(Q.get('kbm') || 1.15), fk: 1.5, hold: 1.45, shake: 1.45, turn: 11, pitch: 0.78, blunt: true },
   scythe: { mass: 4, kb: 0.55, fk: 0.8, hold: 0.65, shake: 0.7, turn: 30, pitch: 1.2, deep: true } };
 const wph = () => WPHYS[WPN.kind] || WPHYS.gs;
 // The models (generated with Magnific, see the asset catalogue) hang from the greatsword's own joint, grip at its origin and the head along +Y like the blade, so
@@ -2225,6 +2225,13 @@ const MB = {
   abbot: { n: '피의 수도원장', t: '피로 기도문을 쓰는 자', kind: 'apostate', s: 1.45, hpK: 0.7, dmgK: 1.35, spd: 1, tint: [1.0, 0.42, 0.36], rage: '수도원장의 피가 끓어오른다', xp: 260 },
   exec: { n: '고대 처형인', t: '벤 목의 수를 잊은 칼', kind: 'knight', s: 1.32, hpK: 0.9, dmgK: 1.35, spd: 0.95, tint: [0.72, 0.66, 0.66], rage: '처형인이 칼을 치켜든다', xp: 300, heavyP: 0.5 } };
 const MB_ORDER = ['ghoulking', 'abbot', 'exec'];
+// boss waves (12-12 23:2x, user DM 22:55 "the boss is always the forgotten knight, nothing new"): every third wave the boss rotates - the forgotten knight,
+// then three of the newer monsters grown into bosses (their own fight: shield, scream, chain - plus the mid-boss rage at 40 %). ?bossrot=k starts the rotation at k
+MB.gwarden = { big: true, n: '무덤 문지기', t: '관 뚜껑을 방패로 든 거인', kind: 'warden', s: 1.45, hpK: 1.6, dmgK: 1.25, spd: 0.95, tint: [0.78, 0.7, 0.62], rage: '문지기가 관 뚜껑을 내리찍는다', xp: 420 };
+MB.gchoir = { big: true, n: '울부짖는 성가대', t: '서로를 삼킨 수도사들의 합창', kind: 'choir', s: 1.3, hpK: 1.6, dmgK: 1.25, spd: 1, tint: [0.95, 0.72, 0.66], rage: '성가대의 비명이 높아진다', xp: 420 };
+MB.gflag = { big: true, n: '피의 고행 주교', t: '사슬로 죄를 끌어당기는 자', kind: 'flagellant', s: 1.55, hpK: 1.6, dmgK: 1.25, spd: 1, tint: [0.9, 0.55, 0.5], rage: '주교가 스스로를 채찍질한다', xp: 420 };
+const BOSS_ORDER = ['fknight', 'gwarden', 'gchoir', 'gflag'], BOSS_ROT = +(Q.get('bossrot') || 0);
+const bossOf = w => BOSS_ORDER[(Math.floor(w / 3) - 1 + BOSS_ROT) % BOSS_ORDER.length];
 const iga = s => s + ((s.charCodeAt(s.length - 1) - 0xAC00) % 28 ? '이' : '가');   // Korean subject particle after the name
 let mid = null, midPend = 0;
 function mbSetup(e, id) { const M = MB[id]; e.mb = M; e.mbId = id; const k = Math.max(0, Math.floor((wave - 2) / 9));
@@ -2829,9 +2836,11 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
 //  scythe - reap: the curved blade hooks bodies and drags them in to the hero's front (a third of the way on the first two strikes, all the way on the wide third);
 //         the heavy ones (knight, warden, boss) do not move.
 const SUNDER_T = 6, SUNDER_K = 0.12, MOM_K = 1.3, REAP = [0.35, 0.35, 1];
+// knock-back (12-12 23:2x, user DM 22:23 "they fly back a lot"): heavy 14 -> 8, thrust 17 -> 10, mace weight 1.45 -> 1.15 (greatsword third strike 3.0 -> about 1.7 m, mace
+// strikes 1.45 -> about 1.1 m); ?kbh= ?kbt= ?kbm= try other values
 function strikeE(a, e) { const W = wph(), Pl = player, mom = WPN.kind === 'gs' && Pl.combo === 2 && Pl.momN >= 2;
   if (mom && !Pl.momShown) { Pl.momShown = true; dmgNum(Pl.pos, '기세', '#e0a868', 1.0); glowFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.9, 0.5, 0.22), 0.8, 0.1); }
-  hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? 17 : a.heavy ? 14 : 7) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true;
+  hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? +(Q.get('kbt') || 10) : a.heavy ? +(Q.get('kbh') || 8) : 7) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true;
   if (!e.alive) return;
   if (WPN.kind === 'mace') sunderE(e);
   if (WPN.kind === 'scythe') reapE(e, Pl.pos.clone().addScaledVector(Pl.fwd(), 1.25), REAP[Pl.combo], Pl.combo === 2); }
@@ -3002,7 +3011,7 @@ function updateEnemy(e, dt) {
   if (T.digger && digThink(e, d, dt)) return;
   if (T.hang && hangThink(e, d, dt)) return;
   if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
-    if (e.cd <= 0 && d < 12) { e.cd = 2.4 + RS(); const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
+    if (e.cd <= 0 && d < 12) { e.cd = 3.8 + RS() * 1.5;   /* 12-12 23:2x: was 2.4-3.4 s (fireballs everywhere) */ const from = e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
     e.play(T.idle, true, 0.2, T.idleSp || 1); return; }
   const reach = T.reach;
@@ -3033,8 +3042,8 @@ function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; ba
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, mid0 = MB_ORDER[Math.floor((wave - 2) / 3) % 3]; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw ? '웨이브 ' + wave + ' — 잊혀진 기사' : mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw) setTimeoutGame(1.5, () => spawnEnemy('boss'));
-    if (mw) { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
+  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossOf(wave) : '', mid0 = bw && bid !== 'fknight' ? bid : MB_ORDER[Math.floor((wave - 2) / 3) % 3]; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
+    if (mw || bw && bid !== 'fknight') { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
     for (let i = 0; i < n; i++) { spawnEnemy(); waveLeft--; } PACK = null; }
@@ -3759,7 +3768,7 @@ const QUESTS = [
   { id: 'q1', n: '쓰러진 십자군', d: '잿빛 골짜기로 진군한 십자군은 끝내 돌아오지 못했다. 그 성전기사들이 녹슨 갑옷을 걸친 채 다시 일어나고, 더 끔찍한 것들이 곁의 무덤에서 기어 나온다. 망자들이 납골당을 집어삼키기 전에 흙으로 돌려보내라.', obj: [{ t: '망자 처치', k: 'kills', need: 40 }], rw: { xp: 320, gold: 160 } },
   { id: 'q2', n: '골짜기의 이단자들', d: '두건 쓴 배교자들이 비석 사이를 떠돌며 망자의 안식을 막는 의식을 읊조린다. 그들을 침묵시키면 저주도 약해질 것이다.', obj: [{ t: '배교자 처치', k: 'wraith', need: 8 }], rw: { xp: 420, gold: 220, item: 2 } },
   { id: 'q3', n: '잊혀진 기사', d: '십자군의 마지막 지휘관은 골짜기가 정화될 때까지 쉬지 않겠다고 맹세했다. 그는 세 번째 종소리에 응답한다. 그가 올 때까지 골짜기를 지키고, 그를 끝장내라.', obj: [{ t: '웨이브 3까지 버티기', k: 'wave', need: 3 }, { t: '잊혀진 기사 처치', k: 'boss', need: 1 }], rw: { xp: 900, gold: 500, item: 3 } },
-  { id: 'q4', n: '끝나지 않는 파수', d: '종은 멈추지 않는다. 잊혀진 기사는 세 번째 종소리마다 더 강해져 돌아온다. 버틸 수 있는 데까지 골짜기를 지켜라.', obj: [{ t: '웨이브 9까지 버티기', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
+  { id: 'q4', n: '끝나지 않는 파수', d: '종은 멈추지 않는다. 세 번째 종소리마다 무덤에서 더 강한 것이 돌아온다. 버틸 수 있는 데까지 골짜기를 지켜라.', obj: [{ t: '웨이브 9까지 버티기', k: 'wave', need: 9 }], rw: { xp: 2600, gold: 1500, item: 3 }, after: 'q3' }];
 function qState(id) { return PS.q[id] || (PS.q[id] = { st: QUESTS.find(q => q.id === id).after ? 'locked' : 'active', p: QUESTS.find(q => q.id === id).obj.map(() => 0) }); }
 function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s = qState(Q.id); if (s.st !== 'active') continue; let ch = false;
     Q.obj.forEach((o, i) => { if (o.k !== k || s.p[i] >= o.need) return; const nv = Math.min(o.need, set ? Math.max(s.p[i], val) : s.p[i] + val); if (nv !== s.p[i]) { s.p[i] = nv; ch = true; if (nv >= o.need) feed(`${o.t} — 완료`, '#f0cf86'); } });
@@ -3833,13 +3842,13 @@ function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * 0.15) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
-  if (e.boss) { PS.bosses++; questEvent('boss'); }
+  if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) PS.bosses++;   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
   const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
-  if (e.mb) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((90 + w * 25) * gm) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
-  if (e.boss) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((90 + w * 25) * gm) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
+  if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }
   if (RS() < DR[0]) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1]) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((4 + RS() * 8 + w * 2.5) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2]) spawnLoot(e.pos, { kind: 'potion' }); }
 function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); uiSnd.bell(); uiDirty.hud = true; save(); }
