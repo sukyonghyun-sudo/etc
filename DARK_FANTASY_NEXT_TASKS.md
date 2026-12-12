@@ -290,4 +290,5 @@ Each item lists what "done" means.
   - [ ] Optional: title menu on an iron plate
   - [ ] Step 4 (user 22:21): painted panel interiors in place of the CSS gradients
 - [x] (23:25) Knock-back cut (greatsword strike 3 3.0 -> 1.7 m, mace 1.45 -> 1.15 m), fireballs cut to about a quarter, boss waves rotate four bosses (user 22:23, 22:55)
+- [x] (23:50) Gallery 피격 sat in the air after a strike / leap: strike pose weight now reset when the gallery puts him back (user 23:14)
 - [ ] Shield soldier legs (user 22:38): no reversed knee measured on screen; waiting for the moment / screenshot from the user

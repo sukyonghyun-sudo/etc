@@ -92,3 +92,4 @@
 - 12-12 22:30 wide bag: no clip changes.
 - 12-12 22:45 settings tabs and rarity frames: no clip changes.
 - 12-12 23:25 knock-back / fireballs / rotating bosses: no clip changes (the new bosses use their monsters' clips, scaled).
+- 12-12 23:50 gallery 피격: no clip changes; the procedural strike pose (swK) is now reset when the gallery returns the hero to the stage.

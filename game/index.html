@@ -4448,7 +4448,7 @@ function galTick(d) { const Pl = player;
   { const th = Math.tan(camera.fov * Math.PI / 360) * 2 * GAL.dist, ox = (GAL.sx || 0) * th * camera.aspect; GAL.look.x -= Math.cos(GAL.yaw) * ox; GAL.look.z += Math.sin(GAL.yaw) * ox; GAL.look.y -= (GAL.sy || 0) * th; }   // the subject in the middle of the picture left free by the panel (galFrame)
   GAL.pos.set(GAL.look.x + Math.sin(GAL.yaw) * cp * GAL.dist, GAL.look.y + Math.sin(GAL.pitch) * GAL.dist, GAL.look.z + Math.cos(GAL.yaw) * cp * GAL.dist); }
 // the hero back on the stage, standing (after a move, before the next)
-function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.hitAnim = 0;
+function galPlace(clip = IDLE_CLIP) { const Pl = player; Pl.pos.copy(GAL.stage); Pl.root.rotation.y = Pl.aimYaw = GAL.ry; Pl.vel.set(0, 0, 0); Pl.kb.set(0, 0, 0); Pl.airY = 0; Pl.lift.position.set(0, 0, 0); Pl.rollK = Pl.rollA = 0; Pl.dth = 0; Pl.swOn = false; Pl.swK = 0; Pl.hitAnim = 0;   // 12-12 (user DM 23:14): swK only decays in the game loop, so a strike left it at 1 and the swing pose (hips sunk, legs bent) stayed on in the gallery
   if (Pl.st !== 'idle') Pl.set('idle'); Pl.play(clip, true, 0.25); GAL.back = 0; }
 const galDist0 = () => GAL.mon ? clamp(GAL.h * 1.9 + 2, 4.4, 13) : 5.6;   // far enough for the whole figure, its weapon raised
 function galOpen() { GAL.on = true; GAL.stage.copy(player.pos); GAL.ry = player.root.rotation.y; GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.mon = null; GAL.h = 2; GAL.dist = galDist0(); GAL.auto = true; GAL.live = false; galPlace(); }

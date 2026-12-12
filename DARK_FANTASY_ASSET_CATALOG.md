@@ -186,3 +186,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-12 22:30 wide bag: no new assets (CSS / HTML / JS only).
 - 12-12 22:45 rarity frames: new fr_r0..fr_r3 (listed above). 270 credits.
 - 12-12 23:25 rotating bosses: no new assets (existing warden, choir and flagellant models, scaled and tinted).
+- 12-12 23:50 gallery 피격 fix: no asset changes.
