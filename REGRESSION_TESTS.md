@@ -35,6 +35,7 @@
 | R23 | `node game/tools/qa/gswordhold.js` | 칼 관절이 따로 있는 적(보스·기사·성전기사) 손↔칼 관절 거리, 대기·모든 공격 | 보스·기사는 모든 순간 같은 값 (성전기사는 칼날 겨누기로 달라짐 — R10 주먹 구멍 거리로 봄) |
 | R24 | `node game/tools/qa/gbossblade.js <outDir>` | 보스 타격 순간 칼날 방향(옆 5 m) | 사진: 칼이 주먹 안, 칼날이 주인공 쪽 |
 | R25 | `node game/tools/qa/gswingspec.js <outDir>` | 대검 3타·Whirl 칼끝·손 속도, 골반 높이, 전진, 팔 펴짐(1/60 s), **튐(K8)** | 마지막 `pops` 줄 6개 모두 `none`, 골반 한 프레임 ≤ 4 cm (12-13 06:15: 최대 3.1 cm). 같은 부류: `WPN=6`(철퇴)·`WPN=9`(낫)·`SKILLS=1`(심판·도약)도 돌린다 — 07:00부터 왼손(L)도 보고, `hurt`(피격) 실행 포함. 기준: 세 무기 모두 none, 단 낫 combo L 0.467 s(감기 모양, K4 남은 것). 칼끝 속도는 `tipRepick` 표시 프레임 제외(측정 점 바뀜)·도약 골반 32 cm(착지)는 제외. 나머지는 `DARK_FANTASY_GREATSWORD_SPEC.md` 2장 범위 (대검 작업 뒤부터 기준) |
+| R26 | `node game/tools/qa/genemypop.js [out.json]` | 적마다 8초 싸움에서 두 손·골반·무기 한 프레임 튐(K9) | 07:22 기준 튐 있는 적 5종(K9). 고친 뒤 모두 0 |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)

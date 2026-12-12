@@ -14,6 +14,8 @@
 
 4. 대검 튐 4곳 고침(06:15, K8, 114_pop_fix.jpg) — 사용자 확인 전. 06:47 철퇴·낫 남은 튐도 고침(115_pop_all.jpg), 3무기 모두 튐 0. 07:00 K4 왼손 튐 고침(116_lefthand.jpg). 남은 대검 일: Whirl 끝 정지, 도약 착지 낙하 속도, 휘두름 시간 구간(사용자 답 뒤). 14:30 보고서에 이 절 추가. 남은 대검 일(감기 시작 휙 감김, Whirl 끝 정지, 시간 구간)은 사용자 답(질문 2·4) 뒤.
 
+5. K9 적 튐(07:22 발견): 시체 포식자(지면 맞춤 `gl` 추정)부터 원인 확인·고침 → 기사 Attack3 → 파수병 Bash → 배교자 RunFast → 목매단 자. `node game/tools/qa/genemypop.js`(env KINDS=eater).
+
 ## 주의
 - 사용자 확인 대기: Magnific 크레딧 규칙 충돌(CLAUDE.md 7장) — 답 전에는 생성 전에 비용을 DM으로 알린다.
 - `_qa/slack_loop.md`의 예약 작업 기록과 실제 `.claude/scheduled_tasks.json`(ec001453, 10분마다)을 맞출 것.
