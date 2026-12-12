@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 기준서 대조 최초 분석 보고 (2026-12-13)</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; --warn: #c9a46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  h2 { font-size: 1.15rem; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; color: #e6ddcf; }
+  ul, ol { padding-left: 1.3em; margin: 8px 0; } li { margin: 5px 0; }
+  a { color: #c9a46a; }
+  code { font-size: .88em; background: #201d1a; padding: 1px 5px; border-radius: 3px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+  .st { display: inline-block; font-size: .78rem; padding: 0 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
+  .st.done { border-color: #4b5a3e; color: var(--ok); }
+  .st.part { border-color: #6b5a34; color: var(--warn); }
+  .st.no { border-color: var(--accent); color: #e0a29a; }
+  .st.chk { border-color: #4a4f5a; color: #a8b0c0; }
+  .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; }
+  .bar span { display: block; height: 100%; }
+  .q { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+  .q b { color: #e6ddcf; }
+</style>
+</head>
+<body>
+<main>
+  <h1>기준서 대조 최초 분석 보고</h1>
+  <p class="sub">2026-12-13 · 기준: <code>PROJECT_MASTER.md</code> (04:13 DM) · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · 사용자 04:33 "알아서 일해" 뒤 고친 것 포함</p>
+
+  <div class="links">
+    <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/PROJECT_STATUS.md">기준서 항목별 대조표 전체 (PROJECT_STATUS.md, 118개 항목)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/KNOWN_ISSUES.md">알려진 문제·재발 이력 (KNOWN_ISSUES.md)</a>
+    <a href="https://github.com/sukyonghyun-sudo/etc/blob/claude/adoring-gauss-ng9gnu/PROJECT_ROADMAP.md">로드맵 (PROJECT_ROADMAP.md)</a>
+  </div>
+
+  <h2>1. 요약 — 냉정한 평가</h2>
+  <ul>
+    <li>게임 루프(웨이브, 적 13종, 보스 4종, 장비·스킬 트리·상점·세이브, 폰 조작)는 돌아갑니다. 하지만 <b>사용자가 "됐다"고 확인한 수정이 기록상 하나도 없습니다.</b> 제가 "고쳤다"고 보고한 것도 사용자 눈엔 아니었던 경우가 많았습니다.</li>
+    <li>기준서 118개 항목 중 <b>구현 완료 15 · 부분 구현 74 · 미구현 10 · 확인 필요 19</b>. "구현 완료" 대부분은 문서·조사·도구 쪽이고, 게임 품질 쪽은 거의 다 "부분"입니다.</li>
+    <li>1순위(대검 3연타·Whirl)는 <b>동작 파일이 아니라 대기 동작 위에 코드로 비튼 자세</b>입니다. 9번 넘게 지적받은 부분이고 아직 근본 해결 전입니다.</li>
+    <li>철퇴·낫은 공격과 대기 자세만 다르고, 달리기·구르기·피격은 대검 동작을 같이 씁니다. 몸통 갑옷 3종은 색만 다릅니다.</li>
+    <li>AAA 기준으로 보면 전투 손맛·애니메이션·콘텐츠 설계·연출 모두 "프로토타입 + 부분 개선" 수준입니다.</li>
+  </ul>
+  <div class="bar" title="구현 완료 15, 부분 구현 74, 미구현 10, 확인 필요 19">
+    <span style="width:12.7%;background:#5d7a4c"></span><span style="width:62.7%;background:#8a7440"></span><span style="width:8.5%;background:#8e2a22"></span><span style="width:16.1%;background:#4f5666"></span>
+  </div>
+  <p class="sub" style="margin:0 0 8px;font-size:.85rem">초록 구현 완료 15 · 황토 부분 구현 74 · 빨강 미구현 10 · 회색 확인 필요 19</p>
+
+  <h2>2. 04:33 이후 고친 것 (게임 화면으로 확인)</h2>
+  <div class="tw"><table>
+    <tr><th>지적</th><th>원인 (확인한 것)</th><th>고친 것</th><th>측정</th><th>상태</th></tr>
+    <tr><td>04:04 성전기사가 칼을 안 쥠 (04:01 "방패병사")</td><td>칼이 한 자세 기준으로 손목에 붙어 있어, 대기 동작에서 칼자루가 빈 주먹 옆 5.3 cm에 뜸. 저는 3.6 m 전신 사진만 봤음</td><td>칼 손잡이를 주먹 구멍(손가락 마디 가운데)에 직접 맞춤</td><td>모든 동작에서 주먹↔칼 2.6 cm 일정</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>04:33 뼈 갑옷이 망토처럼 벌어짐</td><td>등판·앞 갈비뼈를 가슴 관절 하나에 통째로 붙임 → 숙이거나 달리면 허리가 멀어짐. 저는 서 있는 사진만 봤음</td><td>흉갑처럼 몸 관절을 따라 휘게 하고 몸 쪽으로 당김</td><td>벌어짐(상위 1 %) 12–20 cm → 7–8 cm(뼈 두께)</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>(전수 검사 중 발견) 보스 칼</td><td>잊혀진 기사가 공격하는 동안 칼이 주먹에서 빠져 30–112 cm 미끄러짐</td><td>기사 칼과 같은 방식으로 손에 고정</td><td>모든 순간 45 cm 일정, 타격 순간 칼날이 주인공 쪽</td><td><span class="st part">고침, 확인 전</span></td></tr>
+  </table></div>
+  <figure><img src="109_templar_grip.jpg" alt="성전기사 칼 쥐기 전후"><figcaption>109 — 성전기사 손 확대, 전후</figcaption></figure>
+  <figure><img src="110_bone_tight.jpg" alt="뼈 갑옷 전후"><figcaption>110 — 뼈 갑옷: 위 = 전, 아래 = 후 (게임 안, 대기·달리기·3연타, 옆·뒤)</figcaption></figure>
+  <figure><img src="111_boss_grip.jpg" alt="보스 칼 쥐기 전후"><figcaption>111 — 잊혀진 기사: 손 확대 전후, 타격 순간 옆모습</figcaption></figure>
+  <p>무기를 든 다른 적(묘지 파수병 식칼·관 뚜껑 방패, 종지기 종, 고행자 채찍, 무덤 파는 자 삽)은 손 확대(2.2 m)로 봤고 다 쥐고 있습니다. 합창단은 맨손입니다. <b>주인공 대검·철퇴·낫의 대기·달리기 손 확대는 몸에 가려 아직 판단 못 했습니다(미검증).</b></p>
+
+  <h2>3. 기술 스택</h2>
+  <ul>
+    <li>three.js(WebGL2) 브라우저 단일 페이지 게임. 후처리: GTAO + 블룸. 모델 glTF, 폰용 512 px·KTX2 텍스처. 소리 WebAudio + 생성 효과음, 배경음 1곡.</li>
+    <li>소스 <code>game/src/</code>: <code>tpl.html</code>(엔진·전투·적·보스·카메라, 약 2,500줄), <code>ui_sys.js</code>(아이템·장비 외형·경제), <code>ui_hud.js</code>, <code>ui_panels.js</code>. 빌드 <code>mk.py</code> → <code>game/index.html</code>.</li>
+    <li>검사: Playwright 헤드리스 Chrome 스크립트 약 270개(<code>game/tools/qa/</code>). 포트를 열지 않고 요청 가로채기로 파일을 바로 줌. 회귀 목록 <code>REGRESSION_TESTS.md</code> (R0–R24).</li>
+  </ul>
+
+  <h2>4. 기준서 장별 대조</h2>
+  <div class="tw"><table>
+    <tr><th>장</th><th class="n">완료</th><th class="n">부분</th><th class="n">미구현</th><th class="n">확인 필요</th><th>핵심</th></tr>
+    <tr><td>1 방향·품질 목표</td><td class="n">1</td><td class="n">11</td><td class="n">0</td><td class="n">2</td><td>장르·구조는 맞음. 맵 1개, 무기 3종</td></tr>
+    <tr><td>2 전투·조작감</td><td class="n">4</td><td class="n">8</td><td class="n">0</td><td class="n">4</td><td>대검·Whirl이 코드 자세. 체감은 사용자 플레이로만 판정 가능</td></tr>
+    <tr><td>3 무기·장비·동작</td><td class="n">0</td><td class="n">8</td><td class="n">0</td><td class="n">0</td><td>무기별 이동·회피·피격 동작 없음, 몸통 갑옷 3종 색만 다름</td></tr>
+    <tr><td>4 몬스터·웨이브·보스</td><td class="n">1</td><td class="n">6</td><td class="n">0</td><td class="n">1</td><td>웨이브 4 이후 새 적 없음, 보스 등장 연출 1종만</td></tr>
+    <tr><td>5 스킬·이펙트·애니</td><td class="n">1</td><td class="n">4</td><td class="n">0</td><td class="n">1</td><td>Whirl 설명문이 실제 판정과 다름</td></tr>
+    <tr><td>6 그래픽·아트</td><td class="n">0</td><td class="n">5</td><td class="n">0</td><td class="n">2</td><td>색 보정 겹침으로 어두움(진단서), 림 라이트·LUT 미완</td></tr>
+    <tr><td>7 UI·카메라</td><td class="n">0</td><td class="n">4</td><td class="n">0</td><td class="n">1</td><td>단철 UI 진행, 보스 카메라 1종만</td></tr>
+    <tr><td>8 모바일·성능</td><td class="n">0</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td><b>실제 폰 측정 없음</b>, 폰 크기 비용이 12-10보다 약 2배</td></tr>
+    <tr><td>9 지속 개발</td><td class="n">0</td><td class="n">4</td><td class="n">0</td><td class="n">2</td><td>10분 예약 작업은 앱이 켜져 있을 때만</td></tr>
+    <tr><td>10 외부 도구</td><td class="n">4</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>크레딧 규칙 충돌(질문 1)</td></tr>
+    <tr><td>11 검증·완료 기준</td><td class="n">1</td><td class="n">12</td><td class="n">2</td><td class="n">2</td><td>사람 플레이 검증 없음, 변경 금지 목록이 없었음(이번에 만듦)</td></tr>
+    <tr><td>12 보고 방식</td><td class="n">0</td><td class="n">4</td><td class="n">0</td><td class="n">1</td><td>10항목 형식 미준수, 12-12 이후 영상 없음</td></tr>
+    <tr><td>13 원격 작업</td><td class="n">2</td><td class="n">3</td><td class="n">1</td><td class="n">1</td><td>슬랙 DM + 예약 작업 + Pages. 중계 서버 없음</td></tr>
+    <tr><td>14 관리 문서</td><td class="n">1</td><td class="n">0</td><td class="n">6</td><td class="n">1</td><td>분석 시점엔 없었음 → 04:40에 8개 작성(아래 9장)</td></tr>
+  </table></div>
+
+  <h2>5. 가장 큰 문제 TOP 10</h2>
+  <ol>
+    <li><b>대검 3연타·Whirl이 동작 파일이 아닌 코드 자세</b> — 대기 동작 위에 팔·몸통·발을 코드로 비틂. 9번 넘는 재지적의 뿌리. (기준서 2.2, 15장 1순위)</li>
+    <li><b>사용자 확인 없이 "고침"으로 보고</b> — 숫자(예: 팔 96 % 폄)로 통과시키고 그림으로 판단하지 않음. 이번 성전기사 칼·뼈 갑옷도 "먼 사진·서 있는 사진만" 본 같은 패턴.</li>
+    <li><b>무기별 동작 없음</b> — 철퇴·낫이 대검의 달리기·구르기·피격을 씀. 피격 뒤 왼손이 손잡이에서 48 cm 튐(K4, 미해결).</li>
+    <li><b>갑옷 외형 차이 부족</b> — 몸통 3종 색만 다름(K2). 갑옷 "붙여 놓은 티"가 가장 많이 반복된 지적.</li>
+    <li><b>웨이브 4 이후 새 적·새 패턴 없음</b> — 체력·피해 배율로만 어려워짐(기준서 4장이 금지한 방식).</li>
+    <li><b>보스 등장 연출이 1종만</b> — 나머지 3종은 배너·종소리·보스 바뿐. 보스 전용 포효 동작 없음.</li>
+    <li><b>실제 폰 측정 없음, 폰 크기 비용 증가</b> — 이 PC 헤드리스 기준 그리기 101–157 → 111–228, 삼각형 0.44–0.61 M → 0.59–1.25 M. 아이폰 재시작 6번 지적.</li>
+    <li><b>적 피격 반응 부족</b> — 피격 동작은 구울만, 넘어짐은 구울·성전기사만.</li>
+    <li><b>화면 톤</b> — 색 보정이 여러 곳에서 겹쳐 어두움(자체 진단). 림 라이트·LUT 정리 미완.</li>
+    <li><b>보고 형식·영상</b> — 10항목 형식 미준수, 12-12 이후 전후 영상 없음, 수동/자동 작업 구분 없음.</li>
+  </ol>
+
+  <h2>6. 대검·Whirl·속도 — 지금 수치 (코드상)</h2>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>값</th><th>메모</th></tr>
+    <tr><td>달리기</td><td>5.0 m/s (12-11에 4.2에서 올림)</td><td>제 조사 권장 3.6–4.2보다 빠름. 체감은 사용자 판단 필요(질문 4)</td></tr>
+    <tr><td>3연타 타격 시각</td><td>0.30 / 0.28 / 0.46 s</td><td>연타 시 타 시작 0.03 / 0.50 / 0.97 s(문서상 실측)</td></tr>
+    <tr><td>히트스톱</td><td>칼 정지 0.085 / 0.14 s</td><td>철퇴 1.45배, 낫 0.65배</td></tr>
+    <tr><td>구르기</td><td>0.6 s, 2회 충전, 무적 0.3 s</td><td>—</td></tr>
+    <tr><td>Whirl</td><td>2.3 s, 약 2.2바퀴/s, 이동 3.0 m/s</td><td>칼이 적을 지날 때만 판정(5마리 각 5–6회). <b>스킬 설명 "초당 4번 주변 모든 적 70 %"는 옛 방식 그대로</b></td></tr>
+    <tr><td>클립</td><td>3연타 <code>MG Atk1-3</code>·<code>MG Whirl</code>은 폴백</td><td>보통은 <code>MG Idle</code> + 코드 자세</td></tr>
+  </table></div>
+  <p>판단: 수치는 이미 빠른 편입니다. 사용자가 "어색하다·느리다"고 느끼는 원인은 수치보다 <b>자세 자체(코드 포즈의 무게중심·팔 궤적)</b>일 가능성이 큽니다(추정 — 사용자 플레이 확인 필요).</p>
+
+  <h2>7. 무기·몬스터·그래픽·UI·모바일 (짧게)</h2>
+  <h3>무기·장비</h3>
+  <ul><li>무기 종류 3개(대검 5종은 칼날 변형, 철퇴 4종·낫 3종은 각각 모델 1개). 쌍검은 계획만.</li><li>투구 4종·뼈 장비는 모양이 다름. 반지·목걸이는 외형 없음.</li></ul>
+  <h3>몬스터·보스·웨이브</h3>
+  <ul><li>적 13종 모두 고유 행동 있음(종 울리기, 사슬 당기기, 흙 던지기, 매달렸다 떨어지기 등). 웨이브 구성은 가중치 랜덤 — 사람이 짠 웨이브 표 없음.</li><li>보스 4종 순환 중 3종은 중간 보스를 키운 것.</li></ul>
+  <h3>그래픽·UI</h3>
+  <ul><li>음울한 고딕 방향은 잡혀 있음. 출처 다른 에셋(CC0/CC BY + 생성물)이 한 화면에서 어울리는지는 사용자 눈 판정 필요.</li><li>UI 단철·스테인드글라스 단계 진행, 타이틀 메뉴 단철판 남음.</li></ul>
+  <h3>모바일·성능 (이 PC 헤드리스 Chrome, 실제 폰 아님)</h3>
+  <div class="tw"><table>
+    <tr><th>모드</th><th>ms/프레임</th><th>그리기</th><th>삼각형</th></tr>
+    <tr><td>PC 1280×720 (12-13 05:15)</td><td class="n">6.9–14.5</td><td class="n">494–704</td><td class="n">2.1–3.8 M</td></tr>
+    <tr><td>폰 크기 844×390 (12-13, 2회)</td><td class="n">6.4–9.4</td><td class="n">111–228</td><td class="n">0.59–1.25 M</td></tr>
+    <tr><td>폰 크기 (12-10)</td><td class="n">5.7–6.4</td><td class="n">101–157</td><td class="n">0.44–0.61 M</td></tr>
+  </table></div>
+
+  <h2>8. 재발 이력 (같은 지적 두 번 이상)</h2>
+  <ul>
+    <li>대검 공격 모션 어색함·팔 접힘 — 9번 이상 (12-10 ~ 12-13)</li>
+    <li>갑옷이 붙여 놓은 것처럼 보임 / 바꿔 입은 티가 안 남 — 가장 많이 반복</li>
+    <li>무기를 손에 제대로 안 쥠 — 주인공 → 기사 → 성전기사 (12-13 04:04)</li>
+    <li>투구 크기 — 한 저녁에 4번</li>
+    <li>폰에서 꺼짐·재시작 — 6번</li>
+    <li>공격·이동 속도, Whirl 모션, 다리 꺾임, 넉백 크기, UI "코드 티", 바닥에 잘리는 빛 등</li>
+  </ul>
+  <div class="note"><b>공통 원인(제 작업 방식)</b>: ① 고친 곳만 보고 같은 부류 전체를 안 봄 ② 숫자 하나로 통과시키고 화면을 가까이·움직이는 중에 안 봄 ③ 지시를 문서가 아니라 대화 기억에 의존. → 이번에 <code>CLAUDE.md</code>(매 작업 전 읽는 규칙), <code>KNOWN_ISSUES.md</code>(원인·재발 방지), <code>REGRESSION_TESTS.md</code>(손 확대·움직이는 중 갑옷 검사 포함 R0–R24)로 고정했습니다.</div>
+
+  <h2>9. 관리 문서 (04:40 작성, 매 작업 갱신)</h2>
+  <ul>
+    <li><code>CLAUDE.md</code> 상시 규칙 · <code>PROJECT_MASTER.md</code> 기준서 원문 · <code>PROJECT_STATUS.md</code> 항목별 대조 · <code>DESIGN_LOCK.md</code> 바꾸면 안 되는 것</li>
+    <li><code>KNOWN_ISSUES.md</code> 문제·원인·재발 방지 (K1–K7) · <code>REGRESSION_TESTS.md</code> 회귀 검사 · <code>TASK_LOG.md</code> 지시별 범위·완료 조건 · <code>NEXT_SESSION.md</code> 중단 지점 · <code>PROJECT_ROADMAP.md</code></li>
+  </ul>
+
+  <h2>10. 회귀 위험</h2>
+  <ul>
+    <li>대검 동작을 바꾸면: 칼 스윕 판정·히트스톱·발 디딤·Whirl·캔슬 시각·무기별 공격표가 같이 움직임 → R1, R3, R15 + 전후 영상 필수.</li>
+    <li>갑옷을 바꾸면: 다른 부위 가리기(<code>setCut</code>)·갤러리·세이브의 아이템 형태 → R4, R5, R16, R17, R22.</li>
+    <li>적 무기를 만지면: 타격 시각·공격 예고 반짝임 위치 → R9, R10, R14, R23, R24.</li>
+    <li>새 모델을 넣으면: 폰 그리기·삼각형(K5) → R20.</li>
+  </ul>
+
+  <h2>11. 단계별 계획</h2>
+  <div class="tw"><table>
+    <tr><th>단계</th><th>내용</th><th>완료 조건</th></tr>
+    <tr><td>0 (지금)</td><td>무기 쥐기 전수(주인공 남음), 뼈 갑옷, 관리 문서, 이 보고서</td><td>손 확대 사진 + 숫자, 사용자 확인</td></tr>
+    <tr><td>1 전투 핵심</td><td>대검 3연타·Whirl 명세(예비·타격·후속·회복 시간, 칼끝 속도, 무게중심) → 레퍼런스 영상 프레임 분석 → 동작 파일로 다시 → 지금 것과 나란히 + 플레이 영상. 공격·이동 속도, 타격감 표, Whirl 설명문</td><td>측정 + 영상 + 사용자 "됐다"</td></tr>
+    <tr><td>2 무기별 동작</td><td>철퇴·낫 전용 달리기·구르기·피격, 왼손 튐(K4), 그 뒤 쌍검</td><td>무기 바꿔 모든 동작 손 확대</td></tr>
+    <tr><td>3 몬스터·웨이브</td><td>설계한 웨이브 표, 피격 반응, 공격 예고, 보스 경직</td><td>웨이브별 새 요소 표 + 영상</td></tr>
+    <tr><td>4 아트</td><td>몸통 모양이 다른 새 갑옷 + 세트, 화면 톤 정리</td><td>후보 나란히 → 고른 것만</td></tr>
+    <tr><td>5 보스 연출</td><td>보스 4종 등장(포효·카메라·소리·이름표)</td><td>영상</td></tr>
+    <tr><td>6 모바일</td><td>실제 폰 측정 방법 확정, 그리기 ≤ 150·삼각형 ≤ 0.6 M 회복, 아이폰 재시작</td><td>실기기 수치</td></tr>
+    <tr><td>7 콘텐츠</td><td>새 무기·지역·세트</td><td>품질 검증 후에만 양 늘림</td></tr>
+  </table></div>
+
+  <h2>12. 지금 시작할 것 / 시작하지 않을 것</h2>
+  <ul>
+    <li><b>시작</b>: 주인공 무기 손 확대 마무리 → 단계 1 대검 명세서 작성과 레퍼런스 프레임 분석(크레딧 안 씀).</li>
+    <li><b>답 받기 전엔 안 함</b>: 크레딧을 쓰는 동작 생성(질문 1·2), 쌍검·새 갑옷 세트(질문 5), 달리기 속도 변경(질문 4).</li>
+  </ul>
+
+  <h2>13. 미검증 (확인 못 한 것)</h2>
+  <ul>
+    <li>주인공 대기·달리기 중 손이 손잡이 위에 있는지(사진이 몸에 가려짐).</li>
+    <li>실제 폰(아이폰) 성능·재시작 — 이 PC 헤드리스만 잼.</li>
+    <li>조작감·타격감 체감 — 자동 플레이 측정뿐. 사람 플레이 판정은 사용자만 가능.</li>
+    <li>출처 다른 에셋이 한 화면에서 어울리는지, 화면 톤 — 사용자 눈 판정 필요.</li>
+    <li>폰 크기 그리기 수가 R20 기준(210)을 한 순간 넘음(228) — 뼈 갑옷과는 무관(기본 장비로 잼), 적 수에 따라 흔들림. K5 열림.</li>
+  </ul>
+
+  <h2>14. 질문 (답 주시면 그대로 따를게요)</h2>
+  <div class="q"><b>1. 크레딧 규칙</b> — 기준서 10장은 "별도 승인 없이 크레딧 소진 금지", 12-13 02:49 DM은 "10만 더 써도 돼"예요. 어느 쪽을 따를까요? 지금은 답 전까지 생성 전에 비용을 DM으로 묻고 있어요. (남은 한도 약 96,000)</div>
+  <div class="q"><b>2. 대검·Whirl 방식</b> — (가) 동작을 새로 생성해서 파일로 쓰기(크레딧 필요, 이전에 생성본이 범위가 짧아 버린 적 있음) / (나) 지금 코드 자세를 레퍼런스 영상 기준으로 다시 다듬기. 저는 (가)를 명세서·레퍼런스로 먼저 시험 1개 만들어 (나)와 나란히 보여 드리는 걸 권해요.</div>
+  <div class="q"><b>3. 폰 측정</b> — 실제 폰 수치가 필요해요. 폰 화면 녹화 + 게임 주소 끝 <code>?fps</code>(화면에 FPS 표시) 영상을 보내 주실 수 있을까요?</div>
+  <div class="q"><b>4. 속도 체감</b> — 달리기 5.0 m/s, 3연타 0.30/0.28/0.46 s. 직접 해 보시고 느린지 빠른지만 말씀해 주세요.</div>
+  <div class="q"><b>5. 순서</b> — 쌍검·새 갑옷 세트를 기준서 순서대로 전투 핵심(단계 1) 뒤로 미뤄도 될까요?</div>
+
+  <h2>15. 이번 작업 기록 (기준서 12장 형식)</h2>
+  <div class="tw"><table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>요구사항</td><td>04:13 기준서 분석·대조·이력·관리 문서·로드맵·최초 보고 / 04:04 성전기사 칼 / 04:33 뼈 갑옷 / 04:43 14:30쯤 보고</td></tr>
+    <tr><td>레퍼런스</td><td>이번엔 새 조사 없음(기존 조사 문서 사용)</td></tr>
+    <tr><td>바꾼 파일</td><td><code>game/src/tpl.html</code>(성전기사 칼 맞춤, 보스 칼 고정), <code>game/src/ui_sys.js</code>(뼈 등판·목깃 스킨·당기기), <code>game/index.html</code>(빌드), 검사 <code>gbonemove.js</code>·<code>gswordhold.js</code>·<code>gbossblade.js</code>(새), <code>ghandgrip.js</code>·<code>gherogrip.js</code>·<code>gboneback.js</code>, 문서 9개. 커밋 011922d, f77e3c3, 9be7b7a</td></tr>
+    <tr><td>완료 / 미완료</td><td>위 2장(고침, 사용자 확인 전) / 13장(미검증)</td></tr>
+    <tr><td>테스트 환경</td><td>회사 PC, Playwright 헤드리스 Chrome(GPU), 포트 안 엶. 실제 폰 없음</td></tr>
+    <tr><td>회귀 결과</td><td>gskills·gnewprog·gcancel·gmant·ggallery·gdig·gtouch·gboneback·gbonemove·ghandgrip 오류 0, gbossrot 보스 처치 정상, gtmhit 7회 적중, gfinal 위 7장</td></tr>
+    <tr><td>되돌리기</td><td>주소 끝 <code>?tsseatold</code>(성전기사 칼), <code>?bonerigid</code>(뼈 갑옷), <code>?gripold</code>(기사·보스 칼)</td></tr>
+    <tr><td>크레딧</td><td>04:33 이후 0</td></tr>
+  </table></div>
+</main>
+</body>
+</html>
