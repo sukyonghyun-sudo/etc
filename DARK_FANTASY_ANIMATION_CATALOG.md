@@ -116,3 +116,4 @@
 - 12-13 08:44 enemies (K9): attack starts use an eased cross-fade (`play(n, loop, fade, speed, ease)`, smoothstep weights in `xfTick`, 0.16 s); float kinds ease up over 0.4 s after the spawn (`flK`); hanged: shudder blends in over 0.18 s, the fall keeps its tilt in `hRx/hRz` and settles, the held Land clip resumes at 0.35→1.0 speed. All behind `?epopold`.
 - 12-13 09:01 ghoul attack_1: `hc` 0.375 (the clip's cut ends at 0.375 s, the hit time 0.42 s stays).
 - 12-13 09:08: hc added — ghoul attack_2 0.42, knight Attack2 1.04 (was 1.06), bloat Attack 0.94, choir Attack 1.2 (from `gatkclip.js`, cut end where the striking hand falls under half its peak).
+- 12-13 09:55: Actor.play eased blend now carries every visible clip's current weight when interrupted, a looping clip fading out resumes in place; chase walk and close idle use it; enemy groundFix eases to its every-third-frame measurement each frame (`?epopold` = old).
