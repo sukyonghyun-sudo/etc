@@ -2059,14 +2059,14 @@ const S1_HIT = 0.6, S3_HIT = 0.98 / 1.3;   // Judgement used to land at 0.69 s; 
 // a perfect dodge the strike is a RIPOSTE (x1.6, within 1.2 s); a foe reeling from a stagger or with its shield broken is PUNISHED (x1.35). A heavy version has
 // the heavy strike's weight everywhere (hit stop, knock-back, the stagger it causes, trail, sound, camera) and its name is shown as it starts.
 const CTX = { exec: { n: '처형', mul: 2, drop: 0.24, col: '#d8603a' }, rip: { n: '반격', mul: 1.6, drop: 0.06, col: '#e8c27a' }, pun: { n: '강타', mul: 1.35, drop: 0.1, col: '#d89a5a' } };
-const curAtk = Pl => Pl.ctxA || ATK[Pl.combo];
+const curAtk = Pl => Pl.ctxA || (Pl.st === 'atk' && Pl.atkA) || ATK[Pl.combo];   // 12-13 14:1x: a strike keeps the spec it began with; a weapon swap mid-strike (bag opened, the game paused) swapped ATK under it and the hands jumped up to 1.2 m in a frame (70 m/s). ?swappop = old
 function atkContext(Pl, a) { const y = Pl.aimYaw ?? Pl.root.rotation.y, fx = Math.sin(y), fz = Math.cos(y); let best = null, bk = null;
   for (const e of nearestEnemies(Pl.pos, (a.r || 3) + 0.4)) { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.6 && (dx * fx + dz * fz) / l < 0.35) continue;
     const k = e.st === 'down' ? 'exec' : e.st === 'hit' && (e.hitDur >= 0.55 || e.gb > 0) ? 'pun' : null; if (k && (!bk || k === 'exec')) { bk = k; best = e; } }
   if (now - (Pl.pdAt ?? -9) < 1.2 && bk !== 'exec') { bk = 'rip'; Pl.pdAt = -9; }
   return bk; }
 function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a0 = ATK[Pl.combo], C = k && CTX[k];
-  Pl.ctxA = C ? { ...a0, heavy: true, ctx: k, dmg: [a0.dmg[0] * C.mul, a0.dmg[1] * C.mul], sw: a0.sw ? { ...a0.sw, drop: (a0.sw.drop || 0) + C.drop } : a0.sw } : null; const a = curAtk(Pl);
+  Pl.ctxA = C ? { ...a0, heavy: true, ctx: k, dmg: [a0.dmg[0] * C.mul, a0.dmg[1] * C.mul], sw: a0.sw ? { ...a0.sw, drop: (a0.sw.drop || 0) + C.drop } : a0.sw } : null; Pl.atkA = SWAP_POP ? null : a0; const a = curAtk(Pl);
   if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }

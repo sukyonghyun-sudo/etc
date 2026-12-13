@@ -1,0 +1,14 @@
+// R32b (12-13 K13 same kind): weapon swap in the middle of a strike (unverified item, 12-13 14:00): strike 1, swap at frame F, 40 frames; hand speed relative to the body, max and the frame
+const { open } = require('./lib'); const fs = require('fs'); const O = process.argv[2]; fs.mkdirSync(O, { recursive: true });
+(async () => { const { b, p, step, errs } = await open({ query: '?fixed&hq' + (process.argv[3] || ''), width: 420, height: 420 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await step(10);
+  await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; const u = __dbg.ui; for (let i = 0; i < 60 && [0, 6, 9].some(v => !u.INV.find(it => it && it.base === 'weapon' && it.v === v)); i++) u.give(4);
+    window.__eq = v => { const it = u.INV.find(i => i && i.base === 'weapon' && i.v === v) || u.INV.find(i => i && i.base === 'weapon'); it.v = v; u.EQ.weapon = it; u.recalc(); };
+    window.__hp = () => { const P = __dbg.player, T = __dbg.THREE; P.root.updateMatrixWorld(true); const g = n => { let x; P.model.traverse(o => { if (o.isBone && o.name.startsWith(n)) x = o; }); return new T.Vector3().setFromMatrixPosition(x.matrixWorld).sub(P.pos); }; return [g('palmR_'), g('palmL_')].map(v => v.toArray()); }; });
+  for (const F of [0, 4, 10, 18]) for (const [from, to, name] of [[6, 9, 'mace_to_scythe'], [9, 0, 'scythe_to_gs'], [0, 6, 'gs_to_mace']]) {
+    await p.evaluate(v => { __dbg.player.pos.set(0, 0, 0); __eq(v); }, from); await step(60); await p.evaluate(() => __dbg.strike(0)); let prev = await p.evaluate(() => __hp()); let mx = 0, at = 0; const sp = [];
+    for (let f = 1; f <= 40; f++) { if (F && f === F) await p.evaluate(v => __eq(v), to); await step(1); const h = await p.evaluate(() => __hp()); const s = Math.max(...[0, 1].map(k => Math.hypot(...h[k].map((x, i) => x - prev[k][i])) * 60)); sp.push(s); if (s > mx) { mx = s; at = f; } prev = h;
+      if (F === 10 && [10, 11, 14, 18, 24].includes(f)) { await p.screenshot({ path: `${O}/${name}_f${f}.png` }); await p.evaluate(() => { const T = __dbg.THREE, P = __dbg.player, c = new T.PerspectiveCamera(40, 1, 0.1, 60), h = P.pos.clone().add(new T.Vector3(0, 1.2, 0)); c.position.copy(h).add(new T.Vector3(4.2, 0.6, 1.2)); c.lookAt(h); __dbg.renderer.render(__dbg.scene, c); }); await p.screenshot({ path: `${O}/${name}_side_f${f}.png` }); } }
+    // a jump = a frame at least 2.2x both neighbours and over 8 m/s
+    const jumps = sp.map((s, i) => i > 0 && i < sp.length - 1 && s > 8 && s > 2.2 * sp[i - 1] && s > 2.2 * sp[i + 1] ? `f${i + 1}:${s.toFixed(1)}` : null).filter(Boolean);
+    console.log(F ? 'swap@f' + F : 'no swap', name, 'max', mx.toFixed(1), 'at f' + at, '| jumps', jumps.join(' ') || 'none', '| st', await p.evaluate(() => __dbg.player.st)); }
+  console.log('errors', errs.length); await b.close(); })();

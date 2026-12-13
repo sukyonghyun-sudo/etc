@@ -133,3 +133,4 @@
 - 12-13 13:47: weapon swap — stance shown (`stL`) fades out before the new weapon's stance fades in (0.25 s + 0.25 s); left-hand hold offset `WPN.glD` slides to the new weapon's spot over 0.3 s. `?swappop` = old.
 - 12-13 13:55: no animation change (camera occlusion check).
 - 12-13 13:59: no animation change (report refresh).
+- 12-13 14:12: a strike keeps the attack spec it began with (`Pl.atkA`, read by `curAtk` while st is atk); a weapon swap mid-strike no longer switches the swing. `?swappop` = old.
