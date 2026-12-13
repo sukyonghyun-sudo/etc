@@ -21,7 +21,7 @@
 | # | 명령 | 부위 | 통과 조건 |
 |---|---|---|---|
 | R10 | `node game/tools/qa/ghandgrip.js <outDir> [kinds]` | **무기를 든 모든 적의 손 확대**(대기·공격 3순간, 앞·옆), 손바닥↔무기 거리 | 사진에서 손잡이가 주먹 안, 거리 ≤ 0.02 m (12-13 04:04 재발로 추가) |
-| R11 | `node game/tools/qa/gherogrip.js <outDir>` | 주인공 대검·철퇴·낫 손 확대(대기·달리기·공격) | 사진에서 두 손이 손잡이 위 |
+| R11 | `node game/tools/qa/gherogrip.js <outDir>` (env `DIST`, `LOW=1`, `CLIP=0.15` 손 앞 15 cm보다 가까운 갑옷 잘라내기) | 주인공 대검·철퇴·낫 손 확대(대기·달리기·공격) + 손끝↔무기 거리(대검 포함, 11:33부터) | 사진에서 두 손이 손잡이 위. 거리: 대기·달리기·2·3 순간 대검 7.8/8.3, 철퇴 6.4/6.3, 낫 9.8/5.5–6.3 cm(11:33 값) |
 | R12 | `node game/tools/qa/gknightgrip.js` | 기사 칼 손잡이↔손 거리, 모든 동작 | 모든 프레임 일정 |
 | R13 | `node game/tools/qa/gdigspade2.js` | 삽 꼭짓점이 손에 고정 | 모든 꼭짓점 이동 0 |
 | R14 | `node game/tools/qa/gatk.js [kinds]` | 적 공격 해부(타격 속도, 예비동작, 마지막 0.15 s) | `DARK_FANTASY_ENEMY_ATTACK_SPEC.md` 기준 |
