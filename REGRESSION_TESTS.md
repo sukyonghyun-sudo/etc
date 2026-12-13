@@ -41,6 +41,7 @@
 | R28b | `node game/tools/qa/gwristall.js [query]` | 주인공 3무기 스킬 1–3·구르기·피격, 180프레임 손목 벌어짐(K10 같은 부류), 줄 끝에 상태:클립 | 모든 줄 손목 최대 ≤ 1 cm (12-13 12:35: 최대 0.3) |
 | R29 | `for f in $(find game/assets -name '*.glb'); do grep -c -a mixamorig $f; done` | 모델 안 Mixamo 뼈 이름(K11) | 12-13: templar.glb·temanim.glb만(사용자 결정 대기). 새로 늘면 안 됨 |
 | R30 | `ACTS=a1,a2,a3,s1,s2,s3 node game/tools/qa/gtrailtip.js` | 무기마다 1–3타·스킬 궤적 머리 ↔ 그려진 무기 끝(K12) | 대검 0, 철퇴 ≤ 0.5 cm 모든 동작(13:25 도약 고친 뒤). 낫은 질문 9 답 뒤 기준 | 12-13 13:00: 대검 0, 철퇴 0.4, 낫 100.5 cm(고치기 전). 고친 뒤 기준 다시 정함 |
+| R31 | `node game/tools/qa/gcineai.js <outDir>` | 보스 등장 연출 중·뒤 보스·다른 적 상태, 주인공 피해 | 연출 중 피해 0, 보스 연출 중 spawn (13:29 기준) |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)

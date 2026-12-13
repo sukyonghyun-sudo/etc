@@ -325,3 +325,4 @@ Each item lists what "done" means.
 - [ ] (12-13 13:00 K12) Scythe slash trail follows the shaft top, not the blade (1 m off the blade tip; gs 0, mace 0.4 cm). Build candidates behind a query option and show side by side.
 - [ ] (12-13 13:10 K12) Candidates built behind ?trailk=1|2 (drawing only; hit sweep unchanged). Waiting for the user's pick (question 9).
 - [x] (12-13 13:25 K12 same kind) Leap trail followed the pommel on all weapons (tip picked by distance from a chest point at ground + 1.3 m); now the end farther from the right hand. `?trailold` = old.
+- [ ] (12-13 13:29) Boss entrance cutscene: the boss holds its spawn pose, but other enemies walk in during it and are attacking 0.75 s after it ends (no damage: 4 s invulnerability). Ask the user whether to freeze them during the cutscene (question 10).
