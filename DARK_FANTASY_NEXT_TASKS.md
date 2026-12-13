@@ -331,3 +331,4 @@ Each item lists what "done" means.
 - [x] (12-13 13:59) analysis.html refreshed for the 14:30 report (top summary box, status recount 21/77/4/16, unverified list).
 - [x] (12-13 14:12 K13 same kind) Weapon swap mid-strike jumped the hands up to 1.2 m in a frame (ATK swapped under the running strike). A strike now keeps its own spec (`Pl.atkA`). Not checked: swap during skills.
 - [x] (12-13 14:19) Weapon swap during skills (Judge, Whirl, Leap): no jumps caused by the swap (36 cases). Leap landing frame 8 m/s is there without a swap too.
+- [ ] (12-13 14:49 K14) Close camera (V): foreground grass covers the hero (photo 138; transparent materials are not in the ray count), 27 % of enemies within 7 m off screen. Fold grass into the occluder fade once question 11 (DM 8) is answered.

@@ -45,7 +45,7 @@
 | R32 | `node game/tools/qa/gswap.js <outDir>` | 무기 교체(철퇴→낫→대검→철퇴) 서서·달리며, 30프레임 손 최대 속도(몸 기준), 게임 카메라 1·8·20프레임 | 한 프레임 튐 없음: 최대 프레임이 1이 아니고 ≤ 8 m/s (13:47 기준 서서 7.0·달리며 4.5, 예전 `&swappop` 14–25), errors 0 |
 | R32b | `node game/tools/qa/gswapatk.js <outDir>` | 1타 도중(0·4·10·18프레임) 무기 교체 3방향, 40프레임 손 속도 | 모든 줄 `jumps none`, 최대가 교체 안 한 줄과 비슷(14:12: 31–41 m/s, 예전 `&swappop` 최대 70) |
 | R32c | `node game/tools/qa/gswapskill.js <outDir>` | 스킬 3개 도중(0·6·20·40프레임) 무기 교체 3방향, 70프레임 손 속도 | 교체 줄의 jumps가 같은 스킬 `no swap` 줄과 같음(14:19: 도약 f30 8.1–8.3 m/s 착지만, 교체 안 해도 있음) |
-| R33 | `node game/tools/qa/gcamview.js <outDir>` | 싸우며 40초 이동: 주인공 가려진 표본 수(카메라 광선), 12 m·7 m 안 적 화면 밖 | 13:55 기준 가려짐 5–10/160(폐허 벽·깃발), 7 m 안 화면 밖 2.6 % — 질문 11 답 뒤 고치면 가려짐 0 목표. errors 0 |
+| R33 | `node game/tools/qa/gcamview.js <outDir> [&near]` | 싸우며 40초 이동: 주인공 가려진 표본 수(카메라 광선), 12 m·7 m 안 적 화면 밖 | 13:55 기준 가려짐 5–10/160(폐허 벽·깃발), 7 m 안 화면 밖 2.6 % — 질문 11 답 뒤 고치면 가려짐 0 목표. errors 0 |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)

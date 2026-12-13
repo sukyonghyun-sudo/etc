@@ -219,3 +219,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 13:59: 새 에셋 없음.
 - 12-13 14:12: 새 에셋 없음.
 - 12-13 14:19: 새 에셋 없음.
+- 12-13 14:49: 새 에셋 없음.
