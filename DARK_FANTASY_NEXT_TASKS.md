@@ -330,3 +330,4 @@ Each item lists what "done" means.
 - [ ] (12-13 13:55 K14) Camera: scenery (abbey ruin wall x 15 z -12.5, banners) hides the hero 3-6 % of a fight; nothing fades occluders. Candidates in 136 (fade occluder / silhouette / leave). Waiting question 11. Enemies within 7 m off screen 2.6 % (behind the hero, bottom edge / under HUD) - small, left.
 - [x] (12-13 13:59) analysis.html refreshed for the 14:30 report (top summary box, status recount 21/77/4/16, unverified list).
 - [x] (12-13 14:12 K13 same kind) Weapon swap mid-strike jumped the hands up to 1.2 m in a frame (ATK swapped under the running strike). A strike now keeps its own spec (`Pl.atkA`). Not checked: swap during skills.
+- [x] (12-13 14:19) Weapon swap during skills (Judge, Whirl, Leap): no jumps caused by the swap (36 cases). Leap landing frame 8 m/s is there without a swap too.

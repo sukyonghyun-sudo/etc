@@ -134,3 +134,4 @@
 - 12-13 13:55: no animation change (camera occlusion check).
 - 12-13 13:59: no animation change (report refresh).
 - 12-13 14:12: a strike keeps the attack spec it began with (`Pl.atkA`, read by `curAtk` while st is atk); a weapon swap mid-strike no longer switches the swing. `?swappop` = old.
+- 12-13 14:19: no animation change (swap during skills checked).
