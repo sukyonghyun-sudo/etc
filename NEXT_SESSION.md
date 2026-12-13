@@ -1,6 +1,6 @@
 # 다음 세션 시작점 (NEXT_SESSION)
 
-갱신: 2026-12-13 09:55
+갱신: 2026-12-13 10:10
 
 ## 지금 상태
 - 브랜치 `claude/adoring-gauss-ng9gnu`. 011922d(성전기사 칼 쥐기) 뒤에 뼈 갑옷 딱 붙게(K7) 커밋(f77e3c3), 보스 칼 쥐기(9be7b7a).
@@ -14,7 +14,7 @@
 
 4. 대검 튐 4곳 고침(06:15, K8, 114_pop_fix.jpg) — 사용자 확인 전. 06:47 철퇴·낫 남은 튐도 고침(115_pop_all.jpg), 3무기 모두 튐 0. 07:00 K4 왼손 튐 고침(116_lefthand.jpg). 남은 대검 일: Whirl 끝 정지, 도약 착지 낙하 속도, 휘두름 시간 구간(사용자 답 뒤). 14:30 보고서에 이 절 추가. 남은 대검 일(감기 시작 휙 감김, Whirl 끝 정지, 시간 구간)은 사용자 답(질문 2·4) 뒤.
 
-5. K9 적 튐(07:22 발견): 시체 포식자 고침(07:32). 08:25 기사·일반 근접 공격 고침(거리 기준 비틀기, `hc`, 과장 회전 제한, `?epopold`) — 파수병 Bash도 0. 남은 순서: 구울 attack_1은 09:01, 늦은 타격 4개는 09:08 고침(hc, R27 `gatkclip.js`). 한가운데 타격 3개는 09:11 사진 확인(그대로). 09:55 공격 밖 전환 튐(구울왕 달리기·처형인 대기·구울 땅 높이·부풀은 자 Swell) 고침(123_switch_blend.jpg, `genemyswitch.js`). 다음: 기사·처형인 Attack3 회복 10–13 m/s → 파수병 Attack 9.5 → 목매단 자 Hang 반복 이음매 8.7. 배교자·수도원장·목매단 자·기사 Attack3 시작은 고침. `KINDS=knight ATK=Attack3 WIN=99 node game/tools/qa/genemypop.js out.json`, 사진 `genemyswing.js`. 30fps 최고 속도가 낮아진 것(마지막 0.15초 이동은 유지)을 14:30 보고서 질문에 넣기.
+5. K9 적 튐(07:22 발견): 시체 포식자 고침(07:32). 08:25 기사·일반 근접 공격 고침(거리 기준 비틀기, `hc`, 과장 회전 제한, `?epopold`) — 파수병 Bash도 0. 남은 순서: 구울 attack_1은 09:01, 늦은 타격 4개는 09:08 고침(hc, R27 `gatkclip.js`). 한가운데 타격 3개는 09:11 사진 확인(그대로). 09:55 공격 밖 전환 튐(구울왕 달리기·처형인 대기·구울 땅 높이·부풀은 자 Swell) 고침(123_switch_blend.jpg, `genemyswitch.js`). 10:10 기사·처형인 Attack3 회복 고침(124_recovery_fade.jpg). 다음: 파수병 Attack 9.5–9.8 → 목매단 자 Hang 반복 이음매 8.7. 그다음 14:30 보고서. 배교자·수도원장·목매단 자·기사 Attack3 시작은 고침. `KINDS=knight ATK=Attack3 WIN=99 node game/tools/qa/genemypop.js out.json`, 사진 `genemyswing.js`. 30fps 최고 속도가 낮아진 것(마지막 0.15초 이동은 유지)을 14:30 보고서 질문에 넣기.
 
 ## 주의
 - 사용자 확인 대기: Magnific 크레딧 규칙 충돌(CLAUDE.md 7장) — 답 전에는 생성 전에 비용을 DM으로 알린다.
