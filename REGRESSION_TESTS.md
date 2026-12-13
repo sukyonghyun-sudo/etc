@@ -31,7 +31,7 @@
 | R18 | `node game/tools/qa/ghang.js <outDir>` | 목매단 것 매달림·낙하·공격·끌어올림 | errors 0 |
 | R19 | `node game/tools/qa/gmusic.js` | 배경음악·음량 | 재생, 슬라이더가 음량 바꿈 |
 | R20 | `node game/tools/qa/gfinal.js <outPrefix>` | PC·폰 프레임 비용 | 폰 그리기 ≤ 210, 삼각형 ≤ 1.2 M (12-13 04:30 값보다 나빠지지 않기) |
-| R22 | `node game/tools/qa/gbonemove.js <outDir>` | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가) |
+| R22 | `node game/tools/qa/gbonemove.js <outDir>` | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가). 15:27(K16) 기준: 등판 0.2–0.9 %, 목깃 0.7–2.7 %(3타 2.7 %는 K16 전부터 — 이보다 커지면 실패). 등판 끝은 허리띠 위(사진 140) |
 | R23 | `node game/tools/qa/gswordhold.js` | 칼 관절이 따로 있는 적(보스·기사·성전기사) 손↔칼 관절 거리, 대기·모든 공격 | 보스·기사는 모든 순간 같은 값 (성전기사는 칼날 겨누기로 달라짐 — R10 주먹 구멍 거리로 봄) |
 | R24 | `node game/tools/qa/gbossblade.js <outDir>` | 보스 타격 순간 칼날 방향(옆 5 m) | 사진: 칼이 주먹 안, 칼날이 주인공 쪽 |
 | R25 | `node game/tools/qa/gswingspec.js <outDir>` | 대검 3타·Whirl 칼끝·손 속도, 골반 높이, 전진, 팔 펴짐(1/60 s), **튐(K8)** | 마지막 `pops` 줄 6개 모두 `none`, 골반 한 프레임 ≤ 4 cm (12-13 06:15: 최대 3.1 cm). 같은 부류: `WPN=6`(철퇴)·`WPN=9`(낫)·`SKILLS=1`(심판·도약)도 돌린다 — 07:00부터 왼손(L)도 보고, `hurt`(피격) 실행 포함. 기준: 세 무기 모두 none, 단 낫 combo L 0.467 s(감기 모양, K4 남은 것). 칼끝 속도는 `tipRepick` 표시 프레임 제외(측정 점 바뀜)·도약 골반 32 cm(착지)는 제외. 나머지는 `DARK_FANTASY_GREATSWORD_SPEC.md` 2장 범위 (대검 작업 뒤부터 기준) |

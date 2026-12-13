@@ -137,3 +137,4 @@
 - 12-13 14:19: no animation change (swap during skills checked).
 - 12-13 14:49: no animation change (close camera check).
 - 12-13 15:09: no animation change (mace grip core).
+- 12-13 15:27: no animation change (bone back plate height).
