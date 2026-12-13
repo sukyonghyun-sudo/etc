@@ -1,0 +1,15 @@
+// (all actions variant: skills 1-3, roll, hit) 12-13 K10: the visible hand is the palm bone (its own IK chain from the collarbone), not the forearm end. Per weapon and strike: hand-to-weapon distance at the palm, and the
+// largest gap between the palm and the forearm end over 80 frames (the wrist torn open). usage: node gwrist.js [query]
+const { open } = require('./lib');
+(async () => { const { b, p, step } = await open({ query: '?fixed' + (process.argv[2] || ''), width: 300, height: 300 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await step(10);
+  await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0;
+    window.__gap = () => { const P = __dbg.player, T = __dbg.THREE; P.root.updateMatrixWorld(true); let hr = null, hl = null, er = null, el = null; const W = [], v = new T.Vector3(); P.model.traverse(o => { if (o.isBone && /^palmR_/.test(o.name)) hr = o; if (o.isBone && /^palmL_/.test(o.name)) hl = o; if (o.isBone && /^armR_end/.test(o.name)) er = o; if (o.isBone && /^armL_end/.test(o.name)) el = o; });
+      P.model.traverse(o => { if (!o.isMesh) return; let vis = true, onBone = false; for (let a = o; a; a = a.parent) { if (!a.visible) vis = false; if (a.isBone) onBone = true; } if (o.isSkinnedMesh) onBone = o.skeleton.bones.length === 1; if (vis && onBone) W.push(o); });
+      const d = b => { const h = new T.Vector3().setFromMatrixPosition(b.matrixWorld); let best = Infinity; for (const o of W) { const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i += 2) { v.fromBufferAttribute(q, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); best = Math.min(best, v.applyMatrix4(o.matrixWorld).distanceTo(h)); } } return +(best * 100).toFixed(1); };
+      const P2 = o => new T.Vector3().setFromMatrixPosition(o.matrixWorld); return [d(hr), d(hl), +(P2(hr).distanceTo(P2(er)) * 100).toFixed(1), +(P2(hl).distanceTo(P2(el)) * 100).toFixed(1)]; }; });
+  for (const [kind, v] of [['gs', 0], ['mace', 6], ['scythe', 9]]) {
+    await p.evaluate(v => { const u = __dbg.ui; for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); const it = u.INV.find(i => i && i.base === 'weapon'); it.v = v; u.EQ.weapon = it; u.recalc(); const P = __dbg.player; P.pos.set(0, 0, 0); P.st = 'idle'; }, v); await step(30);
+    for (const act of ['s1', 's2', 's3', 'dodge', 'hurt']) { await p.evaluate(a => { const P = __dbg.player; P.mana = P.maxMana = 9999; for (const k in P.cds) P.cds[k] = 0; P.hp = P.maxHp; if (a === 'hurt') __dbg.hurt(60, P.pos.clone().add(new __dbg.THREE.Vector3(1, 0, 1))); else __dbg.press(a); }, act);
+      let mx = [0, 0], at = [0, 0], names = new Set(); for (let f = 0; f < 120; f++) { await step(1); const g = await p.evaluate(() => [...__gap(), __dbg.player.curName || '']); names.add(g[4].replace('MG ', '')); for (const k of [0, 1]) if (g[2 + k] > mx[k]) { mx[k] = g[2 + k]; at[k] = f + 1; } }
+      console.log(kind, act, 'wrist max R', mx[0], '@', at[0], 'L', mx[1], '@', at[1], '|', [...names].join(',')); await step(60); } }
+  await b.close(); })();

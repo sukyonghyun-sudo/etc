@@ -207,3 +207,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 12:04: 새 에셋 없음(손목 끊어짐 고침은 코드만).
 - 12-13 12:06: 새 에셋 없음.
 - 12-13 12:18: 새 에셋 없음.
+- 12-13 12:38: 새 에셋 없음.

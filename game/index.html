@@ -1781,9 +1781,12 @@ function swLo(P, r, k, f, key, dt) { let w = sm(0, 0.25, k); if (!SW_POP && key)
   if (B) { for (const [o, q, p] of B) { o.quaternion.slerp(_swqa.copy(q), 1 - w); o.position.lerp(p, 1 - w); } P.model.updateMatrixWorld(true);
     // 12-13 12:40 (K10): the hand (palm, on its own IK chain from the collarbone) and the arm were each eased on their own, and for the first frames of a strike the forearm
     // ended 10-33 cm from the hand on the hilt (the wrist torn open). The arm now reaches for where the eased hand is, the elbow kept on the side it bends to.
-    const t = r.tk; if (t) for (const [ua, fa, pa] of [[t.upperarmR, t.armR, t.palmR], [t.upperarmL, t.armL, t.palmL]]) { const e = fa && fa.children[0]; if (!ua || !e || !pa) continue;
-      _swrw.setFromMatrixPosition(pa.matrixWorld); _swrp.setFromMatrixPosition(fa.matrixWorld).sub(_swrq.setFromMatrixPosition(ua.matrixWorld)); P._reach(ua, fa, e, _swrw, _swrp); }
-    P.model.updateMatrixWorld(true); } }
+    armsToPalms(P, r); P.model.updateMatrixWorld(true); } }
+// 12-13 12:35 (K10, the same fault outside strikes): the clips' cross-fades (into and out of the roll, the hit, Judgement, Leap) blend the hand's own chain and the arm
+// apart in the same way (greatsword forearm 15-19 cm off the hand); every frame, before the code poses, each arm reaches for its hand where it has drifted off it.
+function armsToPalms(P, r, min = 0) { const t = r.tk; if (t) for (const [ua, fa, pa] of [[t.upperarmR, t.armR, t.palmR], [t.upperarmL, t.armL, t.palmL]]) { const e = fa && fa.children[0]; if (!ua || !e || !pa) continue;
+    _swrw.setFromMatrixPosition(pa.matrixWorld); if (min && _swrw.distanceToSquared(_swrq.setFromMatrixPosition(e.matrixWorld)) < min * min) continue;
+    _swrp.setFromMatrixPosition(fa.matrixWorld).sub(_swrq.setFromMatrixPosition(ua.matrixWorld)); P._reach(ua, fa, e, _swrw, _swrp); } }
 const _swrw = new THREE.Vector3(), _swrp = new THREE.Vector3(), _swrq = new THREE.Vector3();
 function swSlerp(P, a, b, t) { const pq = P._swQ || (P._swQ = new THREE.Quaternion()); swSlerpRaw(a, b, t, _swqa); _swqb.set(-b.x, -b.y, -b.z, -b.w); swSlerpRaw(a, _swqb, t, _swqb);
   let pick; if (!P._swQok || P._swK1 || t < 0.02) { const d = a.dot(b); if (Math.abs(d) > 0.5) pick = d >= 0 ? _swqa : _swqb;
@@ -2073,7 +2076,7 @@ class Actor {
     const stS = this === player && STANCE[WPN.kind] && STANCE[WPN.kind].idle, stOn = !!stS && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && /^MG (Idle|Stop)/.test(this.curName);
     this.stK = clamp((this.stK || 0) + (stOn ? dt : -dt) * 4, 0, 1); const stc = this.stK > 0.003 && !!stS && !th && (!sv || !SW_POP) && r.sword && r.tk && r.tk.palmL && r.tk.palmR;   // W2: eased in and out over a quarter second
     const gp = this === player && !th && (SW_POP ? !sv && !stc : true) && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
-    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (this === player && !SW_POP && r.tk) { this.root.updateMatrixWorld(true); armsToPalms(this, r, 0.003); } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
     if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
     this.root.updateMatrixWorld(true); this.toeRel(r.tk);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
