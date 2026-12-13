@@ -2128,12 +2128,15 @@ class Actor {
     if (!this.ampW) { this.ampB = null; this.ampE = null; return; } if (!this.ampL) { this.ampL = []; this.model.traverse(o => { if (o.isBone && /spine|chest|shoulder|clavicle|arm|elbow/i.test(o.name) && !/ik|hand|finger|_end/i.test(o.name)) this.ampL.push(o); }); }
     if (!this.ampB) { this.ampB = this.ampL.map(b => b.quaternion.clone()); this.ampE = this.ampL.map(() => new THREE.Quaternion()); } const k = 1 + (K - 1) * this.ampW * (this.ampF ?? 1), mx = 9 * Math.max(dt, 1 / 240);
     for (let i = 0; i < this.ampL.length; i++) { const b = this.ampL[i]; _aq.copy(this.ampB[i]).invert().multiply(b.quaternion); if (_aq.w < 0) _aq.set(-_aq.x, -_aq.y, -_aq.z, -_aq.w); const a = 2 * Math.acos(Math.min(1, _aq.w)); if (a < 1e-4) continue;
-      const sn = Math.sin(a / 2); _av.set(_aq.x / sn, _aq.y / sn, _aq.z / sn); if (!this._px.includes(b)) this._save(b); const x = a * k; if (EPOP_OLD) { b.quaternion.copy(this.ampB[i]).multiply(_aq.setFromAxisAngle(_av, Math.min(x, 3.0))); continue; }
+      const sn = Math.sin(a / 2); _av.set(_aq.x / sn, _aq.y / sn, _aq.z / sn); if (!this._px.includes(b)) this._save(b); const x = EPOP_OLD ? a * k : a * (1 + (k - 1) * (1 - sm(1.2, Math.PI, a))); if (EPOP_OLD) { b.quaternion.copy(this.ampB[i]).multiply(_aq.setFromAxisAngle(_av, Math.min(x, 3.0))); continue; }
       // 12-13 (K9, genemypop): scaling five chained bones at once made the hand outrun the clip by up to 4x in single frames (knight Attack2 9 -> 37 m/s,
       // gone with AMP 1.0). The push itself stays; only the EXTRA turn on top of the clip may change by at most 9 rad/s, so it can no longer jump in a frame.
       // 12-13 10:06 (K9): ampF (set by the attack) takes the push away over the recovery, smoothstep from the hit to the end, so the clip's own return is not
       // sped up by 1.6 at its quickest frame (executioner Attack3 recovery hand 10-13 m/s; a slower turn cap instead made the push lag and then stop dead)
-      _aq2.copy(this.ampB[i]).multiply(_aq.setFromAxisAngle(_av, Math.min(x, 3.0))); _aq.copy(b.quaternion).invert().multiply(_aq2); this.ampE[i].rotateTowards(_aq, mx); b.quaternion.multiply(this.ampE[i]); } }
+      // 12-13 10:38 (K9): the push used to stop at 3.0 rad; the warden's sword arm turns ~3 rad from where its swing starts, sat on that stop and its hand jumped
+      // (9.8 m/s) as the turn crossed it. Now the push tapers to nothing between 1.2 rad and half a turn (the arm still always moves the clip's way: a steeper
+      // taper over 1.4-2.4 rad turned the knight's heavy arm backwards, 15-20 m/s), so there is no stop and nothing to flip at 180 degrees.
+      _aq2.copy(this.ampB[i]).multiply(_aq.setFromAxisAngle(_av, x)); _aq.copy(b.quaternion).invert().multiply(_aq2); this.ampE[i].rotateTowards(_aq, mx); b.quaternion.multiply(this.ampE[i]); } }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this._xf) this.xfTick(md); if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
     this.atkAmp(dt); this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold(); this.legFix();

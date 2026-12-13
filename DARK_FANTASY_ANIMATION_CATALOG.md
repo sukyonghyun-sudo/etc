@@ -118,3 +118,4 @@
 - 12-13 09:08: hc added — ghoul attack_2 0.42, knight Attack2 1.04 (was 1.06), bloat Attack 0.94, choir Attack 1.2 (from `gatkclip.js`, cut end where the striking hand falls under half its peak).
 - 12-13 09:55: Actor.play eased blend now carries every visible clip's current weight when interrupted, a looping clip fading out resumes in place; chase walk and close idle use it; enemy groundFix eases to its every-third-frame measurement each frame (`?epopold` = old).
 - 12-13 10:10: knight Attack3 end 1.0 -> 0.93 (clip's last 0.07 s snaps the blade up); attack push (AMP) fades out over each recovery (`ampF`, smoothstep hit -> end; `?epopold` = old).
+- 12-13 10:38: attack push (AMP) tapers to 0 between 1.2 rad and pi of a bone's turn from the attack start; the 3.0 rad cap is gone (`?epopold` = old).
