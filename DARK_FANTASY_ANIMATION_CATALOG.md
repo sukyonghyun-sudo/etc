@@ -122,3 +122,4 @@
 - 12-13 10:56: hanged Hang loops back and forth (`ping: 'Hang'`, LoopPingPong; its last frame is far from its first). `?epopold` = old.
 - 12-13 12:04: hero strike/stance blend (`swLo`): after easing the joints, each arm is IK'd to its eased palm (palm is a separate IK chain from the clavicle; the forearm drifted up to 33 cm from it). `?swpop` = old.
 - 12-13 12:06: no animation change (K10 photo check only).
+- 12-13 12:18: no animation change (report only).

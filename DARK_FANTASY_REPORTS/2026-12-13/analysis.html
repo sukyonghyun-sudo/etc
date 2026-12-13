@@ -41,7 +41,7 @@
 <body>
 <main>
   <h1>기준서 대조 최초 분석 보고</h1>
-  <p class="sub">2026-12-13 · 기준: <code>PROJECT_MASTER.md</code> (04:13 DM) · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · 사용자 04:33 "알아서 일해" 뒤 고친 것 포함 · 10:58 갱신(2-2장 적 몸 튐, 질문 7)</p>
+  <p class="sub">2026-12-13 · 기준: <code>PROJECT_MASTER.md</code> (04:13 DM) · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · 사용자 04:33 "알아서 일해" 뒤 고친 것 포함 · 12:18 갱신(2-2장 적 몸 튐, 질문 7, 2-3장 손목·폰 비용)</p>
 
   <div class="links">
     <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기</a>
@@ -118,6 +118,18 @@
   <figure><img src="126_hang_loop.jpg" alt="매달림 반복"><figcaption>126 — 목매단 자 매달림 반복 순간 예전/지금</figcaption></figure>
   <p>회귀 검사(매번): 스킬(R1)·캔슬(R3) 오류 0, 기사 칼 쥐기(R12) 일정, 적 공격 힘 비교(R14 <code>gatk.js</code>, 타격 전 마지막 0.15초 이동). 실수 2건은 푸시 전에 검사로 잡았어요: 한 번은 게임이 안 뜨는 상태(선언 순서), 한 번은 설정을 잘못된 표에서 읽어 효과가 없던 것. 시도했다 되돌린 것 6개는 <code>KNOWN_ISSUES.md</code> K9에 기록. 크레딧 0.</p>
   <p><b>바뀐 느낌 (질문 7)</b>: 튐을 없애면서 30fps로 찍은 순간 최고 속도가 낮아졌어요(파수병 20→13, 목매단 자 27→17, 성전기사 37→30 m/s). 타격 전 마지막 0.15초에 손이 움직이는 거리는 대부분 같거나 늘었지만, 성전기사 1타 1.99→1.88 m(약 5%↓), 구울 1·2타 3.07→2.76·2.76→2.64 m는 줄었어요. 구울 타격 정지는 0.07초로 명세(0.1–0.25)보다 짧고, 기사 강타는 0.79–0.86 m로 기준 0.8 근처예요.</p>
+
+  <h2>2-3. 10:59 이후 한 일 — 주인공 손목, 폰 그리기 수 (새 지시 없음)</h2>
+  <div class="tw"><table>
+    <tr><th>시각</th><th>찾은 것</th><th>원인 (확인한 것)</th><th>고친 것 / 결과</th><th>상태</th></tr>
+    <tr><td>11:18–11:21</td><td>폰 크기 그리기 수 최대 233(적 7마리) &gt; 기준 210 (K5)</td><td>환경(소품)만 117–155, 모두 카메라 30 m 안이라 안개 거리로 못 줄임. 적 1마리 대부분 1(기사 6, 보스 15). 그림자는 이미 2프레임에 1번</td><td>같은 재질 소품 합치기 시도 → 오히려 늘어 되돌림(코드 변경 없음)</td><td><span class="st part">실제 폰 FPS 보고 결정 (질문 3)</span></td></tr>
+    <tr><td>11:33</td><td>미검증이던 '주인공 대기·달리기 손'</td><td>사진은 갑옷에 가려 판단 어려움 → 손↔무기 거리로 확인: 대기·달리기가 공격 순간과 같음(대검 7.8, 철퇴 6.4, 낫 9.8 cm)</td><td>쥐고 있음 확인</td><td><span class="st ok">해결</span></td></tr>
+    <tr><td>12:04</td><td>공격 1타 시작 2–5프레임에 <b>손목이 끊어짐</b>: 팔뚝 끝이 손에서 최대 33 cm(대검 22.7, 철퇴 33, 낫 18 cm), 갑옷 소매가 빈 채 뜸 (K10)</td><td>보이는 손은 palm 뼈(쇄골에서 나온 따로 된 줄기)를 따라감. 06:45에 넣은 '공격 자세 서서히 걸기'가 손과 팔을 따로 섞어 둘이 벌어짐. 11:33엔 팔뚝 끝(정점 없는 뼈)을 재서 '손이 무기에서 떨어진다'고 잘못 적었음</td><td>섞은 뒤 팔을 손 위치로 다시 맞춤 → 3무기×3타 손목 최대 0.8 cm, 손↔무기 거리 전과 같음. 잘못된 뼈 기준 첫 시도 2개는 되돌림. 검사 R28 <code>gwrist.js</code> 추가</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>12:06</td><td>K10 게임 카메라·앞·뒤</td><td>—</td><td>앞: 두 손이 자루, 소매 붙음. 게임 카메라: 휘두름 끊김 없음. 뒤: 몸에 가려 손 안 보임</td><td><span class="st ok">확인</span></td></tr>
+  </table></div>
+  <figure><img src="127_wrist.jpg" alt="손목"><figcaption>127 — 철퇴·대검 1타 시작 1–6프레임 옆 손 확대, 위 예전 / 아래 지금: 예전엔 3–4프레임에 빈 소매가 손 옆에 떠 있음</figcaption></figure>
+  <figure><img src="128_wrist_views_mace.jpg" alt="철퇴 시점"><figcaption>128 — 철퇴 1타 시작: 게임 카메라 / 앞 / 뒤 (대검·낫은 128_wrist_views_gs.jpg, 128_wrist_views_scythe.jpg)</figcaption></figure>
+  <p>회귀 검사: 대검 튐(R25) 7줄 모두 없음·골반 한 프레임 ≤ 3.1 cm, 스킬(R1)·캔슬(R3) 오류 0, 손 거리(R11) 같음. 되돌리기 <code>?swpop</code>. <b>배운 점</b>: 손 위치는 손 정점이 실제로 붙은 뼈로 재야 함 — <code>KNOWN_ISSUES.md</code> K10 재발 방지에 적음.</p>
 
   <h2>3. 기술 스택</h2>
   <ul>
@@ -232,11 +244,11 @@
 
   <h2>13. 미검증 (확인 못 한 것)</h2>
   <ul>
-    <li>주인공 대기·달리기 중 손이 손잡이 위에 있는지(사진이 몸에 가려짐).</li>
+    <li><s>주인공 대기·달리기 중 손이 손잡이 위에 있는지</s> — 11:33 거리로 확인(쥐고 있음). 공격 시작 손목(K10)은 12:06 사진으로 확인.</li>
     <li>실제 폰(아이폰) 성능·재시작 — 이 PC 헤드리스만 잼.</li>
     <li>조작감·타격감 체감 — 자동 플레이 측정뿐. 사람 플레이 판정은 사용자만 가능.</li>
     <li>출처 다른 에셋이 한 화면에서 어울리는지, 화면 톤 — 사용자 눈 판정 필요.</li>
-    <li>폰 크기 그리기 수가 R20 기준(210)을 한 순간 넘음(228) — 뼈 갑옷과는 무관(기본 장비로 잼), 적 수에 따라 흔들림. K5 열림.</li>
+    <li>폰 크기 그리기 수가 R20 기준(210)을 한 순간 넘음(228, 11:18 재측정 최대 233) — 대부분 소품 그리기(117–155), 적은 마리당 1–15. 실제 폰 FPS를 봐야 줄일지 정함. K5 열림.</li>
   </ul>
 
   <h2>14. 질문 (답 주시면 그대로 따를게요)</h2>
@@ -261,6 +273,7 @@
     <tr><td>05:34 이후</td><td>2-1장. 바꾼 파일 <code>game/src/tpl.html</code>(자세 튐), 검사 <code>gswingspec.js</code>(새, 3무기·스킬·피격·두 손)·<code>gswingview.js</code>·<code>gherogrip.js</code>. 커밋 3b4fcc5, b45f49b, fd84e8e, bbbb08b, d21934f, a51efdd, a980d8c. 되돌리기 <code>?swpop</code></td></tr>
     <tr><td>07:09 이후</td><td>2-2장(적 몸 튐 K9). 바꾼 파일 <code>game/src/tpl.html</code>, 검사 <code>genemypop.js</code>·<code>genemyswing.js</code>·<code>gatkclip.js</code>·<code>genemyswitch.js</code>(새). 커밋 e3addf1, 06f2dc8, 992a6f6, 2dc8e82, 9625fab, 4764b48, 41bcfaf, 67bfe14, 1222d2b, e2227fe, 0fc766a, 32f2122. 되돌리기 <code>?epopold</code></td></tr>
     <tr><td>크레딧</td><td>04:33 이후 0</td></tr>
+    <tr><td>10:59 이후</td><td>2-3장(손목 K10, 폰 비용 K5). 바꾼 파일 <code>game/src/tpl.html</code>(<code>swLo</code> 뒤 팔 IK), 검사 <code>gwrist.js</code>(새, R28)·<code>gherogrip.js</code>(CLIP·대검). 커밋 f314906, deacfaf, 3f34579, 04bca88, 17fcf5c, 840b587. 되돌리기 <code>?swpop</code></td></tr>
   </table></div>
 </main>
 </body>
