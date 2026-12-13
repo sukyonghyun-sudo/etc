@@ -319,4 +319,4 @@ Each item lists what "done" means.
 - [x] (12-13 04:20, user 02:49) 목매단 것 new attack clip, measured against the enemy attack spec.
 - [ ] (user 02:49 / 03:52) New whole-torso armours that look clearly different (not tints of the knight's plate) + a 4-piece set with a set bonus; concepts side by side first, fit checked front/side/back/game camera.
 - [ ] (user 02:49) Dual swords (approved): per-clip spec, pair model, clips, combo.
-- [ ] (12-13 11:18 K5) Phone draw calls peak 233 (> R20 210). Env alone ~118. Prop merge by material tried: no gain, reverted. Next candidates: merge knight (6) / boss (14) meshes; phone-only shadow off for small props (look change -> ask).
+- [ ] (12-13 11:18 K5) Phone draw calls peak 233 (> R20 210). Env alone ~118. Prop merge by material tried: no gain, reverted. 11:21: per-enemy draws 1 (knight 6, boss 15) -> merging them gains little; env 117-155 within 30 m is the bulk. Wait for real phone FPS (question 3) before cutting props / atlas work.
