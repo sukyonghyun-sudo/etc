@@ -41,7 +41,7 @@
 <body>
 <main>
   <h1>기준서 대조 최초 분석 보고</h1>
-  <p class="sub">2026-12-13 · 기준: <code>PROJECT_MASTER.md</code> (04:13 DM) · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · 사용자 04:33 "알아서 일해" 뒤 고친 것 포함</p>
+  <p class="sub">2026-12-13 · 기준: <code>PROJECT_MASTER.md</code> (04:13 DM) · 브랜치 <code>claude/adoring-gauss-ng9gnu</code> · 사용자 04:33 "알아서 일해" 뒤 고친 것 포함 · 10:58 갱신(2-2장 적 몸 튐, 질문 7)</p>
 
   <div class="links">
     <a href="https://sukyonghyun-sudo.github.io/etc/game/">▶ 게임 열기</a>
@@ -93,6 +93,31 @@
   <p>회귀 검사: 스킬(R1)·캔슬(R3)·Whirl 판정(R15) 오류 0, 손 확대(R11) 거리 그대로(철퇴 6.4 cm, 낫 9.8/6.3 cm), 측정 R25(3무기 × 9개 동작 + 피격). 크레딧 0. <b>직접 플레이로 보신 게 아니라서 모두 "확인 전"입니다.</b></p>
   <p>남은 동작 문제(모양을 정해야 하는 것, 질문 6): 낫 2타 시작에 두 손이 빠르게 출발(감기 곡선이 처음에 가장 빠름), Whirl 끝 0.15초 정지 뒤 다시 움직임, 도약 착지에서 3프레임에 0.9 m 떨어짐.</p>
 
+
+  <h2>2-2. 07:09 이후 한 일 — 적 몸 한 프레임 튐 (K9, 새 지시 없음)</h2>
+  <p>주인공 대검에서 찾은 튐과 <b>같은 부류</b>(운영 규칙 2장)라서 적 16종(중간 보스 3종 포함)을 모두 쟀어요. 검사: 적마다 12초 싸움을 1/60초로, 두 손·골반·무기를 적 자신 기준으로 재서 한 프레임에 8 m/s 넘고 앞뒤의 1.8배인 것을 "튐"으로 셈(<code>genemypop.js</code>). 처음 07:22엔 여러 종이 튐, <b>지금은 16종 모두 0</b>이에요. 되돌리기: 주소 끝 <code>?epopold</code>.</p>
+  <div class="tw"><table>
+    <tr><th>시각</th><th>찾은 것</th><th>원인 (확인한 것)</th><th>고친 것 / 결과</th><th>상태</th></tr>
+    <tr><td>07:32</td><td>시체 포식자가 공격 직전 1 m 솟음</td><td>번쩍임 표시 변수 이름이 발 높이 보정 변수와 같아(<code>gl</code>) 몸이 1 m 들림</td><td>이름 분리 → 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>08:27–08:44</td><td>기사 등 일반 근접 공격 중 손 튐(최대 85 m/s), 공격 시작 몸 툭, 배교자 등장 끝 솟음, 목매단 자 낙하</td><td>공격 시간 늘이기가 클립 시간 기준이라 빠른 구간에서 한 프레임에 몰림 / 타격 정지 지점이 실제 휘두름 끝보다 늦음 / 팔 과장 회전이 다섯 관절에 겹침 / 섞기가 직선</td><td>자세 이동 거리 기준으로 시간 배분, 타격 정지를 휘두름 끝(<code>hc</code>)에, 과장 회전 속도 제한, 섞기 부드럽게 → 12종 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>09:01–09:11</td><td>구울·구울왕 1타 왼손, 늦은 타격 4개</td><td>클립을 따로 재 보니 타격 시각이 휘두름 끝보다 늦음(구울 0.42 vs 0.375 s 등)</td><td>모든 근접 공격 클립 전수 측정(<code>gatkclip.js</code>), 5개 공격 <code>hc</code> → 0. 부푼 망자 주먹이 이제 피해 순간에 땅에 닿음</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>09:55</td><td>쫓다가 멈추거나 다시 걸을 때(처형인 56 m/s, 구울왕), 구울 9 cm 점프</td><td>섞는 도중 다시 섞으면 나가던 동작 무게가 한 프레임에 1로 돌아감 / 발 높이 보정이 3프레임마다 한 번에 올라감</td><td>지금 보이는 무게에서 이어 섞기, 발 높이 매 프레임 섞기 → 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>10:10</td><td>기사·처형인 3타 회복 10–13 m/s</td><td>클립 마지막 0.07초가 칼을 확 올리는 구간 / 과장 회전이 회복도 1.6배로 키움</td><td>회복을 그 앞에서 끝냄, 회복 동안 과장 서서히 빼기 → 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>10:38</td><td>파수병 공격 오른손 9.8 m/s</td><td>칼팔이 과장 회전 한도(3.0 rad)에 정확히 걸림(각도 측정)</td><td>한도 없애고 많이 도는 팔은 과장을 서서히 뺌 → 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+    <tr><td>10:56</td><td>목매단 자 매달림 반복 순간 팔다리 튐</td><td>그 동작의 마지막·첫 프레임 자세가 다름(사진)</td><td>그 동작만 앞뒤로 반복 → 0</td><td><span class="st part">고침, 확인 전</span></td></tr>
+  </table></div>
+  <figure><img src="117_knight_strike_side.jpg" alt="기사 타격 옆"><figcaption>117 — 기사 타격 옆: 예전엔 1타가 칼을 세운 채 멈춤, 지금은 휘두름 끝에서 멈춤</figcaption></figure>
+  <figure><img src="118_knight_strike_front.jpg" alt="기사 타격 앞"><figcaption>118 — 기사 타격 앞 3/4</figcaption></figure>
+  <figure><img src="119_hanged_drop.jpg" alt="목매단 자 낙하"><figcaption>119 — 목매단 자 밧줄 끊김·낙하</figcaption></figure>
+  <figure><img src="120_ghoul_strike.jpg" alt="구울 1타"><figcaption>120 — 구울 1타 옆, 예전/지금 같은 모양</figcaption></figure>
+  <figure><img src="121_bloat_strike.jpg" alt="부푼 망자"><figcaption>121 — 부푼 망자: 예전엔 주먹이 피해보다 2프레임 먼저 땅에 닿음</figcaption></figure>
+  <figure><img src="122_midswing_check.jpg" alt="한가운데 타격"><figcaption>122 — 타격이 휘두름 한가운데인 3개(성전기사 1타·목매단 자·식인자): 그대로 둠. 뒤 둘은 주인공에 일부 가림(미검증)</figcaption></figure>
+  <figure><img src="123_switch_blend.jpg" alt="전환"><figcaption>123 — 처형인 걷기→대기, 구울 달리기→전투 대기: 전환 전 1장 + 뒤 4프레임</figcaption></figure>
+  <figure><img src="124_recovery_fade.jpg" alt="회복"><figcaption>124 — 기사 1·3타 회복 예전/지금: 3타 끝에 칼이 위로 튀던 것 없어짐</figcaption></figure>
+  <figure><img src="125_amp_taper.jpg" alt="과장"><figcaption>125 — 파수병·성전기사 1타 휘두름 예전/지금: 모양 거의 같음</figcaption></figure>
+  <figure><img src="126_hang_loop.jpg" alt="매달림 반복"><figcaption>126 — 목매단 자 매달림 반복 순간 예전/지금</figcaption></figure>
+  <p>회귀 검사(매번): 스킬(R1)·캔슬(R3) 오류 0, 기사 칼 쥐기(R12) 일정, 적 공격 힘 비교(R14 <code>gatk.js</code>, 타격 전 마지막 0.15초 이동). 실수 2건은 푸시 전에 검사로 잡았어요: 한 번은 게임이 안 뜨는 상태(선언 순서), 한 번은 설정을 잘못된 표에서 읽어 효과가 없던 것. 시도했다 되돌린 것 6개는 <code>KNOWN_ISSUES.md</code> K9에 기록. 크레딧 0.</p>
+  <p><b>바뀐 느낌 (질문 7)</b>: 튐을 없애면서 30fps로 찍은 순간 최고 속도가 낮아졌어요(파수병 20→13, 목매단 자 27→17, 성전기사 37→30 m/s). 타격 전 마지막 0.15초에 손이 움직이는 거리는 대부분 같거나 늘었지만, 성전기사 1타 1.99→1.88 m(약 5%↓), 구울 1·2타 3.07→2.76·2.76→2.64 m는 줄었어요. 구울 타격 정지는 0.07초로 명세(0.1–0.25)보다 짧고, 기사 강타는 0.79–0.86 m로 기준 0.8 근처예요.</p>
 
   <h2>3. 기술 스택</h2>
   <ul>
@@ -222,6 +247,7 @@
   <div class="q"><b>5. 순서</b> — 쌍검·새 갑옷 세트를 기준서 순서대로 전투 핵심(단계 1) 뒤로 미뤄도 될까요?</div>
   <div class="q"><b>6. 동작 모양 3가지</b> — 질문 2에서 고르신 방식으로 함께 다듬으려고 해요: ① 공격 감기를 "처음부터 빠르게"(지금) 대신 "천천히 시작해서 빨라지게" ② Whirl 마지막 자세에서 0.15초 멈춤 대신 감속하며 바로 대기로 ③ 도약 착지 낙하를 조금 덜 급하게. 셋 다 이렇게 바꿔도 될까요?</div>
 
+  <div class="q"><b>7. 적 공격 느낌</b> — 적 몸 튐을 모두 없앤 대신 휘두름이 "한 프레임에 확" 지나가던 느낌이 조금 줄었어요(2-2장 끝). 직접 해 보시고 적 공격이 약해 보이면 말씀해 주세요. 그러면 튐 없이 감기·정지 시간 쪽으로 힘을 다시 줄게요(구울 정지 0.07→0.1초 등).</div>
   <h2>15. 이번 작업 기록 (기준서 12장 형식)</h2>
   <div class="tw"><table>
     <tr><th>항목</th><th>내용</th></tr>
@@ -233,6 +259,7 @@
     <tr><td>회귀 결과</td><td>gskills·gnewprog·gcancel·gmant·ggallery·gdig·gtouch·gboneback·gbonemove·ghandgrip 오류 0, gbossrot 보스 처치 정상, gtmhit 7회 적중, gfinal 위 7장</td></tr>
     <tr><td>되돌리기</td><td>주소 끝 <code>?tsseatold</code>(성전기사 칼), <code>?bonerigid</code>(뼈 갑옷), <code>?gripold</code>(기사·보스 칼)</td></tr>
     <tr><td>05:34 이후</td><td>2-1장. 바꾼 파일 <code>game/src/tpl.html</code>(자세 튐), 검사 <code>gswingspec.js</code>(새, 3무기·스킬·피격·두 손)·<code>gswingview.js</code>·<code>gherogrip.js</code>. 커밋 3b4fcc5, b45f49b, fd84e8e, bbbb08b, d21934f, a51efdd, a980d8c. 되돌리기 <code>?swpop</code></td></tr>
+    <tr><td>07:09 이후</td><td>2-2장(적 몸 튐 K9). 바꾼 파일 <code>game/src/tpl.html</code>, 검사 <code>genemypop.js</code>·<code>genemyswing.js</code>·<code>gatkclip.js</code>·<code>genemyswitch.js</code>(새). 커밋 e3addf1, 06f2dc8, 992a6f6, 2dc8e82, 9625fab, 4764b48, 41bcfaf, 67bfe14, 1222d2b, e2227fe, 0fc766a, 32f2122. 되돌리기 <code>?epopold</code></td></tr>
     <tr><td>크레딧</td><td>04:33 이후 0</td></tr>
   </table></div>
 </main>
