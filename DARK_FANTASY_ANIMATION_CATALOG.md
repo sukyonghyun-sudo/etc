@@ -128,3 +128,4 @@
 - 12-13 12:49: enemy hands checked: every kind's hand is a child of its forearm (no separate IK chain), so the K10 wrist tear cannot happen on enemies. No change.
 - 12-13 13:00: slash trail check: ribbon head vs drawn weapon tip, attack 1 — gs 0, mace 0.4, scythe 100.5 cm (follows the shaft top; K12). No change yet.
 - 12-13 13:10: `?trailk=1|2` scythe trail candidates (1: blade 40 %→tip, 2: heel→tip), drawing only; default unchanged.
+- 12-13 13:25: trail tip latch = the blade end farther from the right palm (was: from ground + 1.3 m, wrong in Leap). `?trailold` = old.

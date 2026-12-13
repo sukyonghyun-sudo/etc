@@ -1,4 +1,4 @@
-// trail ribbon head (the blade vertex it follows) vs the tip of the weapon actually drawn, per weapon, attack 1
+// trail ribbon head (the blade vertex it follows) vs the tip of the weapon actually drawn, per weapon, attack 1 (env ACTS=a1,a2,a3,s1,s2,s3)
 const { open } = require('./lib');
 (async () => { const { b, p, step } = await open({ query: '?fixed', width: 300, height: 300 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await step(10);
   await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0;
@@ -8,6 +8,7 @@ const { open } = require('./lib');
       const t = tr.tipWorld(new T.Vector3()).clone(); return { on: +tr.on.toFixed(2), gap: +(t.distanceTo(far) * 100).toFixed(1), len: +(fd * 100).toFixed(0), tlen: +(t.distanceTo(h) * 100).toFixed(0), n: W.map(o => o.name).join('+') }; }; });
   for (const [kind, v] of [['gs', 0], ['mace', 6], ['scythe', 9]]) {
     await p.evaluate(v => { const u = __dbg.ui; for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); const it = u.INV.find(i => i && i.base === 'weapon'); it.v = v; u.EQ.weapon = it; u.recalc(); const P = __dbg.player; P.pos.set(0, 0, 0); P.st = 'idle'; }, v); await step(40);
-    await p.evaluate(() => __dbg.strike(0)); const R = []; for (let f = 0; f < 36; f++) { await step(1); R.push(await p.evaluate(() => __tt())); }
-    const on = R.filter(r => r.on > 0.1); console.log(kind, 'meshes', R[0].n, '| weapon reach', R[0].len, 'cm, trail point reach', R[0].tlen, 'cm | while trail on (', on.length, 'frames): gap max', Math.max(0, ...on.map(r => r.gap)), 'cm, median', on.map(r => r.gap).sort((a, b) => a - b)[on.length >> 1]); await step(40); }
+    for (const act of (process.env.ACTS || 'a1').split(',')) { await p.evaluate(a => { const P = __dbg.player; P.mana = P.maxMana = 9999; P.mp = P.maxMp = 1e4; for (const k in P.cds) P.cds[k] = 0; if (a === 'a1') __dbg.strike(0); else if (a === 'a2') __dbg.strike(1); else if (a === 'a3') __dbg.strike(2); else __dbg.press(a); }, act);
+    const R = []; for (let f = 0; f < 150; f++) { await step(1); R.push(await p.evaluate(() => __tt())); }
+    const on = R.filter(r => r.on > 0.1); console.log(kind, act, 'meshes', R[0].n.slice(0, 12), '| weapon reach', R[0].len, 'cm, trail point reach', R[0].tlen, 'cm | while trail on (', on.length, 'frames): gap max', Math.max(0, ...on.map(r => r.gap)), 'cm, median', on.map(r => r.gap).sort((a, b) => a - b)[on.length >> 1]); await step(60); } }
   await b.close(); })();

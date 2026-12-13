@@ -2190,7 +2190,9 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
   const nearest = q => { let k = 0; loc.forEach((p, i) => { if (p.distanceTo(q) < loc[k].distanceTo(q)) k = i; }); return k; };
   const baseFor = { [A]: nearest(loc[B].clone().lerp(loc[A], 0.42)), [B]: nearest(loc[A].clone().lerp(loc[B], 0.42)) }; let tipI = A, baseI = baseFor[A];
   // the blade tip is the end farther from the chest while the sword is held (latched per swing)
-  const pickTip = () => { const ch = player.pos.clone().add(V3(0, 1.3, 0)); tipI = vw(A, V3()).distanceTo(ch) > vw(B, V3()).distanceTo(ch) ? A : B; baseI = baseFor[tipI]; };
+  // 12-13 13:30 (K12, same kind): the chest was taken as the hero's ground position + 1.3 m; in Leap he is 3-4 m up with the blade hanging under his hands, so the pommel
+  // was 'farther from the chest' and the ribbon ran from the hands, 1.9-2.5 m from the blade's tip. Now the tip is the end farther from the right hand (the pommel is always beside it).
+  const pickTip = () => { const ch = !Q.has('trailold') && player.rig && player.rig.tk && player.rig.tk.palmR ? V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld) : player.pos.clone().add(V3(0, 1.3, 0)); tipI = vw(A, V3()).distanceTo(ch) > vw(B, V3()).distanceTo(ch) ? A : B; baseI = baseFor[tipI]; };
   var vw = (i, out) => { sm.getVertexPosition(i, out); return out.applyMatrix4(sm.matrixWorld); };
   const refresh = () => { player.root.updateMatrixWorld(true); sm.skeleton.update(); };
   const N = 64, SUB = 3, M = (N - 1) * SUB + 1, LIFE = 0.24; const hist = [], _d0 = V3(), _d1 = V3(), _dq = new THREE.Quaternion(), _dq0 = new THREE.Quaternion(); const pos = new Float32Array(M * 2 * 3), uv = new Float32Array(M * 2 * 2), al = new Float32Array(M * 2), idx = [];   // LIFE short: the two-handed cuts turn the whole body, and a longer record of the blade drew a full pale fan

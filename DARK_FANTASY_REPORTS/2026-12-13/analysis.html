@@ -128,6 +128,7 @@
     <tr><td>12:06</td><td>K10 게임 카메라·앞·뒤</td><td>—</td><td>앞: 두 손이 자루, 소매 붙음. 게임 카메라: 휘두름 끊김 없음. 뒤: 몸에 가려 손 안 보임</td><td><span class="st ok">확인</span></td></tr>
     <tr><td>12:38</td><td>같은 부류 전수: 대검 심판·도약·구르기·피격 때도 손목 끊어짐 15–19 cm (철퇴·낫은 구르기만 3–8)</td><td>코드 자세보다 앞, 클립 섞기에서 손 줄기와 팔이 따로 섞임. 예전부터 있던 문제(<code>?swpop</code>도 같음). 철퇴·낫은 코드 자세가 손을 다시 잡아 가려졌음</td><td>매 프레임 팔이 손에서 떨어져 있으면 손으로 IK → 모든 동작 손목 ≤ 0.8 cm. 검사 <code>gwristall.js</code>(R28b)</td><td><span class="st part">고침, 확인 전</span></td></tr>
     <tr><td>13:00</td><td>낫 공격 궤적이 날이 아니라 자루 끝을 따라감 (K12)</td><td>궤적 머리 ↔ 무기 끝: 대검 0, 철퇴 0.4, 낫 100.5 cm. 궤적이 자루 길이에 맞춰진 것으로 추정(코드 확인 중)</td><td>아직 안 고침 — 시각 변경이라 후보를 나란히 보여 드린 뒤 고름. 검사 <code>gtrailtip.js</code>(R30)</td><td><span class="st part">조사 중</span></td></tr>
+    <tr><td>13:25</td><td>같은 부류: 도약 때 3무기 모두 궤적이 칼끝에서 1.9–2.5 m 어긋남</td><td>칼끝을 '가슴에서 먼 끝'으로 고르는데 가슴을 땅 + 1.3 m로 잡아, 높이 뜬 도약에서 손잡이 끝을 고름(궤적이 손에서 나옴)</td><td>'오른손에서 먼 끝'으로 → 도약 대검 0·철퇴 0.4 cm, 공격 값 그대로. 되돌리기 <code>?trailold</code></td><td><span class="st part">고침, 확인 전</span></td></tr>
   </table></div>
   <figure><img src="127_wrist.jpg" alt="손목"><figcaption>127 — 철퇴·대검 1타 시작 1–6프레임 옆 손 확대, 위 예전 / 아래 지금: 예전엔 3–4프레임에 빈 소매가 손 옆에 떠 있음</figcaption></figure>
   <figure><img src="128_wrist_views_mace.jpg" alt="철퇴 시점"><figcaption>128 — 철퇴 1타 시작: 게임 카메라 / 앞 / 뒤 (대검·낫은 128_wrist_views_gs.jpg, 128_wrist_views_scythe.jpg)</figcaption></figure>
@@ -135,6 +136,7 @@
   <figure><img src="130_whirl_wrist.jpg" alt="Whirl 손목"><figcaption>130 — 대검 Whirl 15·45·80프레임: 게임 카메라 / 앞 / 옆. 손잡이 위, 소매 붙음(손목 ≤ 0.2 cm)</figcaption></figure>
   <figure><img src="131_trail_scythe_gs.jpg" alt="궤적"><figcaption>131 — 1타 궤적 뒤 위에서(5·7·9·11·13프레임), 위 낫 / 아래 대검: 낫은 궤적이 자루 끝에서 나오고 날(반대쪽)엔 없음</figcaption></figure>
   <figure><img src="132_trail_candidates.jpg" alt="궤적 후보"><figcaption>132 — 낫 1타 궤적 후보, 뒤 위에서 7·9·10·11·13프레임: 위 A 지금 / 가운데 B 날 40 %→끝 / 아래 C 날 전체 (질문 9)</figcaption></figure>
+  <figure><img src="133_leap_trail.jpg" alt="도약 궤적"><figcaption>133 — 대검 도약 20–28프레임 옆 위에서, 위 예전 / 아래 지금: 예전엔 궤적이 손에서 끝남, 지금은 칼끝을 따라 내려옴</figcaption></figure>
   <p>회귀 검사: 대검 튐(R25) 7줄 모두 없음·골반 한 프레임 ≤ 3.1 cm, 스킬(R1)·캔슬(R3) 오류 0, 손 거리(R11) 같음. 되돌리기 <code>?swpop</code>. <b>배운 점</b>: 손 위치는 손 정점이 실제로 붙은 뼈로 재야 함 — <code>KNOWN_ISSUES.md</code> K10 재발 방지에 적음.</p>
 
   <h2>3. 기술 스택</h2>
