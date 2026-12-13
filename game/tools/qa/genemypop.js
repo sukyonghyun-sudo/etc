@@ -21,7 +21,7 @@ const KINDS = process.env.KINDS ? process.env.KINDS.split(',') : ALL, SEC = +(pr
         rows.push(r); }
       const pops = []; for (let i = 2; i < rows.length - 1; i++) for (const n of ['R', 'L', 'H', 'W']) { const a = rows[i - 1][n], c = rows[i][n], d = rows[i + 1][n]; if (c === undefined) continue; if (c > 8 && c > 1.8 * Math.max(a, d)) pops.push(`${n} ${rows[i].t}s ${c} m/s ${rows[i - 1].st}/${rows[i - 1].clip}→${rows[i].st}/${rows[i].clip}`); }
       const max = {}; for (const n of ['R', 'L', 'H', 'W']) if (J[n]) max[n] = Math.max(...rows.map(r => r[n] || 0)); e.T.atks = A0; e.remove(); __dbg.enemies.length = 0;
-      return { rows: rows.filter((r, i) => pops.some(s => Math.abs(parseFloat(s.split(' ')[1]) - r.t) < WIN)), joints: Object.fromEntries(Object.entries(J).map(([n, o]) => [n, o ? o.name : null])), frames: rows.length, pops, max, states: [...new Set(rows.map(r => r.st + '/' + r.clip))].slice(0, 12) }; }, [k, SEC * 60, WIN, ATK]);
+      return { rows: rows.filter((r, i) => WIN >= 99 || pops.some(s => Math.abs(parseFloat(s.split(' ')[1]) - r.t) < WIN)), joints: Object.fromEntries(Object.entries(J).map(([n, o]) => [n, o ? o.name : null])), frames: rows.length, pops, max, states: [...new Set(rows.map(r => r.st + '/' + r.clip))].slice(0, 12) }; }, [k, SEC * 60, WIN, ATK]);
     const R = res[k]; console.log(k, R.err || `frames ${R.frames} joints ${JSON.stringify(R.joints)} pops ${R.pops.length}${R.pops.length ? ': ' + R.pops.slice(0, 6).join(' | ') : ''}`);
   }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(res, null, 1)); console.log('errors', errs.length, errs.slice(0, 3)); await b.close(); })();
