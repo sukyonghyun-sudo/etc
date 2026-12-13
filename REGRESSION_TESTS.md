@@ -43,6 +43,7 @@
 | R30 | `ACTS=a1,a2,a3,s1,s2,s3 node game/tools/qa/gtrailtip.js` | 무기마다 1–3타·스킬 궤적 머리 ↔ 그려진 무기 끝(K12) | 대검 0, 철퇴 ≤ 0.5 cm 모든 동작(13:25 도약 고친 뒤). 낫은 질문 9 답 뒤 기준 | 12-13 13:00: 대검 0, 철퇴 0.4, 낫 100.5 cm(고치기 전). 고친 뒤 기준 다시 정함 |
 | R31 | `node game/tools/qa/gcineai.js <outDir>` | 보스 등장 연출 중·뒤 보스·다른 적 상태, 주인공 피해 | 연출 중 피해 0, 보스 연출 중 spawn (13:29 기준) |
 | R32 | `node game/tools/qa/gswap.js <outDir>` | 무기 교체(철퇴→낫→대검→철퇴) 서서·달리며, 30프레임 손 최대 속도(몸 기준), 게임 카메라 1·8·20프레임 | 한 프레임 튐 없음: 최대 프레임이 1이 아니고 ≤ 8 m/s (13:47 기준 서서 7.0·달리며 4.5, 예전 `&swappop` 14–25), errors 0 |
+| R33 | `node game/tools/qa/gcamview.js <outDir>` | 싸우며 40초 이동: 주인공 가려진 표본 수(카메라 광선), 12 m·7 m 안 적 화면 밖 | 13:55 기준 가려짐 5–10/160(폐허 벽·깃발), 7 m 안 화면 밖 2.6 % — 질문 11 답 뒤 고치면 가려짐 0 목표. errors 0 |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)

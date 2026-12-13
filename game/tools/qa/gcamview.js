@@ -1,0 +1,19 @@
+// R33 (12-13 K14) master doc: the camera must not hide the hero or the enemies. Waves run, the hero walks a square (WASD, 2.5 s a side) for 40 s and attacks; every 0.25 s:
+// is the hero's chest hidden from the camera by scenery (ray from the camera), and how many enemies within 12 m are off screen or hidden. usage: node camview.js outDir [query]
+const { open } = require('./lib'); const fs = require('fs'); const O = process.argv[2]; fs.mkdirSync(O, { recursive: true });
+(async () => { const { b, p, step, errs } = await open({ query: '?fixed&hq' + (process.argv[3] || ''), width: 640, height: 400 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await step(10);
+  await p.evaluate(() => { const T = __dbg.THREE, P = __dbg.player; P.maxHp = P.hp = 1e9; window.__rc = new T.Raycaster();
+    window.__samp = () => { const T = __dbg.THREE, P = __dbg.player, C = __dbg.camera, S = __dbg.scene; P.hp = P.maxHp; C.updateMatrixWorld(true);
+      const skip = new Set(); P.root.traverse(o => skip.add(o)); for (const e of __dbg.enemies) e.root && e.root.traverse(o => skip.add(o));
+      const blocks = []; S.traverse(o => { if (o.isMesh && o.visible && !skip.has(o) && !(o.material && (o.material.transparent || o.material.depthWrite === false))) { let v = true, q = o; while (q) { if (!q.visible) { v = false; break; } q = q.parent; } if (v) blocks.push(o); } });
+      const hid = (pt) => { const d = pt.clone().sub(C.position), L = d.length(); __rc.set(C.position, d.normalize()); __rc.far = L - 0.35; const h = __rc.intersectObjects(blocks, false); if (!h.length) return null; const o = h[0].object; let path = [], q = o; while (q && path.length < 4) { path.push((q.name || q.type).slice(0, 18)); q = q.parent; } return path.join('<') + ' y' + h[0].point.y.toFixed(1) + ' d' + (L - h[0].distance).toFixed(1); };
+      const hero = hid(P.pos.clone().add(new T.Vector3(0, 1.2, 0))); let near = 0, off = 0, hidE = 0, off7 = 0, n7 = 0; const hn = [];
+      for (const e of __dbg.enemies) { if (!e.alive || e.pos.distanceTo(P.pos) > 12) continue; near++; const dd = e.pos.distanceTo(P.pos); if (dd < 7) n7++; const c = e.pos.clone().add(new T.Vector3(0, 1, 0)), n = c.clone().project(C); if (Math.abs(n.x) > 1 || Math.abs(n.y) > 1 || n.z > 1) { off++; if (dd < 7) off7++; } else { const h = hid(c); if (h) { hidE++; hn.push(h); } } }
+      return { hero, near, off, hidE, hn, off7, n7, x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1) }; }; });
+  const keys = ['w', 'd', 's', 'a']; const out = []; let shots = 0;
+  for (let i = 0; i < 160; i++) { const k = keys[Math.floor(i / 10) % 4]; if (i % 10 === 0) { for (const q of keys) await p.keyboard.up(q); await p.keyboard.down(k); } if (i % 6 === 3) await p.mouse.click(320, 200);
+    await step(15); const s = await p.evaluate(() => __samp()); out.push(s); if (s.hero && shots < 8) { await p.screenshot({ path: `${O}/hero_${i}.png` }); shots++; } if (s.off7 && shots < 8) { await p.screenshot({ path: `${O}/off7_${i}.png` }); shots++; } if (i % 40 === 20) await p.screenshot({ path: `${O}/s_${i}.png` }); }
+  for (const q of keys) await p.keyboard.up(q);
+  const H = out.filter(s => s.hero), N = out.reduce((a, s) => a + s.near, 0), OF = out.reduce((a, s) => a + s.off, 0), HE = out.reduce((a, s) => a + s.hidE, 0);
+  console.log('samples', out.length, '| hero hidden', H.length, H.slice(0, 6).map(s => s.hero + '@' + s.x + ',' + s.z).join(' '), '| enemy-samples within 12 m', N, 'off screen', OF, 'hidden', HE, [...new Set(out.flatMap(s => s.hn))].slice(0, 6).join(','));
+  console.log('within 7 m', out.reduce((a, s) => a + s.n7, 0), 'off screen', out.reduce((a, s) => a + s.off7, 0)); console.log('max enemies near', Math.max(...out.map(s => s.near)), 'errors', errs.length); fs.writeFileSync(O + '/samples.json', JSON.stringify(out)); await b.close(); })();
