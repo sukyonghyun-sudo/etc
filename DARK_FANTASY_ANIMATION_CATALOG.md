@@ -124,3 +124,4 @@
 - 12-13 12:06: no animation change (K10 photo check only).
 - 12-13 12:18: no animation change (report only).
 - 12-13 12:38: hero, every frame before the code poses: an arm whose forearm end is more than 3 mm off its palm is IK'd to it (`armsToPalms`; clip cross-fades blend the palm IK chain and the FK arm apart). `?swpop` = old.
+- 12-13 12:43: no animation change (Whirl wrist check only; Whirl runs as code poses over the idle clip, state s2).

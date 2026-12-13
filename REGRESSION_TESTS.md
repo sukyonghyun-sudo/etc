@@ -38,7 +38,7 @@
 | R26 | `node game/tools/qa/genemypop.js [out.json] [query]` (env `KINDS`, `SEC`, `ATK=Attack1` 그 공격만, `WIN=99` 모든 줄 저장) | 적마다 싸움에서 두 손·골반·무기 한 프레임 튐(K9). 중간 보스 3종 포함 | 12-13 09:55 10:56 16종 모두 0. 남은 튐(목매단 자 Hang은 10:56에 0; 파수병은 10:38에 0; 10:10): 파수병 Attack 9.5–9.8(가끔), 목매단 자 Hang 반복 이음매 8.7(가끔). 기사·처형인 Attack3 회복은 10:10에 0. 그 밖 0. 전환 사진: `KIND=exec FROM=Walk TO=Idle node game/tools/qa/genemyswitch.js <outDir>` (전환 전 1장 + 뒤 4장) 고친 뒤 모두 0. 사진: `KIND=knight ATK=Attack1 node game/tools/qa/genemyswing.js <outDir> [query]` (env `CAMV=3.2,0.6,-3.6` 앞쪽, 기본 옆) — 타격 정지 순간 칼이 휘두름 끝에 있어야 함. 힘: R14 `gatk.js`의 마지막 0.15초 이동이 줄지 않을 것(12-13 08:25 값: 기사 1타 1.44 m, 파수병 1.33 m) |
 | R27 | `node game/tools/qa/gatkclip.js [kinds]` | 적 근접 공격 클립만 따로: 때리는 손 최고 속도 시각, 휘두름 끝, 타격 시각(K9 09:08) | `<- LATE` 없음(타격·hc가 휘두름 끝 + 0.02 s 이내). 공격 시각·클립을 바꾸면 반드시 |
 | R28 | `node game/tools/qa/gwrist.js [query]` | 주인공 3무기×3타, 80프레임: 손(palm)↔팔뚝 끝 거리 최대(손목 벌어짐, K10) | 모든 줄 손목 최대 ≤ 1 cm (12-13 12:03: 최대 0.8) |
-| R28b | `node game/tools/qa/gwristall.js [query]` | 주인공 3무기 스킬 1–3·구르기·피격, 120프레임 손목 벌어짐(K10 같은 부류) | 모든 줄 손목 최대 ≤ 1 cm (12-13 12:35: 최대 0.3) |
+| R28b | `node game/tools/qa/gwristall.js [query]` | 주인공 3무기 스킬 1–3·구르기·피격, 180프레임 손목 벌어짐(K10 같은 부류), 줄 끝에 상태:클립 | 모든 줄 손목 최대 ≤ 1 cm (12-13 12:35: 최대 0.3) |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)
