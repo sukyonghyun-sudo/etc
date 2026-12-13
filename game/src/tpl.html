@@ -1415,12 +1415,18 @@ function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) 
     const bb = new THREE.Box3().setFromObject(g), sc = (y1 - y0) / (bb.max.y - bb.min.y); const holder = new THREE.Group(); holder.add(g); g.scale.multiplyScalar(sc); g.position.y = y0 - bb.min.y * sc;
     // W1: the handle's own line (the middle of its lowest quarter) is put on the hand's grip line; the scythe's shaft ran 24 cm beside the hands
     holder.updateMatrixWorld(true); { const v = V3(), c = V3(); let n = 0; const ylo = y0 + (y1 - y0) * 0.25; g.traverse(o => { if (!o.isMesh) return; const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i += 3) { v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); if (v.y < ylo) { c.add(v); n++; } } });
-      if (n) c.multiplyScalar(1 / n); if (k === 'scythe') cutSideGrip(g, c, holder);
+      if (n) c.multiplyScalar(1 / n); if (k === 'scythe') cutSideGrip(g, c, holder); if (k === 'mace' && !Q.has('macecoil')) fillMaceGrip(g, holder);
       holder.position.set(GRIP_C[0] - c.x, gripOf(k).oy, GRIP_C[1] - c.z); }
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
     holder.visible = false; holder.userData.s0 = holder.scale.x; j.add(holder); WPN.m[k] = holder; } }
 // The generated scythe had a second grip standing out from the middle of the snath; the user wants a plain long shaft held with two hands. Its faces (every face
 // with a corner more than 6.5 cm off the shaft's line between 0.68 and 1.0 up) are dropped and a leather binding is wound where it joined, over the gap.
+// 12-13 15:0x (user DM 14:51: the mace's handle looks broken, like a coil spring): the generated mace's grip is a leather wrap modelled as a loose coil with nothing
+// inside it (shaft slices 5-16 of 60 open between the turns, photo 139). A core of the shaft's thickness is put inside the coil, so the wrap lies on a grip. ?macecoil = without.
+function fillMaceGrip(g, holder) { const bb = new THREE.Box3().setFromObject(g), L = bb.max.y - bb.min.y, at = t => bb.min.y + L * t, v = V3(), c = V3(); let n = 0;
+  g.traverse(o => { if (!o.isMesh) return; const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); if (v.y > at(0.32) && v.y < at(0.5)) { c.add(v); n++; } } });   // the shaft's own line, from the plain wood above the wrap
+  if (!n) return; c.multiplyScalar(1 / n); const ya = at(0.07), yb = at(0.3), r = L * 0.0185, core = new THREE.Mesh(new THREE.CylinderGeometry(r, r, yb - ya, 14, 1, false), new THREE.MeshStandardMaterial({ color: 0x24180f, roughness: 0.88, metalness: 0.04 }));
+  core.position.set(c.x, (ya + yb) / 2, c.z); core.castShadow = true; core.userData.own = true; holder.add(core); WPN.core = core; }
 function cutSideGrip(g, c, holder) { const v = V3(); let mat = null; g.traverse(o => { if (!o.isMesh) return; const G = o.geometry, q = G.attributes.position; if (!G.index) G.setIndex([...Array(q.count).keys()]);
     const I = G.index.array, keep = [], off = i => { v.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld); return v.y > 0.68 && v.y < 1.0 && Math.hypot(v.x - c.x, v.z - c.z) > 0.065; };
     for (let t = 0; t < I.length; t += 3) if (!(off(I[t]) || off(I[t + 1]) || off(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]); G.setIndex(keep); mat = mat || o.material; });

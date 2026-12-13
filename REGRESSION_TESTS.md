@@ -46,6 +46,7 @@
 | R32b | `node game/tools/qa/gswapatk.js <outDir>` | 1타 도중(0·4·10·18프레임) 무기 교체 3방향, 40프레임 손 속도 | 모든 줄 `jumps none`, 최대가 교체 안 한 줄과 비슷(14:12: 31–41 m/s, 예전 `&swappop` 최대 70) |
 | R32c | `node game/tools/qa/gswapskill.js <outDir>` | 스킬 3개 도중(0·6·20·40프레임) 무기 교체 3방향, 70프레임 손 속도 | 교체 줄의 jumps가 같은 스킬 `no swap` 줄과 같음(14:19: 도약 f30 8.1–8.3 m/s 착지만, 교체 안 해도 있음) |
 | R33 | `node game/tools/qa/gcamview.js <outDir> [&near]` | 싸우며 40초 이동: 주인공 가려진 표본 수(카메라 광선), 12 m·7 m 안 적 화면 밖 | 13:55 기준 가려짐 5–10/160(폐허 벽·깃발), 7 m 안 화면 밖 2.6 % — 질문 11 답 뒤 고치면 가려짐 0 목표. errors 0 |
+| R34 | `node game/tools/qa/ghollow.js [query]` (사진: `SHOTS=<dir>`) | 길쭉한 메시(길이/폭 ≥ 2.5)의 속 빈 구간(코일·뚫린 감기) | 15:09 기준 7개: 잔가지 2·횃불 받침·방패 판·테두리·주인공 팔 갑옷·철퇴(심으로 덮음) — 이 밖의 새 항목이 나오면 사진 확인. errors 0 |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)

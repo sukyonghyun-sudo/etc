@@ -220,3 +220,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 14:12: 새 에셋 없음.
 - 12-13 14:19: 새 에셋 없음.
 - 12-13 14:49: 새 에셋 없음.
+- 12-13 15:09: 새 에셋 없음. 철퇴(w_mace, Tripo 생성) 손잡이에 코드로 가죽 심 원기둥 추가(모델 파일은 그대로).

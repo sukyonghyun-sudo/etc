@@ -293,9 +293,9 @@ const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, Q.has('nobone') ? null :
         // the knight's back is hunched (its upper back stands further out than its waist) and the model's spine is straight, so it is also tilted about
         // the left-right axis to lie along that back: in 10 bands from its top down, the hindmost cuirass point and the hindmost model point across the
         // middle 60 % of the width; the tilt (-0.6..0.6 rad) that leaves the smallest mean gap once the model is moved out until no band is closer than the gap
-        const [kw, dn, gap, kd = 1] = MANT_BACK_FIT, sc = sz.x * kw / s1.x, top = bw.max.y - dn * sz.y, hM = s1.y * sc, NB = 10, cz = new Array(NB).fill(Infinity);
+        const [kw, dn, gap, kd = 1, ky = 1] = MANT_BACK_FIT, sc = sz.x * kw / s1.x, top = bw.max.y - dn * sz.y, hM = s1.y * sc * ky, NB = 10, cz = new Array(NB).fill(Infinity);
         for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(bm.bindMatrix); const t = Math.floor((top - v.y) / hM * NB); if (t >= 0 && t < NB && Math.abs(v.x - c.x) < 0.3 * sz.x) cz[t] = Math.min(cz[t], v.z); }
-        const P0 = new THREE.Matrix4().makeTranslation(c.x, top, 0).multiply(new THREE.Matrix4().makeScale(sc, sc, sc * kd)).multiply(new THREE.Matrix4().makeTranslation(-c1.x, -b1.max.y, -b1.min.z)), pp = pts.map(q => q.clone().applyMatrix4(P0)).filter(q => Math.abs(q.x - c.x) < 0.3 * s1.x * sc);
+        const P0 = new THREE.Matrix4().makeTranslation(c.x, top, 0).multiply(new THREE.Matrix4().makeScale(sc, sc * ky, sc * kd)).multiply(new THREE.Matrix4().makeTranslation(-c1.x, -b1.max.y, -b1.min.z)), pp = pts.map(q => q.clone().applyMatrix4(P0)).filter(q => Math.abs(q.x - c.x) < 0.3 * s1.x * sc);
         let best = null; for (let th = -0.6; th <= 0.601; th += 0.02) { const co = Math.cos(th), si = Math.sin(th), mz = new Array(NB).fill(Infinity);
           for (const q of pp) { const y = top + (q.y - top) * co - q.z * si, z = (q.y - top) * si + q.z * co, t = Math.floor((top - y) / hM * NB); if (t >= 0 && t < NB) mz[t] = Math.min(mz[t], z); }
           let dz = Infinity, n = 0, sum = 0; for (let t = 0; t < NB; t++) if (isFinite(cz[t]) && isFinite(mz[t])) dz = Math.min(dz, cz[t] - gap * sz.z - mz[t]); if (!isFinite(dz)) continue;
