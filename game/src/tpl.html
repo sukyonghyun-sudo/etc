@@ -789,7 +789,7 @@ const GRIP = { gs: { oy: 0.15, r: 0.026, ly: 0.02, lo: 0.0, hi: 0.03 }, mace: { 
 const gripOf = k => GRIP[k] || GRIP.gs;
 const _gl = { base: null, m: new THREE.Matrix4() };
 // The left wrist in the sword's frame for weapon kind k, at handle height y (default: the weapon's own place).
-function gripL(k, y) { const G = gripOf(k); if (!_gl.base) _gl.base = gripMirror(); const e = _gl.m.copy(_gl.base).elements; e[13] = y === undefined ? G.ly : clamp(y, G.lo, G.hi); return _gl.m.elements; }
+function gripL(k, y) { const G = gripOf(k); if (!_gl.base) _gl.base = gripMirror(); const e = _gl.m.copy(_gl.base).elements; e[13] = (y === undefined ? G.ly : clamp(y, G.lo, G.hi)) + (WPN.glD || 0); return _gl.m.elements; }
 function gripMirror() { const R = new THREE.Matrix4().fromArray(THR.gR), r = player.rig, sk = []; player.model.traverse(o => { if (o.isSkinnedMesh) sk.push(o); });
   const m = sk.find(o => o.skeleton.bones.includes(r.tk.palmR) && o.skeleton.bones.includes(r.tk.palmL)); if (!m) return new THREE.Matrix4().fromArray(THR.gL);
   const B = m.skeleton.bones, I = m.skeleton.boneInverses, iR = B.indexOf(r.tk.palmR), iL = B.indexOf(r.tk.palmL);
@@ -860,7 +860,7 @@ function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM =
 // 12-13 06:10 (master doc 2.2 "no pops"; gswingspec measured a one-frame jump of the right hand, 22 m/s, and the blade tip, 167 m/s, as a strike faded back into the guard):
 // the blade's turn between the clip's sword and the posed one was a shortest-way slerp, and when the two are about half a turn apart the shortest way flips from one side
 // to the other in a single frame. swSlerp takes whichever way lands nearer last frame's sword, so the blade keeps turning the way it was going. ?swpop: the old slerp.
-const SW_POP = Q.has('swpop'), _swqa = new THREE.Quaternion(), _swqb = new THREE.Quaternion(), _swv = new THREE.Vector3();
+const SW_POP = Q.has('swpop'), SWAP_POP = Q.has('swappop'), _swqa = new THREE.Quaternion(), _swqb = new THREE.Quaternion(), _swv = new THREE.Vector3();
 function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; if (c > 0.9995) return out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize();
   c = Math.max(-1, Math.min(1, c)); const th = Math.acos(c), sn = Math.sin(th); if (sn < 1e-5) return out.copy(t < 0.5 ? a : b); const ka = Math.sin((1 - t) * th) / sn, kb = Math.sin(t * th) / sn;
   return out.set(a.x * ka + b.x * kb, a.y * ka + b.y * kb, a.z * ka + b.z * kb, a.w * ka + b.w * kb).normalize(); }
@@ -1166,7 +1166,10 @@ class Actor {
     fl.v += (-190 * fl.a - 16 * fl.v) * dt; fl.a += fl.v * dt;                                    // damped spring: snaps away from the blow, rebounds once, settles
     const a = fl.a, rk = this.rollK, on = Math.abs(a) > 0.003 || Math.abs(fl.v) > 0.03, st = this.stride > 0.02 && rk < 0.003 && r.tk && r.tk.footL && r.tk.footR, fk = THR.force && this === player ? THR.force : null, tk = fk ? fk[0] : this.thrK, th = tk > 0.003 && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR; if (!on) { fl.a = 0; fl.v = 0; }
     const sv = this === player && this.swK > 0.003 && this.swS && !th && r.sword && r.tk && r.tk.upperarmL && r.tk.upperarmR && r.tk.armL && r.tk.armR && r.tk.palmL && r.tk.palmR && r.tk.footL && r.tk.footR;
-    const stS = this === player && STANCE[WPN.kind] && STANCE[WPN.kind].idle, stOn = !!stS && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && /^MG (Idle|Stop)/.test(this.curName);
+    // 12-13 14:0x (weapon swap): the stance shown (stL) lets go before the new weapon's stance comes in. Before, the swap zeroed stK in one frame and a greatsword (no stance)
+    // dropped the old one outright: the hands jumped 23 cm (mace to scythe) and 46 cm (scythe to greatsword) in one frame, 14 and 27.5 m/s. ?swappop = the old way.
+    const stN = this === player && STANCE[WPN.kind] && STANCE[WPN.kind].idle; if (this === player && (this.stK || 0) <= 0.003) this.stL = stN;
+    const stS = SWAP_POP || !this.stL ? stN : this.stL, stOn = !!stS && stS === stN && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && /^MG (Idle|Stop)/.test(this.curName);
     this.stK = clamp((this.stK || 0) + (stOn ? dt : -dt) * 4, 0, 1); const stc = this.stK > 0.003 && !!stS && !th && (!sv || !SW_POP) && r.sword && r.tk && r.tk.palmL && r.tk.palmR;   // W2: eased in and out over a quarter second
     const gp = this === player && !th && (SW_POP ? !sv && !stc : true) && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
     if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (this === player && !SW_POP && r.tk) { this.root.updateMatrixWorld(true); armsToPalms(this, r, 0.003); } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
@@ -1400,8 +1403,9 @@ const WPN = { kind: 'gs', m: {}, swapT: -9 };
 const GAL = { on: false, mon: null, live: false, want: null, back: 0, auto: true, drag: false, yaw: 0, pitch: 0.16, dist: 4.2, h: 2, ry: 0, stage: V3(), look: V3(), pos: V3() };   // the title's gallery (galTick)
 // W6 (12-12): taking up another kind of weapon is seen: the new one grows into the hands out of a burst of embers along it (0.35 s, a little past full size
 // and back), a low ring of steel, and the stance it is carried in eases in afresh. Run from the hero's pose each frame (swapLook).
-function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
-  if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
+function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; WPN.glD = u >= 1 ? 0 : (WPN.glD0 || 0) * (1 - sm(0, 0.85, u));   // 12-13 14:1x: the left hand slides to the new weapon's hold (scythe 34 cm lower) instead of jumping there in one frame
+  const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
+  if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; if (SWAP_POP) player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
   if (u < 1 && trail && RS() < 0.8) { const t = trail.tipWorld().clone(), h = V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld); burst(h.lerp(t, RS()), 2, new THREE.Color(2.2, 0.8, 0.25), 1.0, 1.4, 0.4, 3); }
   if (u >= 1) { WPN.swapFx = false; WPN.swapT = -9; } }
 { const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, -Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
@@ -1422,7 +1426,7 @@ function cutSideGrip(g, c, holder) { const v = V3(); let mat = null; g.traverse(
     for (let t = 0; t < I.length; t += 3) if (!(off(I[t]) || off(I[t + 1]) || off(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]); G.setIndex(keep); mat = mat || o.material; });
   const b = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.85, metalness: 0.05 })); b.position.set(c.x, 0.84, c.z); b.castShadow = true; b.userData.own = true; holder.add(b);
   for (const dy of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.009, 6, 16), b.material); e.rotation.x = Math.PI / 2; e.position.set(c.x, 0.84 + dy, c.z); e.userData.own = true; holder.add(e); } }
-function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; const was = WPN.kind; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]); if (was && typeof started !== 'undefined' && started) WPN.swapT = now;
+function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; const was = WPN.kind; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]); if (was && typeof started !== 'undefined' && started) { WPN.swapT = now; WPN.glD0 = SWAP_POP ? 0 : gripOf(was).ly - gripOf(k).ly + (WPN.glD || 0); WPN.glD = WPN.glD0; }
   for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();

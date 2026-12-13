@@ -130,3 +130,4 @@
 - 12-13 13:10: `?trailk=1|2` scythe trail candidates (1: blade 40 %→tip, 2: heel→tip), drawing only; default unchanged.
 - 12-13 13:25: trail tip latch = the blade end farther from the right palm (was: from ground + 1.3 m, wrong in Leap). `?trailold` = old.
 - 12-13 13:29: no animation change (boss cutscene check).
+- 12-13 13:47: weapon swap — stance shown (`stL`) fades out before the new weapon's stance fades in (0.25 s + 0.25 s); left-hand hold offset `WPN.glD` slides to the new weapon's spot over 0.3 s. `?swappop` = old.
