@@ -871,7 +871,13 @@ function swBones(P, r) { if (P._swB) return P._swB; const t = r.tk, L = [t.legL,
   return P._swB = [...new Set(L.filter(Boolean))].map(o => [o, new THREE.Quaternion(), new THREE.Vector3()]); }
 function swLo(P, r, k, f, key, dt) { let w = sm(0, 0.25, k); if (!SW_POP && key) { w = P[key] = Math.min(w, (P[key] || 0) + dt * 6); }   // 12-13 07:00: and takes hold no faster than in a sixth of a second (a strike's weight rises 0 → 0.37 in its first frame: the scythe's Judgement threw the left hand 31 m/s)
   const B = !SW_POP && w < 0.999 ? swBones(P, r) : null; if (B) for (const [o, q, p] of B) { q.copy(o.quaternion); p.copy(o.position); } f(k);
-  if (B) { for (const [o, q, p] of B) { o.quaternion.slerp(_swqa.copy(q), 1 - w); o.position.lerp(p, 1 - w); } P.model.updateMatrixWorld(true); } }
+  if (B) { for (const [o, q, p] of B) { o.quaternion.slerp(_swqa.copy(q), 1 - w); o.position.lerp(p, 1 - w); } P.model.updateMatrixWorld(true);
+    // 12-13 12:40 (K10): the hand (palm, on its own IK chain from the collarbone) and the arm were each eased on their own, and for the first frames of a strike the forearm
+    // ended 10-33 cm from the hand on the hilt (the wrist torn open). The arm now reaches for where the eased hand is, the elbow kept on the side it bends to.
+    const t = r.tk; if (t) for (const [ua, fa, pa] of [[t.upperarmR, t.armR, t.palmR], [t.upperarmL, t.armL, t.palmL]]) { const e = fa && fa.children[0]; if (!ua || !e || !pa) continue;
+      _swrw.setFromMatrixPosition(pa.matrixWorld); _swrp.setFromMatrixPosition(fa.matrixWorld).sub(_swrq.setFromMatrixPosition(ua.matrixWorld)); P._reach(ua, fa, e, _swrw, _swrp); }
+    P.model.updateMatrixWorld(true); } }
+const _swrw = new THREE.Vector3(), _swrp = new THREE.Vector3(), _swrq = new THREE.Vector3();
 function swSlerp(P, a, b, t) { const pq = P._swQ || (P._swQ = new THREE.Quaternion()); swSlerpRaw(a, b, t, _swqa); _swqb.set(-b.x, -b.y, -b.z, -b.w); swSlerpRaw(a, _swqb, t, _swqb);
   let pick; if (!P._swQok || P._swK1 || t < 0.02) { const d = a.dot(b); if (Math.abs(d) > 0.5) pick = d >= 0 ? _swqa : _swqb;
       else { const ry = P.root.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry), fr = q => (_swy.set(0, 1, 0).applyQuaternion(q), _swy.x * fx + _swy.z * fz);

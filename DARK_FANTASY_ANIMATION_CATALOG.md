@@ -120,3 +120,4 @@
 - 12-13 10:10: knight Attack3 end 1.0 -> 0.93 (clip's last 0.07 s snaps the blade up); attack push (AMP) fades out over each recovery (`ampF`, smoothstep hit -> end; `?epopold` = old).
 - 12-13 10:38: attack push (AMP) tapers to 0 between 1.2 rad and pi of a bone's turn from the attack start; the 3.0 rad cap is gone (`?epopold` = old).
 - 12-13 10:56: hanged Hang loops back and forth (`ping: 'Hang'`, LoopPingPong; its last frame is far from its first). `?epopold` = old.
+- 12-13 12:04: hero strike/stance blend (\`swLo\`): after easing the joints, each arm is IK'd to its eased palm (palm is a separate IK chain from the clavicle; the forearm drifted up to 33 cm from it). \`?swpop\` = old.

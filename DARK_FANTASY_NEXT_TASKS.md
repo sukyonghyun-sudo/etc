@@ -320,4 +320,4 @@ Each item lists what "done" means.
 - [ ] (user 02:49 / 03:52) New whole-torso armours that look clearly different (not tints of the knight's plate) + a 4-piece set with a set bonus; concepts side by side first, fit checked front/side/back/game camera.
 - [ ] (user 02:49) Dual swords (approved): per-clip spec, pair model, clips, combo.
 - [ ] (12-13 11:18 K5) Phone draw calls peak 233 (> R20 210). Env alone ~118. Prop merge by material tried: no gain, reverted. 11:21: per-enemy draws 1 (knight 6, boss 15) -> merging them gains little; env 117-155 within 30 m is the bulk. Wait for real phone FPS (question 3) before cutting props / atlas work.
-- [ ] (12-13 11:33 K10) Hero right hand leaves the weapon for frames 2-5 of attack 1 (gs 12, mace 18, scythe 14 cm vs 6-10 normal). Cause unconfirmed (could be measure timing). Next: measure right after render, hand-following close camera.
+- [x] (12-13 11:33 K10, fixed 12:04) Not the hand leaving the weapon: the wrist tore (forearm end up to 33 cm from the palm, the bone the hand mesh follows) while swLo eased palm and arm apart. Arms now IK'd to the eased palm; max 0.8 cm. Left: game-camera/front/back photos.

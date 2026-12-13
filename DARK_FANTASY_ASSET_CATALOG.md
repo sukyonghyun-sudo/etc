@@ -204,3 +204,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 04:20 chr3/hanged.glb: Attack clip replaced by a generated motion on the same rig (Magnific text-to-motion + retarget, our prompt; two takes, one kept; 1,080 credits for both). Same licence terms as the rest of the hanged thing.
 - 12-13 05:18: 새 에셋 없음. c_boneb(등판)와 c_bone 목깃이 이제 흉갑 뼈대에 스킨되어 입혀짐(파일은 그대로, 게임에서 변형).
 - 12-13 06:15: 새 에셋 없음(대검 자세 튐 고침은 코드만).
+- 12-13 12:04: 새 에셋 없음(손목 끊어짐 고침은 코드만).
