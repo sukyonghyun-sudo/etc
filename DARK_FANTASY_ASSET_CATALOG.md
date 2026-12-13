@@ -210,3 +210,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-13 12:38: 새 에셋 없음.
 - 12-13 12:43: 새 에셋 없음.
 - 12-13 12:49: K11 — chr3/templar.glb bone names are `mixamorig…` (also in chr3/temanim.glb, which targets that skeleton). The author's description does not say how it was rigged; a Mixamo auto-rig cannot be ruled out. Asked the user (question 8) whether to keep it, re-rig it ourselves or replace it. No other model has Mixamo bone names.
+- 12-13 13:00: 새 에셋 없음.
