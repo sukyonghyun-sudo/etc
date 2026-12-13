@@ -1264,6 +1264,17 @@ player.root.rotation.y = Math.PI; player.play('MG Idle');
 // ---------------- sword trail: ribbon driven by the actual greatsword bone
 // blade-edge colour of the trail follows the equipped weapon's rarity: steel, blued steel, candle gold, blood ember
 const BLADE_EDGE = [[0.72, 0.76, 0.84], [0.55, 0.7, 1.0], [1.1, 0.86, 0.45], [1.45, 0.42, 0.16]];
+// 12-13 13:10 (K12, candidates for the user, off unless ?trailk=1|2): the ribbon follows two points of the greatsword mesh, fitted to each weapon's length, so on the scythe it
+// ran off the top of the shaft and the blade, a metre out to the side, drew nothing. 1: from 40 % along the blade to its tip; 2: the whole blade, heel to tip. Only the
+// drawing moves: tipWorld() (the hit sweep, the embers) still uses the old point, so the scythe's reach is unchanged.
+const TRAIL_K = +(Q.get('trailk') || 0), _blP = { key: null, tip: null, heel: null }, _blM = new THREE.Matrix4(), _blV = new THREE.Vector3();
+function bladePts(tw, bw) { const r = player.rig, sw = r && r.sword; if (!sw) return; sw.updateWorldMatrix(true, false);
+  if (_blP.key !== WPN.kind) { const W = []; sw.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) { let vis = true; for (let a = o; a && a !== sw.parent; a = a.parent) if (!a.visible) vis = false; if (vis) W.push(o); } }); if (!W.length) return;
+    _blM.copy(sw.matrixWorld).invert(); const g = V3().setFromMatrixPosition(r.tk.palmR.matrixWorld).applyMatrix4(_blM), L = [];
+    for (const o of W) { o.updateWorldMatrix(true, false); const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i += 2) L.push(_blV.fromBufferAttribute(q, i).applyMatrix4(o.matrixWorld).applyMatrix4(_blM).sub(g).clone()); }
+    const rad = v => Math.hypot(v.x, v.z); let tip = L[0]; for (const v of L) if (rad(v) > rad(tip)) tip = v; const sg = Math.sign(tip.y) || 1; let heel = null;
+    for (const v of L) if (rad(v) < 0.06 && (!heel || v.y * sg > heel.y * sg)) heel = v; if (!heel) return; _blP.key = WPN.kind; _blP.tip = tip.add(g); _blP.heel = heel.add(g); }
+  tw.copy(_blP.tip).applyMatrix4(sw.matrixWorld); bw.copy(_blP.heel); if (TRAIL_K === 1) bw.lerp(_blP.tip, 0.4); bw.applyMatrix4(sw.matrixWorld); }
 const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m => { if (m.isSkinnedMesh && /greatsword/i.test(m.name + (m.material.name || ''))) sm = m; }); if (!sm) return null;
   // track two real vertices of the skinned blade (tip + lower blade) exactly as they are rendered
   player.root.updateMatrixWorld(true); sm.skeleton.update(); const P = sm.geometry.attributes.position, v = V3(), loc = [];
@@ -1308,7 +1319,7 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
     update(dt) { const held = player.st === 'atk' && player.hold > 0; this.clock += dt * (held ? 0.08 : 1); const T = this.clock; this.on += (this.target - this.on) * Math.min(1, dt * (this.target > this.on ? 22 : 14));
       while (hist.length && T - hist[hist.length - 1][3] > LIFE) hist.pop();
       if (this.target <= 0 && this.on <= 0.02 && !hist.some(h => h[2] > 0.01)) { mesh.visible = false; hist.length = 0; this.on = 0; return; }
-      if (dt < 1e-6) return; refresh(); if (!hist.length) pickTip(); const tw = vw(tipI, V3()), bw = vw(baseI, V3()); this.tip.copy(tw); this.base.copy(bw);
+      if (dt < 1e-6) return; refresh(); if (!hist.length) pickTip(); const tw = vw(tipI, V3()), bw = vw(baseI, V3()); this.tip.copy(tw); this.base.copy(bw); if (TRAIL_K && WPN.kind === 'scythe') bladePts(tw, bw);
       if (!hist.length) hist.unshift([bw, tw, 0, T]); else { const h0 = hist[0], jump = tw.distanceTo(h0[1]);
         if (jump > 3.6) { h0[2] = 0; hist.unshift([bw, tw, 0, T]); }   /* the blade jumped (teleport): that one stretch is left undrawn, the rest burns out as usual */
         else if (jump < 0.02 && T - h0[3] < 0.04 && hist.length > 1) { h0[0] = bw; h0[1] = tw; h0[2] = Math.max(h0[2] * (held ? 1 : 0.9), 0); }   /* the blade is still: no pile of samples on one spot */

@@ -323,3 +323,4 @@ Each item lists what "done" means.
 - [x] (12-13 11:33 K10, fixed 12:04) Not the hand leaving the weapon: the wrist tore (forearm end up to 33 cm from the palm, the bone the hand mesh follows) while swLo eased palm and arm apart. Arms now IK'd to the eased palm; max 0.8 cm. Game-camera/front/back photos checked 12:06 (128_wrist_views_*). 12:38: same fault in clip cross-fades (gs Judgement/Leap/roll/hit 15-19 cm) fixed with per-frame armsToPalms (129).
 - [ ] (12-13 12:49 K11) Templar rig uses mixamorig bone names (possibly Mixamo auto-rig: rule forbids Mixamo-derived data). Waiting for the user: keep / re-rig ourselves in Blender / replace.
 - [ ] (12-13 13:00 K12) Scythe slash trail follows the shaft top, not the blade (1 m off the blade tip; gs 0, mace 0.4 cm). Build candidates behind a query option and show side by side.
+- [ ] (12-13 13:10 K12) Candidates built behind ?trailk=1|2 (drawing only; hit sweep unchanged). Waiting for the user's pick (question 9).

@@ -127,3 +127,4 @@
 - 12-13 12:43: no animation change (Whirl wrist check only; Whirl runs as code poses over the idle clip, state s2).
 - 12-13 12:49: enemy hands checked: every kind's hand is a child of its forearm (no separate IK chain), so the K10 wrist tear cannot happen on enemies. No change.
 - 12-13 13:00: slash trail check: ribbon head vs drawn weapon tip, attack 1 — gs 0, mace 0.4, scythe 100.5 cm (follows the shaft top; K12). No change yet.
+- 12-13 13:10: `?trailk=1|2` scythe trail candidates (1: blade 40 %→tip, 2: heel→tip), drawing only; default unchanged.
