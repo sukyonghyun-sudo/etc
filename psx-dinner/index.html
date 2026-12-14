@@ -207,7 +207,7 @@ const FILES = ['father', 'mother', 'kid', 'grandpa', 'stew', 'rice', 'plate', 's
 const M = {}; let nLoaded = 0;
 const loader = new GLTFLoader();
 await Promise.all(FILES.map(async n => {
-  M[n] = await loader.loadAsync('models/' + n + '.glb');
+  M[n] = await loader.loadAsync('models/' + n + '.json');
   loadEl.textContent = `모델 불러오는 중 ${++nLoaded}/${FILES.length}`;
 }));
 loadEl.textContent = '';
