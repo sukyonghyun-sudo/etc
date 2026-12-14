@@ -30,7 +30,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 
 // ---------------------------------------------------------------- 기본 설정
-const W = 300, H = 534;               // PS1 느낌의 저해상도 내부 렌더링
+const W = 240, H = 426;               // PS1 느낌의 저해상도 내부 렌더링
 const stage = document.getElementById('stage');
 const subEl = document.getElementById('sub');
 const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -66,10 +66,21 @@ function noise(g, w, h, amt, seed = 7) {
 const rgba = (c, k = 1, a = 1) => `rgba(${Math.min(255, c[0] * k) | 0},${Math.min(255, c[1] * k) | 0},${Math.min(255, c[2] * k) | 0},${a})`;
 
 // PS1 버텍스 지터 (정점을 저해상도 격자에 스냅)
-const SNAP = `vec2 snapRes = vec2(${(W * .5).toFixed(1)}, ${(H * .5).toFixed(1)});
+const SNAP = `vec2 snapRes = vec2(${(W * .32).toFixed(1)}, ${(H * .32).toFixed(1)});   // 거친 정점 스냅 (PS1 GTE 정밀도 흉내)
   gl_Position.xy = floor(gl_Position.xy / gl_Position.w * snapRes + 0.5) / snapRes * gl_Position.w;`;
+// 아핀 텍스처 매핑: 원근 보정 없이 화면 공간에서 UV를 보간 (PS1 특유의 텍스처 일렁임)
+const AFF_V = `#ifdef USE_MAP
+  vAffUv = vec3(vMapUv * gl_Position.w, gl_Position.w);
+#endif`;
+const AFF_F = `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D(map, vAffUv.xy / vAffUv.z);
+  diffuseColor *= sampledDiffuseColor;
+#endif`;
 function psx(m) {
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP); };
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vAffUv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP + '\n' + AFF_V);
+    sh.fragmentShader = 'varying vec3 vAffUv;\n' + sh.fragmentShader.replace('#include <map_fragment>', AFF_F);
+  };
   return m;
 }
 const L = o => psx(new THREE.MeshLambertMaterial(o));
@@ -232,11 +243,13 @@ function prep(root, rough = .85) {
   root.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
-    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
-      for (const k of ['map', 'emissiveMap']) if (m[k]) { m[k].magFilter = THREE.NearestFilter; m[k].minFilter = THREE.NearestMipmapNearestFilter; m[k].anisotropy = 1; }
-      if ('roughness' in m) { m.roughness = Math.max(rough, m.roughness); m.metalness = 0; m.roughnessMap = null; m.metalnessMap = null; }
-      psx(m); m.needsUpdate = true;
+    // PBR 재질을 PS1식 램버트(텍스처 + 단순 확산광)로 교체, 밉맵 없는 최근접 샘플링
+    o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(m => {
+      if (m.map) { m.map.magFilter = m.map.minFilter = THREE.NearestFilter; m.map.generateMipmaps = false; m.map.anisotropy = 1; m.map.needsUpdate = true; }
+      const n = new THREE.MeshLambertMaterial({ map: m.map, color: m.color, transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, name: m.name });
+      return psx(n);
     });
+    if (o.material.length === 1) o.material = o.material[0];
   });
   return root;
 }
@@ -413,7 +426,7 @@ const post = new THREE.ShaderMaterial({
       if (uGlitch > 0.) { float row = floor(uv.y * 60.); uv.x += (hash(row + floor(uTime * 30.)) - .5) * .08 * uGlitch * step(.6, hash(row * 1.7 + uTime)); }
       vec4 c = linearToOutputTexel(texture2D(tDiffuse, uv));
       vec2 d = vUv - .5; c.rgb *= 1. - dot(d, d) * .7;
-      c.rgb = floor(c.rgb * 31. + b4(gl_FragCoord.xy)) / 31.;
+      c.rgb = floor(c.rgb * 24. + b4(gl_FragCoord.xy)) / 24.;
       gl_FragColor = vec4(c.rgb * uFade, 1.);
     }`,
   depthTest: false, depthWrite: false,
