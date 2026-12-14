@@ -16,18 +16,21 @@
          color:#ddd;background:rgba(0,0,0,.72);cursor:pointer;font-size:calc(var(--u)*5);user-select:none}
   #start b{font-size:2.2em;color:#f4e46a;font-weight:400}
   #start small{opacity:.6;font-size:.6em}
+  #cred{position:absolute;bottom:3%;left:6%;right:6%;text-align:center;font-size:.42em;opacity:.45}
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="sub"></div>
-  <div id="start"><b>▶</b><div>탭해서 재생</div><small>소리 있음 · 반복 재생</small></div>
+  <div id="start"><b>▶</b><div>탭해서 재생</div><small id="load">모델 불러오는 중…</small><small>소리 있음 · 반복 재생</small><small id="cred">3D 모델 (CC BY): 1-3D.com, florah, 3dsmithery, restore50, carysgooi, KHS_Asset, mreliptik · Sketchfab</small></div>
 </div>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 <script type="module">
-import * as THREE from './three.module.min.js';
+import * as THREE from 'three';
+import { GLTFLoader } from './GLTFLoader.js';
 
 // ---------------------------------------------------------------- 기본 설정
-const W = 240, H = 426;               // PS1 느낌의 저해상도 내부 렌더링
+const W = 300, H = 534;               // PS1 느낌의 저해상도 내부 렌더링
 const stage = document.getElementById('stage');
 const subEl = document.getElementById('sub');
 const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -80,132 +83,6 @@ function limb(a, b, r, mat, seg = 5) {
   return m;
 }
 
-// ---------------------------------------------------------------- 얼굴 텍스처 (구면 좌표로 그려서 머리 메쉬에 정확히 맞춤)
-function faceTex(o) {
-  const w = o.w || 256, h = o.h || 128, k = w / 256;
-  return canvasTex(w, h, g => {
-    const sx = w / (2 * Math.PI), sy = h / 2;
-    const Z = (x, y) => Math.sqrt(Math.max(.12, 1 - x * x - y * y));
-    const P = (x, y) => [(.5 + Math.atan2(x, Z(x, y)) / (2 * Math.PI)) * w, (1 - (y * .5 + .5)) * h];
-    const ell = (x, y, rx, ry, fill, rot = 0) => { const [px, py] = P(x, y); g.beginPath(); g.ellipse(px, py, rx * sx / Z(x, y), ry * sy, rot, 0, 7); g.fillStyle = fill; g.fill(); };
-    const line = (pts, col, lw) => { g.beginPath(); pts.forEach((p, i) => { const [px, py] = P(p[0], p[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.strokeStyle = col; g.lineWidth = lw * k; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
-    const curve = (a, c, b, col, lw) => { const A = P(...a), C = P(...c), Bp = P(...b); g.beginPath(); g.moveTo(...A); g.quadraticCurveTo(...C, ...Bp); g.strokeStyle = col; g.lineWidth = lw * k; g.lineCap = 'round'; g.stroke(); };
-    const s = o.skin, r = rng(o.seed || 3);
-
-    // 피부 베이스 + 측면 음영
-    g.fillStyle = rgba(s); g.fillRect(0, 0, w, h);
-    const lg = g.createLinearGradient(0, 0, w, 0);
-    [[0, .5], [.28, .78], [.42, 1], [.5, 1.06], [.58, 1], [.72, .78], [1, .5]].forEach(([p, m]) => lg.addColorStop(p, rgba(s, m)));
-    g.fillStyle = lg; g.fillRect(0, 0, w, h);
-    const vg = g.createLinearGradient(0, 0, 0, h);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(.78, 'rgba(0,0,0,0)'); vg.addColorStop(.9, 'rgba(50,15,5,.35)'); vg.addColorStop(1, 'rgba(30,5,0,.55)');
-    g.fillStyle = vg; g.fillRect(0, 0, w, h);
-
-    ell(0, .42, .38, .22, 'rgba(255,235,215,.16)');                    // 이마 하이라이트
-    [-1, 1].forEach(d => ell(d * .42, -.16, .2, .14, o.blush || 'rgba(205,70,55,.16)')); // 볼
-    [-1, 1].forEach(d => ell(d * .31, .1, .2, .1, 'rgba(70,25,10,.22)'));   // 눈두덩
-    ell(0, -.9, .5, .12, 'rgba(60,20,5,.35)');                          // 턱 아래 그림자
-
-    // 주름 (노인)
-    if (o.age) {
-      for (let i = 0; i < 4; i++) { const yy = .36 + i * .07; curve([-.34, yy], [0, yy + .03 + r() * .02], [.34, yy], 'rgba(90,35,20,.35)', 1.6); }
-      [-1, 1].forEach(d => {
-        for (let i = 0; i < 3; i++) line([[d * .45, .12 - i * .04], [d * .56, .16 - i * .07]], 'rgba(80,30,15,.4)', 1.2);
-        curve([d * .2, -.02], [d * .31, -.08], [d * .44, -.01], 'rgba(80,30,15,.4)', 1.5);   // 눈밑 주머니
-        curve([d * .2, -.07], [d * .32, -.14], [d * .46, -.05], 'rgba(80,30,15,.25)', 1.2);
-        line([[d * .3, -.62], [d * .38, -.78]], 'rgba(80,30,15,.35)', 1.6);                    // 턱살
-      });
-    }
-
-    // 머리카락 (헤어라인을 각도에 따라 계산)
-    const hc = o.hair;
-    g.save(); g.beginPath(); g.moveTo(0, 0);
-    for (let px = 0; px <= w; px += 2) {
-      const a = (px / w - .5) * 2 * Math.PI, f = Math.cos(a);
-      let yl = f > 0 ? o.hs + (o.hf - o.hs) * Math.pow(f, 1.6) : o.hs + (o.hb - o.hs) * Math.min(1, -f * 1.6);
-      if (o.bangs && Math.abs(a) < .55) yl = o.hf - .1 * Math.cos(a * 9) * .3;
-      g.lineTo(px, (1 - (yl * .5 + .5)) * h);
-    }
-    g.lineTo(w, 0); g.closePath(); g.fillStyle = rgba(hc); g.fill(); g.clip();
-    for (let i = 0; i < 900 * k * k; i++) { g.fillStyle = rgba(hc, .6 + r() * .9, .5); g.fillRect(r() * w, r() * h, 1 * k, (2 + r() * 5) * k); }
-    if (o.grayRoots) for (let i = 0; i < 600 * k * k; i++) { g.fillStyle = rgba(s, .9, .35); g.fillRect(r() * w, r() * h, 1 * k, 2 * k); }
-    g.restore();
-
-    // 눈썹
-    [-1, 1].forEach(d => line([[d * .14, .26], [d * .3, .31], [d * .5, .27]], o.brow, o.browW || 3.2));
-    if (o.age) [-1, 1].forEach(d => { for (let i = 0; i < 14; i++) line([[d * (.15 + r() * .35), .27 + r() * .06], [d * (.18 + r() * .35), .3 + r() * .06]], 'rgba(210,205,200,.7)', 1); });
-
-    // 눈
-    [-1, 1].forEach(d => {
-      const ex = d * .31, ey = .1;
-      if (o.eyes === 'smile') {
-        curve([ex - .13, ey - .01], [ex, ey + .07], [ex + .13, ey - .01], 'rgba(25,12,8,.95)', 2.6);
-        curve([ex - .1, ey - .05], [ex, ey - .08], [ex + .1, ey - .05], 'rgba(90,40,25,.35)', 1.4);
-      } else {
-        ell(ex, ey, .11, .045, 'rgba(235,225,215,1)');
-        ell(ex, ey, .055, .045, 'rgba(35,20,15,1)');
-        ell(ex - .015, ey + .015, .015, .012, 'rgba(255,255,255,.8)');
-        curve([ex - .13, ey], [ex, ey + .07], [ex + .13, ey], 'rgba(25,12,8,.95)', 2.2);
-      }
-    });
-
-    // 코
-    line([[-.07, .06], [-.08, -.18]], 'rgba(80,30,15,.25)', 3);
-    ell(0, -.15, .06, .06, 'rgba(255,230,210,.22)');
-    ell(0, -.27, .14, .045, 'rgba(70,22,10,.35)');
-    [-1, 1].forEach(d => ell(d * .065, -.27, .035, .018, 'rgba(30,8,5,.85)'));
-    [-1, 1].forEach(d => curve([d * .14, -.24], [d * .3, -.33], [d * .3, -.52], 'rgba(80,30,15,' + (o.age ? .5 : .28) + ')', o.age ? 2.2 : 1.6));
-
-    // 입
-    const my = -.47, mw = o.mouthW || .26;
-    if (!o.open) {
-      curve([-mw, my + .04], [0, my - .08], [mw, my + .04], 'rgba(110,30,30,.9)', 2.6);
-      ell(0, my - .07, mw * .55, .03, 'rgba(160,70,60,.45)');
-    } else {
-      const op = o.open;              // 0..1
-      g.save(); g.beginPath();
-      g.moveTo(...P(-mw, my + .04));
-      g.quadraticCurveTo(...P(0, my - .01), ...P(mw, my + .04));
-      g.quadraticCurveTo(...P(0, my - .08 - .22 * op), ...P(-mw, my + .04));
-      g.closePath(); g.fillStyle = 'rgb(45,12,12)'; g.fill(); g.clip();
-      // 윗니 (빠진 이 포함)
-      const [tx, ty] = P(-mw, my + .02), [tx2] = P(mw, my);
-      const n = 9, tw = (tx2 - tx) / n;
-      for (let i = 0; i < n; i++) { if (o.gaps && o.gaps.includes(i)) continue; g.fillStyle = `rgb(${215 - r() * 30},${200 - r() * 30},${165 - r() * 30})`; g.fillRect(tx + i * tw + .5, ty, tw - 1, (.07 + .03 * op) * sy); }
-      g.fillStyle = 'rgba(160,50,50,.8)'; g.fillRect(tx, (1 - ((my - .2 * op) * .5 + .5)) * h, tx2 - tx, .04 * sy);  // 혀
-      g.restore();
-      curve([-mw, my + .04], [0, my - .01], [mw, my + .04], 'rgba(110,40,35,.8)', 2);
-    }
-    noise(g, w, h, o.noise || 18, o.seed || 3);
-  });
-}
-
-// 구 기반 로우폴리 머리 (UV = 원통 투영 → 얼굴 텍스처와 1:1 매핑)
-function headGeo(seg = [10, 8], shape = {}) {
-  const geo = new THREE.SphereGeometry(1, seg[0], seg[1]);
-  const p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    uv.setXY(i, .5 + Math.atan2(x, z) / (2 * Math.PI), y * .5 + .5);
-    if (y < 0) x *= 1 + y * (shape.jaw ?? .22);                  // 턱으로 갈수록 좁게
-    if (y > .55) { x *= shape.top ?? .92; z *= shape.top ?? .92; } // 정수리 각지게
-    if (z > 0) z *= shape.flat ?? .88;                            // 얼굴 앞면 평평하게
-    p.setXYZ(i, x, y, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function plaid(base, a, b, rep = [3, 3]) {
-  return canvasTex(32, 32, (g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    g.globalAlpha = .5; g.fillStyle = a;
-    g.fillRect(0, 3, w, 5); g.fillRect(3, 0, 5, h); g.fillRect(0, 20, w, 2); g.fillRect(20, 0, 2, h);
-    g.fillStyle = b; g.fillRect(0, 13, w, 1); g.fillRect(13, 0, 1, h); g.fillRect(0, 27, w, 1); g.fillRect(27, 0, 1, h);
-    g.globalAlpha = 1; noise(g, w, h, 16);
-  }, rep);
-}
-
 // ============================================================== 장면 1: 저녁 식탁
 const dinner = new THREE.Scene();
 dinner.background = new THREE.Color(0x1a0f0c);
@@ -254,95 +131,7 @@ function chair(x, z, s = 1) {
   g.position.set(x, 0, z); dinner.add(g);
 }
 
-// 사람
-function person(o) {
-  const g = new THREE.Group(); const sc = o.scale || 1;
-  const shirt = L({ map: o.shirt });
-  const skinM = L({ color: o.skinHex });
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(.27, .22, .62, 7, 1, false, Math.PI), shirt);
-  torso.scale.set(1.15, 1, .62); torso.position.y = .95; g.add(torso);
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(.32, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), shirt);
-  sh.scale.set(1.1, .32, .6); sh.position.y = 1.25; g.add(sh);
-  if (o.collar) { const c = new THREE.Mesh(new THREE.ConeGeometry(.12, .1, 6, 1, true), L({ color: o.collar, side: THREE.DoubleSide })); c.position.set(0, 1.29, .03); c.rotation.x = Math.PI; g.add(c); }
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.065, .075, .14, 6), skinM); neck.position.y = 1.33; g.add(neck);
-  const headG = new THREE.Group(); headG.position.y = 1.53;
-  const head = new THREE.Mesh(headGeo([10, 8], o.shape), L({ map: o.face })); head.scale.set(.15, .18, .155); headG.add(head);
-  [-1, 1].forEach(d => { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 5, 4), skinM); e.scale.set(.018, .04, .028); e.position.set(d * .145, .0, -.01); headG.add(e); });
-  if (o.hairCap) { const hc = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, o.hairCap), L({ color: o.hairHex })); hc.scale.set(.162, .195, .17); hc.position.set(0, .012, -.012); headG.add(hc); }
-  g.add(headG);
-  // 팔 (식탁 위에 손을 얹은 자세)
-  [-1, 1].forEach(d => {
-    const s0 = new THREE.Vector3(d * .3, 1.2, 0), el = new THREE.Vector3(d * .36, .86, .22), hd = new THREE.Vector3(d * .27, .79, .5);
-    g.add(limb(s0, el, .075, shirt)); g.add(limb(el, hd, .065, shirt));
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(.08, .035, .11), skinM); hand.position.copy(hd).add(new THREE.Vector3(-d * .01, -.005, .06)); hand.rotation.y = d * .3; g.add(hand);
-  });
-  g.scale.setScalar(sc); g.position.set(o.x, o.y || 0, o.z);
-  g.userData.head = headG; dinner.add(g);
-  return g;
-}
-
-const father = person({
-  x: .02, z: -1.2, shirt: plaid('#4a3a7a', '#2a2050', '#8a7ab0'), skinHex: 0xd09a7a,
-  face: faceTex({ skin: [214, 160, 130], hair: [28, 20, 18], hf: .6, hs: .3, hb: -.3, brow: 'rgba(30,18,12,.9)', eyes: 'smile', open: .35, gaps: [], mouthW: .28, seed: 21 }),
-  hairCap: 1.05, hairHex: 0x1c1412, collar: 0x3a2e60,
-});
-const mother = person({
-  x: -.74, z: -1.25, scale: .95, shirt: plaid('#d8cbb4', '#b8a58a', '#efe6d4'), skinHex: 0xe0ad90,
-  face: faceTex({ skin: [228, 178, 150], hair: [26, 18, 16], hf: .5, hs: .05, hb: -.85, bangs: true, brow: 'rgba(40,25,18,.8)', eyes: 'smile', mouthW: .22, seed: 33 }),
-  hairCap: 1.35, hairHex: 0x1a1210, collar: 0xe8dcc8,
-});
-const kid = person({
-  x: .7, y: -.06, z: -1.15, scale: .74, shirt: plaid('#a89a3a', '#6a6a28', '#d8cc78'), skinHex: 0xe0a888,
-  face: faceTex({ skin: [226, 170, 140], hair: [30, 22, 18], hf: .45, hs: .1, hb: -.5, bangs: true, brow: 'rgba(30,18,12,.85)', eyes: 'open', mouthW: .22, seed: 44 }),
-  hairCap: 1.3, hairHex: 0x1e1612,
-});
-chair(-.74, -1.5); chair(.02, -1.5); chair(.7, -1.45, .85);
-
-// 음식
-const ceramic = L({ color: 0xd8d4cc, side: THREE.DoubleSide });
-const ceramicDark = L({ color: 0x9a948a, side: THREE.DoubleSide });
-function bowl(r, hgt, mat) {
-  const pts = [[0, 0], [r * .55, 0], [r * .6, hgt * .1], [r * .9, hgt * .55], [r, hgt], [r * .96, hgt]].map(([a, b]) => new THREE.Vector2(a, b));
-  return new THREE.Mesh(new THREE.LatheGeometry(pts, 10), mat);
-}
-const riceTex = canvasTex(32, 32, (g, w, h) => { g.fillStyle = '#eeeae2'; g.fillRect(0, 0, w, h); const r = rng(9); for (let i = 0; i < 120; i++) { g.fillStyle = r() < .5 ? '#ffffff' : '#c8c2b6'; g.fillRect(r() * w, r() * h, 2, 1); } });
-function riceBowl(x, z, s = 1) {
-  const gr = new THREE.Group();
-  gr.add(bowl(.1, .09, ceramic));
-  const rice = new THREE.Mesh(new THREE.SphereGeometry(.095, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), L({ map: riceTex }));
-  rice.scale.y = .75; rice.position.y = .085; gr.add(rice);
-  gr.position.set(x, .75, z); gr.scale.setScalar(s); dinner.add(gr);
-}
-riceBowl(-.56, -.62); riceBowl(.05, -.68); riceBowl(.58, -.62, .85); riceBowl(-.52, .42, 1.25);
-
-const stewTex = canvasTex(64, 64, (g, w, h) => {
-  g.fillStyle = '#c0581c'; g.fillRect(0, 0, w, h);
-  const r = rng(13);
-  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${r() < .5 ? '150,50,15' : '215,120,40'},.5)`; g.beginPath(); g.ellipse(r() * w, r() * h, 3 + r() * 6, 2 + r() * 4, 0, 0, 7); g.fill(); }
-  for (let i = 0; i < 9; i++) { const x = 8 + r() * 46, y = 8 + r() * 46, s = 7 + r() * 4; g.fillStyle = '#e8d6a8'; g.fillRect(x, y, s, s * .85); g.fillStyle = 'rgba(180,120,60,.5)'; g.fillRect(x, y + s * .7, s, s * .15); }
-  for (let i = 0; i < 12; i++) { g.strokeStyle = r() < .5 ? '#5a8a2a' : '#8ab84a'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(r() * w, r() * h, 3, 2, r() * 3, 0, 7); g.stroke(); }
-  for (let i = 0; i < 6; i++) { g.fillStyle = '#2a5a1a'; g.fillRect(r() * w, r() * h, 5, 2); }
-  noise(g, w, h, 14);
-});
-{
-  const gr = new THREE.Group();
-  const b = bowl(.26, .16, ceramicDark); gr.add(b);
-  const soup = new THREE.Mesh(new THREE.CircleGeometry(.245, 12), L({ map: stewTex })); soup.rotation.x = -Math.PI / 2; soup.position.y = .13; gr.add(soup);
-  gr.position.set(-.02, .75, .2); dinner.add(gr);
-}
-function sideDish(x, z, color, draw) {
-  const gr = new THREE.Group();
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(.14, .11, .025, 10), ceramic); plate.position.y = .013; gr.add(plate);
-  const food = new THREE.Mesh(new THREE.SphereGeometry(.11, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), L({ map: canvasTex(32, 32, draw) }));
-  food.scale.y = .28; food.position.y = .025; gr.add(food);
-  gr.position.set(x, .75, z); dinner.add(gr);
-}
-sideDish(-.5, -.2, 0, (g, w, h) => { g.fillStyle = '#c83a1c'; g.fillRect(0, 0, w, h); const r = rng(2); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#f08060' : '#8a1a0c'; g.fillRect(r() * w, r() * h, 6, 2); } });
-sideDish(.02, -.25, 0, (g, w, h) => { g.fillStyle = '#3a7a2a'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#9ad070' : '#1a4a12'; g.fillRect(r() * w, r() * h, 2, 6); } });
-sideDish(.52, -.2, 0, (g, w, h) => { g.fillStyle = '#e8cc58'; g.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#fff0a0' : '#b8962a'; g.fillRect(r() * w, r() * h, 5, 2); } });
-// 수저
-const spoon = L({ color: 0xb8b8b0 });
-[-.3, .32].forEach(x => { const m = new THREE.Mesh(new THREE.BoxGeometry(.012, .008, .3), spoon); m.position.set(x, .755, .42); dinner.add(m); });
+chair(-.74, -1.55); chair(.02, -1.58); chair(.7, -1.52, .85);
 
 // ============================================================== 장면 2: 할아버지 클로즈업
 const gpa = new THREE.Scene();
@@ -352,29 +141,6 @@ gpa.add(new THREE.HemisphereLight(0xfff2e0, 0x6a5040, 1.7));
 const gpaCam = new THREE.PerspectiveCamera(42, W / H, .05, 50);
 const wallTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#d6cab4'; g.fillRect(0, 0, w, h); noise(g, w, h, 16, 4); }, [4, 4]);
 { const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), L({ map: wallTex })); m.position.z = -3; gpa.add(m); }
-
-const gpaFaceBase = { w: 512, h: 256, skin: [196, 122, 96], hair: [165, 160, 155], hf: .66, hs: .32, hb: -.2, grayRoots: true, brow: 'rgba(120,110,100,.9)', browW: 4.5, eyes: 'smile', age: 1, mouthW: .3, seed: 77, blush: 'rgba(200,60,50,.22)', noise: 24 };
-const gpaFaces = [
-  faceTex({ ...gpaFaceBase }),
-  faceTex({ ...gpaFaceBase, open: .35, gaps: [2, 6] }),
-  faceTex({ ...gpaFaceBase, open: 1, gaps: [2, 6, 7] }),
-];
-const gpaHeadMat = L({ map: gpaFaces[0] });
-const gpaHead = new THREE.Group();
-{
-  const h = new THREE.Mesh(headGeo([9, 7], { jaw: .06, top: .8, flat: .8 }), gpaHeadMat); h.scale.set(.9, 1.0, .9); gpaHead.add(h);
-  const skin = L({ color: 0xb87058 });
-  [-1, 1].forEach(d => { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 5, 4), skin); e.scale.set(.1, .24, .16); e.position.set(d * .83, -.02, -.05); gpaHead.add(e); });
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, .5, 7), skin); neck.position.y = -.95; gpaHead.add(neck);
-}
-gpaHead.position.y = .15; gpa.add(gpaHead);
-const jacketTex = canvasTex(128, 64, (g, w, h) => {
-  g.fillStyle = '#6a4632'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#e4d6b4'; g.beginPath(); g.moveTo(w * .4, 0); g.lineTo(w * .5, h * .62); g.lineTo(w * .6, 0); g.fill();
-  g.fillStyle = '#4e3020'; g.beginPath(); g.moveTo(w * .36, 0); g.lineTo(w * .5, h * .7); g.lineTo(w * .4, 0); g.fill(); g.beginPath(); g.moveTo(w * .64, 0); g.lineTo(w * .5, h * .7); g.lineTo(w * .6, 0); g.fill();
-  noise(g, w, h, 20);
-});
-{ const j = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.6, 1.8, 8, 1, false, Math.PI), L({ map: jacketTex })); j.scale.z = .6; j.position.y = -1.85; gpa.add(j); }
 
 // ============================================================== 살덩이 텍스처
 function fleshTex(w, h, face, seed = 1, faceScale = 1) {
@@ -415,11 +181,6 @@ flesh.background = new THREE.Color(0x200810);
 flesh.add(new THREE.AmbientLight(0xffc0c8, .9));
 const fleshLight = new THREE.PointLight(0xffb0b0, 6, 8, 1.2); fleshLight.position.set(.5, .5, 2); flesh.add(fleshLight);
 const fleshCam = new THREE.PerspectiveCamera(50, W / H, .05, 50); fleshCam.position.set(0, 0, 2.3);
-const fleshGeo = new THREE.PlaneGeometry(4.5, 4.5, 26, 26);
-const fleshBase = fleshGeo.attributes.position.array.slice();
-const fleshMesh = new THREE.Mesh(fleshGeo, L({ map: fleshTex(192, 192, true, 9, .8) }));
-fleshMesh.rotation.z = .55; flesh.add(fleshMesh);
-
 // ============================================================== 장면 4: 실험실 캡슐
 const lab = new THREE.Scene();
 lab.background = new THREE.Color(0x07080c);
@@ -439,29 +200,190 @@ const beamM = L({ color: 0x2c3038 });
 [2.9, 3.3].forEach(y => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 20, 5), beamM); p.rotation.z = Math.PI / 2; p.position.set(0, y, -2.3); lab.add(p); });
 { const p = new THREE.Mesh(new THREE.BoxGeometry(12, .28, 1.5), L({ map: metalTex.clone() })); p.position.set(0, .14, 0); lab.add(p); }
 
-const glassM = psx(new THREE.MeshPhongMaterial({ color: 0x8090a0, transparent: true, opacity: .28, shininess: 80, specular: 0x9aa8c0, depthWrite: false }));
-const capM = L({ map: rustTex });
-const pipeM = L({ color: 0x5a5e66 });
-const hoseM = L({ color: 0x7a1a1a });
-const blueM = B({ color: 0x3060ff });
-const capsuleFleshTex = fleshTex(128, 128, true, 17, .55);
-const capsuleLights = [];
-for (let i = -2; i <= 2; i++) {
-  const x = i * 1.7, g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(.45, .5, .38, 8), capM); base.position.y = .47; g.add(base);
-  const fl = new THREE.Mesh(new THREE.CylinderGeometry(.33, .33, 1.5, 9, 1, false, Math.PI), L({ map: capsuleFleshTex, emissive: 0x3a0c18 }));
-  fl.position.y = 1.4; g.add(fl);
-  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.37, .37, 1.52, 10, 1, true), glassM); gl.position.y = 1.4; g.add(gl);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.48, .44, .34, 8), capM); top.position.y = 2.33; g.add(top);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, .3, 6), pipeM); neck.position.y = 2.62; g.add(neck);
-  const blue = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .07, 6), blueM); blue.position.y = 2.53; g.add(blue);
-  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 2.75, 0), new THREE.Vector3(.05, 3.2, -.2), new THREE.Vector3(.15, 3.6, -.9), new THREE.Vector3(.2, 3.9, -1.6)]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 8, .045, 5), hoseM));
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, 2.3, 5), pipeM); pole.position.set(.78, 1.43, .25); g.add(pole);
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(.07, 5, 4), capM); knob.position.set(.78, 2.6, .25); g.add(knob);
-  const pl = new THREE.PointLight(0xff4a5a, 1.2, 3, 1.2); pl.position.set(0, 2.1, 1.1); g.add(pl); capsuleLights.push(pl);
-  g.position.x = x; lab.add(g);
+// ============================================================== 실사 3D 모델 로드 (Sketchfab CC-BY)
+const startEl = document.getElementById('start');
+const loadEl = document.getElementById('load');
+const FILES = ['father', 'mother', 'kid', 'grandpa', 'stew', 'rice', 'plate', 'spoon', 'incubator'];
+const M = {}; let nLoaded = 0;
+const loader = new GLTFLoader();
+await Promise.all(FILES.map(async n => {
+  M[n] = await loader.loadAsync('models/' + n + '.glb');
+  loadEl.textContent = `모델 불러오는 중 ${++nLoaded}/${FILES.length}`;
+}));
+loadEl.textContent = '';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function prep(root, rough = .85) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+      for (const k of ['map', 'emissiveMap']) if (m[k]) { m[k].magFilter = THREE.NearestFilter; m[k].minFilter = THREE.NearestMipmapNearestFilter; m[k].anisotropy = 1; }
+      if ('roughness' in m) { m.roughness = Math.max(rough, m.roughness); m.metalness = 0; m.roughnessMap = null; m.metalnessMap = null; }
+      psx(m); m.needsUpdate = true;
+    });
+  });
+  return root;
 }
+function boxOf(o) { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true); }
+// 높이를 맞추고 바닥(minY)을 y에 놓는다
+function place(o, { h, s, x = 0, y = 0, z = 0, ry = 0 }) {
+  const g = new THREE.Group(); g.add(o);
+  let b = boxOf(o);
+  const k = s ?? h / (b.max.y - b.min.y); o.scale.multiplyScalar(k);
+  b = boxOf(o); const c = b.getCenter(_a);
+  o.position.x -= c.x; o.position.z -= c.z; o.position.y -= b.min.y;
+  g.position.set(x, y, z); g.rotation.y = ry;
+  return g;
+}
+const bone = (root, re) => { let f = null; root.traverse(o => { if (!f && o.isBone && re.test(o.name)) f = o; }); return f; };
+// 뼈(b)→자식(c) 방향을 월드 방향 dir로 돌린다 (간이 IK)
+function aim(b, c, dir) {
+  b.updateWorldMatrix(true, true);
+  const cur = c.getWorldPosition(_b).sub(b.getWorldPosition(_a)).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+  const wq = b.getWorldQuaternion(new THREE.Quaternion());
+  const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  b.quaternion.copy(pq.multiply(q).multiply(wq));
+  b.updateWorldMatrix(false, true);
+}
+// 앉은 자세: 어깨 높이를 맞추고 팔을 식탁 위로
+function seat(root, group, R, shoulderY) {
+  group.updateMatrixWorld(true);
+  const ua = bone(root, R.ua('l')); group.position.y += shoulderY - ua.getWorldPosition(_a).y;
+  group.updateMatrixWorld(true);
+  for (const s of ['l', 'r']) {
+    const u = bone(root, R.ua(s)), l = bone(root, R.la(s)), h = bone(root, R.hd(s)), f = bone(root, R.fg(s));
+    const sx = Math.sign(u.getWorldPosition(_a).x - group.position.x);
+    aim(u, l, V(sx * .12, -.78, .6));
+    aim(l, h, V(-sx * .22, -.42, 1));
+    aim(h, f, V(-sx * .08, -.45, 1));
+  }
+  const head = bone(root, R.head);
+  return { head, base: head.quaternion.clone() };
+}
+const RP = { ua: s => new RegExp('^upperarm_' + s + '_'), la: s => new RegExp('^lowerarm_' + s + '_'), hd: s => new RegExp('^hand_' + s + '_'), fg: s => new RegExp('^middle_01_' + s + '_'), head: /^head_\d/ };
+const MX = { ua: s => new RegExp((s === 'l' ? 'Left' : 'Right') + 'Arm_\\d'), la: s => new RegExp((s === 'l' ? 'Left' : 'Right') + 'ForeArm_\\d'), hd: s => new RegExp((s === 'l' ? 'Left' : 'Right') + 'Hand_\\d'), fg: s => new RegExp((s === 'l' ? 'Left' : 'Right') + 'HandMiddle1_'), head: /Head_\d/ };
+
+// --- 가족
+const fatherG = place(prep(M.father.scene), { h: 1.8, x: .02, z: -1.2 }); dinner.add(fatherG);
+const fatherPose = seat(M.father.scene, fatherG, RP, 1.17);
+const motherG = place(prep(M.mother.scene), { h: 1.68, x: -.66, z: -1.2 }); dinner.add(motherG);
+const motherPose = seat(M.mother.scene, motherG, MX, 1.12);
+const kidG = place(prep(M.kid.scene), { h: .5, x: .6, y: .56, z: -1.26 }); dinner.add(kidG);
+const heads = [fatherPose, motherPose];
+
+// --- 음식
+const stewG = place(prep(M.stew.scene), { s: 4.4, x: -.02, y: .75, z: .16 }); dinner.add(stewG);
+[[-.56, -.62, .8], [.05, -.7, .8], [.58, -.62, .7], [-.52, .44, 1]].forEach(([x, z, s]) => dinner.add(place(prep(M.rice.scene.clone()), { s, x, y: .75, z })));
+function sideDish(x, z, draw) {
+  dinner.add(place(prep(M.plate.scene.clone()), { s: 1.35, x, y: .75, z }));
+  const food = new THREE.Mesh(new THREE.SphereGeometry(.085, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), L({ map: canvasTex(32, 32, draw) }));
+  food.scale.y = .3; food.position.set(x, .762, z); dinner.add(food);
+}
+sideDish(-.48, -.2, (g, w, h) => { g.fillStyle = '#c83a1c'; g.fillRect(0, 0, w, h); const r = rng(2); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#f08060' : '#8a1a0c'; g.fillRect(r() * w, r() * h, 6, 2); } });
+sideDish(.02, -.25, (g, w, h) => { g.fillStyle = '#3a7a2a'; g.fillRect(0, 0, w, h); const r = rng(3); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#9ad070' : '#1a4a12'; g.fillRect(r() * w, r() * h, 2, 6); } });
+sideDish(.5, -.2, (g, w, h) => { g.fillStyle = '#e8cc58'; g.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 30; i++) { g.fillStyle = r() < .5 ? '#fff0a0' : '#b8962a'; g.fillRect(r() * w, r() * h, 5, 2); } });
+[[-.27, .5, .15], [.3, .5, -.15]].forEach(([x, z, ry]) => dinner.add(place(prep(M.spoon.scene.clone()), { s: 1.3, x, y: .751, z, ry })));
+
+// --- 할아버지 (실사 스캔) + 턱 움직임
+const gpaRoot = prep(M.grandpa.scene, .9); gpa.add(gpaRoot);
+const gpaBox = boxOf(gpaRoot), TOP = gpaBox.max.y;
+let gpaMesh; gpaRoot.traverse(o => { if (o.isMesh && !gpaMesh) gpaMesh = o; });
+const jaw = (() => {
+  const geo = gpaMesh.geometry, pos = geo.attributes.position, mw = gpaMesh.matrixWorld, inv = mw.clone().invert();
+  let cx = 0, cz = 0, n = 0, fz = -1e9;
+  for (let i = 0; i < pos.count; i++) { _a.fromBufferAttribute(pos, i).applyMatrix4(mw); if (_a.y > TOP - .25) { cx += _a.x; cz += _a.z; n++; fz = Math.max(fz, _a.z); } }
+  cx /= n; cz /= n;
+  const mouthY = TOP - .172;
+  const base = pos.array.slice(), delta = new Float32Array(pos.array.length);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < pos.count; i++) {
+    _a.fromBufferAttribute(pos, i).applyMatrix4(mw);
+    let w = 1 - ss(mouthY - .006, mouthY + .006, _a.y);
+    w *= ss(mouthY - .11, mouthY - .075, _a.y);
+    w *= ss(cz + .01, cz + .06, _a.z);
+    w *= 1 - ss(.045, .08, Math.abs(_a.x - cx));
+    if (w <= 0) continue;
+    _b.copy(_a).add(V(0, -.024 * w, -.006 * w)).applyMatrix4(inv);
+    const l = _a.applyMatrix4(inv);
+    delta[i * 3] = _b.x - l.x; delta[i * 3 + 1] = _b.y - l.y; delta[i * 3 + 2] = _b.z - l.z;
+  }
+  return { pos, base, delta, cx, cz, fz, set(k) { const a = pos.array; for (let i = 0; i < a.length; i++) a[i] = base[i] + delta[i] * k; pos.needsUpdate = true; } };
+})();
+const gpaPivot = new THREE.Group(); // 목을 축으로 머리를 흔들기 위해 전체를 피벗에 매단다
+gpa.remove(gpaRoot); gpaPivot.position.set(jaw.cx, TOP - .3, jaw.cz); gpaRoot.position.set(-jaw.cx, -(TOP - .3), -jaw.cz); gpaPivot.add(gpaRoot); gpa.add(gpaPivot);
+
+// --- 살덩이 재질 (스캔 얼굴 + 살 텍스처 + 꿈틀거림)
+const fleshNoise = fleshTex(128, 128, false, 5); fleshNoise.wrapS = fleshNoise.wrapT = THREE.RepeatWrapping;
+const fleshMats = [];
+function fleshMat(map, amp) {
+  const m = new THREE.MeshLambertMaterial({ map, emissive: 0x200408 });
+  const u = { uTime: { value: 0 }, fleshMap: { value: fleshNoise } }; fleshMats.push(u);
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 wp = (modelMatrix * vec4(position, 1.)).xyz;
+        transformed += normal * (sin(wp.x * 55. + uTime * 2.1) * cos(wp.y * 48. - uTime * 1.6) + sin((wp.x + wp.z) * 110. + uTime * 3.) * .35) * ${amp.toFixed(5)};`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP);
+    sh.fragmentShader = 'uniform sampler2D fleshMap;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 fl = texture2D(fleshMap, vMapUv * 6.).rgb;
+        float lum = dot(diffuseColor.rgb, vec3(.3, .5, .2));
+        diffuseColor.rgb = mix(lum * vec3(1.35, .55, .62), fl * (.5 + lum), .5);`);
+  };
+  return m;
+}
+const gpaMap = gpaMesh.material.map;
+function fleshHead() {
+  const h = gpaRoot.clone(true); h.updateMatrixWorld(true);
+  let ws = 1; h.traverse(o => { if (o.isMesh) { ws = o.getWorldScale(_a).x || 1; o.material = fleshMat(gpaMap, .006 / ws); } });
+  return h;
+}
+
+// 살덩이 클로즈업 장면 배치
+const fleshPivot = new THREE.Group(); fleshPivot.position.copy(gpaPivot.position); flesh.add(fleshPivot);
+fleshPivot.add(fleshHead());
+{ const bg = new THREE.Mesh(new THREE.SphereGeometry(1.2, 18, 12), fleshMat(fleshTex(128, 128, false, 9), .02)); bg.material.side = THREE.BackSide; bg.position.copy(gpaPivot.position); flesh.add(bg); }
+
+// --- 실험실 캡슐 (인큐베이터 모델 + 살덩이 기둥 + 얼굴)
+const incSrc = prep(M.incubator.scene, .6);
+const INC_H = 3.8;
+const incProto = place(incSrc, { h: INC_H });
+// 유리관(Object_5)과 안쪽 유리(Object_21)는 투명하게, 크기는 유리관 바운딩 박스로
+let tube;
+incProto.updateMatrixWorld(true);
+incProto.traverse(o => {
+  if (!o.isMesh) return;
+  if (o.name === 'Object_5') { o.visible = false; }
+  else if (o.name === 'Object_21') {
+    const b = new THREE.Box3().setFromObject(o);
+    tube = { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, r: (b.max.x - b.min.x) / 2, y0: b.min.y, y1: b.max.y };
+    o.material = psx(new THREE.MeshPhongMaterial({ color: 0x9ab0c0, transparent: true, opacity: .22, shininess: 90, specular: 0xaabbdd, depthWrite: false }));
+    o.renderOrder = 2;
+  }
+});
+const capsuleFleshTex = fleshTex(128, 128, false, 17);
+capsuleFleshTex.wrapS = capsuleFleshTex.wrapT = THREE.RepeatWrapping; capsuleFleshTex.repeat.set(2, 2);
+const capsuleLights = [], heads2 = [];
+for (let i = -2; i <= 2; i++) {
+  const g = new THREE.Group();
+  const inc = incProto.clone(true); g.add(inc);
+  const ch = tube.y1 - tube.y0;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(tube.r * .74, tube.r * .8, ch * .96, 12, 8), fleshMat(capsuleFleshTex, .015));
+  col.position.set(tube.x, (tube.y0 + tube.y1) / 2, tube.z); g.add(col);
+  // 기둥 앞에 박힌 얼굴 (목 아래는 잘라낸다)
+  const hp = new THREE.Group(); const fh = fleshHead(); hp.add(fh);
+  hp.scale.setScalar(1.15); hp.position.set(tube.x, tube.y0 + ch * .62 - .18 * 1.15, tube.z + tube.r * .9 - (jaw.fz - jaw.cz) * 1.15);
+  g.add(hp); heads2.push(hp);
+  const pl = new THREE.PointLight(0xff4a5a, 1.2, 3, 1.2); pl.position.set(tube.x, INC_H * .75, tube.z + 1); g.add(pl); capsuleLights.push(pl);
+  g.position.set(i * 2.2 - tube.x, .28, -tube.z); lab.add(g);
+}
+const LAB_FOCUS = V(0, .28 + (tube.y0 + tube.y1) / 2, 0);
+lab.updateMatrixWorld(true);
+renderer.localClippingEnabled = true;
+heads2.forEach(hp => { const y = hp.localToWorld(V(0, .03, 0)).y; const pl = [new THREE.Plane(V(0, 1, 0), -y)]; hp.traverse(o => { if (o.isMesh) o.material.clippingPlanes = pl; }); });
 
 // ============================================================== 포스트 프로세싱 (15비트 색 + 디더링)
 const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType });
@@ -527,9 +449,9 @@ const SUBS = [
 ];
 let t0 = null, lastLoop = -1, playing = false;
 const FIX = new URLSearchParams(location.search).get('t');  // 디버그: ?t=초 로 특정 장면 고정
-
-function lerp(a, b, t) { return a + (b - a) * t; }
-function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+const qd = new THREE.Quaternion(), ed = new THREE.Euler();
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -538,82 +460,72 @@ function frame(now) {
   const total = FIX !== null ? +FIX : playing ? sec - t0 : 0;
   const loop = Math.floor(total / LOOP), t = total % LOOP;
   if (playing && loop !== lastLoop) { lastLoop = loop; if (ac) scheduleLoop(ac.currentTime - t); }
+  fleshMats.forEach(u => u.uTime.value = total);
 
-  let scene, cam, fade = 1, glitch = 0, sub = '';
+  let scene = null, cam, fade = 1, glitch = 0, sub = '';
 
   if (t < 6.5) {                                       // 식탁
     scene = dinner; cam = dinnerCam;
     const k = t / 6.5;
-    cam.position.set(Math.sin(t * .7) * .015, 1.4 + Math.sin(t * 1.1) * .008, 1.2 - k * .08);
-    cam.lookAt(0, 1.05, -.6);
-    [father, mother, kid].forEach((p, i) => {
-      const hd = p.userData.head;
-      hd.rotation.z = Math.sin(t * 1.3 + i * 2) * .04;
-      hd.rotation.x = Math.sin(t * .9 + i) * .03;
-      p.position.y = (i === 2 ? -.08 : 0) + Math.sin(t * 2 + i) * .004;
+    cam.position.set(Math.sin(t * .7) * .015, 1.38 + Math.sin(t * 1.1) * .008, 1.08 - k * .07);
+    cam.lookAt(0, 1.06, -.8);
+    heads.forEach((h, i) => {
+      ed.set(Math.sin(t * .9 + i) * .04 + (i === 0 && t > 3.8 && t < 4.6 ? Math.sin((t - 3.8) * 8) * .08 : 0), Math.sin(t * .6 + i * 2) * .05, Math.sin(t * 1.3 + i * 2) * .03);
+      h.head.quaternion.copy(h.base).multiply(qd.setFromEuler(ed));
     });
-    father.userData.head.rotation.x += (t > 3.8 && t < 4.6) ? Math.sin((t - 3.8) * 8) * .06 : 0;   // 고개 끄덕
+    kidG.rotation.y = Math.sin(t * .8) * .06;
     fade = playing ? ease(t / .4) : 1;
     for (const [a, b, s] of SUBS) if (t > a && t < b) sub = s;
-  } else if (t < 11) {                                 // 할아버지
+  } else if (t < 11) {                                 // 할아버지 클로즈업
     scene = gpa; cam = gpaCam;
     const lt = t - 6.5, k = lt / 4.5;
-    cam.position.set(0, -.2, lerp(4.6, 4.05, ease(k)));
-    cam.lookAt(0, -.35, 0);
-    const mouth = lt < 1.6 ? 0 : lt < 2.1 ? 1 : 2;
-    if (gpaHeadMat.map !== gpaFaces[mouth]) { gpaHeadMat.map = gpaFaces[mouth]; gpaHeadMat.needsUpdate = true; }
-    gpaHead.rotation.z = Math.sin(lt * 1.2) * .05;
-    gpaHead.rotation.y = Math.sin(lt * .8) * .06;
-    gpaHead.rotation.x = mouth === 2 ? -.06 + Math.abs(Math.sin(lt * 9)) * .05 : 0;     // 껄껄 웃는 들썩임
-    gpaHead.position.y = .15 + (mouth === 2 ? Math.abs(Math.sin(lt * 9)) * .03 : 0);
+    const open = lt < 1.6 ? 0 : lt < 2.1 ? (lt - 1.6) / .5 * .5 : .5 + Math.abs(Math.sin(lt * 9)) * .5;
+    jaw.set(open);
+    cam.position.set(jaw.cx, TOP - .16, jaw.cz + lerp(.78, .62, ease(k)));
+    cam.lookAt(jaw.cx, TOP - .19, jaw.cz);
+    gpaPivot.rotation.set(lt > 2.1 ? -.03 + Math.abs(Math.sin(lt * 9)) * .04 : 0, Math.sin(lt * .8) * .07, Math.sin(lt * 1.2) * .05);
     if (lt > 4.2) glitch = (lt - 4.2) * 3;
   } else if (t < 11.8) {                               // 암전
-    scene = null;
   } else if (t < 13.4) {                               // 살덩이 클로즈업
     scene = flesh; cam = fleshCam;
     const lt = t - 11.8;
-    const pa = fleshGeo.attributes.position;
-    for (let i = 0; i < pa.count; i++) {
-      const x = fleshBase[i * 3], y = fleshBase[i * 3 + 1];
-      pa.setZ(i, Math.sin(x * 2.3 + lt * 2.2) * Math.cos(y * 1.9 - lt * 1.6) * .12 + Math.sin((x + y) * 4 + lt * 3) * .025 - (x * x + y * y) * .05);
-    }
-    pa.needsUpdate = true; fleshGeo.computeVertexNormals();
-    cam.position.set(Math.sin(lt) * .08, .05, 2.9 - lt * .2);
-    cam.lookAt(0, 0, 0);
+    jaw.set(.8 + Math.sin(lt * 3) * .2);
+    const c = fleshPivot.position;
+    cam.position.set(c.x + Math.sin(lt) * .02, TOP - .14, c.z + lerp(.42, .34, lt / 1.6));
+    cam.lookAt(c.x, TOP - .15, c.z); cam.rotateZ(.5);
     fleshLight.intensity = 5 + Math.sin(lt * 5) * 1.2;
     fade = ease(lt / .25);
     if (lt < .15) glitch = 1;
   } else if (t < 17.2) {                               // 실험실
     scene = lab; cam = labCam;
-    const lt = t - 13.4;
+    const lt = t - 13.4, f = LAB_FOCUS;
     if (lt < 2.9) {
-      cam.position.set(lerp(.12, -.05, lt / 2.9), 1.45, lerp(3.9, 3.35, ease(lt / 2.9)));
-      cam.lookAt(0, 1.35, 0);
+      cam.position.set(lerp(.12, -.05, lt / 2.9), f.y + .05, lerp(4.1, 3.5, ease(lt / 2.9)));
+      cam.lookAt(0, f.y - .05, 0);
     } else {
       const k = (lt - 2.9) / .9;
-      cam.position.set(-.8, lerp(3.0, 2.9, k), lerp(2.3, 2.15, k));
-      cam.lookAt(.05, 2.0, 0);
+      cam.position.set(-.55, lerp(f.y + .75, f.y + .65, k), lerp(1.7, 1.5, k));
+      cam.lookAt(0, f.y + .12, 0);
     }
     const flick = Math.random() < .06 ? .25 : 1;
     labAmb.intensity = .7 * flick; labTop.intensity = 1.1 * flick;
     capsuleLights.forEach((l, i) => l.intensity = 1.2 + Math.sin(t * 3 + i) * .4);
-  } else {
-    scene = null;
   }
 
   subEl.textContent = sub;
   post.uniforms.uFade.value = scene ? fade : 0;
   post.uniforms.uGlitch.value = Math.min(1, glitch);
   post.uniforms.uTime.value = t;
-  if (scene) { renderer.setRenderTarget(rt); renderer.render(scene, cam); }
-  else { renderer.setRenderTarget(rt); renderer.setClearColor(0x000000); renderer.clear(); }
+  renderer.setRenderTarget(rt);
+  if (scene) renderer.render(scene, cam); else { renderer.setClearColor(0x000000); renderer.clear(); }
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCam);
 }
 requestAnimationFrame(frame);
+window.DBG = { M, fatherG, motherG, THREE }; window.READY = true;
 
-document.getElementById('start').addEventListener('click', e => {
-  e.currentTarget.remove();
+startEl.addEventListener('click', e => {
+  startEl.remove();
   try { initAudio(); } catch (_) { }
   t0 = performance.now() / 1000; lastLoop = -1; playing = true;
 });
