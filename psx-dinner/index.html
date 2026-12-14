@@ -206,8 +206,22 @@ const loadEl = document.getElementById('load');
 const FILES = ['father', 'mother', 'kid', 'grandpa', 'stew', 'rice', 'plate', 'spoon', 'incubator'];
 const M = {}; let nLoaded = 0;
 const loader = new GLTFLoader();
+// glTF JSON 안의 base64 버퍼를 직접 풀어 GLB로 재조립 (data: URL fetch는 CSP에 막힘)
+async function loadModel(url) {
+  const js = await (await fetch(url)).json();
+  const uri = js.buffers[0].uri; delete js.buffers[0].uri;
+  const bin = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0));
+  const jb = new TextEncoder().encode(JSON.stringify(js));
+  const jl = (jb.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+  const out = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.fill(0x20, 20, 20 + jl); out.set(jb, 20);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); out.set(bin, 28 + jl);
+  return loader.parseAsync(out.buffer, '');
+}
+window.addEventListener('unhandledrejection', e => { loadEl.textContent = '불러오기 오류: ' + (e.reason?.message || e.reason); });
 await Promise.all(FILES.map(async n => {
-  M[n] = await loader.loadAsync('models/' + n + '.json');
+  M[n] = await loadModel('models/' + n + '.json');
   loadEl.textContent = `모델 불러오는 중 ${++nLoaded}/${FILES.length}`;
 }));
 loadEl.textContent = '';
