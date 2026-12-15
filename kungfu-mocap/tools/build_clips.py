@@ -53,6 +53,57 @@ def fix_depth(P, rate):
     for k in HEAD: out[:, k, 2] = shz + (P[:, k, 2] - P[:, [11, 12], 2].mean(1))
     return out
 
+# 주먹/장 타격 강화: 팔이 뻗는 순간을 찾아 끝까지 펴고, 끝에서 폭발적으로 가속, 타격점에서 잠깐 정지
+def ik_elbow(sh, wr, U, Fa, pole):
+    d = wr - sh; dl = max(np.linalg.norm(d), 1e-6); n = d / dl
+    dl = min(dl, (U + Fa) * .999)
+    a = (U * U - Fa * Fa + dl * dl) / (2 * dl); b = math.sqrt(max(0, U * U - a * a))
+    pp = pole - n * np.dot(pole, n); pl = np.linalg.norm(pp)
+    pp = pp / pl if pl > 1e-6 else np.array([0, -1., 0])
+    return sh + n * a + pp * b
+def enhance_punches(P, fps, log):
+    n = len(P)
+    for sh, el, wr, hd in [(11, 13, 15, 19), (12, 14, 16, 20)]:
+        U = np.percentile(np.linalg.norm(P[:, el] - P[:, sh], axis=1), 95)
+        Fa = np.percentile(np.linalg.norm(P[:, wr] - P[:, el], axis=1), 95)
+        A = U + Fa
+        r = np.linalg.norm(P[:, wr] - P[:, sh], axis=1)
+        W = int(fps * .16)
+        hits = []
+        for h in range(3, n - 1):
+            lo = max(0, h - W)
+            if r[h] < .5 * A or r[h] < r[max(0, h - 4):h + 5].max(): continue
+            s0 = lo + int(np.argmin(r[lo:h]))
+            if r[h] - r[s0] < .1 * A: continue                         # 짧은 연타도 타격으로 본다
+            if hits and h - hits[-1][1] < 5: continue
+            hits.append((s0, h))
+        orig = P.copy()
+        for s0, h in hits:
+            dirv = orig[h, wr] - orig[h, sh]; dirv[2] *= .35; dirv /= np.linalg.norm(dirv)   # 방향은 정확한 2D 위주
+            tgt_rel = dirv * A * .985                                  # 팔을 끝까지 편 타격점 (어깨 기준)
+            # 흐릿한 주먹은 감지가 늦으므로, 뻗기 시작해 45%에 도달한 시점을 실제 타격 시점으로 본다
+            he = next(t for t in range(s0, h + 1) if r[t] - r[s0] >= .45 * (r[h] - r[s0]))
+            he = max(s0 + 1, he)
+            dur = he - s0; Ds = min(dur, 4)                            # 뻗는 시간은 최대 4프레임(≈0.07초)
+            start_rel = P[s0, wr] - P[s0, sh]
+            for t in range(s0, min(n, he + 1)):
+                u = max(0, (t - (he - Ds)) / max(1, Ds))
+                e = u ** 2.5                                           # 장전했다가 끝에서 폭발
+                P[t, wr] = orig[t, sh] + start_rel * (1 - e) + tgt_rel * e
+            HOLD, BACK = 2 + (h - he), 6                               # 타격점 정지, 회수 블렌드
+            for k in range(1, HOLD + BACK + 1):
+                t = he + k
+                if t >= n: break
+                tgt = orig[t, sh] + tgt_rel
+                w = 1 if k <= HOLD else 1 - (k - HOLD) / BACK
+                w = w * w * (3 - 2 * w)
+                P[t, wr] = tgt * w + orig[t, wr] * (1 - w)
+            for t in range(s0, min(n, he + HOLD + BACK + 1)):
+                P[t, el] = ik_elbow(P[t, sh], P[t, wr], U, Fa, orig[t, el] - (orig[t, sh] + orig[t, wr]) / 2)
+                fd = P[t, wr] - P[t, el]; P[t, hd] = P[t, wr] + fd / max(np.linalg.norm(fd), 1e-6) * .09
+        log.append([h for _, h in hits])
+    return P
+
 out = []
 for s, e, name in CLIPS:
     Wd = np.array([F[i]['w'] for i in range(s, e)], float)         # 미터, 엉덩이 중심, y 아래
@@ -80,6 +131,8 @@ for s, e, name in CLIPS:
     P = fix_depth(P, fps)                                             # 뼈 길이 고정으로 깊이 역산
     P[..., :2] = one_euro(P[..., :2], fps, mincut=2.5, beta=1.2)
     P[..., 2:] = one_euro(P[..., 2:], fps, mincut=1.2, beta=.6)
+    hitlog = []
+    if name != '도약': P = enhance_punches(P, fps, hitlog); print(name or '-', '타격 감지 (왼/오):', hitlog)
     foot = Im[:, [27, 28, 29, 30, 31, 32], 1].max(1)
     air = (name == '도약') * one_euro(np.clip((np.percentile(foot, 90) - foot) * m_per - .04, 0, None), fps, 2, 1)
     speed = np.r_[0, np.linalg.norm(np.diff(P[:, [15, 16, 27, 28]] - P[:, [23]], axis=0), axis=2).max(1)] * fps
