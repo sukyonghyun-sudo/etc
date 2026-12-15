@@ -257,6 +257,9 @@ function aim(b, child, dir) {
 // ================================================================ 포즈 데이터
 const KI = {}; P.keep.forEach((k, i) => KI[k] = i);
 const J = {}; for (const k of P.keep) J[k] = V();
+const REST_ANK = wp(B.LeftFoot).y;
+const LOCK = { on: false, L: { on: false }, R: { on: false } };
+const FOOT_SLOPE = (() => { const d = V().subVectors(wp(B.LeftToeBase), wp(B.LeftFoot)); return d.y / Math.hypot(d.x, d.z); })();
 const tmpJ = {}; for (const k of P.keep) tmpJ[k] = V();
 function readInto(dst, clip, t) {
   const n = clip.f.length; t = Math.max(0, Math.min(n - 1.001, t));
@@ -279,13 +282,46 @@ function applyPose(px, pz, air) {
   Wq(B.Spine2, qChest); Wq(B.Neck, qChest.clone().slerp(qHead, .5)); Wq(B.Head, qHead);
   aim(B.LeftArm, B.LeftForeArm, sub(13, 11)); aim(B.LeftForeArm, B.LeftHand, sub(15, 13)); aim(B.LeftHand, B.LeftHandMiddle1, sub(19, 15));
   aim(B.RightArm, B.RightForeArm, sub(14, 12)); aim(B.RightForeArm, B.RightHand, sub(16, 14)); aim(B.RightHand, B.RightHandMiddle1, sub(20, 16));
-  aim(B.LeftUpLeg, B.LeftLeg, sub(25, 23)); aim(B.LeftLeg, B.LeftFoot, sub(27, 25)); aim(B.LeftFoot, B.LeftToeBase, sub(31, 27));
-  aim(B.RightUpLeg, B.RightLeg, sub(26, 24)); aim(B.RightLeg, B.RightFoot, sub(28, 26)); aim(B.RightFoot, B.RightToeBase, sub(32, 28));
+  // 디딘 발은 바닥에 평평하게 (추정 잡음으로 발목이 꺾이지 않게)
+  const lowA = Math.min(J[27].y, J[28].y);
+  const footDir = (a, t) => { const d = sub(t, a), hl = Math.hypot(d.x, d.z) || 1e-4, w = Math.max(0, Math.min(1, 1 - (J[a].y - lowA) / .1)); return d.normalize().lerp(V(d.x / hl, FOOT_SLOPE, d.z / hl).normalize(), w); };
+  aim(B.LeftUpLeg, B.LeftLeg, sub(25, 23)); aim(B.LeftLeg, B.LeftFoot, sub(27, 25)); const fdL = footDir(27, 31), fdR = footDir(28, 32);
+  aim(B.LeftFoot, B.LeftToeBase, fdL);
+  aim(B.RightUpLeg, B.RightLeg, sub(26, 24)); aim(B.RightLeg, B.RightFoot, sub(28, 26)); aim(B.RightFoot, B.RightToeBase, fdR);
   // 엉덩이를 플레이어 위치에 맞추고 발을 바닥에
   const hp = wp(B.Hips);
   actor.position.x += px - (hp.x - 0) + (base.x - base.x); actor.position.z += pz - hp.z;
   actor.position.y += restFoot - footMin() + air;
   actor.updateMatrixWorld(true);
+  // 다리 IK: 데이터에서 바닥에 닿아 있는 발은 모델에서도 바닥에 닿게 (모델과 사람의 다리 비율 차이 보정)
+  let moved = false;
+  for (const [up, lo, ft, toe, a, d, lk] of [[B.LeftUpLeg, B.LeftLeg, B.LeftFoot, B.LeftToeBase, 27, fdL, LOCK.L], [B.RightUpLeg, B.RightLeg, B.RightFoot, B.RightToeBase, 28, fdR, LOCK.R]]) {
+    const w = Math.max(0, Math.min(1, 1 - (J[a].y - lowA) / .09));
+    const H = wp(up), K = wp(lo), A = wp(ft), ty = REST_ANK + air, dy = (ty - A.y) * w;
+    // 바닥에 닿아 있는 동안 발 위치를 고정 (데이터 잡음으로 미끄러지지 않게), 떨어지면 부드럽게 놓아줌
+    let lw = 0;
+    const va = lk.px === undefined ? 0 : Math.hypot(A.x - lk.px, A.z - lk.pz); lk.px = A.x; lk.pz = A.z;
+    if (LOCK.on && w > .7 && air < .02 && va < .012) {          // 데이터상 발이 멈춰 있을 때만 고정 (끌며 내딛는 보법은 그대로)
+      if (!lk.on) { lk.x = A.x; lk.z = A.z; lk.on = true; lk.k = 1; }
+      else if (Math.hypot(lk.x - A.x, lk.z - A.z) > .07) lk.k = Math.max(0, lk.k - .15);   // 데이터가 멀어지면 서서히 놓음
+      else lk.k = Math.min(1, lk.k + .15);
+    } else if (lk.on) lk.k -= .15;
+    if (lk.on && lk.k <= 0) lk.on = false;
+    if (lk.on) lw = lk.k * lk.k * (3 - 2 * lk.k);
+    // 바닥 근처에서 빠르게 움직이는 발은 살짝 들어 올림 (바닥을 쓸지 않고 내딛게)
+    const lift = LOCK.on && w > .02 ? Math.min(.1, Math.max(0, va - .015) * 2.5) * w : 0;
+    if (w < .02 && !lw) continue;
+    const T = A.clone(); T.y += dy + lift;
+    if (lw) { T.x += (lk.x - A.x) * lw; T.z += (lk.z - A.z) * lw; }
+    if (T.distanceToSquared(A) < 1.6e-5) continue;
+    const la = H.distanceTo(K), lb = K.distanceTo(A), ht = V().subVectors(T, H), dd = Math.min(ht.length(), la + lb - 1e-3), u = ht.normalize();
+    const pole = V().subVectors(K, H); pole.addScaledVector(u, -pole.dot(u)); if (pole.lengthSq() < 1e-6) pole.set(Math.sin(actor.rotation.y), 0, Math.cos(actor.rotation.y)); pole.normalize();
+    const ca = Math.max(-1, Math.min(1, (la * la + dd * dd - lb * lb) / (2 * la * dd))), K2 = H.clone().addScaledVector(u, la * ca).addScaledVector(pole, la * Math.sqrt(1 - ca * ca));
+    const T2 = H.clone().addScaledVector(u, dd);
+    aim(up, lo, V().subVectors(K2, H)); aim(lo, ft, V().subVectors(T2, K2)); aim(ft, toe, d);
+    moved = true;
+  }
+  if (moved) { actor.position.y += restFoot + air - footMin(); actor.updateMatrixWorld(true); }
   blob.position.set(px, .005, pz); blob.scale.setScalar(1 / (1 + air * 1.5)); blob.material.opacity = .35 / (1 + air * 2);
 }
 
@@ -310,10 +346,54 @@ readLoop(LW, WALK, 0); const LOCO_FWD = Math.atan2(...(() => { const v = V().cro
 
 // ================================================================ 기술 목록 (영상 구간)
 const C = P.clips;
+const UPPER = [0, 7, 8, 11, 12, 13, 14, 15, 16, 19, 20];
+function limitLean(clip, deg) {
+  const tm = Math.tan(deg * Math.PI / 180), g = (f, k, c) => f[KI[k] * 3 + c];
+  for (const f of clip.f) {
+    const ux = (g(f, 11, 0) + g(f, 12, 0) - g(f, 23, 0) - g(f, 24, 0)) / 2, uy = (g(f, 11, 1) + g(f, 12, 1) - g(f, 23, 1) - g(f, 24, 1)) / 2, uz = (g(f, 11, 2) + g(f, 12, 2) - g(f, 23, 2) - g(f, 24, 2)) / 2;
+    const hz = Math.hypot(ux, uz), lim = tm * Math.max(uy, .1);
+    if (hz <= lim) continue;
+    const k = (hz - lim) / hz;
+    for (const j of UPPER) { f[KI[j] * 3] -= ux * k; f[KI[j] * 3 + 2] -= uz * k; }
+  }
+}
+C.forEach((c, i) => limitLean(c, i === 3 ? 10 : 26));
+// 두 발의 중심이 엉덩이 아래에서 너무 벗어나면 (깊이 오류로 다리가 한쪽으로 쏠림) 당겨옴
+function limitLegs(clip, maxOff) {
+  const g = (f, k, c) => f[KI[k] * 3 + c];
+  for (const f of clip.f) {
+    const ox = (g(f, 27, 0) + g(f, 28, 0) - g(f, 23, 0) - g(f, 24, 0)) / 2, oz = (g(f, 27, 2) + g(f, 28, 2) - g(f, 23, 2) - g(f, 24, 2)) / 2, o = Math.hypot(ox, oz);
+    if (o <= maxOff) continue;
+    const k = 1 - maxOff / o;
+    for (const [j, w] of [[25, .5], [26, .5], [27, 1], [28, 1], [29, 1], [30, 1], [31, 1], [32, 1]]) { f[KI[j] * 3] -= ox * k * w; f[KI[j] * 3 + 2] -= oz * k * w; }
+  }
+}
+C.forEach((c, i) => limitLegs(c, i === 3 ? .12 : .24));
+// 도약: 착지(약 50프레임) 뒤의 공중 값은 카메라 줌 때문에 생긴 오류 → 0으로
+C[3].air = C[3].air.map((a, i) => i <= 46 ? a : i >= 52 ? 0 : a * (52 - i) / 6);
+// 도약: 공중에서는 원본 영상처럼 무릎을 접어 올림 (깊이 추정이 다리를 앞으로 펴 버리는 것 교정)
+(function tuckJump(clip) {
+  const n = clip.f.length, w = clip.air.map(a => Math.max(0, Math.min(1, (a - .04) / .16)));
+  const ws = w.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) { s += w[j]; c++; } return s / c; });
+  const P3 = (f, k) => V(f[KI[k] * 3], f[KI[k] * 3 + 1], f[KI[k] * 3 + 2]), S3 = (f, k, v, t) => { const i = KI[k] * 3; f[i] += (v.x - f[i]) * t; f[i + 1] += (v.y - f[i + 1]) * t; f[i + 2] += (v.z - f[i + 2]) * t; };
+  clip.f.forEach((f, i) => {
+    const t = ws[i]; if (t < .01) return;
+    const hl = P3(f, 23), hr = P3(f, 24), left = V().subVectors(hl, hr); left.y = 0; left.normalize();
+    const fw = V().crossVectors(left, V(0, 1, 0)).normalize(), dn = V(0, -1, 0);
+    for (const [hip, knee, ank, heel, toe, th, sh] of [[hl, 25, 27, 29, 31, 78, 95], [hr, 26, 28, 30, 32, 58, 80]]) {
+      const a = th * t * Math.PI / 180, b = (th - sh) * t * Math.PI / 180;     // 허벅지 앞으로 a, 정강이는 a-sh만큼 (무릎 접힘)
+      const kp = hip.clone().addScaledVector(fw, Math.sin(a) * .42).addScaledVector(dn, Math.cos(a) * .42);
+      const ap = kp.clone().addScaledVector(fw, Math.sin(b) * .42).addScaledVector(dn, Math.cos(b) * .42);
+      S3(f, knee, kp, t); S3(f, ank, ap, t);
+      S3(f, heel, ap.clone().addScaledVector(fw, -.05).addScaledVector(dn, .04), t);
+      S3(f, toe, ap.clone().addScaledVector(fw, .14).addScaledVector(dn, .07), t);
+    }
+  });
+})(C[3]);
 function facingOf(clip, f) { readInto(tmpJ, clip, f); const l = V().subVectors(tmpJ[11], tmpJ[12]), up = V(0, 1, 0); const v = V().crossVectors(l, up); return Math.atan2(v.x, v.z); }
 function punchDirOf(clip, f, side) { readInto(tmpJ, clip, f); const v = side === 'L' ? V().subVectors(tmpJ[15], tmpJ[11]) : V().subVectors(tmpJ[16], tmpJ[12]); return Math.atan2(v.x, v.z); }
 const uniqHits = c => { const m = new Map(); for (const h of c.hits) if (!m.has(h[0]) || m.get(h[0])[2] < h[2]) m.set(h[0], h); return [...m.values()].sort((a, b) => a[0] - b[0]); };
-const IDLE = { clip: C[2], a: 2, b: 28 };
+const IDLE = { clip: C[2], a: 0, b: 7 };      // 연타 직전의 안정된 가드 자세 (두 발 모두 바닥)
 const PH = uniqHits(C[2]);
 IDLE.fwd = punchDirOf(C[2], PH[0][0], PH[0][1]);
 const MOVES = {};
@@ -330,8 +410,39 @@ function mk(name, ci, a, b, extra = {}) {
 MOVES.split = mk('형의권 · 벽권', 0, 24, 74, { reach: .55, big: true });
 MOVES.baji = mk('팔극권 · 탁창식', 5, 6, 50, { reach: .7, big: true, lunge: .45 });
 MOVES.lian = mk('연환권', 4, 0, 66, { reach: .6, lunge: .3 });
-MOVES.jump = mk('도약', 3, 0, 86, { lunge: .9, rate: 1.1 });
+MOVES.jump = mk('도약', 3, 12, 60, { lunge: .9, rate: 1.1 });
 MOVES.jump.fwd = facingOf(C[3], 40);
+
+// ================================================================ 발 고정 루트 모션
+// 영상 속 사람은 발을 디디며 이동하지만 데이터는 엉덩이 기준이라 그대로 쓰면 발이 미끄러진다.
+// 실제 캐릭터에 포즈를 입혀 보며, 디딘 발이 바닥에 머물도록 엉덩이 이동량을 거꾸로 쌓는다.
+function footInfo(L) { const a = wp(L ? B.LeftFoot : B.RightFoot), t = wp(L ? B.LeftToeBase : B.RightToeBase); return { x: (a.x + t.x) / 2, z: (a.z + t.z) / 2, y: Math.min(a.y, t.y) }; }
+function bakeRoot(def) {
+  const out = []; let rx = 0, rz = 0, plant = null, prev = null;
+  for (let f = def.a; f <= def.b + 1; f++) {
+    const air = readInto(J, def.clip, Math.min(f, def.b)); applyPose(0, 0, air);
+    const l = footInfo(true), r = footInfo(false);
+    let pl = plant === null ? l.y < r.y : plant;
+    if (plant !== null) { const cur = pl ? l : r, oth = pl ? r : l; if (oth.y < cur.y - .015) pl = !pl; }
+    if (prev && pl === plant && air < .03) {
+      const c = pl ? l : r, q = pl ? prev.l : prev.r; let dx = -(c.x - q.x), dz = -(c.z - q.z); const m = Math.hypot(dx, dz);
+      if (m > .06) { dx *= .06 / m; dz *= .06 / m; }
+      rx += dx; rz += dz;
+    }
+    plant = pl; prev = { l, r }; out.push([rx, rz]);
+  }
+  def.root = out;
+  // 첫 타격까지 기술 정면 방향으로 나아가는 거리
+  const h = def.hits.length ? def.hits[0][0] : def.b, rh = out[Math.min(out.length - 1, h - def.a)];
+  def.travel = rh[0] * Math.sin(def.fwd) + rh[1] * Math.cos(def.fwd);
+}
+function rootAt(def, f) {
+  const t = Math.max(0, Math.min(def.root.length - 1.001, f - def.a)), i = Math.floor(t), a = t - i, r0 = def.root[i], r1 = def.root[i + 1];
+  return [r0[0] + (r1[0] - r0[0]) * a, r0[1] + (r1[1] - r0[1]) * a];
+}
+for (const d of [...MOVES.punch, MOVES.split, MOVES.baji, MOVES.lian, MOVES.jump]) bakeRoot(d);
+LOCK.on = true;
+window.ROOTS = Object.fromEntries([['punch', MOVES.punch.map(d => d.travel.toFixed(2))], ...['split', 'baji', 'lian', 'jump'].map(k => [k, [MOVES[k].travel.toFixed(2), MOVES[k].root.at(-1).map(v => v.toFixed(2))]])]);
 
 // ================================================================ 목표물: 목인장, 샌드백
 const targets = [];
@@ -378,14 +489,14 @@ class Trail {
     for (let i = 0; i < this.N; i++) {
       const p = this.pts[Math.min(i, n - 1)], q = this.pts[Math.min(i + 1, n - 1)];
       const dir = V().subVectors(p, q); if (dir.lengthSq() < 1e-8) dir.set(0, 1, 0);
-      const sd = V().crossVectors(dir, V().subVectors(camPos, p)).normalize().multiplyScalar(.055 * (1 - i / this.N));
+      const sd = V().crossVectors(dir, V().subVectors(camPos, p)).normalize().multiplyScalar(.032 * (1 - i / this.N));
       this.pos.set([p.x + sd.x, p.y + sd.y, p.z + sd.z, p.x - sd.x, p.y - sd.y, p.z - sd.z], i * 6);
       const a = k * Math.pow(1 - i / this.N, 1.5); this.col.set([a, a * .85, a * .55, a, a * .85, a * .55], i * 6);
     }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
   }
 }
-const trails = [new Trail(), new Trail(), new Trail(9), new Trail(9)];
+const trails = [new Trail(8), new Trail(8), new Trail(4), new Trail(4)];
 const ring = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 20), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 scene.add(ring); ring.visible = false;
 const NP = 36, sparkGeo = new THREE.BufferGeometry(), sparkPos = new Float32Array(NP * 3);
@@ -524,7 +635,8 @@ const scoreEl = document.getElementById('score'), comboEl = document.getElementB
 function showCombo() { comboEl.innerHTML = combo >= 2 ? `${combo}<small>連擊</small>` : ''; comboEl.classList.remove('go'); void comboEl.offsetWidth; comboEl.classList.add('go'); }
 function showMove(n) { moveEl.textContent = n; moveEl.classList.remove('go'); void moveEl.offsetWidth; moveEl.classList.add('go'); }
 const lastJ = mkJ(); let pendHits = null; const HD = 2;
-function takeSnap() { snap = {}; for (const k of P.keep) snap[k] = lastJ[k].clone(); blendT = 0; }
+let blendDur = .11;
+function takeSnap(dur = .11) { snap = {}; for (const k of P.keep) snap[k] = lastJ[k].clone(); blendT = 0; blendDur = dur; }
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function startMove(key) {
@@ -537,14 +649,14 @@ function startMove(key) {
     const dx = t.x - player.x, dz = t.z - player.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz);
     if (d < bd && Math.abs(angDiff(a, player.heading)) < 1.3) { bd = d; best = { t, a, d }; }
   }
-  let lungeV = V(Math.sin(player.heading), 0, Math.cos(player.heading)).multiplyScalar(def.lunge * .5);
+  let lungeV = V(Math.sin(player.heading), 0, Math.cos(player.heading)).multiplyScalar(key === 'jump' ? def.lunge * .5 : 0);
   if (best && key !== 'jump') {
     player.heading = best.a; lockT = best.t;
     const want = Math.max(-.2, best.d - best.t.r - def.reach);
-    lungeV = V(Math.sin(best.a), 0, Math.cos(best.a)).multiplyScalar(Math.min(1.2, want));
+    lungeV = V(Math.sin(best.a), 0, Math.cos(best.a)).multiplyScalar(Math.max(-.5, Math.min(1.2, want - def.travel)));
   }
   if (!best || key === 'jump') lockT = null;
-  takeSnap();
+  takeSnap(.15);
   state = { kind: 'move', key, def, f: def.a, lunge: lungeV, from: V(player.x, 0, player.z), firstHit: def.hits.length ? def.hits[0][0] : def.b, hitDone: new Set() };
   if (key === 'jump') sfx.whoosh();
 }
@@ -628,8 +740,10 @@ function frame(now) {
     player.loco += (lt - player.loco) * Math.min(1, dt * (lt > player.loco ? 14 : 7));
     const wl = player.loco * player.loco * (3 - 2 * player.loco);
     // 대기 자세: 영상의 가드 자세를 왕복 재생
-    const span = IDLE.b - IDLE.a, tt = (simT * 24) % (2 * span), fi = IDLE.a + (tt < span ? tt : 2 * span - tt);
-    readInto(J, IDLE.clip, fi); centerHip(J); rotY(J, player.heading - IDLE.fwd);
+    const span = IDLE.b - IDLE.a, tt = (simT * 5) % (2 * span), fi = IDLE.a + (tt < span ? tt : 2 * span - tt);
+    readInto(J, IDLE.clip, fi); centerHip(J);
+    const br = Math.sin(simT * 2.3) * .008; for (const k of UPPER) J[k].y += br * (k === 13 || k === 14 ? .6 : k >= 15 ? .3 : 1);   // 숨쉬기
+    rotY(J, player.heading - IDLE.fwd);
     if (wl > .001) {
       readLoop(LW, WALK, player.phase); readLoop(LR, RUN, player.phase + RUN_OFF);
       for (const k of P.keep) LW[k].lerp(LR[k], runW);
@@ -642,16 +756,18 @@ function frame(now) {
     s.f += gdt * 60 * d.rate;
     // 파고들기 (첫 타격까지)
     const lk = Math.min(1, (s.f - d.a) / Math.max(4, s.firstHit - d.a)), e = 1 - Math.pow(1 - lk, 2);
-    player.x = s.from.x + s.lunge.x * e; player.z = s.from.z + s.lunge.z * e;
+    const rr = rootAt(d, Math.min(s.f, d.b)), ra = player.heading - d.fwd, ca = Math.cos(ra), sa = Math.sin(ra);
+    player.x = s.from.x + s.lunge.x * e + rr[0] * ca + rr[1] * sa; player.z = s.from.z + s.lunge.z * e - rr[0] * sa + rr[1] * ca;
     if (s.key === 'jump' && mvl > .1) { s.from.x += mv.x * dt * 1.4; s.from.z += mv.z * dt * 1.4; }
     air = readInto(J, d.clip, Math.min(s.f, d.b));
+    if (air > .12) s.wasAir = true;
+    if (s.key === 'jump' && s.wasAir && !s.landed && air < .02) { s.landed = true; sfx.land(); fx = { p: V(player.x, .03, player.z), t: 0, st: .8, land: true }; shakeT = .25; shakeAmp = .05; }
     // 다음 기술 예약은 후반부에 바로 연결
     // 타격 판정: 주먹이 끝까지 뻗은 순간(타격 시작 +2프레임)
     s._check = d.hits.filter(h => h[0] + HD > prevF && h[0] + HD <= s.f && !s.hitDone.has(h[0]));
     if (queued && !s._check.length && s.f > (s.key === 'punch' ? d.hits[0][0] + HD + 1 : d.b - 10)) { const q = queued; queued = null; s.f = d.b + 1; startMove(q); }
     else if (s.f >= d.b) {
-      if (s.key === 'jump') { sfx.land(); fx = { p: V(player.x, .03, player.z), t: 0, st: .8, land: true }; shakeT = .25; shakeAmp = .05; }
-      takeSnap(); state = { kind: 'free' }; player.speed = 0; player.loco = 0; queued = null; lockT = null; pendHits = s._check;
+      takeSnap(.22); state = { kind: 'free' }; player.speed = 0; player.loco = 0; queued = null; lockT = null; pendHits = s._check;
       if (s.key !== 'punch') comboIdx = 0;
     }
   }
@@ -667,7 +783,7 @@ function frame(now) {
   }
   // 방향 맞추기: 기술 데이터의 정면 → 플레이어 방향 (이동 상태는 위에서 처리)
   if (state.kind === 'move') rotY(J, player.heading - state.def.fwd);
-  if (snap && blendT < 1) { blendT += dt / .11; const w = Math.min(1, blendT), w2 = w * w * (3 - 2 * w); for (const k of P.keep) J[k].lerpVectors(snap[k], J[k], w2); }
+  if (snap && blendT < 1) { blendT += dt / blendDur; const w = Math.min(1, blendT), w2 = w * w * (3 - 2 * w); for (const k of P.keep) J[k].lerpVectors(snap[k], J[k], w2); }
   for (const k of P.keep) lastJ[k].copy(J[k]);
   applyPose(player.x, player.z, air);
   if (pendHits) { for (const h of pendHits) contact(h[1], h[2], true); pendHits = null; }
@@ -686,7 +802,10 @@ function frame(now) {
     if (ad < 1.35) camYaw += d * (1 - ad / 1.35) * Math.min(1, dt * 1.1 * player.speed / 2.9);
   }
   const pt = V(player.x, 1.12 + air * .7, player.z);
-  if (lockT && state.kind === 'move') pt.x += (lockT.x - player.x) * .3, pt.z += (lockT.z - player.z) * .3;
+  if (lockT && state.kind === 'move') {
+    pt.x += (lockT.x - player.x) * .3; pt.z += (lockT.z - player.z) * .3;
+    if (manualT > .8) { const ad = Math.atan2(lockT.x - player.x, lockT.z - player.z), c1 = ad + .8, c2 = ad - .8, want = Math.abs(angDiff(c1, camYaw)) < Math.abs(angDiff(c2, camYaw)) ? c1 : c2; camYaw += angDiff(want, camYaw) * Math.min(1, dt * 1.6); }
+  }
   if (!camInit) { piv.copy(pt); camInit = true; }
   piv.x += (pt.x - piv.x) * Math.min(1, dt * 7); piv.z += (pt.z - piv.z) * Math.min(1, dt * 7); piv.y += (pt.y - piv.y) * Math.min(1, dt * 5);
   const cfw = V(Math.sin(camYaw) * Math.cos(camPitch), -Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
@@ -715,7 +834,7 @@ function frame(now) {
   impactT += dt; const ik = Math.max(0, 1 - impactT / .35);
   cam.fov = CAM_FOV - ik * ik * 8; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 
-  if (state.kind === 'move') { trails[0].push(wp(B.LeftHand)); trails[1].push(wp(B.RightHand)); trails[2].push(wp(B.LeftToeBase)); trails[3].push(wp(B.RightToeBase)); }
+  if (state.kind === 'move') { trails[0].push(wp(B.LeftHand)); trails[1].push(wp(B.RightHand)); }
   else for (const tr of trails) if (tr.pts.length) tr.pts.pop();
   trails.forEach(tr => tr.update(cam.position));
   fxUpdate(dt, cam.position);
