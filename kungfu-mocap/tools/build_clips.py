@@ -80,26 +80,40 @@ def enhance_punches(P, fps, log, events):
         orig = P.copy()
         for s0, h in hits:
             dirv = orig[h, wr] - orig[h, sh]; dirv[2] *= .35; dirv /= np.linalg.norm(dirv)   # 방향은 정확한 2D 위주
-            tgt_rel = dirv * A * .985                                  # 팔을 끝까지 편 타격점 (어깨 기준)
+            tgt_rel = dirv * A                                         # 팔을 일자로 끝까지 편 타격점 (어깨 기준)
             # 흐릿한 주먹은 감지가 늦으므로, 뻗기 시작해 45%에 도달한 시점을 실제 타격 시점으로 본다
             he = next(t for t in range(s0, h + 1) if r[t] - r[s0] >= .45 * (r[h] - r[s0]))
             he = max(s0 + 1, he)
             events.append([int(he), 'L' if wr == 15 else 'R', round(float((r[h] - r[s0]) / A), 2)])
-            dur = he - s0; Ds = min(dur, 4)                            # 뻗는 시간은 최대 4프레임(≈0.07초)
-            start_rel = P[s0, wr] - P[s0, sh]
-            for t in range(s0, min(n, he + 1)):
-                u = max(0, (t - (he - Ds)) / max(1, Ds))
-                e = u ** 2.5                                           # 장전했다가 끝에서 폭발
-                P[t, wr] = orig[t, sh] + start_rel * (1 - e) + tgt_rel * e
-            HOLD, BACK = 2 + (h - he), 6                               # 타격점 정지, 회수 블렌드
+            Ds = min(he - s0, 2)                                       # 뻗는 시간 2프레임(≈0.03초)
+            ts = he - Ds
+            HOLD, BACK = 3 + (h - he), 7                               # 타격점 정지, 회수 블렌드
+            end = min(n, he + HOLD + BACK + 1)
+            # 어깨를 실어 친다: 때리는 쪽 어깨는 앞으로, 반대쪽 팔 전체는 뒤로 (몸통 회전)
+            osh, oel, owr, ohd = (12, 14, 16, 20) if sh == 11 else (11, 13, 15, 19)
+            for t in range(max(0, ts - 2), end):
+                if t <= he: w = max(0., 1 - (he - t) / (Ds + 2))
+                elif t <= he + HOLD: w = 1.
+                else: w = 1 - (t - he - HOLD) / BACK
+                w = w * w * (3 - 2 * w)
+                P[t, sh] = orig[t, sh] + dirv * .08 * w
+                for j in (osh, oel, owr, ohd): P[t, j] = P[t, j] - dirv * .04 * w
+            # 장전: 뻗기 직전 주먹을 어깨 쪽으로 7cm 당겨 멈췄다가 → 2프레임 만에 폭발
+            start_rel = orig[s0, wr] - orig[s0, sh]; cock = -dirv * .07
+            for t in range(s0, he + 1):
+                if t < ts:
+                    c = max(0., 1 - (ts - t) / 4); c = c * c * (3 - 2 * c)
+                    P[t, wr] = P[t, sh] + start_rel + cock * c
+                else:
+                    e = ((t - ts) / Ds) ** 1.3
+                    P[t, wr] = P[t, sh] + (start_rel + cock) * (1 - e) + tgt_rel * e
             for k in range(1, HOLD + BACK + 1):
                 t = he + k
                 if t >= n: break
-                tgt = orig[t, sh] + tgt_rel
                 w = 1 if k <= HOLD else 1 - (k - HOLD) / BACK
                 w = w * w * (3 - 2 * w)
-                P[t, wr] = tgt * w + orig[t, wr] * (1 - w)
-            for t in range(s0, min(n, he + HOLD + BACK + 1)):
+                P[t, wr] = (P[t, sh] + tgt_rel) * w + orig[t, wr] * (1 - w)
+            for t in range(s0, end):
                 P[t, el] = ik_elbow(P[t, sh], P[t, wr], U, Fa, orig[t, el] - (orig[t, sh] + orig[t, wr]) / 2)
                 fd = P[t, wr] - P[t, el]; P[t, hd] = P[t, wr] + fd / max(np.linalg.norm(fd), 1e-6) * .09
         log.append([h for _, h in hits])
