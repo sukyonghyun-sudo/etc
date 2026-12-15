@@ -2,9 +2,7 @@
 
 | 파일 | 모델 | 작성자 |
 |---|---|---|
-| models/father.json | Scanned rigged man Eric | 1-3D.com |
-| models/mother.json | Casual Woman in Brown Dress Rigged Idle | florah |
-| models/kid.json | 3D scan of a boy for a painting | 3dsmithery |
+| models/citizens.json | Citizen NPC Pack 1 Character Lowpoly Mobile (가족 3명) | 00amza |
 | models/grandpa.json | Portrait of an older man in a light blue shirt | restore50 |
 | models/stew.json | Kimchi Jjigae | carysgooi |
 | models/rice.glb, plate.glb, spoon.json | Rice / Plate / Spoon_and_Chopsticks | KHS_Asset |
