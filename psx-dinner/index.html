@@ -51,8 +51,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); draw(g, w, h);
-  { const d = g.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i++) if ((i & 3) !== 3) a[i] = (a[i] >> 3) << 3 | a[i] >> 5; g.putImageData(d, 0, 0); } // 15비트 색
+  const g = c.getContext('2d'); draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
