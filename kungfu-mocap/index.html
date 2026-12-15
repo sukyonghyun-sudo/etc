@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쿵푸 모션캡처 — PSX</title>
+<meta name="claude:search" content="실제 쿵푸 시범 영상에서 AI 포즈 인식으로 동작을 추출해 3D 캐릭터에 입힌 플레이스테이션 1 스타일 애니메이션입니다. 형의권, 일자충권, 도약, 팔극권 동작이 도장 배경에서 재생되며, 원본 모션과 끊어 치는 절도 모드, 슬로모션을 전환해 볼 수 있습니다.">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+  #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000}
+  #stage canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+  #sub{position:absolute;left:0;right:0;bottom:17%;text-align:center;color:#f4e46a;font-size:calc(var(--u)*6);
+       text-shadow:0 0 2px #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;pointer-events:none}
+  #ui{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:calc(var(--u)*2)}
+  #ui button{font:inherit;font-size:calc(var(--u)*3.8);padding:.45em .8em;border:1px solid #f4e46a88;background:#0009;color:#ddd;border-radius:.3em;cursor:pointer}
+  #ui button.on{background:#f4e46a;color:#111;border-color:#f4e46a}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:calc(var(--u)*4.5)}
+  #cred{position:absolute;top:1.5%;left:0;right:0;text-align:center;color:#fff;opacity:.35;font-size:calc(var(--u)*2.6)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="sub"></div>
+  <div id="ui">
+    <button data-m="raw">원본 모션</button>
+    <button data-m="snap" class="on">절도 모드</button>
+    <button data-s="1">0.5×</button>
+  </div>
+  <div id="cred">3D 모델 (CC BY): endonoriko · Sketchfab — 영상에서 AI 포즈 추출</div>
+  <div id="load">불러오는 중…</div>
+</div>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './GLTFLoader.js';
+
+const W = 300, H = 534;
+const stage = document.getElementById('stage'), subEl = document.getElementById('sub'), loadEl = document.getElementById('load');
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+stage.prepend(renderer.domElement);
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  stage.style.width = W * s + 'px'; stage.style.height = H * s + 'px';
+  stage.style.setProperty('--u', (W * s / 100) + 'px');
+}
+addEventListener('resize', fit); fit();
+addEventListener('unhandledrejection', e => { loadEl.textContent = '불러오기 오류: ' + (e.reason?.message || e.reason); });
+
+// ---------------------------------------------------------------- PS1 스타일 유틸
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+function noise(g, w, h, amt, seed = 7) {
+  const r = rng(seed), d = g.getImageData(0, 0, w, h), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const n = (r() - .5) * amt; a[i] += n; a[i + 1] += n * .95; a[i + 2] += n * .9; }
+  g.putImageData(d, 0, 0);
+}
+const SNAP = `vec2 snapRes = vec2(${(W * .5).toFixed(1)}, ${(H * .5).toFixed(1)});
+  gl_Position.xy = floor(gl_Position.xy / gl_Position.w * snapRes + 0.5) / snapRes * gl_Position.w;`;
+function psx(m) { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + SNAP); }; return m; }
+const L = o => psx(new THREE.MeshLambertMaterial(o));
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+// ---------------------------------------------------------------- 도장 배경
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2622);
+scene.fog = new THREE.Fog(0x2a2622, 7, 16);
+const floorTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#c9a77a'; g.fillRect(0, 0, w, h);
+  const r = rng(3);
+  for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(120,80,40,${r() * .12})`; g.fillRect(0, y, w, 1); }
+  g.fillStyle = 'rgba(90,60,30,.55)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
+  noise(g, w, h, 26);
+}, [8, 8]);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), L({ map: floorTex }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const wallTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#e6e1d6'; g.fillRect(0, 0, w, h); noise(g, w, h, 14, 5); }, [6, 2]);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 5), L({ map: wallTex }));
+wall.position.set(0, 2.5, -3.2); scene.add(wall);
+const sideWall = wall.clone(); sideWall.rotation.y = Math.PI / 2; sideWall.position.set(-4.5, 2.5, 3); scene.add(sideWall);
+// 현판
+const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .55), L({ map: canvasTex(128, 42, (g, w, h) => {
+  g.fillStyle = '#1d2a3a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9a24a'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+  g.fillStyle = '#d8b45a'; g.font = 'bold 26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('武 道 館', w / 2, h / 2 + 1);
+}) }));
+plaque.position.set(0, 3.25, -3.18); scene.add(plaque);
+// 붉은 등
+for (const x of [-1.6, 1.6]) {
+  const lan = new THREE.Mesh(new THREE.SphereGeometry(.28, 8, 6), L({ color: 0xc0262a, emissive: 0x401010 }));
+  lan.scale.y = .85; lan.position.set(x, 3.3, -2.9); scene.add(lan);
+  const tas = new THREE.Mesh(new THREE.CylinderGeometry(.06, .1, .3, 6), L({ color: 0xe8c040 }));
+  tas.position.set(x, 2.9, -2.9); scene.add(tas);
+}
+// 무기 거치대
+const rackMat = L({ color: 0x3a2618 });
+for (let i = 0; i < 6; i++) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 2.4, 4), rackMat);
+  p.position.set(-4.4, 1.3, -1.5 + i * .3); p.rotation.x = .08; scene.add(p);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.05, .25, 4), L({ color: 0x999999 }));
+  tip.position.set(-4.4, 2.6, -1.5 + i * .3); scene.add(tip);
+}
+const bar = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 2), rackMat); bar.position.set(-4.4, .5, -.75); scene.add(bar);
+// 붉은 탁자
+const table = new THREE.Mesh(new THREE.BoxGeometry(.6, .8, .45), L({ color: 0x7a1c16 }));
+table.position.set(2.6, .4, -2.8); scene.add(table);
+
+scene.add(new THREE.HemisphereLight(0xfff2dd, 0x6b5238, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 5, 4); scene.add(sun);
+// 발밑 그림자 (블롭)
+const blob = new THREE.Mesh(new THREE.CircleGeometry(.42, 10), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35, depthWrite: false }));
+blob.rotation.x = -Math.PI / 2; blob.position.y = .005; scene.add(blob);
+
+// ---------------------------------------------------------------- 모델 로딩 (CSP 때문에 base64 → GLB 직접 조립)
+const loader = new GLTFLoader();
+async function loadModel(url) {
+  const js = await (await fetch(url)).json();
+  const uri = js.buffers[0].uri; delete js.buffers[0].uri;
+  const bin = Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), c => c.charCodeAt(0));
+  const jb = new TextEncoder().encode(JSON.stringify(js));
+  const jl = (jb.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+  const out = new Uint8Array(28 + jl + bl), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); out.fill(0x20, 20, 20 + jl); out.set(jb, 20);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); out.set(bin, 28 + jl);
+  return loader.parseAsync(out.buffer, '');
+}
+const [gltf, P] = await Promise.all([loadModel('models/shun.json'), fetch('poses.json').then(r => r.json())]);
+loadEl.remove();
+
+const actor = gltf.scene;
+let skinned;
+actor.traverse(o => {
+  if (!o.isMesh) return;
+  o.frustumCulled = false; if (o.isSkinnedMesh) skinned = o;
+  for (const m of [o.material].flat()) {
+    if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.minFilter = THREE.NearestMipmapNearestFilter; }
+    m.roughness = Math.max(.85, m.roughness ?? 1); m.metalness = 0; psx(m); m.needsUpdate = true;
+  }
+});
+const bones = skinned.skeleton.bones;
+const bone = n => bones.find(b => b.name.replace(/_\d+$/, '').replace(/^mixamorig:?/, '') === n);
+const B = {};
+for (const n of ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandMiddle1',
+  'RightArm', 'RightForeArm', 'RightHand', 'RightHandMiddle1', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase',
+  'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']) B[n] = bone(n);
+
+// 키 1.75m로 맞추고 바닥에 세우기
+scene.add(actor);
+actor.updateMatrixWorld(true);
+let box = new THREE.Box3().setFromObject(actor, true);
+actor.scale.multiplyScalar(1.75 / (box.max.y - box.min.y));
+actor.updateMatrixWorld(true); box.setFromObject(actor, true);
+actor.position.y -= box.min.y; actor.position.x -= (box.min.x + box.max.x) / 2; actor.position.z -= (box.min.z + box.max.z) / 2;
+actor.updateMatrixWorld(true);
+const base = actor.position.clone();
+
+// 기본 자세(레스트) 기록
+const wp = b => b.getWorldPosition(new THREE.Vector3());
+const wq = b => b.getWorldQuaternion(new THREE.Quaternion());
+const rest = new Map(bones.map(b => [b, { q: b.quaternion.clone(), wq: wq(b) }]));
+function basis(left, up) {
+  const x = left.clone().normalize(), z = V().crossVectors(x, up).normalize(), y = V().crossVectors(z, x);
+  return new THREE.Matrix4().makeBasis(x, y, z);
+}
+// 영상 쪽과 같은 기준(어깨 중심 - 골반 중심)으로 몸통 축을 잡는다
+const restUp = V().addVectors(wp(B.LeftArm), wp(B.RightArm)).sub(wp(B.LeftUpLeg)).sub(wp(B.RightUpLeg)).multiplyScalar(.5);
+const restHip = basis(V().subVectors(wp(B.LeftUpLeg), wp(B.RightUpLeg)), restUp);
+const restChest = basis(V().subVectors(wp(B.LeftArm), wp(B.RightArm)), restUp);
+
+const restHead = restHip.clone();
+const FOOTS = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
+const footMin = () => Math.min(...FOOTS.map(n => wp(B[n]).y));
+const restFoot = footMin();
+const rotFrom = (mT, mR) => new THREE.Quaternion().setFromRotationMatrix(mT.clone().multiply(mR.clone().invert()));
+
+function setWorldQ(b, q) {
+  b.quaternion.copy(wq(b.parent).invert().multiply(q));
+  b.updateMatrixWorld(true);
+}
+// b → child 방향이 dir이 되도록 (부모 회전을 이어받은 상태에서 최소 회전)
+function aim(b, child, dir) {
+  b.quaternion.copy(rest.get(b).q); b.updateMatrixWorld(true);
+  const cur = V().subVectors(wp(child), wp(b)).normalize();
+  setWorldQ(b, new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize()).multiply(wq(b)));
+}
+
+// ---------------------------------------------------------------- 포즈 적용
+const KI = {}; P.keep.forEach((k, i) => KI[k] = i);
+const J = {}; for (const k of P.keep) J[k] = V();
+function readFrame(clip, t) {           // t: 소수 프레임 (선형 보간)
+  const n = clip.f.length, i0 = Math.min(n - 1, Math.floor(t)), i1 = Math.min(n - 1, i0 + 1), a = t - i0;
+  const f0 = clip.f[i0], f1 = clip.f[i1];
+  for (const k of P.keep) { const i = KI[k] * 3; J[k].set(f0[i] + (f1[i] - f0[i]) * a, f0[i + 1] + (f1[i + 1] - f0[i + 1]) * a, f0[i + 2] + (f1[i + 2] - f0[i + 2]) * a); }
+  return { air: clip.air[i0] + (clip.air[i1] - clip.air[i0]) * a, dx: clip.dx[i0] + (clip.dx[i1] - clip.dx[i0]) * a };
+}
+const mid = (a, b) => V().addVectors(J[a], J[b]).multiplyScalar(.5);
+const sub = (a, b) => V().subVectors(J[a], J[b]);
+function applyPose(root) {
+  actor.position.copy(base); actor.updateMatrixWorld(true);
+  const mHip = mid(23, 24), mSh = mid(11, 12), mEar = mid(7, 8);
+  const qHip = rotFrom(basis(sub(23, 24), V().subVectors(mSh, mHip)), restHip);
+  const qChest = rotFrom(basis(sub(11, 12), V().subVectors(mSh, mHip)), restChest);
+  const headLeft = sub(7, 8), headFwd = V().subVectors(J[0], mEar);
+  const headUp = V().crossVectors(headFwd, headLeft).normalize().applyAxisAngle(headLeft.clone().normalize(), -.25);
+  const qHead = rotFrom(basis(headLeft, headUp), restHead);
+  const W = (b, q) => setWorldQ(b, q.clone().multiply(rest.get(b).wq));
+  W(B.Hips, qHip);
+  W(B.Spine, qHip.clone().slerp(qChest, .33));
+  W(B.Spine1, qHip.clone().slerp(qChest, .66));
+  W(B.Spine2, qChest);
+  W(B.Neck, qChest.clone().slerp(qHead, .5));
+  W(B.Head, qHead);
+  aim(B.LeftArm, B.LeftForeArm, sub(13, 11)); aim(B.LeftForeArm, B.LeftHand, sub(15, 13)); aim(B.LeftHand, B.LeftHandMiddle1, sub(19, 15));
+  aim(B.RightArm, B.RightForeArm, sub(14, 12)); aim(B.RightForeArm, B.RightHand, sub(16, 14)); aim(B.RightHand, B.RightHandMiddle1, sub(20, 16));
+  aim(B.LeftUpLeg, B.LeftLeg, sub(25, 23)); aim(B.LeftLeg, B.LeftFoot, sub(27, 25)); aim(B.LeftFoot, B.LeftToeBase, sub(31, 27));
+  aim(B.RightUpLeg, B.RightLeg, sub(26, 24)); aim(B.RightLeg, B.RightFoot, sub(28, 26)); aim(B.RightFoot, B.RightToeBase, sub(32, 28));
+  // 발을 바닥에 붙이고 점프 높이/좌우 이동 반영
+  actor.position.y += restFoot - footMin() + root.air;
+  actor.position.x += root.dx;
+  actor.updateMatrixWorld(true);
+  const hp = wp(B.Hips); blob.position.x = hp.x; blob.position.z = hp.z;
+  blob.scale.setScalar(1 / (1 + root.air * 1.5)); blob.material.opacity = .35 / (1 + root.air * 2);
+}
+
+// ---------------------------------------------------------------- 재생 시퀀스
+// 절도 모드: 2프레임씩 끊어 재생(투스) + 빠른 동작이 끝나는 순간 잠깐 정지(홀드)
+function buildSeq(clip, mode) {
+  const n = clip.f.length, s = clip.speed;
+  if (mode === 'raw') return null;
+  const hold = new Map();
+  for (let i = 2; i < n - 2; i++) {
+    if (s[i] > 2.6 && s[i] >= s[i - 1] && s[i] >= s[i + 1]) {
+      let j = i; while (j < n - 1 && s[j] > s[i] * .35) j++;
+      hold.set(Math.min(n - 1, j), 7);
+    }
+  }
+  const seq = [];
+  for (let i = 0; i < n; i += 2) {
+    seq.push(i, i);
+    for (const [j, k] of hold) if (j === i || j === i + 1) for (let q = 0; q < k; q++) seq.push(j);
+  }
+  return seq;
+}
+const CAMS = [
+  { p: [0, 1.25, 4.1], l: [0, .95, 0], push: .5 },
+  { p: [1.9, .75, 3.3], l: [0, 1.0, 0], push: .3 },
+  { p: [-.6, 1.5, 3.7], l: [0, .9, 0], push: .4 },
+  { p: [0, .45, 4.6], l: [0, 1.25, 0], push: .2 },
+  { p: [-2.2, 1.1, 3.2], l: [0, .95, 0], push: .4 },
+  { p: [1.0, 1.3, 3.4], l: [0, .95, 0], push: .5 },
+];
+const cam = new THREE.PerspectiveCamera(40, W / H, .05, 40);
+let mode = new URLSearchParams(location.search).get('mode') || 'snap', slow = false;
+let seqs = P.clips.map(c => buildSeq(c, mode));
+const lenOf = i => (seqs[i] ? seqs[i].length : P.clips[i].f.length) / P.fps;
+
+document.querySelectorAll('#ui button').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.dataset.m) {
+    mode = btn.dataset.m; seqs = P.clips.map(c => buildSeq(c, mode));
+    document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b === btn));
+  } else { slow = !slow; btn.classList.toggle('on', slow); }
+}));
+
+// ---------------------------------------------------------------- 포스트 (저해상도 + 15비트 색 + 디더링)
+const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType });
+const post = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: rt.texture } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    float b2(vec2 a){ a = floor(a); return fract(dot(a, vec2(.5, a.y * .75))); }
+    float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
+    void main(){
+      vec4 c = linearToOutputTexel(texture2D(tDiffuse, vUv));
+      vec2 d = vUv - .5; c.rgb *= 1. - dot(d, d) * .8;
+      c.rgb = floor(c.rgb * 31. + b4(gl_FragCoord.xy)) / 31.;
+      gl_FragColor = vec4(c.rgb, 1.);
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const postScene = new THREE.Scene(); postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+// ---------------------------------------------------------------- 루프
+const FIX = new URLSearchParams(location.search).get('t');
+let clock = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  clock += dt * (slow ? .5 : 1);
+  let t = FIX !== null ? +FIX : clock;
+  const total = P.clips.reduce((s, _, i) => s + lenOf(i), 0);
+  t %= total;
+  let ci = 0; while (t >= lenOf(ci)) { t -= lenOf(ci); ci++; }
+  const clip = P.clips[ci], seq = seqs[ci];
+  const ft = seq ? seq[Math.min(seq.length - 1, Math.floor(t * P.fps))] : Math.min(clip.f.length - 1.001, t * P.fps);
+  applyPose(readFrame(clip, ft));
+  const c = CAMS[ci % CAMS.length], k = t / lenOf(ci);
+  const look = V(...c.l); look.x += actor.position.x - base.x;
+  cam.position.set(...c.p).lerp(look, c.push * k * .25);
+  cam.position.x += Math.sin(clock * .7) * .02;
+  cam.lookAt(look);
+  subEl.textContent = clip.name;
+  renderer.setRenderTarget(rt); renderer.render(scene, cam);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+requestAnimationFrame(frame);
+window.DBG = { THREE, B, P, actor }; window.READY = true;
+</script>
+</body>
+</html>
