@@ -61,7 +61,7 @@ def ik_elbow(sh, wr, U, Fa, pole):
     pp = pole - n * np.dot(pole, n); pl = np.linalg.norm(pp)
     pp = pp / pl if pl > 1e-6 else np.array([0, -1., 0])
     return sh + n * a + pp * b
-def enhance_punches(P, fps, log):
+def enhance_punches(P, fps, log, events):
     n = len(P)
     for sh, el, wr, hd in [(11, 13, 15, 19), (12, 14, 16, 20)]:
         U = np.percentile(np.linalg.norm(P[:, el] - P[:, sh], axis=1), 95)
@@ -84,6 +84,7 @@ def enhance_punches(P, fps, log):
             # 흐릿한 주먹은 감지가 늦으므로, 뻗기 시작해 45%에 도달한 시점을 실제 타격 시점으로 본다
             he = next(t for t in range(s0, h + 1) if r[t] - r[s0] >= .45 * (r[h] - r[s0]))
             he = max(s0 + 1, he)
+            events.append([int(he), 'L' if wr == 15 else 'R', round(float((r[h] - r[s0]) / A), 2)])
             dur = he - s0; Ds = min(dur, 4)                            # 뻗는 시간은 최대 4프레임(≈0.07초)
             start_rel = P[s0, wr] - P[s0, sh]
             for t in range(s0, min(n, he + 1)):
@@ -131,8 +132,9 @@ for s, e, name in CLIPS:
     P = fix_depth(P, fps)                                             # 뼈 길이 고정으로 깊이 역산
     P[..., :2] = one_euro(P[..., :2], fps, mincut=2.5, beta=1.2)
     P[..., 2:] = one_euro(P[..., 2:], fps, mincut=1.2, beta=.6)
-    hitlog = []
-    if name != '도약': P = enhance_punches(P, fps, hitlog); print(name or '-', '타격 감지 (왼/오):', hitlog)
+    hitlog = []; events = []
+    if name != '도약': P = enhance_punches(P, fps, hitlog, events)
+    events.sort(); print(name or '-', '타격 감지 (왼/오):', hitlog)
     foot = Im[:, [27, 28, 29, 30, 31, 32], 1].max(1)
     air = (name == '도약') * one_euro(np.clip((np.percentile(foot, 90) - foot) * m_per - .04, 0, None), fps, 2, 1)
     speed = np.r_[0, np.linalg.norm(np.diff(P[:, [15, 16, 27, 28]] - P[:, [23]], axis=0), axis=2).max(1)] * fps
@@ -140,7 +142,7 @@ for s, e, name in CLIPS:
     r3 = lambda a_: [round(float(v), 3) for v in a_]
     out.append({'name': name, 'src': [s, e],
                 'f': [[round(float(v), 3) for v in P[i, KEEP].ravel()] for i in range(len(P))],
-                'air': r3(air), 'dx': [0] * len(P), 'speed': [round(float(v), 2) for v in speed],
+                'hits': events, 'air': r3(air), 'dx': [0] * len(P), 'speed': [round(float(v), 2) for v in speed],
                 # 원본 카메라 재현용 (프레임별): 화면 세로가 담는 실제 높이(m), 엉덩이의 화면 위치(세로 기준 단위)
                 'cam': {'visH': r3(m_per), 'hx': [round(float(v), 4) for v in hx], 'hy': [round(float(v), 4) for v in hy]}})
 json.dump({'fps': fps, 'keep': KEEP, 'clips': out}, open(dst, 'w'), separators=(',', ':'))
