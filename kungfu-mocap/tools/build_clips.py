@@ -27,6 +27,32 @@ def one_euro(x, rate, mincut, beta, dcut=1.0):
         return y
     return (run(x) + run(x[::-1])[::-1]) / 2
 
+# 뼈 길이로 깊이 역산: 화면에서 짧아 보인 만큼 카메라 쪽(앞/뒤)으로 기울어졌다고 본다.
+# 부호(앞/뒤)만 3D 추정값에서 가져오므로 정면에서 본 관절 위치가 원본 영상과 정확히 겹친다.
+CHAIN = [  # (부모, 자식, 표준 길이 m) — 부모부터 순서대로
+    ('hipC', 23, .13), ('hipC', 24, .13), ('hipC', 'shC', .50), ('shC', 11, .17), ('shC', 12, .17),
+    (11, 13, .29), (13, 15, .26), (15, 19, .09), (12, 14, .29), (14, 16, .26), (16, 20, .09),
+    (23, 25, .43), (25, 27, .42), (27, 29, .07), (27, 31, .15), (24, 26, .43), (26, 28, .42), (28, 30, .07), (28, 32, .15)]
+HEAD = [0, 7, 8]
+def fix_depth(P, rate):
+    n = len(P); Z = {}; X = {}
+    def xy(k): return P[:, [23, 24]].mean(1)[:, :2] if k == 'hipC' else P[:, [11, 12]].mean(1)[:, :2] if k == 'shC' else P[:, k, :2]
+    def zr(k): return P[:, [23, 24], 2].mean(1) if k == 'hipC' else P[:, [11, 12], 2].mean(1) if k == 'shC' else P[:, k, 2]
+    Z['hipC'] = np.zeros(n)
+    for a, b, std in CHAIN:
+        d2 = np.linalg.norm(xy(b) - xy(a), axis=1)
+        L = max(std * .75, np.percentile(d2, 98))                     # 영상에서 측정한 길이 우선
+        mag = np.sqrt(np.clip(L * L - d2 * d2, 0, None))
+        sgn = one_euro(zr(b) - zr(a), rate, 1.0, .5)                  # 부호 판단용 (튀지 않게 스무딩)
+        w = np.clip(np.abs(sgn) / .04, 0, 1)                          # 애매하면 깊이를 줄여 뒤집힘 방지
+        Z[b] = Z[a] + np.sign(sgn) * mag * w
+    out = P.copy()
+    for k, z in Z.items():
+        if isinstance(k, int): out[:, k, 2] = z
+    shz = (Z[11] + Z[12]) / 2
+    for k in HEAD: out[:, k, 2] = shz + (P[:, k, 2] - P[:, [11, 12], 2].mean(1))
+    return out
+
 out = []
 for s, e, name in CLIPS:
     Wd = np.array([F[i]['w'] for i in range(s, e)], float)         # 미터, 엉덩이 중심, y 아래
@@ -41,23 +67,28 @@ for s, e, name in CLIPS:
             for c in range(2): Im[~ok, j, c] = np.interp(t[~ok], t[ok], Im[ok, j, c])
     Im[..., 0] *= ASPECT                                              # 가로세로 비율 보정 (단위: 화면 높이)
     body = np.linalg.norm(Im[:, [11, 12]].mean(1) - Im[:, [27, 28]].mean(1), axis=1)
-    m_per = 1.3 / np.median(body)                                     # 어깨~발목 ≈ 1.3m
+    # 프레임별 화면 배율: 여러 뼈의 2D 길이 합을 천천히 따라가게 (카메라 줌/접근 대응)
+    SEG = [(11, 13), (13, 15), (12, 14), (14, 16), (23, 25), (25, 27), (24, 26), (26, 28), (11, 23), (12, 24), (11, 12), (23, 24)]
+    S = sum(np.linalg.norm(Im[:, a_] - Im[:, b_], axis=1) for a_, b_ in SEG)
+    S = one_euro(S, fps, 1.0, 0.)
+    m_per = (1.3 * np.median(S) / np.median(body)) / S                # 프레임별 (m / 화면 높이)
     hip = Im[:, [23, 24]].mean(1, keepdims=True)
     P = np.empty_like(Wd)
-    P[..., 0] = (Im[..., 0] - hip[..., 0]) * m_per                    # 화면 평면: 2D 좌표 (정확)
-    P[..., 1] = -(Im[..., 1] - hip[..., 1]) * m_per
-    P[..., 2] = -Wd[..., 2]                                           # 깊이: 3D 추정값
+    P[..., 0] = (Im[..., 0] - hip[..., 0]) * m_per[:, None]           # 화면 평면: 2D 좌표 (정확)
+    P[..., 1] = -(Im[..., 1] - hip[..., 1]) * m_per[:, None]
+    P[..., 2] = -Wd[..., 2]                                           # 깊이: 3D 추정값 (부호 참고용)
+    P = fix_depth(P, fps)                                             # 뼈 길이 고정으로 깊이 역산
     P[..., :2] = one_euro(P[..., :2], fps, mincut=2.5, beta=1.2)
     P[..., 2:] = one_euro(P[..., 2:], fps, mincut=1.2, beta=.6)
-    # 이동/점프 (카메라는 클립 안에서 고정)
-    hipx = one_euro(hip[:, 0, 0], fps, 1.5, 1.0)
-    dx = np.clip((hipx - hipx[0]) * m_per, -1.5, 1.5)
     foot = Im[:, [27, 28, 29, 30, 31, 32], 1].max(1)
     air = (name == '도약') * one_euro(np.clip((np.percentile(foot, 90) - foot) * m_per - .04, 0, None), fps, 2, 1)
     speed = np.r_[0, np.linalg.norm(np.diff(P[:, [15, 16, 27, 28]] - P[:, [23]], axis=0), axis=2).max(1)] * fps
+    hx = one_euro(hip[:, 0, 0] - ASPECT / 2, fps, 1.5, 1.0); hy = one_euro(hip[:, 0, 1] - .5, fps, 1.5, 1.0)
+    r3 = lambda a_: [round(float(v), 3) for v in a_]
     out.append({'name': name, 'src': [s, e],
                 'f': [[round(float(v), 3) for v in P[i, KEEP].ravel()] for i in range(len(P))],
-                'air': [round(float(v), 3) for v in air], 'dx': [round(float(v), 3) for v in dx],
-                'speed': [round(float(v), 2) for v in speed]})
+                'air': r3(air), 'dx': [0] * len(P), 'speed': [round(float(v), 2) for v in speed],
+                # 원본 카메라 재현용 (프레임별): 화면 세로가 담는 실제 높이(m), 엉덩이의 화면 위치(세로 기준 단위)
+                'cam': {'visH': r3(m_per), 'hx': [round(float(v), 4) for v in hx], 'hy': [round(float(v), 4) for v in hy]}})
 json.dump({'fps': fps, 'keep': KEEP, 'clips': out}, open(dst, 'w'), separators=(',', ':'))
 print([(c['name'], len(c['f']), round(max(c['speed']), 1)) for c in out])

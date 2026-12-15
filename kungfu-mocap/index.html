@@ -263,10 +263,14 @@ function buildSeq(clip, mode) {
   }
   return seq;
 }
-const CAMS = [
-  { p: [0, 1.0, 4.4], l: [0, .92, 0], push: 0 },
-];
-const cam = new THREE.PerspectiveCamera(40, W / H, .05, 40);
+// 원본 영상과 같은 구도: 몸 크기·화면 위치가 같아지도록 카메라 거리와 위치를 역산
+const FOV = 40, TANH = Math.tan(FOV / 2 * Math.PI / 180);
+// 프레임마다 원본 카메라와 같은 구도가 되도록: 엉덩이 화면 위치와 몸 크기를 맞춘다
+function clipCam(c, i, hip) {
+  const visH = c.cam.visH[i], d = visH / (2 * TANH);
+  return V(hip.x - c.cam.hx[i] * visH, hip.y + c.cam.hy[i] * visH, hip.z + d);
+}
+const cam = new THREE.PerspectiveCamera(FOV, W / H, .05, 40);
 let mode = new URLSearchParams(location.search).get('mode') || 'raw', slow = false;
 let seqs = P.clips.map(c => buildSeq(c, mode));
 const lenOf = i => (seqs[i] ? seqs[i].length : P.clips[i].f.length) / P.fps;
@@ -312,10 +316,8 @@ function frame(now) {
   const clip = P.clips[ci], seq = seqs[ci];
   const ft = seq ? seq[Math.min(seq.length - 1, Math.floor(t * P.fps))] : Math.min(clip.f.length - 1.001, t * P.fps);
   applyPose(readFrame(clip, ft));
-  const c = CAMS[ci % CAMS.length], k = t / lenOf(ci);
-  const look = V(...c.l);
-  cam.position.set(...c.p).lerp(look, c.push * k * .25);
-  cam.lookAt(look);
+  const cp = clipCam(clip, Math.min(clip.f.length - 1, Math.round(ft)), wp(B.Hips));
+  cam.position.copy(cp); cam.lookAt(cp.x, cp.y, cp.z - 1);
   if (ZOOM) { const h = wp(B[ZOOM]); cam.position.set(h.x + .15, h.y + .15, h.z + .55); cam.lookAt(h); }
   subEl.textContent = clip.name;
   renderer.setRenderTarget(rt); renderer.render(scene, cam);
