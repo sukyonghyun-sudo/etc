@@ -22,8 +22,8 @@
 <div id="stage">
   <div id="sub"></div>
   <div id="ui">
-    <button data-m="raw">원본 모션</button>
-    <button data-m="snap" class="on">절도 모드</button>
+    <button data-m="raw" class="on">원본 모션</button>
+    <button data-m="snap">절도 모드</button>
     <button data-s="1">0.5×</button>
   </div>
   <div id="cred">3D 모델 (CC BY): endonoriko · Sketchfab — 영상에서 AI 포즈 추출</div>
@@ -175,6 +175,21 @@ const restHip = basis(V().subVectors(wp(B.LeftUpLeg), wp(B.RightUpLeg)), restUp)
 const restChest = basis(V().subVectors(wp(B.LeftArm), wp(B.RightArm)), restUp);
 
 const restHead = restHip.clone();
+const CURL = +(new URLSearchParams(location.search).get('curl') || 1);
+// 손가락을 말아 주먹 쥐기 (손 옆 방향 축으로 손바닥 쪽으로 굽힘)
+for (const side of ['Left', 'Right']) {
+  const hand = B[side + 'Hand'];
+  const across = V().subVectors(wp(bone(side + 'HandIndex1')), wp(bone(side + 'HandPinky1'))).normalize();
+  const along = V().subVectors(wp(bone(side + 'HandMiddle1')), wp(hand)).normalize();
+  for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'])
+    for (let k = 1; k <= 3; k++) {
+      const b = bone(side + 'Hand' + f + k); if (!b) continue;
+      const ang = f === 'Thumb' ? [0, .5, .7, .6][k] : [0, 1.45, 1.7, 1.1][k];
+      const axis = (f === 'Thumb' ? along : across).clone().multiplyScalar(CURL * (f === 'Thumb' ? -1 : 1) * (side === 'Left' ? 1 : -1));
+      const qW = new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(wq(b));
+      setWorldQ(b, qW); rest.get(b).q.copy(b.quaternion);
+    }
+}
 const FOOTS = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'];
 const footMin = () => Math.min(...FOOTS.map(n => wp(B[n]).y));
 const restFoot = footMin();
@@ -236,9 +251,9 @@ function buildSeq(clip, mode) {
   if (mode === 'raw') return null;
   const hold = new Map();
   for (let i = 2; i < n - 2; i++) {
-    if (s[i] > 2.6 && s[i] >= s[i - 1] && s[i] >= s[i + 1]) {
-      let j = i; while (j < n - 1 && s[j] > s[i] * .35) j++;
-      hold.set(Math.min(n - 1, j), 7);
+    if (s[i] > 6 && s[i] >= s[i - 1] && s[i] >= s[i + 1]) {
+      let j = i; while (j < n - 1 && s[j] > s[i] * .3) j++;
+      hold.set(Math.min(n - 1, j), 14);
     }
   }
   const seq = [];
@@ -249,15 +264,10 @@ function buildSeq(clip, mode) {
   return seq;
 }
 const CAMS = [
-  { p: [0, 1.25, 4.1], l: [0, .95, 0], push: .5 },
-  { p: [1.9, .75, 3.3], l: [0, 1.0, 0], push: .3 },
-  { p: [-.6, 1.5, 3.7], l: [0, .9, 0], push: .4 },
-  { p: [0, .45, 4.6], l: [0, 1.25, 0], push: .2 },
-  { p: [-2.2, 1.1, 3.2], l: [0, .95, 0], push: .4 },
-  { p: [1.0, 1.3, 3.4], l: [0, .95, 0], push: .5 },
+  { p: [0, 1.0, 4.4], l: [0, .92, 0], push: 0 },
 ];
 const cam = new THREE.PerspectiveCamera(40, W / H, .05, 40);
-let mode = new URLSearchParams(location.search).get('mode') || 'snap', slow = false;
+let mode = new URLSearchParams(location.search).get('mode') || 'raw', slow = false;
 let seqs = P.clips.map(c => buildSeq(c, mode));
 const lenOf = i => (seqs[i] ? seqs[i].length : P.clips[i].f.length) / P.fps;
 
@@ -288,7 +298,8 @@ const postScene = new THREE.Scene(); postScene.add(new THREE.Mesh(new THREE.Plan
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 // ---------------------------------------------------------------- 루프
-const FIX = new URLSearchParams(location.search).get('t');
+let FIX = new URLSearchParams(location.search).get('t');
+const ZOOM = new URLSearchParams(location.search).get('zoom');   // 디버그: 특정 뼈 클로즈업
 let clock = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -302,16 +313,16 @@ function frame(now) {
   const ft = seq ? seq[Math.min(seq.length - 1, Math.floor(t * P.fps))] : Math.min(clip.f.length - 1.001, t * P.fps);
   applyPose(readFrame(clip, ft));
   const c = CAMS[ci % CAMS.length], k = t / lenOf(ci);
-  const look = V(...c.l); look.x += actor.position.x - base.x;
+  const look = V(...c.l);
   cam.position.set(...c.p).lerp(look, c.push * k * .25);
-  cam.position.x += Math.sin(clock * .7) * .02;
   cam.lookAt(look);
+  if (ZOOM) { const h = wp(B[ZOOM]); cam.position.set(h.x + .15, h.y + .15, h.z + .55); cam.lookAt(h); }
   subEl.textContent = clip.name;
   renderer.setRenderTarget(rt); renderer.render(scene, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 requestAnimationFrame(frame);
-window.DBG = { THREE, B, P, actor }; window.READY = true;
+window.DBG = { THREE, B, P, actor, setT: v => { FIX = v; } }; window.READY = true;
 </script>
 </body>
 </html>
