@@ -10,7 +10,7 @@
   #stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000}
   #stage canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:calc(var(--u)*4.5)}
-  #cred{position:absolute;top:1.5%;right:3%;text-align:right;color:#fff;opacity:.3;font-size:calc(var(--u)*2.3);pointer-events:none}
+  #cred{position:absolute;top:1.5%;right:3%;max-width:58%;text-align:right;line-height:1.25;color:#fff;opacity:.3;font-size:calc(var(--u)*2.3);pointer-events:none}
   #hud{position:absolute;left:4%;top:3%;color:#fff;font-weight:800;font-size:calc(var(--u)*4.2);text-shadow:0 0 4px #000;pointer-events:none}
   #hud span{color:#ffd24a}
   #combo{position:absolute;right:5%;top:22%;color:#ffd24a;font-weight:900;font-style:italic;font-size:calc(var(--u)*10);line-height:1;text-align:right;pointer-events:none;
@@ -54,10 +54,10 @@
       <button data-a="jump" style="right:0;bottom:72%;width:calc(var(--u)*11);height:calc(var(--u)*11)">점프</button>
     </div>
   </div>
-  <div id="hint">이동 WASD·방향키 · 주먹 J(연타) · 벽권 K · 팔극 L · 연환 I · 점프 Space · 카메라 Q/E</div>
-  <div id="cred">3D 모델 (CC BY): endonoriko · Sketchfab — 동작은 실제 영상에서 AI 추출</div>
+  <div id="hint">이동 WASD (Shift 걷기) · 주먹 J(연타) · 벽권 K · 팔극 L · 연환 I · 점프 Space · 카메라 Q/E·우클릭 드래그</div>
+  <div id="cred">3D 모델 (CC BY): endonoriko · 걷기/달리기 모션: enzinogenie "Basic Human Male" (CC BY) · Sketchfab — 무술 동작은 실제 영상에서 AI 추출</div>
   <div id="start"><b>武 道 館</b><div>탭해서 시작</div>
-    <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>J</kbd> 주먹(연타) · <kbd>K</kbd> 벽권 · <kbd>L</kbd> 팔극 · <kbd>I</kbd> 연환 · <kbd>Space</kbd> 점프<br>모바일: 왼쪽 조이스틱 · 오른쪽 버튼<br>목인장과 샌드백을 쳐 보세요 · 소리 있음</div></div>
+    <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 (<kbd>Shift</kbd> 걷기) · <kbd>J</kbd> 주먹(연타) · <kbd>K</kbd> 벽권 · <kbd>L</kbd> 팔극 · <kbd>I</kbd> 연환 · <kbd>Space</kbd> 점프<br>모바일: 왼쪽 조이스틱 · 오른쪽 버튼 · 화면 드래그로 카메라<br>목인장과 샌드백을 쳐 보세요 · 소리 있음</div></div>
   <div id="load">불러오는 중…</div>
 </div>
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
@@ -75,7 +75,7 @@ stage.prepend(renderer.domElement);
 function fit() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   stage.style.width = W * s + 'px'; stage.style.height = H * s + 'px';
-  stage.style.setProperty('--u', (Math.min(W, H * .5625) * s / 100) + 'px');
+  stage.style.setProperty('--u', (W * s / 100) + 'px');
 }
 addEventListener('resize', fit); fit();
 addEventListener('unhandledrejection', e => { loadEl.textContent = '불러오기 오류: ' + (e.reason?.message || e.reason); });
@@ -289,6 +289,25 @@ function applyPose(px, pz, air) {
   blob.position.set(px, .005, pz); blob.scale.setScalar(1 / (1 + air * 1.5)); blob.material.opacity = .35 / (1 + air * 2);
 }
 
+// ================================================================ 이동 모션 (걷기·달리기 모캡, 같은 관절 파이프라인)
+const LOCO = await fetch('loco.json').then(r => r.json());
+const mkJ = () => { const o = {}; for (const k of P.keep) o[k] = V(); return o; };
+const LW = mkJ(), LR = mkJ();
+function readLoop(dst, clip, ph) {          // ph: 0..1 한 주기
+  const n = clip.f.length, t = (((ph % 1) + 1) % 1) * n, i0 = Math.floor(t) % n, i1 = (i0 + 1) % n, a = t - Math.floor(t), f0 = clip.f[i0], f1 = clip.f[i1];
+  for (const k of P.keep) { const i = KI[k] * 3; dst[k].set(f0[i] + (f1[i] - f0[i]) * a, f0[i + 1] + (f1[i + 1] - f0[i + 1]) * a, f0[i + 2] + (f1[i + 2] - f0[i + 2]) * a); }
+}
+function centerHip(S) { const m = V().addVectors(S[23], S[24]).multiplyScalar(.5); for (const k of P.keep) S[k].sub(m); }
+function rotY(S, a) { const ax = V(0, 1, 0); for (const k of P.keep) S[k].applyAxisAngle(ax, a); }
+// 발이 가장 앞으로 나간 순간(뒤꿈치 착지) 위상
+const peakPh = (clip, j) => { let b = -1e9, bi = 0; clip.f.forEach((f, i) => { if (f[KI[j] * 3 + 2] > b) { b = f[KI[j] * 3 + 2]; bi = i; } }); return bi / clip.f.length; };
+const WALK = LOCO.walk, RUN = LOCO.run;
+const WALK_V = 1.55, RUN_V = 3.4;            // 디딤발 속도로 잰 원본 이동 속도 (m/s)
+const STRIDE_W = WALK_V * WALK.f.length / 60, STRIDE_R = RUN_V * RUN.f.length / 60;
+const RUN_OFF = peakPh(RUN, 27) - peakPh(WALK, 27);
+const STRIKES = [peakPh(WALK, 27), peakPh(WALK, 28)];
+readLoop(LW, WALK, 0); const LOCO_FWD = Math.atan2(...(() => { const v = V().crossVectors(V().subVectors(LW[11], LW[12]), V(0, 1, 0)); return [v.x, v.z]; })());
+
 // ================================================================ 기술 목록 (영상 구간)
 const C = P.clips;
 function facingOf(clip, f) { readInto(tmpJ, clip, f); const l = V().subVectors(tmpJ[11], tmpJ[12]), up = V(0, 1, 0); const v = V().crossVectors(l, up); return Math.atan2(v.x, v.z); }
@@ -301,7 +320,7 @@ const MOVES = {};
 // 일자충권: 주먹 하나씩 끊은 연타 구간
 MOVES.punch = PH.map((h, i) => {
   const a = i === 0 ? h[0] - 9 : Math.round((PH[i - 1][0] + h[0]) / 2), b = i === PH.length - 1 ? h[0] + 12 : Math.round((h[0] + PH[i + 1][0]) / 2);
-  return { name: '일자충권', clip: C[2], a, b: Math.max(b, h[0] + 6), hits: [h], fwd: IDLE.fwd, reach: .62, rate: 1.15, lunge: .1 };
+  return { name: '일자충권', clip: C[2], a, b: Math.max(b, h[0] + 6), hits: [h], fwd: IDLE.fwd, reach: .5, rate: 1.15, lunge: .1 };
 });
 function mk(name, ci, a, b, extra = {}) {
   const c = C[ci], hits = uniqHits(c).filter(h => h[0] >= a && h[0] <= b);
@@ -318,6 +337,7 @@ MOVES.jump.fwd = facingOf(C[3], 40);
 const targets = [];
 const woodTex = canvasTex(32, 64, (g, w, h) => { g.fillStyle = '#6b4226'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { g.fillStyle = `rgba(30,15,5,${.15 + Math.random() * .2})`; g.fillRect(0, y, w, 1); } noise(g, w, h, 20, 9); });
 const woodMat = L({ map: woodTex });
+function fadeable(g) { g.traverse(o => { if (o.isMesh) { o.material = psx(o.material.clone()); o.material.transparent = true; } }); }
 function dummy(x, z, ry) {
   const g = new THREE.Group(), pivot = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.add(pivot);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .14, 1.7, 8), woodMat); trunk.position.y = .95; pivot.add(trunk);
@@ -327,7 +347,7 @@ function dummy(x, z, ry) {
   }
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(.035, .03, .5, 5), woodMat); leg.position.set(0, .45, .25); leg.rotation.x = 1.1; pivot.add(leg);
   const baseM = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .5), L({ color: 0x2a1a10 })); baseM.position.y = .04; g.add(baseM);
-  scene.add(g); targets.push({ g, pivot, x, z, r: .17, y0: .5, y1: 1.85, ang: V(), vel: V(), k: 260, c: 9, name: '목인장' });
+  fadeable(g); scene.add(g); targets.push({ g, pivot, x, z, r: .17, y0: .5, y1: 1.85, ang: V(), vel: V(), k: 260, c: 9, name: '목인장' });
 }
 function sandbag(x, z) {
   const g = new THREE.Group(); g.position.set(x, 0, z);
@@ -336,7 +356,7 @@ function sandbag(x, z) {
   const rope = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .9, 4), L({ color: 0x998866 })); rope.position.y = -.45; pivot.add(rope);
   const bag = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, 1.1, 8), L({ map: canvasTex(32, 32, (g2, w, h) => { g2.fillStyle = '#7a2418'; g2.fillRect(0, 0, w, h); g2.fillStyle = '#3a1008'; g2.fillRect(0, 4, w, 3); g2.fillRect(0, h - 7, w, 3); noise(g2, w, h, 30, 4); }) }));
   bag.position.y = -1.45; pivot.add(bag);
-  scene.add(g); targets.push({ g, pivot, x, z, r: .22, y0: .5, y1: 2.1, ang: V(), vel: V(), k: 18, c: 1.2, name: '샌드백', swing: true });
+  fadeable(g); scene.add(g); targets.push({ g, pivot, x, z, r: .22, y0: .5, y1: 2.1, ang: V(), vel: V(), k: 18, c: 1.2, name: '샌드백', swing: true });
 }
 dummy(1.4, -1.3, -.5); dummy(-2.3, .6, .8); dummy(-.4, 2.8, 2.6); sandbag(2.3, 1.7);
 
@@ -438,7 +458,7 @@ const sfx = {
   wood(st) { if (!ac) return; const t = ac.currentTime; osc('square', 420, 300, t, .08, .18); osc('sine', 160, 60, t, .2, .8 * (.6 + st)); nz(t, .05, .5, 'bandpass', 2500, 1200, 1.2); },
   bag(st) { if (!ac) return; const t = ac.currentTime; osc('sine', 110, 40, t, .28, 1 * (.6 + st)); nz(t, .18, .45, 'lowpass', 1400, 150); },
   land() { if (!ac) return; const t = ac.currentTime; osc('sine', 90, 30, t, .4, .9); nz(t, .3, .35, 'lowpass', 1200, 80); },
-  step() { if (!ac) return; nz(ac.currentTime, .05, .08, 'lowpass', 700, 200); },
+  step(r = 0) { if (!ac) return; const t = ac.currentTime; nz(t, .06, .1 + r * .08, 'lowpass', 900, 160); osc('sine', 120, 60, t, .07, .12 + r * .1); },
   gong() { if (!ac) return; const t = ac.currentTime; for (const [f, v] of [[110, .25], [167, .14], [233, .1], [298, .07], [421, .05]]) osc('sine', f, f * .985, t, 2.6, v); },
   kiai() { if (!ac) return; const t = ac.currentTime; osc('sawtooth', 300, 180, t, .18, .06); },
 };
@@ -460,7 +480,20 @@ const KEYMAP = { KeyJ: 'punch', KeyK: 'split', KeyL: 'baji', KeyI: 'lian', Space
 addEventListener('keydown', e => { if (e.repeat) return; keys.add(e.code); if (KEYMAP[e.code]) { pressed.push(KEYMAP[e.code]); e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-stage.addEventListener('mousedown', e => { if (e.button === 0 && !e.target.closest('button') && started) pressed.push('punch'); });
+let drag = null;
+stage.addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('mousedown', e => {
+  if (e.target.closest('button') || !started) return;
+  if (e.button === 0) pressed.push('punch'); else drag = { x: e.clientX, y: e.clientY };
+});
+addEventListener('mousemove', e => { if (!drag) return; orbit(e.clientX - drag.x, e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY; });
+addEventListener('mouseup', () => drag = null);
+let tdrag = null;
+stage.addEventListener('touchstart', e => { if (tdrag || e.target.closest('#stick,#btns,#start')) return; const t = e.changedTouches[0]; tdrag = { id: t.identifier, x: t.clientX, y: t.clientY }; }, { passive: true });
+stage.addEventListener('touchmove', e => { if (!tdrag) return; for (const t of e.changedTouches) if (t.identifier === tdrag.id) { orbit((t.clientX - tdrag.x) * 1.3, (t.clientY - tdrag.y) * 1.3); tdrag.x = t.clientX; tdrag.y = t.clientY; e.preventDefault(); } }, { passive: false });
+const tEnd = e => { if (tdrag) for (const t of e.changedTouches) if (t.identifier === tdrag.id) tdrag = null; };
+stage.addEventListener('touchend', tEnd); stage.addEventListener('touchcancel', tEnd);
+function orbit(dx, dy) { const k = 4.5 / stage.clientWidth; camYaw -= dx * k; refYaw -= dx * k; camPitch = Math.max(.02, Math.min(.95, camPitch + dy * k * .7)); manualT = 0; }
 const stick = { x: 0, y: 0, id: null }; const stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
 function stickMove(t) {
   const r = stickEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
@@ -481,15 +514,17 @@ const startEl = document.getElementById('start');
 startEl.addEventListener('click', () => { startEl.remove(); started = true; try { initAudio(); sfx.gong(); } catch (_) { } });
 
 // ================================================================ 게임 상태
-const player = { x: 0, z: .8, heading: Math.PI, speed: 0, phase: 0 };
+const player = { x: 0, z: .8, heading: Math.PI, speed: 0, phase: 0, loco: 0 };
 let state = { kind: 'free' };            // free | move
 let comboIdx = 0, queued = null, score = 0, combo = 0, comboTimer = 0;
 let snap = null, blendT = 1;               // 상태 전환 블렌드
-let camYaw = Math.PI, hitStop = 0, shakeT = 0, shakeAmp = 0, impactT = 9, impactSt = 0, impactP = V(), slowT = 0;
+let camYaw = Math.PI, camPitch = .3, refYaw = Math.PI, camD = 3.0, CAM_D = W < H ? 3.7 : 3.0, CAM_FOV = W < H ? 62 : 48, manualT = 9, lockT = null; const piv = V(0, 1.15, .8);
+let hitStop = 0, shakeT = 0, shakeAmp = 0, impactT = 9, impactSt = 0, impactP = V(), slowT = 0;
 const scoreEl = document.getElementById('score'), comboEl = document.getElementById('combo'), moveEl = document.getElementById('move');
 function showCombo() { comboEl.innerHTML = combo >= 2 ? `${combo}<small>連擊</small>` : ''; comboEl.classList.remove('go'); void comboEl.offsetWidth; comboEl.classList.add('go'); }
 function showMove(n) { moveEl.textContent = n; moveEl.classList.remove('go'); void moveEl.offsetWidth; moveEl.classList.add('go'); }
-function takeSnap() { snap = {}; for (const k of P.keep) snap[k] = J[k].clone(); blendT = 0; }
+const lastJ = mkJ(); let pendHits = null; const HD = 2;
+function takeSnap() { snap = {}; for (const k of P.keep) snap[k] = lastJ[k].clone(); blendT = 0; }
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function startMove(key) {
@@ -504,15 +539,16 @@ function startMove(key) {
   }
   let lungeV = V(Math.sin(player.heading), 0, Math.cos(player.heading)).multiplyScalar(def.lunge * .5);
   if (best && key !== 'jump') {
-    player.heading = best.a;
+    player.heading = best.a; lockT = best.t;
     const want = Math.max(-.2, best.d - best.t.r - def.reach);
     lungeV = V(Math.sin(best.a), 0, Math.cos(best.a)).multiplyScalar(Math.min(1.2, want));
   }
+  if (!best || key === 'jump') lockT = null;
   takeSnap();
   state = { kind: 'move', key, def, f: def.a, lunge: lungeV, from: V(player.x, 0, player.z), firstHit: def.hits.length ? def.hits[0][0] : def.b, hitDone: new Set() };
   if (key === 'jump') sfx.whoosh();
 }
-function contact(side, st) {
+function contact(side, st, late) {
   const p = wp(side === 'L' ? B.LeftHand : B.RightHand);
   let hit = null;
   for (const t of targets) {
@@ -524,7 +560,7 @@ function contact(side, st) {
   const dir = V(p.x - player.x, 0, p.z - player.z).normalize();
   hit.vel.addScaledVector(V(dir.z, 0, -dir.x), (hit.swing ? 2.2 : 5) * (.6 + st));   // 맞은 방향으로 기울어짐 (축 = 수평 직교)
   hit.swing ? sfx.bag(st) : sfx.wood(st);
-  const big = st > .3 || state.def.big;
+  const big = st > .3 || (!late && state.def.big);
   hitStop = big ? .13 : .07; shakeT = .3; shakeAmp = big ? .07 : .04; impactT = 0; impactSt = Math.min(1, .5 + st * 1.5); impactP.copy(p);
   if (big) slowT = .25;
   fx = { p: p.clone(), t: 0, st: Math.min(1, .45 + st), land: false };
@@ -533,12 +569,12 @@ function contact(side, st) {
 
 // ================================================================ 루프
 const cam = new THREE.PerspectiveCamera(48, W / H, .05, 40);
-let FIX = new URLSearchParams(location.search).get('t');
+let FIX = new URLSearchParams(location.search).get('t'); const MANUAL = new URLSearchParams(location.search).has('manual'); let camInit = false;
 let last = performance.now(), simT = 0, stepAcc = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  if (!MANUAL) requestAnimationFrame(frame);
   let dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (FIX !== null) dt = 1 / 60;
+  if (FIX !== null || MANUAL) dt = 1 / 60;
   if (ac && started) music();
   // 히트스톱 / 슬로모션
   let gdt = dt;
@@ -553,8 +589,11 @@ function frame(now) {
   if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
   ix += stick.x; iy -= stick.y;
   const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
-  if (keys.has('KeyQ')) camYaw += dt * 2; if (keys.has('KeyE')) camYaw -= dt * 2;
-  const cf = V(Math.sin(camYaw), 0, Math.cos(camYaw)), cr = V(-Math.cos(camYaw), 0, Math.sin(camYaw));
+  manualT += dt;
+  if (keys.has('KeyQ')) { camYaw += dt * 2.2; refYaw += dt * 2.2; manualT = 0; } if (keys.has('KeyE')) { camYaw -= dt * 2.2; refYaw -= dt * 2.2; manualT = 0; }
+  // 이동 기준 방향은 입력을 놓을 때만 카메라에 맞춤 (카메라가 따라 돌아도 진행 방향이 휘지 않게)
+  if (Math.hypot(ix, iy) < .1) refYaw = camYaw;
+  const cf = V(Math.sin(refYaw), 0, Math.cos(refYaw)), cr = V(-Math.cos(refYaw), 0, Math.sin(refYaw));
   const mv = cf.clone().multiplyScalar(iy).addScaledVector(cr, ix);
   const mvl = Math.min(1, mv.length());
 
@@ -564,31 +603,39 @@ function frame(now) {
     else queued = a;   // 다음 기술 예약 (연타)
   }
 
-  let air = 0;
+  let air = 0; const px0 = player.x, pz0 = player.z;
   if (state.kind === 'free') {
-    // 이동 + 회전
-    const target = mvl > .1 ? mvl * 2.4 : 0;
-    player.speed += (target - player.speed) * Math.min(1, dt * 10);
+    // 이동: 누르고 있으면 걷기 → 달리기로 가속, Shift는 걷기. 조이스틱은 기울기만큼.
+    const walkOnly = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const stickL = Math.hypot(stick.x, stick.y);
+    let target = 0;
+    if (mvl > .1) target = walkOnly ? WALK_V : stick.id !== null ? (stickL < .75 ? WALK_V * Math.min(1, stickL / .6) : WALK_V + (2.9 - WALK_V) * (stickL - .75) / .25) : 2.9;
+    player.speed += (target - player.speed) * Math.min(1, dt * (target > player.speed ? 3.2 : 9));
+    if (player.speed < .02 && target === 0) player.speed = 0;
     if (mvl > .1) {
       const ha = Math.atan2(mv.x, mv.z);
-      player.heading += angDiff(ha, player.heading) * Math.min(1, dt * 12);
-      player.x += Math.sin(ha) * player.speed * dt; player.z += Math.cos(ha) * player.speed * dt;
-      if (Math.abs(angDiff(player.heading, camYaw)) < 1.6) camYaw += angDiff(player.heading, camYaw) * Math.min(1, dt * .8);
+      player.heading += angDiff(ha, player.heading) * Math.min(1, dt * 10);
+      // 몸이 돌아가는 동안엔 덜 나아감 (제자리에서 미끄러지지 않게)
+      const face = Math.max(0, Math.cos(angDiff(ha, player.heading)));
+      player.x += Math.sin(player.heading) * player.speed * dt * face; player.z += Math.cos(player.heading) * player.speed * dt * face;
     }
-    player.phase += player.speed * dt * 2 * Math.PI / 1.05;
-    const st0 = Math.floor((player.phase - player.speed * dt * 2 * Math.PI / 1.05) / Math.PI), st1 = Math.floor(player.phase / Math.PI);
-    if (st1 !== st0 && player.speed > .5) sfx.step();
-    // 대기 자세 (영상의 가드 자세를 왕복 재생) + 걷기 다리
+    // 걷기·달리기 블렌드: 같은 위상으로 샘플링, 위상 속도 = 속도 / 보폭 → 디딤발이 바닥에 붙음
+    const runW = Math.max(0, Math.min(1, (player.speed - WALK_V) / (2.9 - WALK_V)));
+    const stride = STRIDE_W + (STRIDE_R - STRIDE_W) * runW;
+    const ph0 = player.phase; player.phase = (player.phase + player.speed * dt / stride) % 1;
+    for (const s0 of STRIKES) { const c0 = ((s0 - ph0) % 1 + 1) % 1, adv = ((player.phase - ph0) % 1 + 1) % 1; if (player.speed > .4 && c0 > 0 && c0 <= adv) sfx.step(runW); }
+    const lt = player.speed > .05 ? Math.min(1, player.speed / .7) : 0;
+    player.loco += (lt - player.loco) * Math.min(1, dt * (lt > player.loco ? 14 : 7));
+    const wl = player.loco * player.loco * (3 - 2 * player.loco);
+    // 대기 자세: 영상의 가드 자세를 왕복 재생
     const span = IDLE.b - IDLE.a, tt = (simT * 24) % (2 * span), fi = IDLE.a + (tt < span ? tt : 2 * span - tt);
-    readInto(J, IDLE.clip, fi);
-    const k = Math.min(1, player.speed / 2.4), ph = player.phase, f = V(Math.sin(IDLE.fwd), 0, Math.cos(IDLE.fwd));
-    for (const [side, sgn] of [['L', 1], ['R', -1]]) {
-      const off = Math.sin(ph) * .26 * sgn * k, lift = Math.max(0, Math.cos(ph) * sgn) * .13 * k;
-      const ids = side === 'L' ? [27, 29, 31] : [28, 30, 32], knee = side === 'L' ? 25 : 26;
-      for (const i of ids) J[i].addScaledVector(f, off).y += lift;
-      J[knee].addScaledVector(f, off * .5 + lift * .7).y += lift * .5;
+    readInto(J, IDLE.clip, fi); centerHip(J); rotY(J, player.heading - IDLE.fwd);
+    if (wl > .001) {
+      readLoop(LW, WALK, player.phase); readLoop(LR, RUN, player.phase + RUN_OFF);
+      for (const k of P.keep) LW[k].lerp(LR[k], runW);
+      rotY(LW, player.heading - LOCO_FWD);
+      for (const k of P.keep) J[k].lerp(LW[k], wl);
     }
-    for (const i of [11, 12, 13, 14, 15, 16, 19, 20]) J[i].addScaledVector(f, .03 * k);   // 앞으로 기울인 자세
   } else {
     const s = state, d = s.def;
     const prevF = s.f;
@@ -599,27 +646,32 @@ function frame(now) {
     if (s.key === 'jump' && mvl > .1) { s.from.x += mv.x * dt * 1.4; s.from.z += mv.z * dt * 1.4; }
     air = readInto(J, d.clip, Math.min(s.f, d.b));
     // 다음 기술 예약은 후반부에 바로 연결
-    if (queued && s.f > (s.key === 'punch' ? d.hits[0][0] + 2 : d.b - 10)) { const q = queued; queued = null; s.f = d.b + 1; startMove(q); }
+    // 타격 판정: 주먹이 끝까지 뻗은 순간(타격 시작 +2프레임)
+    s._check = d.hits.filter(h => h[0] + HD > prevF && h[0] + HD <= s.f && !s.hitDone.has(h[0]));
+    if (queued && !s._check.length && s.f > (s.key === 'punch' ? d.hits[0][0] + HD + 1 : d.b - 10)) { const q = queued; queued = null; s.f = d.b + 1; startMove(q); }
     else if (s.f >= d.b) {
       if (s.key === 'jump') { sfx.land(); fx = { p: V(player.x, .03, player.z), t: 0, st: .8, land: true }; shakeT = .25; shakeAmp = .05; }
-      takeSnap(); state = { kind: 'free' }; player.speed = 0; queued = null;
+      takeSnap(); state = { kind: 'free' }; player.speed = 0; player.loco = 0; queued = null; lockT = null; pendHits = s._check;
       if (s.key !== 'punch') comboIdx = 0;
     }
-    // 타격 판정은 포즈 적용 뒤에
-    s._check = d.hits.filter(h => h[0] > prevF && h[0] <= s.f && !s.hitDone.has(h[0]));
   }
 
   // 도장 안에 머물고, 목표물과 겹치지 않게
-  player.x = Math.max(-4, Math.min(4, player.x)); player.z = Math.max(-2.7, Math.min(6, player.z));
-  for (const t of targets) { const dx = player.x - t.x, dz = player.z - t.z, d = Math.hypot(dx, dz), m = t.r + .42; if (d < m && d > 1e-4) { player.x = t.x + dx / d * m; player.z = t.z + dz / d * m; } }
+  player.x = Math.max(-4.1, Math.min(4.1, player.x)); player.z = Math.max(-2.8, Math.min(6.1, player.z));
+  for (const t of targets) { const dx = player.x - t.x, dz = player.z - t.z, d = Math.hypot(dx, dz), m = t.r + .3; if (d < m && d > 1e-4) { player.x = t.x + dx / d * m; player.z = t.z + dz / d * m; } }
 
-  // 방향 맞추기: 데이터의 정면 → 플레이어 방향
-  const fwd = state.kind === 'move' ? state.def.fwd : IDLE.fwd;
-  const rot = player.heading - fwd;
-  for (const k of P.keep) J[k].applyAxisAngle(V(0, 1, 0), rot);
+  // 벽·목표물에 막히면 실제로 움직인 만큼만 속도 인정 (제자리걸음 방지)
+  if (state.kind === 'free' && player.speed > 0 && dt > 0) {
+    const act = Math.hypot(player.x - px0, player.z - pz0) / dt;
+    if (act < player.speed * .8) player.speed += (act - player.speed) * Math.min(1, dt * 12);
+  }
+  // 방향 맞추기: 기술 데이터의 정면 → 플레이어 방향 (이동 상태는 위에서 처리)
+  if (state.kind === 'move') rotY(J, player.heading - state.def.fwd);
   if (snap && blendT < 1) { blendT += dt / .11; const w = Math.min(1, blendT), w2 = w * w * (3 - 2 * w); for (const k of P.keep) J[k].lerpVectors(snap[k], J[k], w2); }
+  for (const k of P.keep) lastJ[k].copy(J[k]);
   applyPose(player.x, player.z, air);
-  if (state.kind === 'move' && state._check) for (const h of state._check) { state.hitDone.add(h[0]); contact(h[1], h[2]); }
+  if (pendHits) { for (const h of pendHits) contact(h[1], h[2], true); pendHits = null; }
+  if (state.kind === 'move' && state._check) for (const h of state._check.splice(0)) { state.hitDone.add(h[0]); contact(h[1], h[2]); }
 
   // 목표물 흔들림 (스프링)
   for (const t of targets) {
@@ -628,17 +680,43 @@ function frame(now) {
     t.pivot.rotation.set(0, 0, 0); t.pivot.rotateOnWorldAxis(V(1, 0, 0), t.ang.x); t.pivot.rotateOnWorldAxis(V(0, 0, 1), t.ang.z);
   }
 
-  // 카메라 (3인칭)
-  const hip = wp(B.Hips);
-  const dist = 3.3, ch = 1.75;
-  cam.position.set(player.x - Math.sin(camYaw) * dist, ch, player.z - Math.cos(camYaw) * dist);
+  // 카메라 (3인칭 궤도): 부드럽게 따라가는 중심 + 진행 방향으로 천천히 정렬 + 벽 안쪽 유지
+  if (state.kind === 'free' && player.speed > .6 && manualT > .8) {
+    const d = angDiff(player.heading, camYaw), ad = Math.abs(d);
+    if (ad < 1.35) camYaw += d * (1 - ad / 1.35) * Math.min(1, dt * 1.1 * player.speed / 2.9);
+  }
+  const pt = V(player.x, 1.12 + air * .7, player.z);
+  if (lockT && state.kind === 'move') pt.x += (lockT.x - player.x) * .3, pt.z += (lockT.z - player.z) * .3;
+  if (!camInit) { piv.copy(pt); camInit = true; }
+  piv.x += (pt.x - piv.x) * Math.min(1, dt * 7); piv.z += (pt.z - piv.z) * Math.min(1, dt * 7); piv.y += (pt.y - piv.y) * Math.min(1, dt * 5);
+  const cfw = V(Math.sin(camYaw) * Math.cos(camPitch), -Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
+  // 중심에서 카메라 쪽으로 쏜 광선이 방(벽 안쪽 .3m) 안에 머무는 최대 거리
+  let tMax = CAM_D; const back = cfw.clone().negate();
+  const lim = (p, v, lo, hi) => v > 1e-4 ? (hi - p) / v : v < -1e-4 ? (lo - p) / v : 1e9;
+  tMax = Math.min(tMax, lim(piv.x, back.x, -4.2, 4.2), lim(piv.z, back.z, -2.9, 6.2), lim(piv.y, back.y, .25, 8));
+  tMax = Math.max(.9, tMax);
+  camD += (tMax - camD) * Math.min(1, dt * (tMax < camD ? 25 : 3));
+  // 벽 때문에 가까워지면 위로 올라가 내려다봄
+  const ep = camPitch + Math.max(0, 1 - camD / CAM_D) * .6;
+  const back2 = V(-Math.sin(camYaw) * Math.cos(ep), Math.sin(ep), -Math.cos(camYaw) * Math.cos(ep));
+  cam.position.copy(piv).addScaledVector(back2, camD);
   shakeT -= dt; const sh = shakeT > 0 ? shakeAmp * (shakeT / .3) : 0;
   cam.position.x += Math.sin(now * .09) * sh; cam.position.y += Math.cos(now * .07) * sh;
-  cam.lookAt(player.x, hip.y + .25, player.z);
+  cam.lookAt(piv.x, piv.y + .05, piv.z);
+  if (window.CAMO) { cam.position.set(CAMO[0], CAMO[1], CAMO[2]); cam.lookAt(CAMO[3], CAMO[4], CAMO[5]); }
+  // 카메라와 캐릭터 사이를 가리는 목표물은 반투명
+  for (const t of targets) {
+    const ax = cam.position.x, az = cam.position.z, bx = player.x - ax, bz = player.z - az, L2 = bx * bx + bz * bz;
+    const u = Math.max(0, Math.min(1, ((t.x - ax) * bx + (t.z - az) * bz) / L2)), dd = Math.hypot(ax + bx * u - t.x, az + bz * u - t.z);
+    const want = u < .92 && dd < t.r + .3 ? .25 : 1;
+    t.fade = (t.fade ?? 1) + (want - (t.fade ?? 1)) * Math.min(1, dt * 10);
+    t.g.traverse(o => { if (o.isMesh) { o.material.opacity = t.fade; o.material.depthWrite = t.fade > .99; } });
+  }
   impactT += dt; const ik = Math.max(0, 1 - impactT / .35);
-  cam.fov = 48 - ik * ik * 8; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  cam.fov = CAM_FOV - ik * ik * 8; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 
-  trails[0].push(wp(B.LeftHand)); trails[1].push(wp(B.RightHand)); trails[2].push(wp(B.LeftToeBase)); trails[3].push(wp(B.RightToeBase));
+  if (state.kind === 'move') { trails[0].push(wp(B.LeftHand)); trails[1].push(wp(B.RightHand)); trails[2].push(wp(B.LeftToeBase)); trails[3].push(wp(B.RightToeBase)); }
+  else for (const tr of trails) if (tr.pts.length) tr.pts.pop();
   trails.forEach(tr => tr.update(cam.position));
   fxUpdate(dt, cam.position);
   motes.rotation.y = now * .00002;
@@ -652,8 +730,8 @@ function frame(now) {
   renderer.setRenderTarget(rt); renderer.render(scene, cam);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
-requestAnimationFrame(frame);
-window.DBG = { THREE, B, player, MOVES, press: a => pressed.push(a), keys, start: () => { started = true; startEl.remove?.(); }, state: () => state, score: () => score }; window.READY = true;
+let vNow = 0; if (!MANUAL) requestAnimationFrame(frame); else frame(vNow);
+window.DBG = { step: n => { for (let i = 0; i < n; i++) frame(vNow += 1000 / 60); }, wp: b => wp(B[b]), cam: () => ({ yaw: camYaw, pitch: camPitch, d: camD, p: cam.position.toArray() }), THREE, B, player, MOVES, press: a => pressed.push(a), keys, start: () => { started = true; startEl.remove?.(); }, state: () => state, score: () => score }; window.READY = true;
 </script>
 </body>
 </html>
