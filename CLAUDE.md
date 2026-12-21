@@ -59,4 +59,5 @@
 | `TASK_LOG.md` | 날짜별 지시·변경·상태 |
 | `NEXT_SESSION.md` | 중단 지점·다음 단계 |
 | `DARK_FANTASY_*.md` | 기존 상세 기록(진행 로그, 에셋·동작 목록, 조사) |
+| `DARK_FANTASY_ARMOUR_SPEC.md` | 갑옷 명세(지금 상태, 예전 실패 이유, 화면 크기, 방식, 순서, 완료 조건) — 갑옷 작업 전에 읽는다 |
 | `_qa/slack_loop.md` | DM 확인 루프 규칙, 미답 질문 |

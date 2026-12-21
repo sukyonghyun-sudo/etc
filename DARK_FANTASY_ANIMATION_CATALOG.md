@@ -139,3 +139,4 @@
 - 12-13 15:09: no animation change (mace grip core).
 - 12-13 15:27: no animation change (bone back plate height).
 - 12-21 10:55: no clip changed. Gallery now plays enemy attacks (T.atks), boss Leap and Whirl through the game's updateEnemy (time warp, lean, lunge, hit-stop, AMP) and the hero's run through updatePlayer (clip speed 1.35 as in play; was 1.00). Other enemy clips in the gallery are still the bare clip (marked '클립').
+- 12-21 11:01: no animation change (armour survey).
