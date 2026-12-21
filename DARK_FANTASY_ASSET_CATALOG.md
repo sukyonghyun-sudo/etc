@@ -230,3 +230,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-21 17:16: `c_boneset`가 기본으로 불러와짐(예전 c_bone·c_boneb는 `?oldbone`일 때만).
 - 12-21 20:42: 새 에셋 없음.
 - 12-21 21:07: `assets/props/c_templset.glb`(+ `m/`, `k/` 사본) — 12-21 20:5x에 Magnific(이미지 2장 + Tripo 3D)으로 만든 성전기사 갑주 한 벌, 마네킹 목·뒤 버클을 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(16,646 삼각형, 포장 `--join false`). Magnific/Freepik 유료 플랜 약관(상용 출시 전 법무 확인). `&templset`일 때만 불러옴.
+- 12-21 21:36: `assets/props/c_mailset.glb`(+ `m/`, `k/`) — 12-21 21:2x Magnific(이미지 2장 + Tripo 3D)으로 만든 사슬 갑옷 한 벌, 마네킹 목 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(18,174 삼각형, `--join false`). Magnific/Freepik 유료 플랜 약관(상용 출시 전 법무 확인). `?mailset`일 때만 불러옴.
