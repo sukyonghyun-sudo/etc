@@ -144,4 +144,4 @@
 - 12-21 11:58: no animation change (armour research, concept images and one model; nothing in the game changed).
 - 12-21 12:07: no animation change. Full audit directive received; clip inventory per monster is in DARK_FANTASY_AUDIT.md section B (from gauditinv.js).
 - 12-21 17:10: no clip change. Ossuary set pauldrons (`?boneset` only) follow the upper arm fully up to 55° of turn, 35 % beyond.
-- 12-21 20:58: no animation change (collar visibility per helmet).
+- 12-21 20:42: no animation change (collar visibility per helmet).

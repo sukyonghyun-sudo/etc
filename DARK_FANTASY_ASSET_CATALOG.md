@@ -228,4 +228,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-21 12:07: 새 에셋 없음(전면 검수 지시 접수, 장부 작성).
 - 12-21 17:10: 게임에 넣음 `assets/props/c_boneset.glb`(+ `m/`, `k/` 사본) — 12-21 11:58에 Magnific(Tripo)으로 만든 납골당 갑옷 한 벌을 마네킹 부분 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(18,089 삼각형). Magnific/Freepik 유료 플랜 약관 — 상용 출시 전 법무 확인. `?boneset`일 때만 불러옴(그때는 c_bone·c_boneb 안 불러옴).
 - 12-21 17:16: `c_boneset`가 기본으로 불러와짐(예전 c_bone·c_boneb는 `?oldbone`일 때만).
-- 12-21 20:58: 새 에셋 없음.
+- 12-21 20:42: 새 에셋 없음.

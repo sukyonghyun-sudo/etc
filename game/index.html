@@ -4096,7 +4096,7 @@ const MANT = { m: {}, kind: -1 }, MANT_N = [null, null, Q.has('nobone') ? null :
       MANT.setK = k;
       MANT.fitInfo = Object.assign(MANT.fitInfo || {}, { cuirass: [c.toArray(), sz.toArray()], set: info }); };
     const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _T = new THREE.Matrix4(), _R = new THREE.Matrix4();
-    // D-006 (12-21 20:5x): the two helmets with a mail aventail (1 bascinet, 3 crown) hang it over the neck where the set's vertebra ring sits, and the ring's bones
+    // D-006 (12-21 20:4x): the two helmets with a mail aventail (1 bascinet, 3 crown) hang it over the neck where the set's vertebra ring sits, and the ring's bones
     // poked through the mail all round; with those two the ring is not drawn (the aventail is the neck guard then). Helmets 0 and 2 keep it (2 shows the neck bare without it).
     MANT.follow = () => { if (MANT.setCollar) MANT.setCollar.visible = SET_FIT[6] !== 0 && HELM.kind !== 1 && HELM.kind !== 3; const G = MANT.m[MANT.kind]; if (!G || !G.userData.rigid) return; for (const r of G.userData.rigid) { if (r.u < 0) continue; const ua = sk.bones[r.u], jp = ua.position;
       _q2.copy(ua.quaternion).multiply(r.qbi); let fk = MANT_ARMK; if (r.k0) { const th = 2 * Math.acos(Math.min(1, Math.abs(_q2.w))); if (th > r.k0) fk = (MANT_ARMK * r.k0 + r.k1 * (th - r.k0)) / th; } _q.set(0, 0, 0, 1).slerp(_q2, fk); r.hold.matrix.makeTranslation(jp.x, jp.y, jp.z).multiply(_R.makeRotationFromQuaternion(_q)).multiply(_T.makeTranslation(-jp.x, -jp.y, -jp.z)).multiply(r.base); } };
