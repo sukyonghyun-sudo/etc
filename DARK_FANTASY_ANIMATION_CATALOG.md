@@ -143,3 +143,4 @@
 - 12-21 11:48: no clip changed. Boss Whirl (clip Whirl, first 2.6 s) gets a code overlay during the spin (clip time 0.78-2.4 s, eased): arm_stretchr / forearm_stretchr aimed out from the trunk through the shoulder 22 deg below level, handr and Greatsword_joint turned together about the hand so the blade runs outward 40 deg below level, sword moved 0.86 m along its own line so the fist is on the handle (the clips hold it by the base of the blade, 1.2 m from the pommel). Off: ?whirlarm=0. Measure: gbosswhirl.js (R36).
 - 12-21 11:58: no animation change (armour research, concept images and one model; nothing in the game changed).
 - 12-21 12:07: no animation change. Full audit directive received; clip inventory per monster is in DARK_FANTASY_AUDIT.md section B (from gauditinv.js).
+- 12-21 17:10: no clip change. Ossuary set pauldrons (`?boneset` only) follow the upper arm fully up to 55° of turn, 35 % beyond.

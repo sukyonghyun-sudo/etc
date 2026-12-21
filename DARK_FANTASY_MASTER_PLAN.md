@@ -140,3 +140,4 @@ The user's "PROJECT DARK FANTASY AAA" directive (target 2026-12-14) adds: weapon
 
 ## 12-21 12:07 전면 검수 지시
 - 사용자 지시 원문 `PROJECT_AUDIT_DIRECTIVE.md`가 지금의 기준. 계획·순서·문제 목록은 `DARK_FANTASY_AUDIT.md`(A 충돌·질문, B 목록, C 검수 항목, D 문제, E 순서, F 진행 중 메모).
+- 12-21 17:10: 납골당 한 벌이 `?boneset` 뒤에 들어감(D-002). 기본 전환은 사용자 확인 뒤. 작업은 사용자 지시로 멈춤.

@@ -226,3 +226,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-21 11:01: 새 에셋 없음. 확인: `assets/props`의 c_mail·c_templar·t_mail은 파일만 있고 불러오지 않음(12-12 결정), c_bone·c_boneb만 사용 중.
 - 12-21 11:58: 납골당 갑옷 한 벌(흉갑+견갑+목깃+등) 시험 — 컨셉 이미지 2장(앞: 우리 프롬프트만, 뒤: 앞 그림을 참조)과 3D 모델 1개(Tripo, 앞·뒤 2장 입력, 18,786 삼각형)를 Magnific(사용자 Pro 플랜)으로 생성. 생성물, Magnific/Freepik 유료 플랜 약관(상용 출시 전 법무 확인). 참조 이미지는 우리가 만든 것뿐. **아직 게임에 안 넣음**: 원본은 `_qa/armour/`(커밋 안 됨), 맞춤이 통과하면 `props/`에 넣고 이 표에 정식으로 적는다. 1,305 크레딧(이미지 135×2, 모델 1,035). 그림 144.
 - 12-21 12:07: 새 에셋 없음(전면 검수 지시 접수, 장부 작성).
+- 12-21 17:10: 게임에 넣음 `assets/props/c_boneset.glb`(+ `m/`, `k/` 사본) — 12-21 11:58에 Magnific(Tripo)으로 만든 납골당 갑옷 한 벌을 마네킹 부분 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(18,089 삼각형). Magnific/Freepik 유료 플랜 약관 — 상용 출시 전 법무 확인. `?boneset`일 때만 불러옴(그때는 c_bone·c_boneb 안 불러옴).
