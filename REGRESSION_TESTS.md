@@ -27,11 +27,11 @@
 | R14 | `node game/tools/qa/gatk.js [kinds]` | 적 공격 해부(타격 속도, 예비동작, 마지막 0.15 s) | `DARK_FANTASY_ENEMY_ATTACK_SPEC.md` 기준 |
 | R15 | `node game/tools/qa/gwhirlhits.js` | Whirl 판정 | 칼이 지날 때만 피해 |
 | R16 | `node game/tools/qa/ggear.js <outDir> '<sets JSON>'` | 갑옷 부위별 앞·옆·뒤 | 사진: 관통·뜸·같은 모양 없음 |
-| R17 | `node game/tools/qa/gboneback.js <outDir>` | 뼈 갑옷 등판 | 사진: 등 덮임, 파묻힘 없음 |
+| R17 | `node game/tools/qa/gboneback.js <outDir> &oldbone` (12-21 17:16부터 기본 납골당은 새 한 벌 → 옛 등판은 `&oldbone`일 때만) | 뼈 갑옷 등판 | 사진: 등 덮임, 파묻힘 없음 |
 | R18 | `node game/tools/qa/ghang.js <outDir>` | 목매단 것 매달림·낙하·공격·끌어올림 | errors 0 |
 | R19 | `node game/tools/qa/gmusic.js` | 배경음악·음량 | 재생, 슬라이더가 음량 바꿈 |
 | R20 | `node game/tools/qa/gfinal.js <outPrefix>` | PC·폰 프레임 비용 | 폰 그리기 ≤ 210, 삼각형 ≤ 1.2 M (12-13 04:30 값보다 나빠지지 않기) |
-| R22 | `node game/tools/qa/gbonemove.js <outDir>` | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가). 15:27(K16) 기준: 등판 0.2–0.9 %, 목깃 0.7–2.7 %(3타 2.7 %는 K16 전부터 — 이보다 커지면 실패). 등판 끝은 허리띠 위(사진 140) |
+| R22 | `node game/tools/qa/gbonemove.js <outDir> &oldbone` (옛 망토 검사, 새 한 벌은 R37) | 뼈 갑옷 게임 안 대기·달리기·3타, 앞·옆·뒤, 몸에서 뜬 거리 | 등판·목깃 8 cm 넘는 점 ≤ 2 %, 사진에서 허리 쪽 벌어짐 없음 (12-13 04:33 추가). 15:27(K16) 기준: 등판 0.2–0.9 %, 목깃 0.7–2.7 %(3타 2.7 %는 K16 전부터 — 이보다 커지면 실패). 등판 끝은 허리띠 위(사진 140) |
 | R23 | `node game/tools/qa/gswordhold.js` | 칼 관절이 따로 있는 적(보스·기사·성전기사) 손↔칼 관절 거리, 대기·모든 공격 | 보스·기사는 모든 순간 같은 값 (성전기사는 칼날 겨누기로 달라짐 — R10 주먹 구멍 거리로 봄) |
 | R24 | `node game/tools/qa/gbossblade.js <outDir>` | 보스 타격 순간 칼날 방향(옆 5 m) | 사진: 칼이 주먹 안, 칼날이 주인공 쪽 |
 | R25 | `node game/tools/qa/gswingspec.js <outDir>` | 대검 3타·Whirl 칼끝·손 속도, 골반 높이, 전진, 팔 펴짐(1/60 s), **튐(K8)** | 마지막 `pops` 줄 6개 모두 `none`, 골반 한 프레임 ≤ 4 cm (12-13 06:15: 최대 3.1 cm). 같은 부류: `WPN=6`(철퇴)·`WPN=9`(낫)·`SKILLS=1`(심판·도약)도 돌린다 — 07:00부터 왼손(L)도 보고, `hurt`(피격) 실행 포함. 기준: 세 무기 모두 none, 단 낫 combo L 0.467 s(감기 모양, K4 남은 것). 칼끝 속도는 `tipRepick` 표시 프레임 제외(측정 점 바뀜)·도약 골반 32 cm(착지)는 제외. 나머지는 `DARK_FANTASY_GREATSWORD_SPEC.md` 2장 범위 (대검 작업 뒤부터 기준) |
@@ -49,7 +49,7 @@
 | R34 | `node game/tools/qa/ghollow.js [query]` (사진: `SHOTS=<dir>`) | 길쭉한 메시(길이/폭 ≥ 2.5)의 속 빈 구간(코일·뚫린 감기) | 15:09 기준 7개: 잔가지 2·횃불 받침·방패 판·테두리·주인공 팔 갑옷·철퇴(심으로 덮음) — 이 밖의 새 항목이 나오면 사진 확인. errors 0 |
 | R35 | `node game/tools/qa/ggalcmp.js [out.json] [query]` (env `KINDS`, `HERO=0`, `MON=0`) | 갤러리 ↔ 실제 플레이: 적 공격 22개·보스 도약·회전, 주인공 7개 동작·달리기·대기를 양쪽에서 1/60 s로 기록해 길이·최고 속도·손 위치 비교 (K17) | 12-21 10:55 기준: 모든 줄에서 길이 같음, 최고 속도 시점 ±0.05 s, 0.3 s 이후 손 차이 ≤ 15 cm(목매단 자 ≤ 25 cm), 주인공 달리기 클립 속도 같음·평균 자세 차이 ≤ 1 cm. errors 0. `&galraw`로 돌리면 예전(차이 큼)이 나와야 함 |
 | R36 | `node game/tools/qa/gbosswhirl.js [query]` | 보스 회전 공격의 팔·칼(K19): `?whirlarm=0`(예전)과 지금을 차례로 재서 회전 구간의 팔 펴짐, 손·칼끝 거리, 칼끝 높이, 칼 한 프레임 최대 회전, 피해 횟수 출력 | PASS 줄: 팔 펴짐 ≥ 0.95, 칼끝 2.8–3.4 m 밖, 높이 0.9–1.6 m. 12-21 기준: 예전 0.56 / 0.93 m / 2.74 m → 지금 1.00 / 3.13 m / 1.32 m, 피해 4회로 양쪽 같음, 한 프레임 최대 회전 43°(예전 49°), errors 0 |
-| R37 | `node game/tools/qa/gboneset.js <outDir> [query] [tag] [rarity]` (env `AV_PAGE`) | 납골당 한 벌(`&boneset`) 착용: 대기·달리기·3타 도중 껍질이 몸에서 뜬 거리(중앙값·p90·p99·8 cm 넘음), 비침, 단단한 조각, 게임 카메라·앞·옆·뒤·뒤 3/4 사진. 스위치 없이 돌리면 옛 갑옷을 같은 방식으로 잼 | 12-21 16:40 기준: 새 껍질 중앙값 ≤ 2.2 cm, 8 cm 넘음 ≤ 0.5 %, 비침 ≤ 6 %, 오류 0 (옛 갑옷 2.8–3.2 cm, 단단한 조각 27–50 %) |
+| R37 | `node game/tools/qa/gboneset.js <outDir> [query] [tag] [rarity]` (env `AV_PAGE`) | 납골당 한 벌(12-21 17:16부터 기본; `&oldbone`이면 옛 망토) 착용: 대기·달리기·3타 도중 껍질이 몸에서 뜬 거리(중앙값·p90·p99·8 cm 넘음), 비침, 단단한 조각, 게임 카메라·앞·옆·뒤·뒤 3/4 사진. 스위치 없이 돌리면 옛 갑옷을 같은 방식으로 잼 | 12-21 16:40 기준: 새 껍질 중앙값 ≤ 2.2 cm, 8 cm 넘음 ≤ 0.5 %, 비침 ≤ 6 %, 오류 0 (옛 갑옷 2.8–3.2 cm, 단단한 조각 27–50 %) |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 
 ## 아직 없는 검사 (만들어야 함)
