@@ -53,6 +53,7 @@
 | R38 | `AV_PAGE=… node _qa/armour/gset.js <out> <tag> '&templset' 3 move` (로컬 도구, `_qa`) | 성전기사 한 벌(종류 3): 대기 8방향 + 1~3타 4방향, 맞춤 수치(`set3`, `set3Torso`) | 12-21 21:07 기준: 세트 붙음(`MANT.m[3]` 있음, 조각 4개), 오류 0, 몸통 뜬 거리 중앙값 ≤ 6 cm; 종류 2 사진·쿼리 없는 종류 3 사진은 바뀌기 전과 같음 |
 | R39 | `AV_PAGE=… node _qa/armour/rim/grim.js <out> <tag> '&rim=a' 2` (로컬 도구, `_qa`; b·c도) | 등급 금빛: 일반~전설 × 앞·3/4·뒤·위·게임 카메라, 전설 0.75초 간격 | 12-21 21:18 기준: 오류 0, 일반은 빛 없음, 희귀<전설 순으로 금 테, 블룸 번짐 없음; 스위치 없이 찍은 사진은 커밋된 빌드와 같음 |
 | R40 | `AV_PAGE=… node _qa/armour/gset.js <out> <tag> '&mailset' 0 move` (로컬 도구, `_qa`) | 사슬 한 벌(종류 0): 대기 8방향 + 1~3타 4방향, `MANT.m[0]` 조각 4개 | 12-21 21:3x 기준: 세트 붙음, 가죽 견갑이 기사 어깨판 위에 보임, 오류 0; 스위치 없는 종류 0 사진은 바뀌기 전과 같음 |
+| R43 | `node game/tools/qa/gloadpeak.js <tag> [page] [query]` (env `TL=1` 시간대별) | 아이폰 흉내(430x743, dpr 3, 사파리 UA, 25 ms + 4 MB/s 망)로 로딩 중 동시 요청 수·JS 힙·ArrayBuffer 최대치 (K20) | 12-21 22:32 기준: inflightMax ≤ 16, bufMaxMB ≤ 140, errors 0 — 넘으면 원인 찾기 |
 | R37 | `node game/tools/qa/gboneset.js <outDir> [query] [tag] [rarity]` (env `AV_PAGE`) | 납골당 한 벌(12-21 17:16부터 기본; `&oldbone`이면 옛 망토) 착용: 대기·달리기·3타 도중 껍질이 몸에서 뜬 거리(중앙값·p90·p99·8 cm 넘음), 비침, 단단한 조각, 게임 카메라·앞·옆·뒤·뒤 3/4 사진. 스위치 없이 돌리면 옛 갑옷을 같은 방식으로 잼 | 12-21 16:40 기준: 새 껍질 중앙값 ≤ 2.2 cm, 8 cm 넘음 ≤ 0.5 %, 비침 ≤ 6 %, 오류 0 (옛 갑옷 2.8–3.2 cm, 단단한 조각 27–50 %) |
 | R21 | `MIN=20 TAG=<이름> node game/tools/qa/gbalance.js` | 20분 경제(레벨·아이템·골드) | `DARK_FANTASY_ECONOMY_BALANCE.md` 4장 값 근처 |
 

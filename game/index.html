@@ -881,7 +881,14 @@ const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 let nDone = 0, nAll = 0; const lb = document.getElementById('lb');
 const track = p => { nAll++; return p.then(v => { nDone++; lb.style.width = (nDone / nAll * 100).toFixed(0) + '%'; return v; }); };
-const loadG = f => gl.loadAsync(A + f);
+// Phones fetch and decode at most a few files at a time (user DM 12-21 21:30 / 22:07: on an iPhone Safari killed the page over and over at about a quarter of
+// the loading bar, no script error). All ~110 files used to be asked for at once: 76 were in flight together and their downloaded bytes, held until each
+// model was decoded, peaked at ~236 MB (headless iPhone emulation, _qa/loadpeak/peak.js). Results keep their order, so nothing else changes. ?loadn=N sets the count.
+const LOADN = MOB ? Math.max(1, +(Q.get('loadn') || 4)) : 1e9; let loadRun = 0; const loadQ = [];
+const lim = f => new Promise((ok, no) => { const go = () => { loadRun++; f().then(ok, no).finally(() => { loadRun--; if (loadQ.length) loadQ.shift()(); }); }; if (loadRun < LOADN) go(); else loadQ.push(go); });
+// Each loaded model also kept its GLTF parser, and with it the whole downloaded file and every decoded buffer view, for the life of the page (nothing
+// reads it after loading): ~140 MB of script memory on the phone path. It is let go of as soon as the model is built; the model itself is unchanged.
+const loadG = f => lim(() => gl.loadAsync(A + f).then(g => { if (g.parser) { g.parser.cache.removeAll(); g.parser = null; } return g; }));
 // Phones load the same models with GPU-compressed textures (assets/k/, KTX2 / Basis UASTC, made by tools/ktx_build.mjs from assets/m/). The
 // transcoder turns them into the phone's own format (ASTC on iPhones), a quarter of the memory of plain RGBA at the same size; textures that
 // would lose detail stayed WebP. ?noktx loads the old set. 12-12: the standalone ground / impact textures too (tools/ktx_tex.mjs, same 38 dB rule:
@@ -889,7 +896,7 @@ const loadG = f => gl.loadAsync(A + f);
 const KTX = MOB && !Q.has('noktx');
 const KTXL = KTX ? new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer) : null; if (KTX) gl.setKTX2Loader(KTXL);
 const KTX_TEX = new Set(['monastery_stone_floor_1k_ch', 'fx_crack']);
-const texLoad = f => { const n = f.replace(/\.webp$/, ''); return KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f); };
+const texLoad = f => { const n = f.replace(/\.webp$/, ''); return lim(() => KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f)); };
 const fxTexP = Promise.all(['fx_crack.webp', 'fx_rocks.webp'].map(texLoad));   // impact fractures and stone fragments (generated images, see the asset catalog)
 const loadT = async (f, srgb) => { const t = await texLoad(f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
@@ -899,7 +906,7 @@ const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fen
   'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', ...(Q.has('tswordold') ? [] : ['w_tsword']), 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : !Q.has('oldbone') ? ['c_boneset', 'g_bone'] : ['c_bone', 'g_bone']), ...(Q.has('nobone') || Q.has('noboneback') || !Q.has('oldbone') ? [] : ['c_boneb']), ...(Q.has('templset') && !Q.has('notempl') ? ['c_templset'] : []), ...(Q.has('mailset') && !Q.has('nomail') ? ['c_mailset'] : [])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
-  track(new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr')),
+  track(lim(() => new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'))),
   ...['burned_ground_01', 'brown_mud_rocks_01', 'monastery_stone_floor'].flatMap(n => [track(loadT(n + (HQ ? '' : '_1k') + '_ch.webp', true)), track(loadT(n + (HQ ? '' : '_1k') + '_nra.webp'))]),
   ...CHR.map(n => track(loadG(GM + CHRDIR(n) + n + '.glb'))), ...PROPS.map(n => track(loadG(GM + 'props/' + n + '.glb'))), ...ENV.map(n => track(loadG(GM + 'env/' + n + '.glb'))), track(loadG(GM + 'chr2/heroanim.glb')), track(loadG(GM + 'chr3/temanim.glb'))]);
 const [hdr, L0c, L0n, L1c, L1n, L2c, L2n] = all; let k0 = 7;

@@ -1155,3 +1155,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-21 21:07 E-1 성전기사 갑주 한 벌을 `&templset` 뒤에 넣음(종류 3). 납골당 코드를 종류별로 나눠 둘 다 한 벌로. 그림 148·149, 크레딧 1,440. 기본은 그대로.
 - 12-21 21:18 등급 금빛 후보 3개(가 금빛 테 / 나 + 전설 맥동 / 다 + 금빛 가루)를 `?rim=a|b|c` 뒤에 넣음. 그림 150. 기본은 그대로, 사용자 선택 대기.
 - 12-21 21:36 E-1 사슬 갑옷 한 벌을 `?mailset` 뒤에 넣음(종류 0, 사슬 두건 목깃 + 가죽 견갑). 세트 맞춤값에 어깨판 자르기 범위·금속감·색 배수 추가. 그림 151, 크레딧 1,305.
+
+## 12-21 22:33 iPhone load crash (K20)
+- Phones fetch and decode at most 4 files at once (`lim()`, `?loadn=N`); every loaded model drops its GLTF parser (downloaded file + decoded buffer views) as soon as it is built.
+- iPhone emulation (`game/tools/qa/gloadpeak.js`): in flight 76 -> 14, ArrayBuffer peak 269 -> 133 MB, after load 183 -> 116 MB, ready 20 -> 24 s on the emulated network. Look unchanged (title shots within run-to-run noise). Start checks and R1-R9, R20 errors 0. Real iPhone not yet confirmed.
