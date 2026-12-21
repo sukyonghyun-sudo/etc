@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 밤샘 작업 보고 (2026-12-22)</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; --warn: #c9a46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  h2 { font-size: 1.15rem; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; color: #e6ddcf; }
+  ul, ol { padding-left: 1.3em; margin: 8px 0; } li { margin: 5px 0; }
+  a { color: #c9a46a; }
+  code { font-size: .88em; background: #201d1a; padding: 1px 5px; border-radius: 3px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+  .st { display: inline-block; font-size: .78rem; padding: 0 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
+  .st.done { border-color: #4b5a3e; color: var(--ok); }
+  .st.part { border-color: #6b5a34; color: var(--warn); }
+  .st.no { border-color: var(--accent); color: #e0a29a; }
+  .st.chk { border-color: #4a4f5a; color: #a8b0c0; }
+  .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; }
+  .bar span { display: block; height: 100%; }
+  .q { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+  .q b { color: #e6ddcf; }
+</style>
+
+</head>
+<body><main>
+<h1>밤샘 작업 보고</h1>
+<p class="sub">2026-12-22 00:45 ~ 09:1x · 지시: DM 12-22 00:43~00:45 · 새 기능은 모두 스위치 뒤 — 기본값은 아래 결정 목록에서 정해 주세요.</p>
+
+<h2>결정해 주실 것 (번호로 답해 주세요)</h2>
+<div class="q"><b>1. 세트 갑옷 2벌을 기본으로 넣을까요?</b> 지금은 주소 끝에 <code>?sets</code>를 붙일 때만 떨어지고 입혀집니다. (가) 둘 다 기본 (나) A만 (다) B만 (라) 더 다듬은 뒤. — 정직한 평: 둘 다 게임 카메라에서는 납골당 한 벌보다 어둡게 읽힙니다(그림 1 오른쪽 열).</div>
+<div class="q"><b>2. 세트 효과 수치</b> — A(잿빛 순례): 2부위 최대 체력 +150, 4부위 방어력 +60·초당 회복 +8. B(상복의 기사): 2부위 치명타 +5 %, 4부위 피해 +15 %·적중 시 회복 +6. 이대로 둘까요, 바꿀까요?</div>
+<div class="q"><b>3. 주인공 대검 3연타 새 동작(<code>?swing2</code>)을 기본으로 할까요?</b> 칼이 0.1초에 휙 지나가고 멈춰 서던 것을, 0.2초 동안 보이게 베고 서서히 감속하게 했습니다. 대신 <b>타격 시각이 0.06~0.10초 늦어집니다</b>(1타 0.30→0.36초, 3타 0.46→0.56초). 직접 쳐 보고 정해 주세요.</div>
+<div class="q"><b>4. 적 무기 쥐는 위치 수정</b> — 기사·처형인·보스·성전기사의 칼 쥐는 위치와 타격 순간 칼 방향을 <b>기본으로 고쳐 두었습니다</b>(고쳐 달라는 지시라 스위치 없이 켬; 예전 모습은 주소에 <code>?griphilt=0&amp;gripclip=0</code>). 하나만 정해 주세요: <b>보스 타격 시각이 바뀌었습니다</b> — 1타 0.08초 빨라짐(0.50→0.42초, 예전엔 피해가 뜰 때 칼이 이미 1.4 m 지나가 있었음), 2타 0.08초 늦어짐(1.18→1.26초, 예전엔 칼이 4.4 m 높이에 들려 있을 때 피해가 들어감). (가) 이대로 (나) 예전 시각(<code>?bosshit=0</code>을 기본으로). 그림 6~8.</div>
+<div class="q"><b>5. (어제 질문 2) 성전기사 한 벌(<code>?templset</code>)을 기본으로?</b> 그림 4 위 두 줄.</div>
+<div class="q"><b>6. (어제 질문 4) 사슬 한 벌(<code>?mailset</code>)을 기본으로?</b> 그림 4 아래 두 줄.</div>
+<div class="q"><b>7. (어제 질문 3) 등급 금빛: a / b / c / 없음?</b> 그림 5.</div>
+<div class="q"><b>8. (어제 질문 1) 폰으로 몇 분 플레이해 보시고 꺼지면 알려 주세요.</b></div>
+
+<h3>바로 눌러 보는 주소</h3>
+<div class="links">
+<a href="https://sukyonghyun-sudo.github.io/etc/game/?sets">세트 갑옷 2벌이 떨어지는 판 — <code>?sets</code></a>
+<a href="https://sukyonghyun-sudo.github.io/etc/game/?swing2">대검 새 3연타 — <code>?swing2</code></a>
+<a href="https://sukyonghyun-sudo.github.io/etc/game/?sets&swing2">둘 다 — <code>?sets&amp;swing2</code></a>
+<a href="https://sukyonghyun-sudo.github.io/etc/game/">지금 기본(비교용)</a>
+</div>
+
+<h2>1. 작업 요약 및 목적</h2>
+<ul>
+<li><b>세트 갑옷 2벌 + 세트 효과</b> (DM 00:43 "세트효과주고 일단 다만들어"): 투구·갑주·토시·각반 4부위가 한 디자인인 세트 2벌을 만들어 게임에 넣고, 같은 세트를 2·4부위 입으면 능력치가 붙게 했습니다.</li>
+<li><b>적 무기 쥐기·공격 모션</b> (DM 00:44 "아직도 몬스터들 칼잡은 위치랑 공격모션 이상한데 / 니가 감지를 못하는건가"): 감지 못 한 이유를 찾았습니다 — 예전 검사는 “손바닥과 칼의 가장 가까운 점 거리” 하나만 재서, 주먹이 <b>칼날</b>을 쥐어도 칼에 닿아 있으니 통과했고, 피해가 들어가는 순간 칼이 어디 있는지는 아무도 안 쟀습니다. 새 검사 R44(<code>gwpnform.js</code>)는 매 1/60초 주먹 구멍과 손잡이 선의 거리, 칼 길이 어디를 쥐었는지, 손가락 각도, 왼손, 피해 순간 칼이 주인공에 닿는지·날이 앞장서는지를 잽니다. 지금 판에서 <b>FAIL 32개 → 4개</b>(남은 4개는 아래 미해결 3종).</li>
+<li><b>주인공 모션</b> (DM 00:45): 대검 3연타와 회오리베기 끝을 12-13 명세(시간 구간·칼끝 속도·감속)에 맞춘 새 판을 <code>?swing2</code>로 넣었습니다. 그러다 지금 판에도 있는 문제(회오리베기 끝에 칼이 바닥을 뚫고 지나감)를 찾아 swing2에서 고쳤습니다.</li>
+</ul>
+
+<h2>2. 이번 작업의 요구사항</h2>
+<ul>
+<li>세트 2벌, 세트 효과 포함, 다 만들어 두기. 원래보다 품질이 좋아야 들어감(12-21 12:46).</li>
+<li>적의 칼 쥔 위치와 공격 모션을 고치고, 왜 그동안 감지를 못 했는지 밝히기.</li>
+<li>주인공 모션 새로 짜 보기. 아침 10시 전 보고서, 결정할 수 있게.</li>
+<li>지킬 것: 세이브 형식 그대로, 새 기능의 기본 경로(스위치 없음)는 바뀌지 않음(적 쥐기 수정만은 고치라는 지시라 기본으로 켬), 에셋은 Magnific 생성(유료 플랜 약관)만.</li>
+</ul>
+
+<h2>3. 조사한 레퍼런스와 적용한 근거</h2>
+<ul>
+<li>세트 디자인: 갑옷 명세 16장(12-22 00:38) — A 잿빛 순례 기사(재 묻은 숯빛 강철, 두건, 붉은 띠 하나), B 상복의 기사(흑칠, 은빛 가시덩굴 새김, 잠든 얼굴 가면, 뒤로 누운 가시관). 다른 게임 캐릭터를 따르지 않은 우리 명세입니다.</li>
+<li>세트 효과: 2·4부위 단계(액션 RPG의 흔한 구조)만 따랐고 수치는 지금 아이템 능력치 크기에 맞춤(체력 1,000 기준 +15 %, 방어 20+장비 기준 +60).</li>
+<li>대검 동작: <code>DARK_FANTASY_GREATSWORD_SPEC.md</code> 2.1·2.2(조사 문서 1·2·3장 근거) — 휘두름 0.18~0.25초, 칼끝 25~45 m/s, 타격 뒤 멈추지 않고 감속.</li>
+</ul>
+
+<h2>4. 수정·생성한 파일</h2>
+<div class="tw"><table>
+<tr><th>파일</th><th>무엇</th></tr>
+<tr><td><code>game/src/ui_sys.js</code></td><td>세트 정의(<code>ARMSETS</code>)·세트 효과 계산(<code>calcStats</code>), 세트 4부위 연결(<code>?sets</code>), 세트별 맞춤 값(<code>?seta=</code> <code>?setb=</code> <code>?hfita/b</code> <code>?gfita/b</code> <code>?bfita/b</code>), 투구 돌림 값(HELM_FIT[3])</td></tr>
+<tr><td><code>game/src/ui_panels.js</code></td><td>아이템 설명창에 세트 줄(입은 수, 단계별 효과 — 켜진 단계 밝게)</td></tr>
+<tr><td><code>game/src/tpl.html</code></td><td>세트 모델 불러오기(<code>?sets</code>일 때만), 대검 <code>?swing2</code>; 적 무기 쥐기(<code>gripHilt</code>·<code>seatHilt</code> 손잡이를 주먹에, <code>hiltL</code> 왼손도 손잡이에, <code>gripClip</code> 공격 중 칼 선 따라가기, <code>edgeRoll</code> 날이 앞장서게, <code>wristRate</code> 손목 튐 제한, 공격 밀기 풀기, 기사 1타 판정 위치, 성전기사 손목으로 겨누기, 보스 타격 시각 <code>BOSS_HIT</code>) — 각각 <code>=0</code>으로 예전 동작</td></tr><tr><td><code>game/tools/qa/gwpnform.js</code> 외 3개</td><td>새 검사 R44(수치)와 표시 점 찍은 4방향 사진 도구(<code>gwpnlook.js</code>, <code>gwpnclip.js</code>, <code>gwpnclipshot.js</code>, <code>wpnmeas_page.js</code>)</td></tr>
+<tr><td><code>game/assets/{,m/,k/}props/</code></td><td>새 모델 8개: <code>c_setA h_setA g_setA b_setA c_setB h_setB g_setB b_setB</code> (PC·폰 WebP·KTX2 세 벌)</td></tr>
+<tr><td><code>game/tools/qa/lib.js</code></td><td>검사 도구가 환경변수 <code>AV_PAGE</code>로 다른 빌드를 열 수 있게</td></tr>
+<tr><td>문서</td><td>TASK_LOG, KNOWN_ISSUES(K22 세트 맞춤), ASSET_CATALOG(출처·크레딧), ARMOUR_SPEC 16장, NEXT_SESSION 등</td></tr>
+</table></div>
+
+<h2>5. 구현 완료 항목과 미완료 항목</h2>
+<div class="tw"><table>
+<tr><th>항목</th><th>상태</th></tr>
+<tr><td>세트 A 4부위 생성·게임에 입힘·맞춤(사진 후보 비교로 결정)</td><td><span class="st done">완료</span></td></tr>
+<tr><td>세트 B 4부위 생성·입힘·맞춤 (각반은 첫 생성이 반쪽 껍질이라 다시 생성)</td><td><span class="st done">완료</span></td></tr>
+<tr><td>세트 효과(2·4부위) 계산·설명창 표시, 실제 수치 변화 확인</td><td><span class="st done">완료</span></td></tr>
+<tr><td>세트를 기본으로 켜기</td><td><span class="st part">결정 대기(질문 1)</span></td></tr>
+<tr><td>세트 아이콘(가방 칸 그림)은 기존 부위 아이콘 그대로</td><td><span class="st part">미완료</span></td></tr>
+<tr><td>대검 3연타 새 동작 <code>?swing2</code></td><td><span class="st done">완료(스위치)</span></td></tr>
+<tr><td>회오리베기 끝의 뚝 멈춤(명세 2.4) + 끝에 칼이 바닥을 뚫고 지나가던 것</td><td><span class="st done">완료(<code>?swing2</code>)</span></td></tr>
+<tr><td>철퇴·낫 동작에 같은 방식 적용</td><td><span class="st no">미착수</span></td></tr>
+<tr><td>기사·처형인: 주먹이 칼날(가드에서 23 cm 위)에 있던 것 → 손잡이에, 왼손도 손잡이, 피해 순간 칼이 주인공 쪽(빗나감 1.78/0.5/0.97 m → 0.18/0.10/0.23 m)</td><td><span class="st done">완료(기본)</span></td></tr><tr><td>보스: 주먹이 칼날 45~55 cm 위 → 손잡이 두 손, 빗나감 1.54/0.74 → 0.21/0.10 m</td><td><span class="st done">완료(기본) · 타격 시각 결정 대기(질문 4)</span></td></tr><tr><td>성전기사: 칼이 주먹 안에서 90°+ 돌던 것 → 손목이 돌고 쥔 모양 유지</td><td><span class="st done">완료(기본)</span></td></tr><tr><td>종지기: 빗나감 0.45 → 0.17 m</td><td><span class="st done">완료</span></td></tr><tr><td>간수(식칼): 클립이 칼을 몸 옆으로 내리침, 앞이 아님(1.2 → 0.87 m)</td><td><span class="st no">미해결 — 새 동작 클립 필요</span></td></tr><tr><td>땅파기(삽): 머리 위 한 손 휘두르기 — 왼손을 붙이면 팔 길이(0.72 m)보다 멀어 놓침(<code>?twohand=1</code>, 기본 꺼짐)</td><td><span class="st no">미해결 — 두 손 클립 필요</span></td></tr><tr><td>고행 주교(쇠사슬): 사슬이 코드로 그려져 끝을 못 쫓음</td><td><span class="st part">미검증</span></td></tr>
+</table></div>
+
+<h2>6. 실제 테스트 환경과 방법</h2>
+<ul>
+<li>이 PC, 헤드리스 Chrome(Playwright), 서버 없음(av.test 가로채기). 해상도 1280×720 / 960×540 / 640×640.</li>
+<li>갑옷: 대기 8방향(앞·3/4·옆·뒤·위·높은 앞) + 달리기 + 1~3타 도중 + 게임 카메라, 투구·손목·정강이 가까이 따로 (<code>_qa/armour/gfull.js</code>, DY/DK로 확대).</li>
+<li>세트 효과: 0·2·3·4부위 입혔을 때 체력·방어·회복 값을 읽고, 가방 화면 설명창을 실제로 마우스 올려 촬영.</li>
+<li>대검: <code>gswingspec.js</code>(1/60초마다 칼끝 속도·골반·전진·튐) 지금 vs <code>?swing2</code>, 같은 카메라 옆모습 1/15초 간격 사진.</li>
+</ul>
+
+<h2>7. 테스트 결과 및 수치</h2>
+<figure><img src="img/sets_compare.jpg" alt=""><figcaption>그림 1. 지금 기본(바서닛·납골당·강철) / 세트 A 잿빛 순례 / 세트 B 상복의 기사 — 앞, 3/4, 뒤, 게임 카메라.</figcaption></figure>
+<figure><img src="img/set_tooltip.jpg" alt=""><figcaption>그림 2. 세트 4부위를 입고 투구에 마우스를 올린 실제 설명창. 능력치 창: 체력 1,000→1,150(2부위), 방어 20→80·회복 6.5→14.5(4부위).</figcaption></figure>
+<div class="tw"><table>
+<tr><th>입은 세트 부위</th><th class="n">체력</th><th class="n">방어</th><th class="n">초당 회복</th></tr>
+<tr><td>0</td><td class="n">1,000</td><td class="n">20</td><td class="n">6.5</td></tr>
+<tr><td>2 (투구+갑주)</td><td class="n">1,150</td><td class="n">20</td><td class="n">6.5</td></tr>
+<tr><td>3</td><td class="n">1,150</td><td class="n">20</td><td class="n">6.5</td></tr>
+<tr><td>4</td><td class="n">1,150</td><td class="n">80</td><td class="n">14.5</td></tr>
+</table></div>
+<figure><img src="img/swing2_compare.jpg" alt=""><figcaption>그림 3. 대검 1~3타, 위 줄 지금 / 아래 줄 <code>?swing2</code>, 같은 카메라.</figcaption></figure>
+<div class="tw"><table>
+<tr><th>대검</th><th class="n">타격 시각(설정)</th><th class="n">칼끝 최고</th><th class="n">타격 뒤 1 m/s 아래로 멈출 때까지</th><th class="n">전진</th></tr>
+<tr><td>1타 지금 → swing2</td><td class="n">0.30 → 0.36 s</td><td class="n">81 → 44 m/s</td><td class="n">0.15 → 0.23 s</td><td class="n">0.86 → 0.44 m</td></tr>
+<tr><td>2타</td><td class="n">0.28 → 0.38 s</td><td class="n">79 → 41 m/s</td><td class="n">0.13 → 0.27 s</td><td class="n">0.75 → 0.45 m</td></tr>
+<tr><td>3타</td><td class="n">0.46 → 0.56 s</td><td class="n">69 → 43 m/s</td><td class="n">0.10 → 0.28 s</td><td class="n">1.24 → 0.80 m</td></tr>
+</table></div>
+<p>명세 목표: 칼끝 25~45 m/s, 휘두름이 감속하며 이어짐, 전진 1·2타 0.3~0.5 m·막타 0.6~0.9 m — 모두 범위 안. 튐(pops) 7개 측정 모두 none, 골반 한 프레임 최대 3.0 cm(기준 ≤ 4). <code>?swing2</code>에서는 타격 뒤 칼이 서서히 자세로 돌아갑니다(멈춘 채 0.3초 서 있던 것 없앰).</p>
+<figure><img src="img/whirl_end.jpg" alt=""><figcaption>그림 3-2. 회오리베기 마지막 0.8초(1/15초 간격). 지금: 칼을 수평으로 든 채 0.15초 멈췄다가 자세로 돌아갈 때 칼이 바닥 아래로(칼끝 -0.28 m) 38 m/s로 지나감. swing2: 회전이 끝까지 서서히 줄고, 마지막에 칼을 들어 올려 위로 넘겨 자세로 — 칼끝 최저 0.81 m, 최고 15 m/s.</figcaption></figure>
+<figure><img src="img/enemy_closeup_knight.jpg" alt=""><figcaption>그림 6. 기사 2타 손 가까이 — 왼쪽 고친 뒤(주먹이 손잡이, 가드 위), 오른쪽 예전(주먹이 칼날을 쥠). 아래 줄은 같은 순간 다른 각도(몸에 가려 어두움).</figcaption></figure><figure><img src="img/enemy_knight_Attack1.jpg" alt=""><figcaption>그림 7. 기사 1타, 각 칸 BEFORE(왼쪽 2×2) / AFTER(오른쪽 2×2) — 게임 카메라·앞 3/4·옆·뒤 3/4. 색 점: 주먹·손잡이·칼끝. 피해 숫자(51/60)가 뜨는 칸에서 예전 칼은 아래·뒤를, 고친 칼은 앞을 향함.</figcaption></figure><figure><img src="img/enemy_boss_Attack2.jpg" alt=""><figcaption>그림 8. 보스 2타(내려찍기). 예전엔 피해가 뜰 때 칼이 아직 들려 있었고, 고친 뒤엔 칼이 주인공 앞 바닥에 닿을 때 피해.</figcaption></figure><figure><img src="img/enemy_exec_Attack2.jpg" alt=""><figcaption>그림 9. 처형인 2타 — 납작면이 아니라 날이 앞장서게(날 지표 0.26 → 0.72).</figcaption></figure><figure><img src="img/enemy_warden_Attack.jpg" alt=""><figcaption>그림 10. 미해결: 간수 — 식칼이 몸 옆으로 내려옴. 클립 자체 문제라 새 클립이 필요.</figcaption></figure><figure><img src="img/enemy_digger_Attack.jpg" alt=""><figcaption>그림 11. 미해결: 땅파기 — 삽을 한 손으로 머리 위로.</figcaption></figure>
+<figure><img src="img/chest_defaults.jpg" alt=""><figcaption>그림 4. 어제 질문 2·4: 같은 부위 지금 모습 / 바꾸면.</figcaption></figure>
+<figure><img src="img/rim_options.jpg" alt=""><figcaption>그림 5. 어제 질문 3: 등급 금빛 없음 / a / b / c (12-21 촬영, 동작은 그 뒤 바뀌지 않음).</figcaption></figure>
+
+<h2>8. 기존 기능에 미친 영향·회귀 검사</h2>
+<ul>
+<li>스위치 없는 기본 경로: 세트 모델을 불러오지 않고(MANT 2개만, 투구 1~3), 아이템 드롭에 세트 종류가 나오지 않음(가슴·투구 등 140개 뽑아 확인). 드롭 확률·난수 호출 수 그대로(코드 확인: 세트 없을 때 이전과 같은 식).</li>
+<li>세이브: 아이템은 종류 번호(v)만 저장 — 형식 그대로. 세트를 입은 채 <code>?sets</code> 없이 열면 그 부위는 기본 모습으로 보이고 효과도 이름도 그대로(번호만 남음).</li>
+<li>최종 빌드(<code>game/index.html</code>, 린트 <code>[]</code>)에서 회귀 검사 — 모두 errors 0: R1 스킬, R2 새 셰이더 0, R3 취소, R4 흉갑, R5 갤러리, R6 땅파기, R7 터치, R8 보스 4종, R9 피격, R10·R12·R14·R23·R24·R26·R27·R36·R44(적 무기, 에이전트 실행), R16 갑옷 앞·옆·뒤 사진(바뀐 것 없음), R25 대검(기본·<code>?swing2</code> 둘 다 튐 none, 골반 한 프레임 최대 3.1 cm), R45 세트(새).</li>
+<li>프레임 비용(R20): PC 8~16.5 ms, 실시간 56 FPS. 폰 그리기 최대 210(기준 ≤ 210), 삼각형 최대 994k(≤ 1.2 M) — 통과(그리기는 기준 딱 끝).</li>
+<li>남은 경고: R26 처형인 왼손 1타 8.07 m/s(기준 8) 1건, R27 보스 2타 "LATE" 표시(타격 시각을 일부러 옮겨서 — 질문 4).</li>
+</ul>
+
+<h2>9. 발견한 문제와 해결 여부</h2>
+<ul>
+<li><b>세트 B 각반이 다리 뒤로 비스듬히 뜸</b> — 원인 확인: 첫 생성물이 앞판만 있는 반쪽 껍질이라, 팔다리 맞춤 코드(무게중심을 다리 축에 둠)가 껍질을 다리 안쪽·뒤로 밀었음. 닫힌 통으로 다시 생성해 해결(사진 확인). 재발 방지: 컨셉에 "closed all round" 명시, 생성 뒤 위에서 본 사진으로 닫힌 통인지 확인.</li>
+<li><b>세트 B 투구가 작음</b> — 원인 확인: 투구 크기를 깊이로 재는데 뒤로 누운 가시관이 깊이를 1.8배로 늘림. 사진 4후보 비교로 1.55배 확정.</li>
+<li><b>세트 B 첫 3D 생성 실패</b>(이미지 주소 접근 오류) — 같은 입력으로 다시 돌려 성공, 실패분 크레딧 차감 없음.</li>
+<li><b>새 세트가 게임 카메라에서 어둡게 읽힘</b> — 미해결, 질문 1에서 판단 부탁.</li>
+<li><b>적이 칼날을 쥐고 있었는데 검사가 못 잡음</b> — 원인 확인: 예전 검사(R10·R12·R23)는 손바닥과 칼의 최소 거리 하나만 쟀고, 그나마 클립 0초를 섞인 상태(0.12초 블렌드)로 쟀음. 피해 순간 칼 위치는 안 잼. 재발 방지: R44 추가(손잡이 선·쥔 위치·손가락 각도·피해 순간 빗나감·날 방향), KNOWN_ISSUES K21.</li><li><b>처형인 왼손이 1타에서 한 번 8.07 m/s로 튐</b>(기준 8) — 왼손 IK에서 생김, 15~32 → 8.07로 줄였지만 아직 기준 살짝 넘음. 미해결.</li><li><b>성전기사 1타 칼이 주인공 0.47 m 위로 지나감</b> — 검사에서 2.0 m 떨어져 세웠는데 사거리가 1.7 m라 간격 탓일 수도(추정). 미해결.</li><li><b>실제 속도에서의 느낌</b>은 정지 사진과 수치로만 봄 — 미검증.</li>
+</ul>
+
+<h2>10. 다음 작업 및 재개 지점</h2>
+<ul>
+<li>결정 답에 따라 기본값 전환(세트, swing2, 성전기사·사슬, 금빛).</li>
+<li>철퇴·낫에 swing2 방식 적용.</li>
+<li>세트 아이콘, 세트를 더 밝게 읽히게(원하시면).</li>
+<li>쓴 Magnific 크레딧: 11,675 (이미지 11장, Tripo 2번, Meshy 7번). 계정 누적 738,047 / 한도 818,112.</li>
+</ul>
+</main></body></html>

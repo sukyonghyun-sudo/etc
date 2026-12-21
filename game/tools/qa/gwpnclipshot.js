@@ -1,0 +1,17 @@
+// One attack clip alone at chosen clip times (no game warp/push), the weapon's line marked (blue handle end, red head, white every 10 %, green right fist, yellow left):
+// 2x2 tiles like gwpnlook.js. usage: node gwpnclipshot.js outDir kind clip t1,t2,... [query]
+const { open } = require('./lib'); const fs = require('fs'), path = require('path'); const [, , O, K, C, TS, XQ] = process.argv; fs.mkdirSync(O, { recursive: true });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq' + (XQ || ''), width: 800, height: 800 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await step(10);
+  await p.evaluate(fs.readFileSync(path.join(__dirname, 'wpnmeas_page.js'), 'utf8')); await p.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+  const rows = [];
+  for (const t of TS.split(',').map(Number)) { await p.evaluate(([k, c, t]) => { for (const e of __dbg.enemies) if (e.kind !== k) e.remove(); __dbg.enemies.length = 0; const e = window.__E && __E.kind === k && !__E.gone ? __E : __dbg.spawnEnemy(k); __dbg.enemies.length = 0; window.__E = e; e.pos.set(0, 0, 2.6); e.root.rotation.y = Math.PI; e.st = 'gal'; e.lift.position.y = 0;
+      __clipAt(e, c, t); e.applyFix && e.applyFix(0.016); if (e.nm === 'warden') e.shieldHold(); e.root.updateMatrixWorld(true); __dbg.player.pos.set(0, 0, 2.6 - 0.6 * e.T.reach);
+      const T = __dbg.THREE, R = __dbg.renderer, cv = R.domElement, pr = R.getPixelRatio(), W = cv.width / 2 / pr, H = cv.height / 2 / pr; if (!e.__S) e.__S = __setup(e); const M = __meas(e, e.__S), mk = [];
+      const dot = (q, col, rr) => { const m = new T.Mesh(new T.SphereGeometry(rr, 10, 8), new T.MeshBasicMaterial({ color: col, depthTest: false })); m.position.copy(q); m.renderOrder = 999; __dbg.scene.add(m); mk.push(m); };
+      if (M) { const P0 = new T.Vector3(...M.P0), tip = new T.Vector3(...M.tip); dot(P0, 0x2060ff, 0.025); dot(tip, 0xff2020, 0.03); for (let s = 0.1; s < 1; s += 0.1) dot(P0.clone().lerp(tip, s), 0xffffff, 0.008); const F = __fist(e.__S, 'R'), FL = __fist(e.__S, 'L'); if (F) dot(F.hole, 0x20ff40, 0.02); if (FL) dot(FL.hole, 0xffe020, 0.02); }
+      dot(__dbg.player.pos.clone().setY(1.1), 0xff00ff, 0.05); e.root.visible = e.model.visible = true; const pv = __dbg.player.root.visible; __dbg.player.root.visible = false;
+      const f = new T.Vector3(0, 0, -1), r = new T.Vector3(1, 0, 0), c2 = new T.PerspectiveCamera(40, 1, 0.03, 80), m0 = e.pos.clone().add(new T.Vector3(0, e.hgt * 0.5, 0)); R.setRenderTarget(null); R.setScissorTest(true); R.autoClear = false; R.clear();
+      for (const [x, y, d] of [[0, 1, f.clone().add(r).normalize()], [1, 1, r], [0, 0, f], [1, 0, f.clone().negate().add(r).normalize()]]) { R.setViewport(x * W, y * H, W, H); R.setScissor(x * W, y * H, W, H); c2.position.copy(m0).addScaledVector(d, e.hgt * 1.5).add(new T.Vector3(0, e.hgt * 0.3, 0)); c2.lookAt(m0); R.render(__dbg.scene, c2); }
+      for (const m of mk) __dbg.scene.remove(m); __dbg.player.root.visible = pv; R.setScissorTest(false); R.setViewport(0, 0, cv.width / pr, cv.height / pr); R.autoClear = true; }, [K, C, t]);
+    const f = `${K}_${C}_${t.toFixed(2)}.png`; await p.screenshot({ path: path.join(O, f) }); rows.push(f); }
+  fs.writeFileSync(path.join(O, `${K}_${C}.json`), JSON.stringify(rows)); console.log('errors', errs.length, errs.slice(0, 2)); await b.close(); })();

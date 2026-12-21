@@ -1,0 +1,35 @@
+// Enemy weapon grips and swings, looked at like an animator (12-22, user DM 00:44: "the monsters' sword grips and attack motions are still weird").
+// In real play (the enemy attacks the hero, 1/60 s steps, everything the game adds on top of the clip), for each armed kind: idle, walk and moments of
+// every attack (clip time / strike time = 0.35 0.7 0.9 1.0 1.15 1.4) as one 2x2 tile: game-camera-like view, and the weapon hand from the front, the
+// weapon side and behind. usage: node gwpnlook.js outDir [kinds] [query]   (env DIST: close-up distance m, default by size)
+const { open } = require('./lib'); const fs = require('fs'), path = require('path'); const [, , O, KS, XQ] = process.argv; fs.mkdirSync(O, { recursive: true });
+const KINDS = (KS || 'templar,knight,exec,boss,warden,bellringer,flagellant,digger').split(','); const MOM = (process.env.MOM || '0.35,0.7,0.9,1.0,1.15,1.4').split(',').map(Number);
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq' + (XQ || ''), width: 800, height: 800 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await p.evaluate(() => { const c = document.getElementById('cfy'); if (c && c.offsetParent) c.click(); }); await step(20);
+  await p.evaluate(() => { __dbg.holdWaves(); const P = __dbg.player; P.maxHp = P.hp = 1e9; for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; const T = __dbg.THREE;
+    window.__hand = e => { let h = null; e.model.traverse(o => { if (!h && o.isBone && /(RightHand|R_wrist|handr)(_\d+)?$/.test(o.name)) h = o; }); return h; };
+    window.__tile = (e, DIST) => { const T = __dbg.THREE, R = __dbg.renderer, cv = R.domElement, pr = R.getPixelRatio(), W = cv.width / 2 / pr, H = cv.height / 2 / pr; e.root.visible = e.model.visible = true; e.root.updateMatrixWorld(true); const h = new T.Vector3().setFromMatrixPosition(__hand(e).matrixWorld);
+      const ry = e.root.rotation.y, f = new T.Vector3(Math.sin(ry), 0, Math.cos(ry)), r = new T.Vector3(-Math.cos(ry), 0, Math.sin(ry)), c = new T.PerspectiveCamera(40, 1, 0.03, 80); R.setRenderTarget(null); R.setScissorTest(true); R.autoClear = false; R.clear();
+      const pv = __dbg.player.root.visible; const views = [[0, 1, null], [1, 1, f.clone().add(r).normalize()], [0, 0, r], [1, 0, f.clone().negate().add(r).normalize()]];
+      __dbg.player.root.visible = false; const mk = []; if (window.__MARK) { if (!e.__S) e.__S = __setup(e); const M = __meas(e, e.__S); if (M) { const F = __fist(e.__S, 'R'), FL = __fist(e.__S, 'L'); const dot = (q, col, rr) => { const m = new T.Mesh(new T.SphereGeometry(rr, 10, 8), new T.MeshBasicMaterial({ color: col, depthTest: false })); m.position.copy(q); m.renderOrder = 999; __dbg.scene.add(m); mk.push(m); };
+        const P0 = new T.Vector3(...M.P0), tip = new T.Vector3(...M.tip); dot(P0, 0x2060ff, 0.025); dot(tip, 0xff2020, 0.03); for (let s = 0.1; s < 1; s += 0.1) dot(P0.clone().lerp(tip, s), 0xffffff, 0.008); if (F) dot(F.hole, 0x20ff40, 0.02); if (FL) dot(FL.hole, 0xffe020, 0.02); } }
+      for (const [x, y, d] of views) { R.setViewport(x * W, y * H, W, H); R.setScissor(x * W, y * H, W, H);
+        if (!d) { const m = e.pos.clone().add(new T.Vector3(0, e.hgt * 0.5, 0)); c.position.copy(m).addScaledVector(f, e.hgt * 2.2).add(new T.Vector3(0, e.hgt * 1.6, 0)).addScaledVector(r, e.hgt * 0.9); c.lookAt(m); R.render(__dbg.scene, c); continue; }
+        const m = h.clone().lerp(e.pos.clone().setY(h.y), 0.25); c.position.copy(m).addScaledVector(d, DIST).add(new T.Vector3(0, 0.25 * DIST, 0)); c.lookAt(m); R.render(__dbg.scene, c); }
+      for (const m of mk) { __dbg.scene.remove(m); m.geometry.dispose(); } __dbg.player.root.visible = pv; R.setScissorTest(false); R.setViewport(0, 0, cv.width / pr, cv.height / pr); R.autoClear = true; }; });
+  await p.evaluate(fs.readFileSync(path.join(__dirname, 'wpnmeas_page.js'), 'utf8')); if (process.env.MARK) await p.evaluate(() => { window.__MARK = 1; });
+  await p.addStyleTag({ content: 'body > *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+  for (const k of KINDS) {
+    const info = await p.evaluate(k => { for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; const MB = /^(exec|ghoulking|abbot|gwarden|gchoir|gflag)$/.test(k); const base = { exec: 'knight', gwarden: 'warden', gflag: 'flagellant', gchoir: 'choir' }[k] || k;
+      const e = MB ? __dbg.spawnEnemy(base, k) : __dbg.spawnEnemy(k); e.pos.set(0, 0, 2.6); e.root.rotation.y = Math.PI; e.hp = e.maxHp = 1e9; e.set('chase'); e.lift.position.y = 0; e.cd = 99; window.__E = e; __dbg.player.pos.set(0, 0, 0); return { atks: (e.T.atks || []).map(a => a.n), boss: !!e.boss, s: e.sc0 }; }, k);
+    const DIST = +(process.env.DIST || (info.boss ? 5.0 : 2.4 * info.s)); let n = 0; const rows = [];
+    const snap = async lab => { await p.evaluate(D => __tile(__E, D), DIST); const f = `${k}_${String(n++).padStart(2, '0')}_${lab}.png`; await p.screenshot({ path: path.join(O, f) }); rows.push(f); };
+    // idle (in reach, waiting) and walk (hero far off, chasing)
+    await p.evaluate(() => { __E.cd = 99; __dbg.player.pos.set(0, 0, 0.6); }); for (let i = 0; i < 50; i++) { await step(1, 1 / 60); await p.evaluate(() => { __E.pos.set(0, 0, 2.6); __E.cd = 99; }); } await snap('idle');
+    await p.evaluate(() => { __dbg.player.pos.set(0, 0, -5); __E.pos.set(0, 0, 2.6); }); for (let i = 0; i < 50; i++) { await step(1, 1 / 60); await p.evaluate(() => { __E.pos.set(0, 0, 2.6); __E.root.rotation.y = Math.PI; __dbg.player.pos.set(0, 0, -5); }); } await snap('walk_' + await p.evaluate(() => __E.curName));
+    for (const a of info.atks) {
+      await p.evaluate(a => { const e = __E; e._atks0 = e._atks0 || e.T.atks.slice(); const m = e._atks0.find(x => x.n === a); e.T.atks = e._atks0.map(() => m); e._lkOn = 0; if (e.mb && e.mb.heavyP) e.mb = Object.assign({}, e.mb, { heavyP: 0 }); __dbg.player.pos.set(0, 0, 1.0); e.pos.set(0, 0, 2.6); e.set('chase'); e.cd = 0; e.play(e.T.idle, true, 0.01); }, a);
+      let mi = 0; for (let i = 0; i < 400 && mi < MOM.length; i++) { await step(1, 1 / 60); const s = await p.evaluate(a => { const e = __E; __dbg.player.hp = 1e9; const A = e.ak, c = e.cur; if (e.st === 'atk' && e.curName !== a && !e._lkOn) { e.set('chase'); e.cd = 0; e.pos.set(0, 0, 2.6); __dbg.player.pos.set(0, 0, 1.0); return null; }   /* the boss may roll his whirl instead (random): start again */ if (e.st !== 'atk' || !A || e.curName !== a) return null; e._lkOn = 1; return { u: c.time / (A.hc || A.hit), ct: c.time }; }, a);
+        if (s && s.u >= MOM[mi]) { await snap(`${a}_${MOM[mi]}`); mi++; } }
+      await p.evaluate(() => { __E.cd = 99; }); for (let i = 0; i < 60; i++) { await step(1, 1 / 60); const st = await p.evaluate(() => __E.st); if (st !== 'atk') break; } }
+    await p.evaluate(() => { if (__E._atks0) __E.T.atks = __E._atks0; }); console.log(k, rows.length, 'shots'); fs.writeFileSync(path.join(O, k + '.json'), JSON.stringify(rows)); }
+  console.log('errors', errs.length, errs.slice(0, 3)); await b.close(); })();
