@@ -818,7 +818,12 @@ const Q = new URLSearchParams(location.search); const EPOP_OLD = Q.has('epopold'
 const AUTO = Q.has('auto'), FIXED = Q.has('fixed');
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || Q.has('touch');
 const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch (e) { return null; } })();
-const HQ = Q.has('hq') || (!Q.has('low') && (QPREF ? QPREF === 'high' : !IS_TOUCH));
+// Load guard (user DM 23:56, iPhone ?diag: 'full hq' - the graphics setting had been put on high, so the phone loaded the desktop model set and stuck at
+// 99 % / was killed, with no way back to the settings). Each start marks a load in progress and clears the mark when ready; if a touch device finds the
+// mark of a load that never finished while on high, it starts this time on low and keeps low saved (the setting can be raised again in-game).
+const BOOTFAIL = (() => { try { const b = localStorage.getItem('av_boot'); localStorage.setItem('av_boot', '1'); return b === '1'; } catch (e) { return false; } })();
+const QDOWN = BOOTFAIL && IS_TOUCH && QPREF === 'high' && !Q.has('hq'); if (QDOWN) try { localStorage.setItem('ashenvale.q', 'low'); } catch (e) { }
+const HQ = Q.has('hq') || (!Q.has('low') && (QPREF && !QDOWN ? QPREF === 'high' : !IS_TOUCH));
 // 12-12: shadow-map depth materials. three.js draws every shadow caster with one shared depth material whose program follows whichever mesh last forced a
 // change (skinned / instanced / plain, single- or double-sided, textured): a combination not met before compiled in the middle of play. Here each fixed
 // combination gets its own depth material, so all of them compile in the warm-up frame and none changes later. Materials that cut shadows out by alpha
@@ -904,7 +909,7 @@ const loadG = f => lim(() => gl.loadAsync(A + f).then(g => { if (g.parser) { g.p
 // fixed for them (?ktx forces it, for testing). Other phones keep KTX2.
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const KTX = MOB && !Q.has('noktx') && (!IOS || Q.has('ktx'));
-LD.mode = 'build 12-21c ' + (KTX ? 'KTX' : 'webp') + (MOB ? ' mob' : ' full') + (HQ ? ' hq' : '') + (IOS ? ' ios' : '');   // shown by ?diag, so a screenshot tells which build and texture set ran
+LD.mode = 'build 12-21c ' + (KTX ? 'KTX' : 'webp') + (MOB ? ' mob' : ' full') + (HQ ? ' hq' : '') + (IOS ? ' ios' : '') + (QDOWN ? ' (high->low after a failed load)' : '');   // shown by ?diag, so a screenshot tells which build and texture set ran
 const KTXL = KTX ? new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer) : null; if (KTX) gl.setKTX2Loader(KTXL);
 const KTX_TEX = new Set(['monastery_stone_floor_1k_ch', 'fx_crack']);
 const texLoad = f => { const n = f.replace(/\.webp$/, ''); return lim(() => KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f), f); };
@@ -5145,6 +5150,7 @@ if (window.__diag) __diag('world built; shader warm-up');
 window.__dbg = { texslim: TEXSLIM, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
+try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)
 window.__ready = true;
 uiBoot();
 if (!FIXED) requestAnimationFrame(t => { last = t; loop(t); });
