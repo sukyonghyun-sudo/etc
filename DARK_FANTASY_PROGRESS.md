@@ -1162,3 +1162,9 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ## 12-21 23:12 iPhone start (K20) — cause found
 - The user's ?diag shots: with the KTX2 set the load stuck at 97 % (71/72, dead_tree_trunk.glb in flight); with ?noktx it was ready in 14 s and played. iPhones and iPads now take the WebP set by default (`?ktx` forces KTX2); other phones unchanged. Emulation: no compressed textures on that path, buffer peak 65 MB, start and tap errors 0, look the same. Why KTX2 fails on Safari 27.2 is not yet known.
+
+## 12-22 03:44 Overnight queue (user DM 00:43–00:45)
+- Two full armour sets (ash pilgrim, mourning knight) with a 2/4-piece set bonus behind `?sets` (0aa014f). Credits 11,675.
+- Hero greatsword combo redo behind `?swing2`; the Whirl ending no longer passes the blade through the floor under `?swing2` (3e8ba7a).
+- Enemy weapon grips K21 (7424352): hilt seated in the fist, left hand on the hilt, blade on the hero at damage; new check R44, FAILs 32→4. Boss damage times moved (`?bosshit=0` old). Warden, digger open; flagellant not measured.
+- Morning report: `DARK_FANTASY_REPORTS/2026-12-22/index.html`, 8 numbered decisions.

@@ -346,3 +346,5 @@ Each item lists what "done" means.
 - [x] (12-21 17:16) Ossuary set is now the default for kind 2 (user "기본으로 바꿔"); old look with `?oldbone`. Still open: D-006 helmets vs collar, set-on gswingspec/gcancel/ggallery, raised-arm close-ups.
 
 - (12-21 22:33) 사용자 아이폰 재시도 결과 대기(K20). 그래도 죽으면: (22:37 확인: 로딩 뒤 116 MB는 아직 안 치운 쓰레기 포함 — 강제 GC 뒤 58 MB, 실제로 붙든 큰 것은 형상 31·KTX 8 MB 등) GPU 쪽 줄이기(처음 해상도 낮추기, 셰이더 미리 컴파일 나눠 하기, 질감 크기).
+
+- (12-22 03:44) 보고서 결정 8개 답 대기(세트 기본, 세트 효과 수치, swing2 기본, 보스 타격 시각, 성전기사·사슬·금빛, 폰 플레이). 남은 일: 간수·땅파기 새 클립(K21), 고행 주교 사슬 측정, 처형인 왼손 8.07 m/s, 철퇴·낫 swing2, 세트 아이콘, 세트가 게임 카메라에서 어둡게 읽힘.
