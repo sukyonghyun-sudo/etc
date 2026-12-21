@@ -3,7 +3,7 @@
 const { chromium, webkit } = require('playwright-core'); const fs = require('fs'), path = require('path');
 const ROOT = process.env.AV_ROOT || path.resolve(__dirname, '../../..');
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
-async function open({ query = '?fixed&hq', width = 1280, height = 720, page = 'game/index.html', ctxOpts = {}, cover = true } = {}) {
+async function open({ query = '?fixed&hq', width = 1280, height = 720, page = process.env.AV_PAGE || 'game/index.html', ctxOpts = {}, cover = true } = {}) {
   // ENGINE=webkit: Playwright's WebKit (Safari's engine; set PLAYWRIGHT_BROWSERS_PATH to where it is installed, e.g. _tools/ms-playwright) for Safari-only questions
   const b = process.env.ENGINE === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });

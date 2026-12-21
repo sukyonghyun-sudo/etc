@@ -61,6 +61,7 @@ function itemTip(it, o = {}) { const R = RAR[it.rar]; let h = (o.equipped ? '<di
   if (it.power) h += `<div class="tt-m">${it.power}<small>무기 공격력</small></div>`; if (it.armor) h += `<div class="tt-m">${it.armor}<small>방어력</small></div>`;
   if (it.base === 'weapon') h += `<div class="tt-a" style="color:#cdb48a">${WC_TRAIT[wcOf(it)]}</div>`;
   for (const a of it.aff) h += `<div class="tt-a">${AFF[a.k].t(a.v)}</div>`; if (it.leg) h += `<div class="tt-l">${LEG[it.leg].t}</div>`;
+  { const S = setOf(it); if (S) { const n = setCount(S); h += `<div class="tt-a" style="color:#b9a67e;margin-top:6px">세트: ${S.name} (${n}/4)</div>`; for (const [need, , t] of S.b) h += `<div class="tt-a" style="color:${n >= need ? '#d8c48f' : '#6d6558'}">(${need}) ${t}</div>`; } }   // 12-22 armour sets
   if (o.compare) h += deltaRows(it);
   h += `<div class="tt-b"><span>아이템 레벨 ${it.ilvl}</span><span>${o.buy ? '가격' : '판매가'} <span class="coin"></span>${fmt(o.price ?? sellValue(it))}</span></div>`; if (o.hint) h += `<div class="tt-x">${o.hint}</div>`; return h; }
 function skillTip(k) { const S = SK[k]; if (!S) return ''; const N = S.node, r = N ? PS.skills[N] : 0, max = N ? TREE.find(t => t.id === N).max : 0;

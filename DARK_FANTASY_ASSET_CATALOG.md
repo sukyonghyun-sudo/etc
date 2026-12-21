@@ -231,3 +231,7 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-21 20:42: 새 에셋 없음.
 - 12-21 21:07: `assets/props/c_templset.glb`(+ `m/`, `k/` 사본) — 12-21 20:5x에 Magnific(이미지 2장 + Tripo 3D)으로 만든 성전기사 갑주 한 벌, 마네킹 목·뒤 버클을 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(16,646 삼각형, 포장 `--join false`). Magnific/Freepik 유료 플랜 약관(상용 출시 전 법무 확인). `&templset`일 때만 불러옴.
 - 12-21 21:36: `assets/props/c_mailset.glb`(+ `m/`, `k/`) — 12-21 21:2x Magnific(이미지 2장 + Tripo 3D)으로 만든 사슬 갑옷 한 벌, 마네킹 목 잘라내고 몸통·목깃·왼/오른 견갑으로 나눈 것(18,174 삼각형, `--join false`). Magnific/Freepik 유료 플랜 약관(상용 출시 전 법무 확인). `?mailset`일 때만 불러옴.
+- 12-22 01:4x: 세트 갑옷 2벌(사용자 12-22 00:43 "세트효과주고 일단 다만들어"), 모두 Magnific(사용자 Pro 플랜)으로 우리 명세(갑옷 명세 16장)대로 생성, `?sets`일 때만 불러옴. Magnific/Freepik 유료 플랜 약관 — 상용 출시 전 법무 확인 필요. 각 파일 `assets/props/` + `m/props/`(512 WebP) + `k/props/`(KTX2).
+  - 세트 A 잿빛 순례: `c_setA.glb`(흉갑 앞·뒤 컨셉 → Tripo 3D, 마네킹 목 잘라내고 몸통·두건 목깃·왼/오른 견갑으로 나눔, `--join false`), `h_setA.glb`(두건 통투구, 컨셉 → Meshy 7.1 6000면), `g_setA.glb`(천 감은 토시, Meshy 7.1), `b_setA.glb`(둥근 무릎 각반, Meshy 7.1).
+  - 세트 B 상복의 기사: `c_setB.glb`(흑칠·은빛 가시덩굴 흉갑, 앞·뒤 컨셉 → Tripo 3D; 한 덩어리라 삼각형 자리로 몸통·목깃·견갑 나눔, 마네킹 목 버림 — `_qa/armour/setB/mkB.mjs`), `h_setB.glb`(잠든 얼굴 가면 + 뒤로 누운 가시관, Meshy 7.1), `g_setB.glb`(손등 끝이 뾰족한 토시, Meshy 7.1), `b_setB.glb`(무릎 가시 각반, 두 번째 생성 — 첫 생성은 앞판만 있는 반쪽 껍질이라 다리에 맞지 않아 버림).
+  - 쓴 크레딧(이번 세트 작업, 계정 spent로 잰 값): 726,372(00:5x) → 738,047(01:45) = 11,675 (이미지 11장 135씩, Tripo 2번 1,035씩, Meshy 7번 1,160씩; 실패한 Tripo 1번은 차감 없음). 한도 818,112 안.
