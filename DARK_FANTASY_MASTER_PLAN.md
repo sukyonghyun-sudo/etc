@@ -137,3 +137,6 @@ The user's "PROJECT DARK FANTASY AAA" directive (target 2026-12-14) adds: weapon
   - `cfgPal.json` (paladin)
   - `cfgBoss.json` (Forgotten Knight)
 - **Not retargeted:** the ghoul uses its own 22 clips; the apostate is procedurally animated (float and sway).
+
+## 12-21 12:07 전면 검수 지시
+- 사용자 지시 원문 `PROJECT_AUDIT_DIRECTIVE.md`가 지금의 기준. 계획·순서·문제 목록은 `DARK_FANTASY_AUDIT.md`(A 충돌·질문, B 목록, C 검수 항목, D 문제, E 순서, F 진행 중 메모).

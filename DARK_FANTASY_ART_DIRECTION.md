@@ -178,3 +178,9 @@ Columns are made of rising wisps, never a flat neon tube.
 | PC target | 60 fps at 1080p on a mid-range GPU at high quality |
 
 - No circles, rings or warning discs on the floor (user, 2026-12-10).
+
+## 12-21 12:07 갑옷·캐릭터 원칙 추가 (전면 검수 지시 1·7장, 조사 `DARK_FANTASY_ARMOUR_SPEC.md` 10장)
+- 갑옷은 몸 위에 얹는 장식이 아니라 한 벌(흉갑+견갑+목깃+등)로 몸을 감싼다. 기본 판금은 그 밑에서 숨긴다.
+- 게임 카메라가 먼저: 큰 형태·밝기 대비로 구분, 잔 장식은 근접용. 상체(투구·목깃·견갑)가 먼저.
+- 견갑은 기본보다 15~35 % 넓게까지만. 등급 빛은 표면에 옅게, 후광·바닥 원 없음.
+- 무기는 손잡이를 쥔다(칼날을 쥐지 않는다), 양손 무기는 두 손이 손잡이의 맞는 자리에.
