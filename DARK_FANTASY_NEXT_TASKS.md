@@ -345,4 +345,4 @@ Each item lists what "done" means.
 - [ ] (12-21 17:10) Ossuary set behind `?boneset`: ask the user whether it becomes the default for kind 2 (figures 145, 146); finish the unverified checks (R25, GLB count, set-on regressions, phone, helmet vs collar D-006, raised-arm close-ups).
 - [x] (12-21 17:16) Ossuary set is now the default for kind 2 (user "기본으로 바꿔"); old look with `?oldbone`. Still open: D-006 helmets vs collar, set-on gswingspec/gcancel/ggallery, raised-arm close-ups.
 
-- (12-21 22:33) 사용자 아이폰 재시도 결과 대기(K20). 그래도 죽으면: 로딩 뒤 남는 116 MB 중 설명 안 되는 ~70 MB 찾기(형상 31·KTX 8·동작 3 MB만 확인), 처음 해상도 낮추기, 셰이더 미리 컴파일 나눠 하기.
+- (12-21 22:33) 사용자 아이폰 재시도 결과 대기(K20). 그래도 죽으면: (22:45 확인: 로딩 뒤 116 MB는 아직 안 치운 쓰레기 포함 — 강제 GC 뒤 58 MB, 실제로 붙든 큰 것은 형상 31·KTX 8 MB 등) GPU 쪽 줄이기(처음 해상도 낮추기, 셰이더 미리 컴파일 나눠 하기, 질감 크기).
