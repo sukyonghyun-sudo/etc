@@ -644,7 +644,7 @@ if (/[?&]diag\b/.test(location.search)) { const L = [], t0 = performance.now(), 
   // 12-21 22:4x (user 22:39 "안돼": the page still dies within 5 s, before the first loading line): a live line of which files are loading, also kept in
   // localStorage, so the page Safari reloads after a crash shows where the last run stopped
   const st = document.createElement('div'); st.style.color = '#ffcf7a'; let prev = ''; try { prev = localStorage.getItem('av_diag_last') || ''; } catch (e) { }
-  const live = () => { const ld = window.__ld; if (!ld) return; const s = 'files ' + ld.d + '/' + ld.s + ' (' + (performance.now() - t0 | 0) + ' ms) now: ' + [...ld.run].join(', '); st.textContent = s; if (!st.parentNode && d.parentNode) d.appendChild(st); try { localStorage.setItem('av_diag_last', new Date().toTimeString().slice(0, 8) + ' ' + s); } catch (e) { } };
+  const live = () => { const ld = window.__ld; if (!ld) return; const s = (ld.mode || 'old build') + ' | files ' + ld.d + '/' + ld.s + ' (' + (performance.now() - t0 | 0) + ' ms) now: ' + [...ld.run].join(', '); st.textContent = s; if (!st.parentNode && d.parentNode) d.appendChild(st); try { localStorage.setItem('av_diag_last', new Date().toTimeString().slice(0, 8) + ' ' + s); } catch (e) { } };
   setInterval(live, 150);
   addEventListener('error', e => { if (e.target && e.target !== window && (e.target.src || e.target.href)) put('FILE FAILED ' + (e.target.src || e.target.href)); else put('ERROR ' + (e.message || e) + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); }, true);
   addEventListener('unhandledrejection', e => put('PROMISE ' + (e.reason && (e.reason.message || e.reason)) ));
@@ -904,6 +904,7 @@ const loadG = f => lim(() => gl.loadAsync(A + f).then(g => { if (g.parser) { g.p
 // fixed for them (?ktx forces it, for testing). Other phones keep KTX2.
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const KTX = MOB && !Q.has('noktx') && (!IOS || Q.has('ktx'));
+LD.mode = 'build 12-21c ' + (KTX ? 'KTX' : 'webp') + (MOB ? ' mob' : ' full') + (HQ ? ' hq' : '') + (IOS ? ' ios' : '');   // shown by ?diag, so a screenshot tells which build and texture set ran
 const KTXL = KTX ? new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer) : null; if (KTX) gl.setKTX2Loader(KTXL);
 const KTX_TEX = new Set(['monastery_stone_floor_1k_ch', 'fx_crack']);
 const texLoad = f => { const n = f.replace(/\.webp$/, ''); return lim(() => KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f), f); };
