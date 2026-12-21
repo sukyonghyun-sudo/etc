@@ -1440,6 +1440,13 @@ const ATK_SCY = [
   { ...ATK_GS[1], hit: 0.27, end: 0.5, chain: 0.16, dmg: [90, 124], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [1, 0.1], sw: { ...ATK_GS[1].sw, a: [0, -0.22, 1], b: [1, 0.12, 0], aw: 125, af: -130, tB: 0.1, tC: 0.15 } },
   { ...ATK_GS[1], hit: 0.42, end: 0.78, chain: 0.3, move: 0.3, dmg: [180, 250], r: 4.3, cone: 3.15, arc: 3.0, lunge: 3.0, heavy: true, push: [1, 0.3], sw: { ...ATK_GS[1].sw, a: [0, -0.25, 1], b: [1, 0.1, 0], aw: 170, af: -175, tB: 0.13, tC: 0.2, tw: 0.9, hy: 0.6 } }];
 const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
+// 12-22 ?swing2 (ledger E-3, greatsword spec 2.1/2.2; user DM 00:45 "플레이어 모션도 새로 짜본다고"): the greatsword's three strikes on the spec's timings - impact 0.36 / 0.38 / 0.56 s,
+// the cut 0.2 s (tip ~40 m/s, was 0.11 s and 70-80 m/s), a carry-through that leaves the impact at the cut's own speed and slows to a stop over 0.26-0.32 s (pC, the
+// ease-out power that matches the two speeds) instead of flicking past and freezing, the step in 0.45 / 0.45 / 0.8 m. Set after the mace and scythe copy their
+// strikes from these, so only the greatsword changes. Off by default (the user decides from the report).
+const SWING2 = Q.has('swing2');
+if (SWING2) [[0.36, 0.62, 0.19, 0.32, 0.43, 0.21, 0.26], [0.38, 0.64, 0.2, 0.32, 0.44, 0.2, 0.26], [0.56, 0.95, 0.3, 0.34, 0.53, 0.22, 0.32]].forEach(([hit, end, chain, move, lk, tB, tC], i) => { const a = ATK_GS[i];
+  Object.assign(a, { hit, end, chain, move, lunge: a.lunge * lk }); a.sw = { ...a.sw, tB, tC, pC: clamp(Math.abs(a.sw.aw) * 1.8 / tB * tC / Math.max(1, Math.abs(a.sw.af)), 1.5, 4) }; });
 // W3 (12-12, WEAPON MASTERY): each weapon's weight as the numbers the fight uses, on top of its own strike timings above. kb: how far a body is thrown; fk: how hard
 // the blow lands (the stagger tier: flinch / stagger / hurled; the warden's shield still breaks on the strike's own force); hold: the hit stop on the weapon and in
 // the bodies; shake: the camera kick and screen punch; turn: how fast the hero can still turn into a wind-up (a heavy head will not come round quickly); pitch: the
@@ -1504,7 +1511,8 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   let al, ext, wA = 1, ph;   // ph: 0 → 1 through the wind-up, 1 → 2 through the cut, 2 → 3 through the carry-through
   if (at < tB0) { const u = at / tB0; wA = 1 - Math.pow(1 - u, 2.6); al = W.aw * D; ext = W.ew; ph = u; }
   else if (at < hit) { const s = (at - tB0) / W.tB; al = W.aw * D * (1 - Math.pow(s, 1.8)); ext = W.ew + (W.eh - W.ew) * s * s; ph = 1 + s; }
-  else { const s = Math.min(1, (at - hit) / W.tC), e = 1 - Math.pow(1 - s, 2.5); al = W.af * D * e; ext = W.eh + (W.ef - W.eh) * e; ph = 2 + s; }
+  else { const s = Math.min(1, (at - hit) / W.tC), e = 1 - Math.pow(1 - s, W.pC || 2.5); al = W.af * D * e; ext = W.eh + (W.ef - W.eh) * e; ph = 2 + s;
+    if (W.pC && at > hit + W.tC) { const r = sm(0, 0.5, at - hit - W.tC); al *= 1 - 0.4 * r; ext += (W.ew - ext) * 0.3 * r; } }   // ?swing2: no dead hold after the carry-through, the blade drifts back up toward the guard
   pl(al, SW_V); pl(al + Math.PI / 2, SW_X); pl(al * W.cock, SW_HD); const az = Math.atan2(SW_HD.x, SW_HD.z);
   const drop = W.drop * (ph < 1 ? 0.25 * wA : ph < 2 ? 0.25 + 0.75 * (ph - 1) : 1 - 0.5 * sm(hit + W.tC, hit + W.tC + 0.4, at)), yaw = W.hy * az * (ph < 1 ? wA : 1);
   SW_H.fromArray(W.pv).addScaledVector(SW_HD, ext); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
@@ -2145,7 +2153,7 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
   if (t < C.T0) { wA = 1 - Math.pow(1 - t / C.T0, 2.4); L = C.coil; om = 0; }
   else if (t < C.T0 + C.ramp) { const u = (t - C.T0) / C.ramp; L = mix(C.coil, C.spin, 1 - Math.pow(1 - u, 2)); om = u * u; }   // unwinding: the blade comes round fast while the body only starts to turn
   else if (t < tl - 0.1) { L = C.spin.slice(); L[0] += 6 * Math.sin(t * 11); om = 1; }
-  else { const u = clamp((t - tl + 0.1) / 0.3, 0, 1); L = mix(C.spin, C.fin, 1 - Math.pow(1 - u, 2)); om = 1 - u; }
+  else { const u = clamp((t - tl + 0.1) / (SWING2 ? 0.44 : 0.3), 0, 1); L = mix(C.spin, C.fin, 1 - Math.pow(1 - u, 2)); om = SWING2 ? (1 - u) * (1 - u) : 1 - u; if (SWING2) L[1] += (+(Q.get('whup') || 45)) * sm(0.55, 1, u); }   // ?swing2 (spec 2.4): the spin runs down over the whole finish (the same turn in all) and comes to rest as he hands back, no held stop
   Pl.root.rotation.y -= dt * om * C.w * (Pl.wSp || 1); const ry = Pl.root.rotation.y;
   SW_V.set(Math.sin(L[0] * D) * Math.cos(L[1] * D), Math.sin(L[1] * D), Math.cos(L[0] * D) * Math.cos(L[1] * D)); SW_X.set(SW_V.z, 0, -SW_V.x).normalize();
   const ha = L[0] * L[5] * D; SW_HD.set(Math.sin(ha), -0.1, Math.cos(ha)).normalize(); const drop = C.drop * (t < C.T0 ? 0.5 * wA : SW_POP || t >= C.T0 + C.ramp ? 1 : 0.5 + 0.5 * sm(0, 1, (t - C.T0) / C.ramp));   // 12-13: it went from half to all of the sink in one frame at the end of the wind-up (pelvis 7.7 cm); now over the unwinding   // in the spin the arms point almost along the blade: both straight out, the blade carrying on from them
