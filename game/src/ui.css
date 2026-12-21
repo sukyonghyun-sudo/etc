@@ -578,6 +578,7 @@
   #gal .g-a{width:36px;flex:none;padding:6px 0;font-size:15px}
   .g-h{margin-top:8px;font-size:11px;letter-spacing:.08em;color:#a48e68;border-bottom:1px solid rgba(110,92,64,.3);padding-bottom:4px}
   .g-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .g-n{font-size:10.5px;line-height:1.35;color:#8a7a5e;margin-top:2px}
   .g-foot{display:flex;flex-wrap:wrap;gap:6px}
   .g-foot .btn{flex:1}
   .g-hint{width:100%;font-size:10px;color:#80776a;text-align:center}

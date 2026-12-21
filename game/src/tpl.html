@@ -2204,7 +2204,7 @@ function leapSlam() { const Pl = player; const p = Pl.pos.clone().addScaledVecto
   cinderAt(p.clone().setY(0.5), HQ ? 40 : 18, 6, 4.5, 2.0, 0.6); heatAdd(p.clone().setY(0.8), 2.6, 0.6);   // (12-12: these two had slipped into the comment above and never ran)
   const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(p, LR)) { const d = e.pos.distanceTo(p) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', p, skillW({ kb: 13 * (1 - d / 7), col: '#ffb45a', big: 1.2, mul: ST.leapMul })); skillMech(e, player.pos, 0.8); } }
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
-function hurtPlayer(n, from) { const Pl = player; if (Pl.iframe > 0 && Pl.st === 'dodge' && Pl.stT <= ROLL_IF + 0.02 && !Pl.pdDone) perfectDodge();
+function hurtPlayer(n, from) { const Pl = player; if (GAL.on) return;   /* the gallery's hidden target: nothing there touches the fight (galMonPlay) */ if (Pl.iframe > 0 && Pl.st === 'dodge' && Pl.stT <= ROLL_IF + 0.02 && !Pl.pdDone) perfectDodge();
   if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, n >= Pl.maxHp * 0.15 ? 0.03 : 0); sfx.hurt();   /* 12-12: the 30 ms world freeze only for a big blow (it hitched crowds) */
   vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
   if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.root.rotation.y = Math.atan2(-d.x, -d.z); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.play('MG Stagger', false, 0.06, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // faces the blow: a heavy one staggers him back, a light one snaps him while standing
@@ -2243,6 +2243,12 @@ const pdSeg = (P, t0, t1, f) => { const a = pdS(P, t0); return pdT(P, a + (pdS(P
 const atkWarpP = (P, u, W, H, Hc) => u < W[0] ? pdSeg(P, 0, W[1] * H, sm(0, W[0], u)) : u < W[2] ? pdSeg(P, W[1] * H, W[3] * H, (u - W[0]) / (W[2] - W[0])) : pdSeg(P, W[3] * H, Hc, Math.pow((u - W[2]) / (1 - W[2]), 1.7));   // the cut runs on to Hc
 const atkWarp = (u, W) => u < W[0] ? W[1] * (1 - (1 - u / W[0]) ** 2) : u < W[2] ? W[1] + (W[3] - W[1]) * (u - W[0]) / (W[2] - W[0]) : W[3] + (1 - W[3]) * Math.pow((u - W[2]) / (1 - W[2]), 1.7);
 const orbs = [];
+// 12-21 (user DM 12-13 15:21: the gallery must show exactly the motion of real play): how a blow, the boss's leap and his whirl START, taken out of
+// updateEnemy unchanged so that the gallery starts them with the same lines (galMonPlay) and then runs updateEnemy itself.
+function atkGo(e) { e.glint = false; e.afz = 0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); }
+function leapGo(e) { const L = e.T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); }
+function whirlGo(e) { e.ak = { whirl: true, dur: 2.6 }; e.wt = 0.3; e.set('atk'); e.play(e.T.whirl.n, true, 0.15, e.T.whirl.sp); e.cd = 3; }
+const walkLean = e => e.kind === 'ghoul' ? 0.13 : 0.05;
 function updateEnemy(e, dt) {
   e.tickBase(dt); const T = e.T;
   if (e.st === 'dead') { e.deadT = (e.deadT || 0) + dt;
@@ -2309,7 +2315,7 @@ function updateEnemy(e, dt) {
         if (e.boss) { for (let k = 0, n = HQ ? 14 : 7; k < n; k++) { const a = k / n * 6.283, r = R * (0.45 + Math.random() * 0.45); flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 1.0, 1.9, 0.3, 0.9); } cinderAt(p.clone().setY(0.5), 26, 5, 4, 2, 0.6); heatAdd(p.clone().setY(0.8), 2.4, 0.6); punch = Math.max(punch, 0.7); } cracks(p, e.boss ? 5 : e.mb ? 4 : 3, new THREE.Color(2.6, 0.5, 0.15)); debris(p, e.boss ? 26 : e.mb ? 20 : 12);
         if (player.pos.distanceTo(p) < R) hurtPlayer(Math.floor(dmgRoll() * (A.leap ? 1.2 : 1)), e.pos); }
       else { if (!ATK_OLD && GSLAM[e.kind] && !(e.kind === 'warden' && A.bash)) { const g = e.pos.clone().addScaledVector(e.fwd(), Math.min(d, T.reach) * 0.85), q = GSLAM[e.kind]; dustWave(g, 0.9 * q, 7, 0.1); debris(g, Math.round(5 * q), 0.7); puff(g, 3, 1.2 * q, 0.6); if (g.distanceTo(player.pos) < 8) kick(0.1 * q, 0.0); }   // spade, bell, mace, flail and fists come down onto the stones
-        if (T.steel && !A.bash) enemySwing(e); if (T.bloat) { const p = e.pos.clone().addScaledVector(e.fwd(), 0.9); dustWave(p, 1.3, 10, 0.1); debris(p, 6); bileDrip(e, 4); sfx.thud(); kick(0.2, 0.02); }   /* fists and belly hit the ground */ if (d < T.reach + 0.7 && e.fwd().dot(player.pos.clone().sub(e.pos).setY(0).normalize()) > 0.2) { const hp0 = player.hp; hurtPlayer(Math.floor(dmgRoll() * (A.bash ? 0.7 : 1)), e.pos); if (player.hp < hp0) e.afz = (MASS[e.kind] || 1) >= 2 ? 0.11 : 0.075; if (A.bash && player.st !== 'dead') { player.kb.addScaledVector(e.fwd(), 7); sfx.thud(); kick(0.3, 0.05); } } } }
+        if (T.steel && !A.bash) enemySwing(e); if (T.bloat) { const p = e.pos.clone().addScaledVector(e.fwd(), 0.9); dustWave(p, 1.3, 10, 0.1); debris(p, 6); bileDrip(e, 4); sfx.thud(); kick(0.2, 0.02); }   /* fists and belly hit the ground */ if (d < T.reach + 0.7 && e.fwd().dot(player.pos.clone().sub(e.pos).setY(0).normalize()) > 0.2) { const hp0 = player.hp; hurtPlayer(Math.floor(dmgRoll() * (A.bash ? 0.7 : 1)), e.pos); if (player.hp < hp0 || GAL.on) e.afz = (MASS[e.kind] || 1) >= 2 ? 0.11 : 0.075; if (A.bash && player.st !== 'dead') { player.kb.addScaledVector(e.fwd(), 7); sfx.thud(); kick(0.3, 0.05); } } } }
     if (e.stT > A.end / A.sp) e.set('chase'); return; }
   if (player.st === 'dead') { e.play(T.idle, true, 0.3, T.idleSp || 1); return; }
   e.cd -= dt * (e.bellT > 0 ? 1.4 : 1);
@@ -2326,15 +2332,15 @@ function updateEnemy(e, dt) {
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
     e.play(T.idle, true, 0.2, T.idleSp || 1); return; }
   const reach = T.reach;
-  if (e.boss && e.cd <= 0 && d > 4.5 && d < 11) { const L = T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); return; }
-  if (e.boss && e.cd <= 0 && d < 3.4 && RS() < (e.enraged ? 0.45 : 0.25)) { e.ak = { whirl: true, dur: 2.6 }; e.wt = 0.3; e.set('atk'); e.play(T.whirl.n, true, 0.15, T.whirl.sp); e.cd = 3; return; }
+  if (e.boss && e.cd <= 0 && d > 4.5 && d < 11) { leapGo(e); return; }
+  if (e.boss && e.cd <= 0 && d < 3.4 && RS() < (e.enraged ? 0.45 : 0.25)) { whirlGo(e); return; }
   if (d > reach) { e.faceTo(player.pos, dt, 8); const dir = player.pos.clone().sub(e.pos); dir.y = 0;
       // wedged behind a prop: step round it to one side, then the other; if that keeps failing, come back in from 9 m on the same bearing so a wave can always end
       e.stkT = (e.stkT || 0) + dt; if (e.stkT > 1.1) { if (e.stkX !== undefined && Math.hypot(e.pos.x - e.stkX, e.pos.z - e.stkZ) < 0.3) { e.stkN = (e.stkN || 0) + 1; e.sideS = e.stkN & 1 ? 1 : -1; e.sideT = 1.3;
           if (e.stkN >= 5 && d > 9) { e.pos.copy(player.pos).addScaledVector(dir.clone().normalize(), -9); e.stkN = 0; } } else e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
       if (e.sideT > 0) { e.sideT -= dt; const sa = e.sideS * 1.25, sc = Math.cos(sa), sn = Math.sin(sa), sx = dir.x; dir.x = sx * sc - dir.z * sn; dir.z = sx * sn + dir.z * sc; }
-      e.vel.lerp(dir.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd) * clamp(e.vel.length() / e.spd, 0.4, 1.1), true);   /* eased blend into the chase (K9: ghoul lord crawl -> run hips 8 m/s at the fade's start) */ e.leanT.set(e.kind === 'ghoul' ? 0.13 : 0.05, 0, 0); }
-  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : e.bashNext ? T.atks.find(a => a.bash) : T.guard ? T.atks[RS() < 0.65 ? 0 : 1] : pick(T.atks); e.bashNext = false; e.glint = false; e.afz = 0; e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; if (e.atkK > 1) { e.ak = { ...e.ak, sp: e.ak.sp * e.atkK }; e.cd *= 0.7; }   /* the flagellant's frenzy */ e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1, true); }
+      e.vel.lerp(dir.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd) * clamp(e.vel.length() / e.spd, 0.4, 1.1), true);   /* eased blend into the chase (K9: ghoul lord crawl -> run hips 8 m/s at the fade's start) */ e.leanT.set(walkLean(e), 0, 0); }
+  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : e.bashNext ? T.atks.find(a => a.bash) : T.guard ? T.atks[RS() < 0.65 ? 0 : 1] : pick(T.atks); e.bashNext = false; e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; if (e.atkK > 1) { e.ak = { ...e.ak, sp: e.ak.sp * e.atkK }; e.cd *= 0.7; }   /* the flagellant's frenzy */ atkGo(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1, true); }
 }
 function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b = orbs[i]; b.t += dt; b.o.position.addScaledVector(b.v, dt); if (Math.random() < 0.6) burst(b.o.position, 1, new THREE.Color(1.6, 0.2, 0.1), 0.4, 0.2, 0.4, 0);
   const hit = b.o.position.distanceTo(player.pos.clone().add(V3(0, 1, 0))) < 0.8; if (hit || b.t > 2.5) { if (hit) { if (player.iframe <= 0) addBuff('chill', 3); hurtPlayer(b.dmg, b.o.position); burst(b.o.position, 20, new THREE.Color(1.8, 0.25, 0.12), 3, 2, 0.5); ash(b.o.position, 10, b.v.clone().normalize()); } scene.remove(b.o); orbs.splice(i, 1); } } }
@@ -2478,9 +2484,10 @@ function updateCamera(dt) { const Pp = player.pos;
 // monster is an Actor of its own, never in the enemies list (no AI, no hits), shown on the stage while the hero is hidden. Its clips are played as they are.
 // The camera circles the subject: drag to turn it, wheel / two fingers to come closer, slow turning on its own unless switched off.
 function galTick(d) { const Pl = player;
-  if (GAL.mon) { const e = GAL.mon; e.tickBase(d); if (e.galOnce && e.cur && e.cur.time >= e.cur.getClip().duration - 0.03) { e.galOnce = false; if (!e.galHold) e.play(e.T.idle, true, 0.25, e.T.idleSp || 1); } }
-  else if (GAL.live) { keys.clear(); held.clear(); stick.x = stick.y = 0; pressed.clear(); if (GAL.want) { pressed.add(GAL.want); GAL.want = null; } Pl.mana = 9999; for (const k in Pl.cds) Pl.cds[k] = 0;   // only the gallery's own button drives him
-    updatePlayer(d); if (Pl.st === 'idle' || Pl.st === 'run') { GAL.live = false; GAL.back = 0.7; } }
+  if (GAL.mon && GAL.mlive) { const e = GAL.mon; updateEnemy(e, d); if (e.st !== 'atk') { GAL.mlive = false; e.set('idle'); e.leanT.set(0, 0, 0); e.play(e.T.idle, true, 0.25, e.T.idleSp || 1, true); GAL.mback = 0.7; } }   // 12-21: a blow, the leap and the whirl run as in play (updateEnemy itself: wind-up, lunge, hit-stop, dust), at a hidden target
+  else if (GAL.mon) { const e = GAL.mon; e.tickBase(d); if (GAL.mback > 0 && (GAL.mback -= d) <= 0) { e.pos.copy(GAL.stage); e.root.rotation.y = GAL.ry; } if (e.galOnce && e.cur && e.cur.time >= e.cur.getClip().duration - 0.03) { e.galOnce = false; if (!e.galHold) e.play(e.T.idle, true, 0.25, e.T.idleSp || 1); } }
+  else if (GAL.live) { keys.clear(); held.clear(); stick.x = stick.y = 0; pressed.clear(); if (GAL.want) { pressed.add(GAL.want); GAL.want = null; } if (GAL.runL) { stick.x = Math.sin(GAL.ry); stick.y = Math.cos(GAL.ry); }   /* 12-21: the run is the game's own (pace, lean, stride), held on the spot */ Pl.mana = 9999; for (const k in Pl.cds) Pl.cds[k] = 0;   // only the gallery's own button drives him
+    updatePlayer(d); if (GAL.runL) { Pl.pos.x = GAL.stage.x; Pl.pos.z = GAL.stage.z; stick.x = stick.y = 0; } else if (Pl.st === 'idle' || Pl.st === 'run') { GAL.live = false; GAL.back = 0.7; } }
   else { Pl.swK = (Pl.swK || 0) * Math.max(0, 1 - d * 7); Pl.tickBase(d); if (GAL.back > 0 && (GAL.back -= d) <= 0) galPlace(); }   // 12-13 (user DM 00:00): the posed strike fades back into the guard here as in the game (zeroed at once it snapped)
   const s = GAL.mon ? GAL.mon.pos : Pl.pos; if (GAL.auto && !GAL.drag) GAL.yaw += d * 0.22;
   GAL.look.set(s.x, GAL.mon ? GAL.h * 0.5 : 1.05 + (Pl.airY || 0) * 0.5, s.z); const cp = Math.cos(GAL.pitch);
@@ -2493,7 +2500,7 @@ const galDist0 = () => GAL.mon ? clamp(GAL.h * 1.9 + 2, 4.4, 13) : 5.6;   // far
 function galOpen() { GAL.on = true; GAL.stage.copy(player.pos); GAL.ry = player.root.rotation.y; GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.mon = null; GAL.h = 2; GAL.dist = galDist0(); GAL.auto = true; GAL.live = false; galPlace(); }
 function galClose() { galMon(null); GAL.live = false; galPlace(); GAL.on = false; if (trail) trail.target = 0; }
 // a hero move: 'idle', 'run', 'a0'-'a2' (the strikes of the weapon held), 'dodge', 's1'-'s3' (the skills), 'hit', 'stagger', 'death'
-function galHero(m) { const Pl = player; galPlace(); if (m === 'run') { Pl.play(RUN_CLIP, true, 0.2); return; } if (m === 'idle') return;
+function galHero(m) { const Pl = player; GAL.runL = false; galPlace(); if (m === 'run') { if (GAL_RAW) Pl.play(RUN_CLIP, true, 0.2); else GAL.live = GAL.runL = true; return; } if (m === 'idle') return;
   if (m[0] === 'a') { Pl.combo = +m[1]; startAttack(); GAL.live = true; return; }
   if (m === 'dodge' || m[0] === 's') { Pl.rolls = ROLL_N; GAL.want = m; GAL.live = true; return; }
   const f = GAL.stage.clone().add(V3(Math.sin(GAL.ry), 0, Math.cos(GAL.ry)).multiplyScalar(2));   // a blow from in front of him
@@ -2501,20 +2508,29 @@ function galHero(m) { const Pl = player; galPlace(); if (m === 'run') { Pl.play(
   else if (m === 'stagger') { Pl.hitFrom(f, 1.3); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.stunT = 0; Pl.play('MG Stagger', false, 0.06, 1.6); GAL.live = true; }
   else if (m === 'death') { Pl.set('dead'); Pl.dth = 1; Pl.play('MG Death', false, 0.1); } }
 // show a monster kind (null: back to the hero), standing as it does when it waits
-function galMon(kind) { if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const T = ET[kind]; if (!T) return;
+function galMon(kind) { GAL.mlive = false; GAL.mback = 0; if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const T = ET[kind]; if (!T) return;
   const sc = (T.s[0] + T.s[1]) / 2, e = new Actor(T.tpl || kind, GAL.stage.x, GAL.stage.z, sc); Object.assign(e, { kind, T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: T.spd, cd: 9, boss: !!T.boss, sc0: sc }); { const c0 = e.clip.bind(e); e.clip = n => e.tp.g.animations.find(a => a.name === n) || c0(n); }   // a clip by its exact name first ('Attack' is part of 'Attack2')
   if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
   e.root.rotation.y = GAL.ry; e.play(T.idle, true, 0.01, T.idleSp || 1); e.model.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(e.model, true); GAL.h = clamp(b.max.y - b.min.y, 1, 6); GAL.mon = e; GAL.dist = galDist0(); }
 // the clips of the monster shown, with a name for those the game uses
-function galClips() { const e = GAL.mon; if (!e) return []; const T = e.T, out = [], seen = new Set(), add = (n, label, once, hold, sp = 1) => { const c = e.clip(n); if (!c || seen.has(c.name)) return; seen.add(c.name); out.push({ n: c.name, label, once, hold, sp }); };
+function galClips() { const e = GAL.mon; if (!e) return []; const T = e.T, out = [], seen = new Set(), add = (n, label, once, hold, sp = 1) => { const c = e.clip(n); if (!c || seen.has(c.name)) return; seen.add(c.name); out.push({ n: c.name, label, once, hold, sp, live: !!galLiveOf(e, c.name) }); };
   add(T.idle, '대기', false, false, T.idleSp || 1); if (T.walk) add(T.walk, '이동', false, false, T.walkSp || 1); (T.atks || []).forEach((a, i) => add(a.n, '공격 ' + (i + 1), true, false, a.sp || 1));
   for (const [k, l] of [['bell', '종 울리기'], ['leap', '도약'], ['whirl', '회전']]) if (T[k] && T[k].n) add(T[k].n, l, true, false, T[k].sp || 1);
   if (T.rise) add(T.rise, '일어나기', true, false); (T.hitA || []).forEach((n, i) => add(n, '피격 ' + (i + 1), true, false)); (T.death || []).forEach((n, i) => add(n, '쓰러짐' + (T.death.length > 1 ? ' ' + (i + 1) : ''), true, true));
   const RAW = [[/crawl_bite/i, '기며 물기'], [/crawl_idol/i, '엎드려 대기'], [/crawl_to_state/i, '일어서기'], [/state_to_crawl/i, '엎드리기'], [/crawl/i, '기어가기'], [/defen/i, '막기'], [/eating|feed/i, '뜯어먹기']   /* not 'eat' alone: 'Creature' holds it */, [/swell/i, '부풀기'], [/throw/i, '사슬 던지기'], [/whip/i, '채찍질'], [/fling/i, '흙 던지기'], [/summon/i, '소환'], [/hang/i, '매달림'], [/land/i, '내려앉기'], [/run/i, '달리기'], [/exec/i, '처형'], [/walk/i, '걷기'], [/idle/i, '대기'], [/death|die/i, '쓰러짐'], [/hit|hurt/i, '피격'], [/jump|leap/i, '도약'], [/roar|scream|taunt/i, '포효'], [/attack|atk/i, '공격']];
   for (const c of e.tp.g.animations) if (!seen.has(c.name)) { seen.add(c.name); const r = RAW.find(([re]) => re.test(c.name)); let l = r ? r[1] : c.name; for (let i = 2; out.some(o => o.label === l); i++) l = (r ? r[1] : c.name) + ' ' + i; out.push({ n: c.name, label: l, once: true, hold: false, sp: 1 }); }   // any other clip in the model, by its own name
   return out; }
-function galMonPlay(i) { const e = GAL.mon, c = galClips()[i]; if (!e || !c) return; e.root.rotation.y = GAL.ry; e.pos.copy(GAL.stage); e.play(c.n, !c.once, 0.15, c.sp); e.galOnce = c.once; e.galHold = c.hold; }
+// 12-21 (user DM 12-13 15:21): a blow (T.atks), the boss's leap and whirl are not the bare clip in play - updateEnemy bends the clip's time (wind-up, hold,
+// fast cut), leans and lunges the body, hangs it in the hit and throws dust (measured, tools/qa/ggalcmp.js: hands up to 1.7 m apart from the bare clip).
+// Those are now started with the game's own lines and run by updateEnemy against the hidden hero, set where a fight has him (0.9 x reach ahead; 7 m for the
+// leap, 2.5 m for the whirl); he cannot be hurt there (hurtPlayer). The walk leans as in the chase. Every other clip is still played as it is and its
+// button says so ('클립'). ?galraw: all bare clips, as before.
+const GAL_RAW = Q.has('galraw');
+function galLiveOf(e, n) { if (GAL_RAW) return null; const T = e.T, same = x => !!x && !!e.clip(x) && e.clip(x).name === n, A = (T.atks || []).find(a => same(a.n)); return A ? { A } : T.leap && same(T.leap.n) ? { leap: 1 } : T.whirl && same(T.whirl.n) ? { whirl: 1 } : null; }
+function galMonPlay(i) { const e = GAL.mon, c = galClips()[i]; if (!e || !c) return; e.root.rotation.y = GAL.ry; e.pos.copy(GAL.stage); e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); GAL.mlive = false; GAL.mback = 0; e.galOnce = false; e.leanT.set(0, 0, 0); const L = galLiveOf(e, c.n);
+  if (L) { const Pl = player; Pl.pos.copy(GAL.stage).add(V3(Math.sin(GAL.ry), 0, Math.cos(GAL.ry)).multiplyScalar(L.leap ? 7 : L.whirl ? 2.5 : e.T.reach * 0.9)); Pl.kb.set(0, 0, 0); e.set('chase'); if (L.leap) leapGo(e); else if (L.whirl) whirlGo(e); else { e.ak = L.A; atkGo(e); } GAL.mlive = true; return; }
+  e.play(c.n, !c.once, 0.15, c.sp); e.galOnce = c.once; e.galHold = c.hold; if (!GAL_RAW && e.T.walk && e.clip(e.T.walk) && e.clip(e.T.walk).name === c.n) e.leanT.set(walkLean(e), 0, 0); }
 
 // ---------------- main loop
 let started = AUTO || Q.has('nostart'), last = performance.now(), frameN = 0;
