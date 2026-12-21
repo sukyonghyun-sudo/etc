@@ -1800,7 +1800,7 @@ const GRIP_AUTO = Q.has('gripold') ? {} : { knight: { node: /^Greatsword_joint/,
 // one-handed swing. The sword is slid along its own line through the fist (rotation kept) so the fist's hole - the middle of the curled middle finger's
 // joints and the knuckle line - sits on the handle a quarter of the hilt below the cross, the handle's line through the hole. ?griphilt=0: as before.
 const GRIP_HILT = Q.get('griphilt') !== '0'; const WRIST_RATE = Q.get('wristrate') === '0' ? 0 : +(Q.get('wristrate') || 24), _wrq1 = new THREE.Quaternion(), _wrq2 = new THREE.Quaternion(), _wrq3 = new THREE.Quaternion(), _wrq4 = new THREE.Quaternion(), _wrq5 = new THREE.Quaternion();
-const EDGE_ROLL = Q.get('edgeroll') !== '0', ER_MAX = +(Q.get('ermax') || 1.2), ER_RATE = +(Q.get('errate') || 4), HL_RATE = +(Q.get('hlrate') || 3), HL_VMAX = +(Q.get('hlvmax') || 9), _erv1 = new THREE.Vector3(), _erv2 = new THREE.Vector3(), _erv3 = new THREE.Vector3(), _erv4 = new THREE.Vector3(), _erv5 = new THREE.Vector3();
+const EDGE_ROLL = Q.get('edgeroll') !== '0', ER_MAX = +(Q.get('ermax') || 1.2), ER_RATE = +(Q.get('errate') || 4), HL_RATE = +(Q.get('hlrate') || 3), HL_VMAX = +(Q.get('hlvmax') || 9), HL_HYST = Q.get('hlhyst') !== '0', HL_FOLLOW = Q.get('hlfollow') !== '0', HL_FK = +(Q.get('hlfk') || 25), HL_FM = +(Q.get('hlfm') || 1.5), HL_FC = +(Q.get('hlfc') || 3), _erv1 = new THREE.Vector3(), _erv2 = new THREE.Vector3(), _erv3 = new THREE.Vector3(), _erv4 = new THREE.Vector3(), _erv5 = new THREE.Vector3();
 const GRIP_CLIP = Q.get('gripclip') !== '0', GRIP_CLIP_MAX = +(Q.get('gripclipmax') || 1.6), _gcq1 = new THREE.Quaternion(), _gcq2 = new THREE.Quaternion(), _gcq3 = new THREE.Quaternion(), _gcv = V3(), _gcv2 = V3();
 const _hlv1 = V3(), _hlv2 = V3(), _hlv3 = V3(), _hlv4 = V3(), _hlv5 = V3(), _hlv6 = V3();
 // a hand and its arm for holdArm(): hole(v) = where the fist closes now (curled middle finger and knuckle line; a hand without fingers: 0.35 of a forearm past
@@ -2105,11 +2105,17 @@ class Actor {
     const L = S.L, on = this.st === 'atk' && this.alive; S.hb.updateWorldMatrix(true, false); const P = _hlv1.copy(S.slot).applyMatrix4(S.hb.matrixWorld);
     const sh = _hlv2.setFromMatrixPosition(L.up.matrixWorld), arm = L.fore.position.length() * L.fore.getWorldScale(_hlv3).x + L.h.position.length() * L.h.getWorldScale(_hlv3).x, tg = on ? 1 - sm(+(Q.get('twoa') || 1.05), +(Q.get('twob') || 1.3), sh.distanceTo(P) / arm) : 0;
     this.thW = (this.thW || 0) + Math.max(-dt * 6, Math.min(dt * 6, tg - (this.thW || 0))); if (this.thW < 0.003) return; L.to(this, P, sm(0, 1, this.thW)); }
-  hlSlot(P, dt) { this.root.updateWorldMatrix(true, false); const l = this.root.worldToLocal(P), m = HL_VMAX * dt / (this.root.getWorldScale(_hlv3).x || 1);   // the left hand's slot, in the body's frame, moved at most HL_VMAX m/s:
+  hlSlot(P, dt) { this.root.updateWorldMatrix(true, false); const l = this.root.worldToLocal(P), sc = this.root.getWorldScale(_hlv3).x || 1;
+    // 12-22 04:4x: a fixed 9 m/s cap left the hand 52-87 cm off the hilt when Attack2 lands (the slam moves the hilt faster than that for many frames);
+    // 18 m/s let one-frame whips of the sword pop the hand. The cap now follows the slot's own smoothed speed (x1.5, never under HL_VMAX; it rises at most 3x+2 m/s per sample, settling in about 1/25 s): a steady fast
+    // slam is followed, a one-frame spike is not. ?hlfollow=0: the fixed cap.
+    let vm = HL_VMAX; if (HL_FOLLOW && this._hlT && dt > 0) { const v = this._hlT.distanceTo(l) * sc / dt; this._hlE = (this._hlE ?? v) + (Math.min(v, (this._hlE ?? v) * HL_FC + 2) - (this._hlE ?? v)) * Math.min(1, dt * HL_FK); vm = Math.max(HL_VMAX, this._hlE * HL_FM); }
+    (this._hlT || (this._hlT = new THREE.Vector3())).copy(l); const m = vm * dt / sc;   // the left hand's slot, in the body's frame, moved at most HL_VMAX m/s:
     if (!this._hlS || !(dt > 0)) this._hlS = l.clone(); else { const d = this._hlS.distanceTo(l); if (d > m) this._hlS.lerp(l, m / d); else this._hlS.copy(l); }   // a one-frame whip of the sword (Attack1) leaves the hand a hair off the hilt instead of popping it
     return this.root.localToWorld(P.copy(this._hlS)); }
   hiltL(g, dt) { const L = this._hiltL !== undefined ? this._hiltL : (this._hiltL = holdArm(this.model, /(LeftHand|L_wrist|handl)(_\d+)?$/)); if (!L) return; const j = g[0];
-    const slot = this.hlSlot(_hlv1.copy(this.tp.gripHilt.pL).applyMatrix4(j.matrixWorld), dt), hole = L.hole(_hlv2), d = hole.distanceTo(slot) / (this.sc0 || 1), tg = 1 - sm(0.3, 0.55, d);
+    const slot = this.hlSlot(_hlv1.copy(this.tp.gripHilt.pL).applyMatrix4(j.matrixWorld), dt), hole = L.hole(_hlv2), d = hole.distanceTo(slot) / (this.sc0 || 1), hk = HL_HYST && (this.hlW || 0) > 0.5 && this.st === 'atk' && this.ak && !this.ak.gclip && this.curName === this.ak.n ? 0.2 : 0, tg = 1 - sm(0.3 + hk, 0.55 + hk, d);   // in the attacks the fist does not follow (knight/exec Attack1), once on the hilt the hand lets go only further off: the clip's own left hand swings
+    // 0.29-0.43 off the slot in that cut, the hold flickered 0.45-1 and the half-held hand popped (12.5-13.4 m/s). Everywhere else it made pops (exec Attack2, boss Idle).
     this.hlW = (this.hlW ?? tg) + Math.max(-dt * HL_RATE, Math.min(dt * HL_RATE, tg - (this.hlW ?? tg))); if (this.hlW < 0.003) { L.pl = null; return; } L.to(this, slot, this.hlW, dt); }
   seatTSword(g) { const F = this.tp.tsFit; if (!F || !F.cm || !this._aimW) return; const j = g[0]; j.updateMatrixWorld(true);
     const grip = _tsv1.copy(F.cm).applyMatrix4(this.tsw.matrixWorld), hole = _tsv2.copy(F.ch).applyMatrix4(g[1].matrixWorld); j.parent.worldToLocal(grip); j.parent.worldToLocal(hole); j.position.add(hole.sub(grip)); j.updateMatrixWorld(true); }
