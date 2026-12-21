@@ -1159,3 +1159,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ## 12-21 22:33 iPhone load crash (K20)
 - Phones fetch and decode at most 4 files at once (`lim()`, `?loadn=N`); every loaded model drops its GLTF parser (downloaded file + decoded buffer views) as soon as it is built.
 - iPhone emulation (`game/tools/qa/gloadpeak.js`): in flight 76 -> 14, ArrayBuffer peak 269 -> 133 MB, after load 183 -> 116 MB, ready 20 -> 24 s on the emulated network. Look unchanged (title shots within run-to-run noise). Start checks and R1-R9, R20 errors 0. Real iPhone not yet confirmed.
+
+## 12-21 23:12 iPhone start (K20) — cause found
+- The user's ?diag shots: with the KTX2 set the load stuck at 97 % (71/72, dead_tree_trunk.glb in flight); with ?noktx it was ready in 14 s and played. iPhones and iPads now take the WebP set by default (`?ktx` forces KTX2); other phones unchanged. Emulation: no compressed textures on that path, buffer peak 65 MB, start and tap errors 0, look the same. Why KTX2 fails on Safari 27.2 is not yet known.

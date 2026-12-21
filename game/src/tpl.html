@@ -121,7 +121,11 @@ const loadG = f => lim(() => gl.loadAsync(A + f).then(g => { if (g.parser) { g.p
 // transcoder turns them into the phone's own format (ASTC on iPhones), a quarter of the memory of plain RGBA at the same size; textures that
 // would lose detail stayed WebP. ?noktx loads the old set. 12-12: the standalone ground / impact textures too (tools/ktx_tex.mjs, same 38 dB rule:
 // only the stone floor's colour and the crack mask pass it; the busy ground maps keep their WebP).
-const KTX = MOB && !Q.has('noktx');
+// 12-21 23:02 (user, iPhone, Safari 27.2): the KTX2 set no longer loads there: one model never finished (loading bar stuck at 97 %, or the page killed
+// while many loaded at once), while ?noktx started and played ("2번은 실행돼", screenshot). So iPhones and iPads take the WebP set until the KTX path is
+// fixed for them (?ktx forces it, for testing). Other phones keep KTX2.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const KTX = MOB && !Q.has('noktx') && (!IOS || Q.has('ktx'));
 const KTXL = KTX ? new KTX2Loader().setTranscoderPath('./lib/jsm/libs/basis/').setWorkerLimit(2).detectSupport(renderer) : null; if (KTX) gl.setKTX2Loader(KTXL);
 const KTX_TEX = new Set(['monastery_stone_floor_1k_ch', 'fx_crack']);
 const texLoad = f => { const n = f.replace(/\.webp$/, ''); return lim(() => KTX && KTX_TEX.has(n) ? KTXL.loadAsync(A + 'tex/k/' + n + '.ktx2') : tl.loadAsync(A + 'tex/' + f), f); };
