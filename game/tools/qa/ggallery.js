@@ -30,7 +30,7 @@ require('fs').mkdirSync(O, { recursive: true });
   // monsters: every kind, every clip
   await click('[data-gt="mon"]'); await step(20); const kinds = await p.$$eval('[data-gk]', bs => bs.map(b => [b.dataset.gk, b.textContent])); const ml = [];
   for (const [k, n] of kinds) { await click(`[data-gk="${k}"]`); await step(12); const clips = await p.$$eval('[data-gc]', bs => bs.map(b => b.textContent)); let ok = 0;
-    for (let i = 0; i < clips.length; i++) { await click(`[data-gc="${i}"]`); await step(18); const c = await p.evaluate(() => __dbg.gal.mon && __dbg.gal.mon.curName); if (c) ok++; if (i === 1 && ['ghoul', 'boss', 'warden', 'choir'].includes(k)) await shot('mon_' + k); }
+    for (let i = 0; i < clips.length; i++) { await click(`[data-gc="${i}"]`); await step(18); const c = await p.evaluate(() => __dbg.gal.mon && __dbg.gal.mon.curName); if (c) ok++; if (i === 1 && ['ghoul', 'boss', 'warden', 'choir', 'gwarden', 'gflag', 'exec'].includes(k)) await shot('mon_' + k); }
     ml.push(`${n} ${ok}/${clips.length}`); }
   console.log('monsters', ml.join(' | '));
   console.log('hero hidden on the monster tab', await p.evaluate(() => !__dbg.player.root.visible));

@@ -1415,7 +1415,7 @@ class Actor {
   flagAim(dt) { const B = this._fa || (this._fa = (() => { const b = {}; this.model.traverse(o => { if (o.isBone && /^(Spine02|Spine01|Spine|neck)$/.test(o.name)) b[o.name] = o; }); return b.Spine02 ? b : null; })()); if (!B) return;
     const A = this.ak, on = this.alive && this.st === 'atk' && A && A.n === 'Attack' && this.curName === A.n; let tc = 0;
     if (on) { const Th = A.hit / A.sp, Te = A.end / A.sp, hu = this.stT / Th; tc = sm(FAW[0], FAW[1], hu) * (hu < FAW[2] ? 1 : 1 - sm(Th * FAW[2], Te, this.stT)); }
-    const r = dt * (on ? 14 : 5); this.faC = (this.faC || 0) + Math.max(-r, Math.min(r, tc - (this.faC || 0))); if (this.faC < 1e-3) return; const c = -(this.mb ? FAA[2] : FAA[0]) * this.faC;   /* the mid-boss (larger, the hero nearer his feet): FAA[2] */
+    const r = dt * (on ? 14 : 5); this.faC = (this.faC || 0) + Math.max(-r, Math.min(r, tc - (this.faC || 0))); if (this.faC < 1e-3) return; const c = -(this.mb || this.galMb ? FAA[2] : FAA[0]) * this.faC;   /* the mid-boss (larger, the hero nearer his feet): FAA[2] */
     this._rot(B.Spine02, UPV, c * 0.3); if (B.Spine01) this._rot(B.Spine01, UPV, c * 0.35); if (B.Spine) this._rot(B.Spine, UPV, c * 0.35); if (B.neck) this._rot(B.neck, UPV, -c * FAA[1]); }
   wardenAim(dt) { const B = this._wa || (this._wa = (() => { const b = {}; this.model.traverse(o => { if (o.isBone && /^(Spine02|Spine01|Spine|neck|RightArm)$/.test(o.name)) b[o.name] = o; }); return b.Spine02 && b.RightArm ? b : null; })()); if (!B) return;
     const A = this.ak, on = this.alive && this.st === 'atk' && A && !A.bash && A.n === 'Attack' && this.curName === A.n; let tc = 0, ta = 0;
@@ -2907,9 +2907,9 @@ function galHero(m) { const Pl = player; GAL.runL = false; galPlace(); if (m ===
   else if (m === 'stagger') { Pl.hitFrom(f, 1.3); Pl.set('hurt'); Pl.hurtDur = 0.55; Pl.stunT = 0; Pl.play('MG Stagger', false, 0.06, 1.6); GAL.live = true; }
   else if (m === 'death') { Pl.set('dead'); Pl.dth = 1; Pl.play('MG Death', false, 0.1); } }
 // show a monster kind (null: back to the hero), standing as it does when it waits
-function galMon(kind) { GAL.mlive = false; GAL.mback = 0; if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const T = ET[kind]; if (!T) return;
-  const sc = (T.s[0] + T.s[1]) / 2, e = new Actor(T.tpl || kind, GAL.stage.x, GAL.stage.z, sc); Object.assign(e, { kind, T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: T.spd, cd: 9, boss: !!T.boss, sc0: sc }); { const c0 = e.clip.bind(e); e.clip = n => e.tp.g.animations.find(a => a.name === n) || c0(n); }   // a clip by its exact name first ('Attack' is part of 'Attack2')
-  if (T.tint) { const c = new THREE.Color(...T.tint); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
+function galMon(kind) { GAL.mlive = false; GAL.mback = 0; if (GAL.mon) { GAL.mon.remove(); GAL.mon = null; } player.root.visible = !kind; if (!kind) { GAL.h = 2; GAL.dist = galDist0(); return; } const M = MB[kind], bk = M ? M.kind : kind, T = ET[bk]; if (!T) return;   /* 12-22 (audit D-004): the mid-bosses too - their base kind at their size and colour (no mid-boss AI: no summons or bolts here) */
+  const sc = (T.s[0] + T.s[1]) / 2 * (M ? M.s : 1), e = new Actor(T.tpl || bk, GAL.stage.x, GAL.stage.z, sc); Object.assign(e, { kind: bk, T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: T.spd, cd: 9, boss: !!T.boss, sc0: sc, galMb: M || null }); { const c0 = e.clip.bind(e); e.clip = n => e.tp.g.animations.find(a => a.name === n) || c0(n); }   // a clip by its exact name first ('Attack' is part of 'Attack2')
+  for (const tn of [T.tint, M && M.tint]) if (tn) { const c = new THREE.Color(...tn); for (const m of e.mats) { m.color.multiply(c); m.userData.c0.multiply(c); } }
   e.root.rotation.y = GAL.ry; e.play(T.idle, true, 0.01, T.idleSp || 1); e.model.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(e.model, true); GAL.h = clamp(b.max.y - b.min.y, 1, 6); GAL.mon = e; GAL.dist = galDist0(); }
 // the clips of the monster shown, with a name for those the game uses
