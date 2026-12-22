@@ -70,7 +70,7 @@ export function update(C, dt) {
 function place(C, o, dt) { const s = C.X.shadow; o.y = near(o.y, Math.max(-.72, C.ground(o.x, o.z)), dt * 8); s.position.set(o.x, o.y, o.z); s.rotation.set(0, o.h, 0); }
 
 // Face to face. Every tug pushes the knife back; fail and it comes down.
-function grab(C, o) { const st = C.st(); st.fight = { t: 0, n: 0, k: 0, need: 9 + 3 * (st.wounds || 0) + 2 * o.lv, dur: 4.2 }; C.music.hit('grab'); C.music.hit('shriek'); st.flash = 1; st.shake = 1; C.big('뿌리쳐', 0); }
+function grab(C, o) { const st = C.st(); st.fight = { t: 0, n: 0, k: 0, need: 9 + 3 * (st.wounds || 0) + 2 * o.lv, dur: 4.2 }; C.music.hit('grab'); C.music.hit('shriek'); st.flash = 1; st.shake = 1; C.say('', 1); C.big('뿌리쳐', 0); }
 function fight(C, dt) {
   const st = C.st(), o = st.hunt, f = st.fight, { me, X, music } = C; f.t += dt; f.k *= Math.exp(-dt * 9); st.mash = f.k;
   const a = Math.atan2(o.x - me.x, o.z - me.z), D = 1.0 - .10 * M.clamp(press0(f), 0, 1) + .03 * Math.sin(f.t * 13), u = M.clamp(f.n / f.need, 0, 1), press = f.t / f.dur; o.x = near(o.x, me.x + Math.sin(a) * D, dt * 10); o.z = near(o.z, me.z + Math.cos(a) * D, dt * 10); o.h = a + Math.PI; o.v = 0; place(C, o, dt);
