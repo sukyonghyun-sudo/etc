@@ -130,20 +130,23 @@ $('cam').onclick = async () => {
 
 // ---- tracking ----
 // While tracking, solve just the last few frames so the dummy follows along.
-let sig, liveL = null;
+let sig, liveL = null, liveC = null;
 function live(t, i) {
   if (!t || !t.ok[i]) return; const a = Math.max(0, i - 11), n = i - a + 1; if (n < 5) return; const cut = (x, k) => x.subarray(a * k, (i + 1) * k);
   try {
     const c = solve({ ...t, n, world: cut(t.world, 99), image: cut(t.image, 66), vis: cut(t.vis, 33), ok: cut(t.ok, 1), hands: { L: cut(t.hands.L, 63), R: cut(t.hands.R, 63) }, handOk: { L: cut(t.handOk.L, 1), R: cut(t.handOk.R, 1) } }, { ...S.params, lengths: liveL, footLock: 0 });
-    liveL ||= { ...c.rig.L }; c.root = c.root.map((v, k) => k % 3 === 1 ? v : 0); V.setClip(c); V.show(n - 1);
+    liveL ||= { ...c.rig.L }; c.root = c.root.map((v, k) => k % 3 === 1 ? v : 0); const o = (n - 1) * c.rig.bones.length * 4, q = c.q; // ease toward each new estimate; the newest frame is always the shakiest
+    if (liveC && liveC.q.length === q.length - o) for (let b = 0; b < liveC.q.length; b += 4) { let d = 0, l = 0; for (let k = 0; k < 4; k++) d += liveC.q[b + k] * q[o + b + k]; const w = .3 + .5 * Math.min(1, Math.acos(Math.min(1, Math.abs(d))) / .25); for (let k = 0; k < 4; k++) { q[o + b + k] = liveC.q[b + k] * (1 - w) * (d < 0 ? -1 : 1) + q[o + b + k] * w; l += q[o + b + k] ** 2; } l = Math.sqrt(l) || 1; for (let k = 0; k < 4; k++) q[o + b + k] /= l; }
+    const y = (n - 1) * 3 + 1; if (liveC) c.root[y] = liveC.y * .6 + c.root[y] * .4; liveC = { q: q.slice(o), y: c.root[y] };
+    V.setClip(c); V.show(n - 1);
   } catch (e) { console.warn(e); }
 }
 $('bStop').onclick = () => { if (sig) sig.stop = true; };
 $('run').onclick = async () => {
   if (S.busy) return; const a = Math.max(0, +$('from').value || 0), b = Math.min(video.duration, +$('to').value || video.duration); if (b - a < .1) { toast('끝 시간이 시작 시간보다 뒤여야 합니다.'); return; }
-  problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; liveL = null; const old = S.tracks; S.solved = S.view = null;
+  problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; liveL = liveC = null; const old = S.tracks; S.solved = S.view = null;
   try {
-    const { extract } = await tracker(), fps = +$('fps').value || S.nativeFps;
+    const { extract } = await tracker(), nf = S.nativeFps > 11 && S.nativeFps < 250 ? S.nativeFps : 30, pick = $('fps').value, fps = pick === 'auto' ? nf / Math.ceil(nf / 31) : +pick || nf; // auto: a whole fraction of the video's own rate, so no picture repeats
     const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, from: a, to: b, signal: sig,
       onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
     if (!tr) { S.tracks = old; toast('추출을 중지했습니다.'); return; }
@@ -163,7 +166,7 @@ function report() {
 
 // ---- clean-up panel ----
 const F = [
-  ['h', '노이즈'], ['r', 'smooth', '부드러움', 0, 100, 1, '%', '떨림이 줄지만 빠른 동작은 둔해집니다'], ['r', 'depthFix', '깊이 과장 보정', 0, 100, 5, '%', '앞으로 숙거나 무릎이 굽어 보이는 오차를 줄입니다'], ['c', 'mirror', '좌우 반전'], ['c', 'fingers', '손가락 동작 사용'],
+  ['h', '노이즈'], ['r', 'smooth', '떨림 제거', 0, 100, 1, '%', '멈춘 곳은 강하게, 빠른 동작은 약하게 알아서 조절합니다'], ['r', 'snap', '동작 절도', 0, 100, 1, '%', '높일수록 멈추는 자세가 딱 고정됩니다'], ['r', 'depthFix', '깊이 과장 보정', 0, 100, 5, '%', '앞으로 숙거나 무릎이 굽어 보이는 오차를 줄입니다'], ['c', 'mirror', '좌우 반전'], ['c', 'fingers', '손가락 동작 사용'],
   ['h', '발과 바닥'], ['r', 'footLock', '발 고정', 0, 100, 1, '%'], ['r', 'contactSens', '접지 민감도', 10, 120, 1, ''], ['c', 'floor', '바닥에 맞추기'], ['b', '접지 수정 되돌리기'],
   ['h', '이동과 카메라'], ['s', 'root', '이동', [['full', '영상대로 이동'], ['inplace', '제자리']]], ['r', 'pitch', '카메라 기울기 보정', -35, 35, .5, '°'], ['r', 'fov', '카메라 화각', 25, 100, 1, '°'], ['c', 'upperOnly', '상반신만 사용'],
   ['h', '몸'], ['r', 'height', '키', 80, 220, 1, 'cm'], ['r', 'headPitch', '고개 각도', -30, 30, 1, '°'], ['r', 'armSpread', '팔 벌림', -20, 30, 1, '°'],

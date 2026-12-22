@@ -41,7 +41,7 @@
     <nav role="tablist"><button role="tab" data-t="track">추적</button><button role="tab" data-t="clean">다듬기</button><button role="tab" data-t="char">캐릭터</button><button role="tab" data-t="out">내보내기</button></nav>
     <div class="pane" id="p-track">
       <label>정밀도<select id="quality"><option value="lite">빠름</option><option value="full" selected>균형</option><option value="heavy">정밀 (느림, 모델 30MB)</option></select></label>
-      <label>추출 프레임<select id="fps"><option value="0">원본과 같게</option><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+      <label>추출 프레임<select id="fps"><option value="auto" selected>자동</option><option value="0">원본과 같게</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
       <label>최대 인원<select id="people"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
       <label class="chk"><input type="checkbox" id="doHands" checked>손가락 추적</label>
       <div class="two"><label>시작(초)<input id="from" type="number" min="0" step="0.1" value="0"></label><label>끝(초)<input id="to" type="number" min="0" step="0.1" value="0"></label></div>

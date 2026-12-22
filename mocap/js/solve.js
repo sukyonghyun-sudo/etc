@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildRig, heightOf, fk, fkBuffers, FINGERS } from './rig.js';
 
 export const DEFAULTS = {
-  smooth: 35, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
+  smooth: 50, snap: 50, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
   root: 'full', mirror: false, upperOnly: false, loop: 0, headPitch: 0, armSpread: 0, fingers: true,
 };
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -47,6 +47,30 @@ export function smoothSeries(src, dim, n, sigma, weight) {
       out[i * dim + d] = acc;
     }
   }
+  return out;
+}
+// Adaptive smoothing: every moment gets the widest window that still agrees with the narrower ones within the
+// expected tracking noise. Holds are averaged over a long time and stop trembling; fast moves keep their timing and peaks.
+// prior = typical noise of this kind of signal, k = strength (1 = normal), boost = extra tolerance per frame.
+export function adapt(src, dim, n, fps, prior, k, weight, boost) {
+  if (n < 4 || k <= 0) return src.slice();
+  const w = new Float32Array(n), dev = new Float32Array(n), dif = [];
+  for (let i = 0; i < n; i++) w[i] = weight ? weight[i] : 1;
+  // noise level from second differences, kept near the prior so real motion is not mistaken for noise
+  for (let i = 1; i < n - 1; i++) if (w[i - 1] > .1 && w[i] > .1 && w[i + 1] > .1) { let s = 0; for (let d = 0; d < dim; d++) s += (src[(i - 1) * dim + d] - 2 * src[i * dim + d] + src[(i + 1) * dim + d]) ** 2; dif.push(Math.sqrt(s / dim / 6)); }
+  const noise = clamp(median(dif) * 1.2, prior * .6, prior * 2.2) * k;
+  // single-frame misreads: far from the median of their neighbours
+  for (let i = 0; i < n; i++) { let s = 0; for (let d = 0; d < dim; d++) { const a = []; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) if (w[j] > .02) a.push(src[j * dim + d]); s += a.length > 2 ? (src[i * dim + d] - median(a)) ** 2 : 0; } dev[i] = Math.sqrt(s / dim); }
+  for (let i = 1; i < n - 1; i++) { const t = 3.5 * noise + 1.5 * Math.min(dev[i - 1], dev[i + 1]); if (dev[i] > t) w[i] *= Math.max(.02, (t / dev[i]) ** 4); }
+  const lv = [.45, .03 * fps, .05 * fps, .085 * fps, .14 * fps, .24 * fps, .4 * fps].filter((s, i, a) => !i || (s > a[i - 1] && s < n / 2));
+  const est = lv.map(s => smoothSeries(src, dim, n, s, w)), sd = lv.map(s => noise * Math.min(1, Math.sqrt(1.1 / s))), pick = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let j = 1; for (; j < lv.length; j++) { let bad = false; for (let l = 0; l < j && !bad; l++) { let s = 0; for (let d = 0; d < dim; d++) s += (est[j][i * dim + d] - est[l][i * dim + d]) ** 2; bad = Math.sqrt(s / dim) > 1.9 * sd[l] * (boost ? boost[i] : 1); } if (bad) break; }
+    pick[i] = j - 1;
+  }
+  const lo = pick.map((v, i) => median([pick[Math.max(0, i - 2)], pick[Math.max(0, i - 1)], v, pick[Math.min(n - 1, i + 1)], pick[Math.min(n - 1, i + 2)]])), sm = gauss(lo, 1, n, Math.max(1, fps * .07));
+  const out = new Float32Array(src.length);
+  for (let i = 0; i < n; i++) { const p = clamp(sm[i], 0, lv.length - 1), a = Math.floor(p), b = Math.min(lv.length - 1, a + 1), t = p - a; for (let d = 0; d < dim; d++) out[i * dim + d] = est[a][i * dim + d] * (1 - t) + est[b][i * dim + d] * t; }
   return out;
 }
 // Long dropouts: glide between the poses on either side, and hold the pose at the ends of the clip.
@@ -161,10 +185,12 @@ export function legsVisible(raw) {
 // ---- main ------------------------------------------------------------------
 export function solve(raw, params = {}, contactEdit = null) {
   const P = { ...DEFAULTS, ...params }, { n, fps } = raw;
-  const pre = prepare(raw), sigma = Math.max(.01, P.smooth / 100) ** 1.4 * .16 * fps + .3;
+  const pre = prepare(raw), amt = P.smooth / 50, sigma = Math.max(.01, P.smooth * .7 / 100) ** 1.4 * .16 * fps + .3;
 
   // 1. Confidence-weighted smoothing of every landmark.
   const X = new Float32Array(n * 99), I = new Float32Array(n * 66);
+  // What the picture says: how fast each point really moves on screen, in body sizes per second.
+  const size = median(Array.from({ length: n }, (_, i) => i).filter(i => raw.ok[i]).map(i => { const g = (a, b, d) => pre.im[(i * 33 + a) * 2 + d] + pre.im[(i * 33 + b) * 2 + d], y = (g(11, 12, 1) - g(23, 24, 1)) / 2 * raw.h; return Math.hypot((g(11, 12, 0) - g(23, 24, 0)) / 2 * raw.w, y); })) || raw.h / 4;
   for (let k = 0; k < 33; k++) {
     const w = new Float32Array(n), a = new Float32Array(n * 3), b = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
@@ -172,9 +198,15 @@ export function solve(raw, params = {}, contactEdit = null) {
       for (let d = 0; d < 3; d++) a[i * 3 + d] = pre.w[(i * 33 + k) * 3 + d];
       for (let d = 0; d < 2; d++) b[i * 2 + d] = pre.im[(i * 33 + k) * 2 + d];
     }
-    const sa = smoothSeries(a, 3, n, sigma, w), sb = smoothSeries(b, 2, n, sigma, w);
+    // depth is much noisier than the picture plane, so it is judged on its own
+    const xy = new Float32Array(n * 2), z = new Float32Array(n); for (let i = 0; i < n; i++) { xy[i * 2] = a[i * 3]; xy[i * 2 + 1] = a[i * 3 + 1]; z[i] = a[i * 3 + 2]; }
+    const pic = smoothSeries(b, 2, n, .05 * fps, w), sp = new Float32Array(n), D = Math.max(1, Math.round(fps * .07)), by = new Float32Array(n), bz = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const p = Math.max(0, i - D), r = Math.min(n - 1, i + D); sp[i] = Math.hypot((pic[r * 2] - pic[p * 2]) * raw.w, (pic[r * 2 + 1] - pic[p * 2 + 1]) * raw.h) / size * fps / Math.max(1, r - p); }
+    const vs = gauss(Float32Array.from({ length: n }, (_, i) => pre.vis[i * 33 + k]), 1, n, fps * .1), ss = gauss(sp, 1, n, fps * .1); // still on screen: doubt sudden depth changes; fast on screen: smooth less
+    for (let i = 0; i < n; i++) { const still = 1 - sstep(.15, .7, ss[i]), fast = sstep(.8, 2.2, ss[i]), hid = 1 - sstep(.45, .9, vs[i]); by[i] = 1 + .6 * still - .7 * fast + 1.2 * hid; bz[i] = 1 + (k < 13 || k === 23 || k === 24 ? .2 : 3) * still - .7 * fast + 1.6 * hid; } // hidden points are guesses; a bow is mostly depth, so the trunk is trusted more
+    const sa = adapt(xy, 2, n, fps, .006, amt, w, by), sz = adapt(z, 1, n, fps, .014, amt, w, bz), sb = adapt(b, 2, n, fps, .0025, amt, w, by);
     for (let i = 0; i < n; i++) {
-      for (let d = 0; d < 3; d++) X[(i * 33 + k) * 3 + d] = sa[i * 3 + d];
+      X[(i * 33 + k) * 3] = sa[i * 2]; X[(i * 33 + k) * 3 + 1] = sa[i * 2 + 1]; X[(i * 33 + k) * 3 + 2] = sz[i];
       for (let d = 0; d < 2; d++) I[(i * 33 + k) * 2 + d] = sb[i * 2 + d];
     }
   }
@@ -364,9 +396,38 @@ export function solve(raw, params = {}, contactEdit = null) {
   }
   const clip = { n, fps, rig, q, root, contacts: { L: new Uint8Array(n), R: new Uint8Array(n) }, info: { flips: pre.flips, scale } };
   if (P.upperOnly) { for (let i = 0; i < n; i++) root.set([0, rig.hipH, 0], i * 3); }
-  else ground(clip, P, contactEdit);
+  steady(clip, P);
+  if (!P.upperOnly) ground(clip, P, contactEdit);
   fixSigns(clip);
   return clip;
+}
+
+// Second pass on the joint rotations: calm what is left of the tremble, then let real holds stand still.
+const CORE = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', ...['Left', 'Right'].flatMap(s => ['Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map(b => s + b))];
+function steady(clip, P) {
+  const { n, fps, rig, q } = clip, B = rig.bones.length; if (n < 6) return; fixSigns(clip);
+  for (const name of CORE) {
+    const b = rig.index[name], a = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let d = 0; d < 4; d++) a[i * 4 + d] = q[(i * B + b) * 4 + d];
+    let s = adapt(a, 4, n, fps, /Hand|Foot|Head/.test(name) ? .009 : .005, P.smooth / 50); const norm = () => { for (let i = 0; i < n; i++) { const l = Math.hypot(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], s[i * 4 + 3]) || 1; for (let d = 0; d < 4; d++) s[i * 4 + d] /= l; } }; norm();
+    if (P.snap > 0) { s = hold(s, 4, n, fps, .06, .045, P.snap / 100); norm(); }
+    for (let i = 0; i < n; i++) for (let d = 0; d < 4; d++) q[(i * B + b) * 4 + d] = s[i * 4 + d];
+  }
+}
+// Stretches that barely move (speed below v per second, staying within r) settle onto one pose.
+function hold(s, dim, n, fps, v, r, k) {
+  const out = s.slice(), acc = new Float32Array(s.length), W = new Float32Array(n), D = Math.max(1, Math.round(fps * .1)), bl = Math.max(2, Math.round(fps * .13));
+  const dist = (i, j) => { let e = 0; for (let d = 0; d < dim; d++) e += (s[i * dim + d] - s[j * dim + d]) ** 2; return Math.sqrt(e); };
+  const calm = i => { const a = Math.max(0, i - D), b = Math.min(n - 1, i + D); return dist(a, b) * fps / (b - a) < v; };
+  for (let i = 0; i < n;) {
+    if (!calm(i)) { i++; continue; } let j = i + 1; while (j < n && calm(j) && dist(i, j) < r) j++;
+    if (j - i >= fps * .2) {
+      const m = new Float32Array(dim); for (let t = i; t < j; t++) for (let d = 0; d < dim; d++) m[d] += s[t * dim + d] / (j - i);
+      for (let t = Math.max(0, i - bl); t < Math.min(n, j + bl); t++) { const w = t < i ? sstep(0, 1, (t - i + bl) / bl) : t >= j ? sstep(0, 1, (j + bl - 1 - t) / bl) : 1, e = t < i ? i : t >= j ? j - 1 : t; W[t] += w; for (let d = 0; d < dim; d++) acc[t * dim + d] += w * (m[d] - s[e * dim + d]); }
+    }
+    i = j;
+  }
+  for (let i = 0; i < n; i++) for (let d = 0; d < dim; d++) out[i * dim + d] += k * acc[i * dim + d] / Math.max(1, W[i]);
+  return out;
 }
 
 // ---- floor, foot contacts, foot lock ---------------------------------------
@@ -438,6 +499,8 @@ function ground(clip, P, edit) {
     const x0 = a[0] + integ[0] - b[0], z0 = a[1] + integ[1] - b[1];
     for (let i = 0; i < n; i++) { root[i * 3] = a[i * 2] + integ[i * 2] - b[i * 2] - x0; root[i * 3 + 2] = a[i * 2 + 1] + integ[i * 2 + 1] - b[i * 2 + 1] - z0; }
   }
+
+  { const r = adapt(root, 3, n, fps, .004 * S, P.smooth / 50); root.set(P.snap > 0 ? hold(r, 3, n, fps, .05 * S, .03 * S, P.snap / 100) : r); }
 
   // Lock planted feet with two-bone IK and keep every foot above the floor.
   const blend = Math.max(2, Math.round(fps * .14)), D = {};
