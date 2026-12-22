@@ -3583,6 +3583,10 @@ const AW = Q.has('atkold') ? AW_OLD : { ghoul: [0.38, 0.6, 0.68, 0.66, 0.06, 0.2
 // ?wind=0 = before; ?windh= the hold left at the top (s)
 const WIND = Q.get('wind') !== '0', WIND_H = +(Q.get('windh') || 0.08), _wwC = new Map();
 function windW(W, Th) { if (!WIND || Q.has('atkold')) return W; const k = W.join() + '|' + Th.toFixed(3); let r = _wwC.get(k); if (!r) { r = W.slice(); r[0] = Math.max(W[0], Math.min(W[2] - 0.02, W[2] - WIND_H / Th)); _wwC.set(k, r); } return r; }
+// 12-23 D-009b (user 00:12): after a blow the ghoul (and the ghoul king) stood bent over the hero for 1.5-2.5 s, its battle_idle all but still (hands 0.1-0.3 m/s):
+// every other blow, if the wait left is longer than the clip, it rears up and roars at him instead, then drops back to guard. The wait and the next blow are
+// unchanged (no RNG drawn: the alternation is a counter). ?taunt=0 = before
+const TAUNT = Q.get('taunt') === '0' ? null : { ghoul: { n: 'roar', d: 1.88, sp: 1.25, s: 'roar' } };
 const KWIND = Q.get('knwind') !== '0', KWW = (Q.get('kww') || '0.64,0.04').split(',').map(Number);
 if (KWIND && !Q.has('atkold')) { AW.knight = [KWW[0], 0.52, 0.8, 0.57, 0.15, 0.26, 3.6]; for (const i of [0, 2]) ET.knight.atks[i].rec = KWW[1]; }
 /* EPOP_OLD: declared at the top (Actor.play and groundFix read it) */   // 12-13 (K9): hc = the clip time where the blow has gone through (shown at the hit-stop), recovery eases out into guard; ?epopold = before
@@ -3611,7 +3615,7 @@ function whirlBones(a) { const f = re => { let o = null; a.model.traverse(b => {
 const orbs = [];
 // 12-21 (user DM 12-13 15:21: the gallery must show exactly the motion of real play): how a blow, the boss's leap and his whirl START, taken out of
 // updateEnemy unchanged so that the gallery starts them with the same lines (galMonPlay) and then runs updateEnemy itself.
-function atkGo(e) { e.glint = false; e.afz = 0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); }
+function atkGo(e) { e.tauntN = (e.tauntN || 0) + 1; e.tauntOk = e.tauntN % 2 === 1; e.glint = false; e.afz = 0; e.hd = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); }
 function leapGo(e) { const L = e.T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); }
 function whirlGo(e) { e.ak = { whirl: true, dur: 2.6 }; e.wt = 0.3; e.set('atk'); e.play(e.T.whirl.n, true, 0.15, e.T.whirl.sp); e.cd = 3; }
 const walkLean = e => e.kind === 'ghoul' ? 0.13 : 0.05;
@@ -3706,7 +3710,7 @@ function updateEnemy(e, dt) {
           if (e.stkN >= 5 && d > 9) { e.pos.copy(player.pos).addScaledVector(dir.clone().normalize(), -9); e.stkN = 0; } } else e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
       if (e.sideT > 0) { e.sideT -= dt; const sa = e.sideS * 1.25, sc = Math.cos(sa), sn = Math.sin(sa), sx = dir.x; dir.x = sx * sc - dir.z * sn; dir.z = sx * sn + dir.z * sc; }
       e.vel.lerp(dir.normalize().multiplyScalar(e.spd), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd) * clamp(e.vel.length() / e.spd, 0.4, 1.1), true);   /* eased blend into the chase (K9: ghoul lord crawl -> run hips 8 m/s at the fade's start) */ e.leanT.set(walkLean(e), 0, 0); }
-  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : e.bashNext ? T.atks.find(a => a.bash) : T.guard ? T.atks[RS() < 0.65 ? 0 : 1] : pick(T.atks); e.bashNext = false; e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; if (e.atkK > 1) { e.ak = { ...e.ak, sp: e.ak.sp * e.atkK }; e.cd *= 0.7; }   /* the flagellant's frenzy */ atkGo(e); } else e.play(T.idle, true, 0.25, T.idleSp || 1, true); }
+  else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.leanT.set(0, 0, 0); e.faceTo(player.pos, dt, 8); if (e.cd <= 0 && (e.boss || e.mb || ATKN < (IS_TOUCH ? 3 : 4))) { ATKN++; e.ak = e.mb && e.mb.heavyP && RS() < e.mb.heavyP ? T.atks.find(a => a.heavy) : e.bashNext ? T.atks.find(a => a.bash) : T.guard ? T.atks[RS() < 0.65 ? 0 : 1] : pick(T.atks); e.bashNext = false; e.cd = (e.boss ? 2.0 : 1.5) + RS() * 1.0; if (e.atkK > 1) { e.ak = { ...e.ak, sp: e.ak.sp * e.atkK }; e.cd *= 0.7; }   /* the flagellant's frenzy */ atkGo(e); } else { const TA = TAUNT && TAUNT[e.kind], tw = TA ? TA.d / TA.sp : 0; if (TA && e.tauntOk && e.cd > tw + 0.15 && e.clip(TA.n)) { e.tauntOk = false; e.tauntT = now; e.play(TA.n, false, 0.22, TA.sp, true); snd(TA.s, 0.32, 0.9 + (e.mb ? -0.2 : 0), 0.4); } else if (!(TA && now - (e.tauntT ?? -9) < tw - 0.2)) e.play(T.idle, true, 0.25, T.idleSp || 1, true); } }   // D-009b: a taunt between blows
 }
 function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b = orbs[i]; b.t += dt; b.o.position.addScaledVector(b.v, dt); if (Math.random() < 0.6) burst(b.o.position, 1, new THREE.Color(1.6, 0.2, 0.1), 0.4, 0.2, 0.4, 0);
   const hit = b.o.position.distanceTo(player.pos.clone().add(V3(0, 1, 0))) < 0.8; if (hit || b.t > 2.5) { if (hit) { if (player.iframe <= 0) addBuff('chill', 3); hurtPlayer(b.dmg, b.o.position); burst(b.o.position, 20, new THREE.Color(1.8, 0.25, 0.12), 3, 2, 0.5); ash(b.o.position, 10, b.v.clone().normalize()); } scene.remove(b.o); orbs.splice(i, 1); } } }
