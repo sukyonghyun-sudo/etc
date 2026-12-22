@@ -61,7 +61,7 @@ function reset(S0) {
 // The night as it stood when the candles were last lit.
 const KEEP = ['got', 'left', 'dead', 'wrong', 'mark', 'know', 'hear', 'past', 'ev', 'ws', 'claims', 'bodies', 'docs', 'fire', 'act', 'wounds', 'time', 'recalled', 'spared', 'sus', 'asked', 'read', 'hw', 'taught', 'framed', 'tip'];
 function save() { if (st.mode != 'play' || st.phase != 'dance' || st.hunt || st.fight || st.dead >= MAXD) return; const o = { v: 1, c: { ...st.c, name: undefined }, me: [me.x, me.z, me.yaw], on: shards.map(s => s.on), down: SET.lustre.down, B: G.filter(g => g.dead).map(g => [g.i, g.style, g.spot.x, g.spot.z, g.spot.r, g.seen ? 1 : 0, g.ev, g.spot.y0 ?? null]) }; for (const k of KEEP) o[k] = st[k]; UI.store.set('night', o); }
-const forget = () => UI.store.set('night', null);
+const forget = () => UI.store.set('night', null), kept = () => { const o = UI.store.get('night'); return o?.v == 1 ? o : null; };
 function restore(o) {
   for (const k of KEEP) if (o[k] !== undefined) st[k] = o[k]; st.left = Math.max(st.left, 26); [me.x, me.z, me.yaw] = o.me; o.on.forEach((v, i) => { shards[i].on = v; shards[i].o.visible = v; }); UI.skulls(st.got); tickWorld(0, 1);
   for (const [i, style, x, z, r, seen, ev] of o.B) { const g = G[i]; g.o.position.set(x, Math.max(-.72, ground(x, z)), z); g.o.rotation.set(0, r, 0); X.kill(g, style); g.seen = !!seen; g.ev = ev; if (g.cup) g.cup.visible = false; } for (let i = 0; i < 40; i++) X.update(.2); X.p.fill(-50); $('dead').textContent = `희생자 ${st.dead}명`; music.decay = Math.min(1, st.dead * .13); if (o.down || st.dead >= 3) SET.lustre.fell(C); st.act = Math.max(st.act, actNo()); UI.unread(st);
@@ -111,7 +111,7 @@ function choose() { // someone near the player, sparing the key witnesses: the o
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : [st.c.breaker]; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
 function murder() { const v = st.victim || choose(); if (v && !v.dead) die(v); st.victim = null; }
-function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; prompt(''); st.over = kind; forget(); big({ hunted: '마흔여덟', mob: '저 자다', late: '마지막 왈츠' }[kind], 2800); if (kind == 'late') roll(lastWaltz(C), () => finish('late', ...END.late, fate())); else slay(); }
+function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; prompt(''); st.over = kind; if (kind != 'hunted') forget(); big({ hunted: '마흔여덟', mob: '저 자다', late: '마지막 왈츠' }[kind], 2800); if (kind == 'late') roll(lastWaltz(C), () => finish('late', ...END.late, fate())); else slay(); }
 const fate = () => `살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '과', '와')} 함께 있었다던 말이 거짓이었습니다.`;
 
 // Cut scenes run on their own clock; the game goes on from `then` when they are over.
@@ -213,7 +213,7 @@ function slainRules(dt) {
   if (t > E.cut) y.fx.stump.visible = false;
   if (t > E.stop && !m.quiet) { m.quiet = 1; music.on = false; prompt(''); }
   if (t > E.end - 2.4) st.melt = Math.min(1, st.melt + dt * .42);
-  if (t > E.end) { h.visible = false; const [a, b] = END[st.over || 'hunted']; finish(st.over || 'hunted', a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}`, fate()); }
+  if (t > E.end) { h.visible = false; const [a, b] = END[st.over || 'hunted']; finish(st.over || 'hunted', a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}`, st.over == 'hunted' && kept() ? '살인자의 이름은 아직 밝히지 않겠습니다. 마지막으로 촛불이 켜졌을 때로 돌아가 다시 찾을 수 있습니다.' : fate()); }
 }
 let PR; const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
 function slainCam(dt) {
@@ -245,7 +245,7 @@ function rules(dt) {
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])]; let n = null, nd = 9; for (const [g, R] of near) { const d = Math.hypot(me.x - (g.dead ? g.fx.pool : g.o).position.x, me.z - (g.dead ? g.fx.pool : g.o).position.z); if (d < R && d - (g.dead ? 1.5 : 0) < nd) { nd = d - (g.dead ? 1.5 : 0); n = g; } }
   st.near = n; if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
   if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
-  if (st.phase == 'dance' && st.left <= 0) { st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
+  if (st.phase == 'dance' && st.left <= 0) { save(); st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
     if (st.hunt) hunt(C, dt); else if (me.want && me.sp > .4 && T0 > .5) st.sus += dt * (18 + me.sp * 7); if (st.mode != 'play') return;
@@ -266,7 +266,7 @@ function rules(dt) {
   for (const s of shards) if (s.on && Math.hypot(me.x - s.o.position.x, me.z - s.o.position.z) < 1.35) { s.on = false; s.o.visible = false; const [l, w] = st.c.words[st.got++]; UI.skulls(st.got); UI.buzz(30); learn('ws', w); music.hit('get'); if (st.got == 5) { st.docs.push(BELL.sign); paper(BELL.sign[0], BELL.sign[1], `쪽지 뒷면: “${l}.”`); } else say(`${BELL.lead} “${l}.”`, 8000); UI.unread(st); }
 }
 function finish(k, title, story, truth, won) {
-  document.exitPointerLock?.(); const m = Math.floor(st.time / 60), n = Math.floor(st.time % 60); forget(); UI.finish(k, title, story, truth, [['희생자', st.dead + '명'], ['문서', st.docs.length + '장'], ['몸싸움', st.wounds + '번'], ['시간', `${m}:${String(n).padStart(2, '0')}`]], won);
+  document.exitPointerLock?.(); const m = Math.floor(st.time / 60), n = Math.floor(st.time % 60), back = k == 'hunted' && kept(); if (!back) forget(); UI.finish(k, title, story, truth, [['희생자', st.dead + '명'], ['문서', st.docs.length + '장'], ['몸싸움', st.wounds + '번'], ['시간', `${m}:${String(n).padStart(2, '0')}`]], back ? '촛불이 켜졌을 때로 돌아간다' : won ? '다른 밤으로' : '다시 초대받는다');
   for (const i of ['hud', 'talk', 'say']) $(i).classList.add('off'); st.mode = 'over'; music.on = false; music.tense = 0; P.u.dof.value = 0; P.u.gore.value = 0; st.gore = 0;
 }
 // An act begins: three knocks and a title.
@@ -458,7 +458,7 @@ let lock; async function awake() { try { lock = await navigator.wakeLock?.reques
 function shell() { if (touch && OPT.full && !document.fullscreenElement) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { }); } catch { } } awake(); if (history.state?.k != 'in') { try { history.pushState({ k: 'in' }, ''); } catch { } } }
 addEventListener('popstate', () => { if (!st || /title|over/.test(st.mode) || UI.paused()) return; if (st.doc) $('dx').onclick(); else if (st.talk || st.book) closeAll(); else UI.pause(); try { history.pushState({ k: 'in' }, ''); } catch { } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (READY && C.canPause()) UI.pause(); } else if (lock) awake(); });
-$('go').onclick = $('again').onclick = () => { forget(); begin(); }; $('home').onclick = title; $('cont').onclick = () => { const o = UI.store.get('night'); if (o?.v == 1) begin(o); else begin(); };
+$('go').onclick = () => { forget(); begin(); }; $('again').onclick = () => { const o = st.over == 'hunted' && kept(); if (!o) forget(); begin(o || undefined); }; $('home').onclick = title; $('cont').onclick = () => { const o = UI.store.get('night'); if (o?.v == 1) begin(o); else begin(); };
 const st0 = location.search.includes('skip');
 
 (async () => {

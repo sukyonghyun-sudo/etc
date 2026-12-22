@@ -83,7 +83,7 @@ export function pause() { if (!C.canPause()) return; C.release(); sheet('main', 
 export function resume() { $('menu').classList.add('off'); back = null; C.music.duck(1); }
 function sheet(p, from) {
   const M = $('menu'), I = M.firstElementChild, btn = (t, f, c = '') => { const b = el('button', c, t); b.onclick = f; return b; }; if (from) back = from; C.music.duck(back ? .35 : 1); const up = () => back ? sheet('main') : M.classList.add('off'); I.textContent = ''; I.className = 'in'; M.scrollTop = 0; M.classList.remove('off');
-  if (p == 'main') I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다.'));
+  if (p == 'main') I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다. 어둠 속에서 죽으면 그때로 돌아갈 수 있다.'));
   if (p == 'how') { const d = el('dl', 'how'); for (const [a, b] of HOW()) d.append(el('dt', '', a), el('dd', '', b)); I.classList.add('wide'); I.append(el('h2', '', '하는 법'), d, el('h3', '', '밤은 이렇게 흐른다'), el('p', '', '음악이 흐르는 동안 시신을 살피고, 손님에게 묻고, 쪽지를 문 해골을 찾는다. 초가 다 타면 음악이 멈추고 불이 꺼진다. 그때는 움직이지 않는다.'), el('h3', '', '살인자를 찾으려면'), el('p', '', '신사 열 사람 가운데 하나다. 시신과 해골이 그의 모습을 알려 준다. 서로 함께 있었다는 말이 어긋나는 신사가 거짓말쟁이인데, 하나는 사랑 때문에, 하나는 피 때문에 거짓말한다. 고발할 때는 그의 알리바이를 깨뜨릴 사람을 대야 한다. 세 번 틀리면 칼은 당신에게 향한다.'), btn('돌아간다', up)); }
   if (p == 'cred') { I.classList.add('wide'); const a = el('a', '', '원본 링크와 사용 허락'); a.href = 'CREDITS.md'; a.target = '_blank'; I.append(el('h2', '', '만든 이들'), el('p', '', '3D 모델(CC BY 4.0, 채색과 형태 수정): dineshthennarasan, inciprocal.com, thebest6337.business, robint1, mana5677, OpusPoly, michela.000, rodrigogelmi, bamenwo05, apariciosilva3D'), el('p', '', '왕좌의 조각상: Smithsonian (CC0)'), el('p', '', '석재와 목재: Poly Haven (CC0)'), el('p', '', '악기 녹음(CC BY 3.0, 편집): tonejs-instruments'), el('p', '', '효과음: OpenGameArt (CC0)'), el('p', '', '글꼴(SIL OFL 1.1): Noto Serif KR'), a, btn('돌아간다', up)); }
   if (p == 'end') { I.classList.add('two'); const got = store.get('ends') || {}, box = el('div', 'ends'), N = { dawn: '살인자를 고발하고, 문을 연다', ash: '살인자를 고발하고, 문을 닫는다', half: '진실을 다 읽지 못한 채 고발한다', hunted: '어둠 속에서 붙잡힌다', mob: '세 번 잘못 고발한다', late: '끝까지 고발하지 못한다' }; for (const k in N) box.append(el('div', got[k] ? '' : 'no', el('b', '', got[k] ? END[k][0] : '아직 보지 못한 결말'), N[k])); I.append(el('h2', '', `결말 ${Object.keys(got).length}/6`), box, btn('돌아간다', up)); }
@@ -96,8 +96,8 @@ function sheet(p, from) {
 }
 
 // The last page of the night.
-export function finish(k, title, text, truth, stat, won) {
-  const F = $('fin'), q = s => F.querySelector(s), got = store.get('ends') || {}; got[k] = 1; store.set('ends', got); q('.k').textContent = `결말 ${Object.keys(got).length}/6`; q('h2').textContent = title; q('.b').textContent = text; q('.w').textContent = truth; const d = q('dl'); d.textContent = ''; for (const [a, b] of stat) d.append(el('div', '', el('dt', '', a), el('dd', '', b))); $('again').textContent = won ? '다른 밤으로' : '다시 초대받는다'; F.scrollTop = 0; F.classList.remove('off');
+export function finish(k, title, text, truth, stat, again) {
+  const F = $('fin'), q = s => F.querySelector(s), got = store.get('ends') || {}; got[k] = 1; store.set('ends', got); q('.k').textContent = `결말 ${Object.keys(got).length}/6`; q('h2').textContent = title; q('.b').textContent = text; q('.w').textContent = truth; const d = q('dl'); d.textContent = ''; for (const [a, b] of stat) d.append(el('div', '', el('dt', '', a), el('dd', '', b))); $('again').textContent = again; F.scrollTop = 0; F.classList.remove('off');
 }
 
 // Bust portraits, taken once in the hall by the light of one candle.
