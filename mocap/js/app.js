@@ -5,6 +5,7 @@ import { toBVH, toFBX, toGLB, toJSON, sceneToGLB } from './export.js';
 import { bakeRetarget } from './retarget.js';
 import { fkBuffers } from './rig.js';
 import { zip } from './zip.js';
+import { SAMPLES, sampleTrack } from './samples.js';
 
 const $ = id => document.getElementById(id), video = $('video'), over = $('over'), tl = $('tl');
 const S = { tracks: [], who: 0, params: { ...DEFAULTS }, edits: [], contacts: null, trim: null, solved: null, view: null, f: 0, playing: false, hasVideo: false, name: 'mocap', nativeFps: 30 };
@@ -73,6 +74,7 @@ addEventListener('keydown', e => {
 
 // ---- video in ----
 let vurl;
+function leaveSample() { if (!S.sample) return; S.sample = null; S.params = { ...DEFAULTS }; panel(); samples(); }
 const problem = m => { const p = $('problem'); p.hidden = !m; $('pMsg').textContent = m || ''; };
 // Which video codec is inside? Only used to explain a file that will not open.
 async function codecOf(blob) {
@@ -91,7 +93,7 @@ function loadMedia(url) {
   });
 }
 async function openVideo(blob, name) {
-  if (S.busy) { toast('지금 작업이 끝난 뒤에 열어 주세요.'); return; } S.touched = true; pause(); problem(''); if (vurl) URL.revokeObjectURL(vurl); vurl = URL.createObjectURL(blob); $('empty').hidden = true; S.busy = true; $('run').disabled = true; V.blank();
+  if (S.busy) { toast('지금 작업이 끝난 뒤에 열어 주세요.'); return; } leaveSample(); pause(); problem(''); if (vurl) URL.revokeObjectURL(vurl); vurl = URL.createObjectURL(blob); $('empty').hidden = true; S.busy = true; $('run').disabled = true; V.blank();
   S.hasVideo = false; S.tracks = []; S.solved = S.view = null; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); who(); editList(); $('report').replaceChildren(); $('time').textContent = ''; drawOver(); drawTL();
   $('meta').textContent = name || ''; $('busy').hidden = false; $('bStop').hidden = true; $('bBar').removeAttribute('value'); $('bMsg').textContent = '영상 불러오는 중'; let auto = false;
   try {
@@ -119,7 +121,7 @@ let rec;
 $('cam').onclick = async () => {
   if (rec) { rec.stop(); return; } if (S.busy) return;
   let ms; try { ms = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }); } catch (e) { toast(e.name === 'NotFoundError' ? '연결된 카메라가 없습니다.' : '카메라를 쓸 수 없습니다. 브라우저의 카메라 권한을 확인하거나 영상 파일을 열어 주세요.'); return; }
-  S.touched = true; problem(''); pause(); S.tracks = []; S.solved = S.view = null; S.hasVideo = false; V.blank(); drawOver(); drawTL(); $('run').disabled = true;
+  leaveSample(); problem(''); pause(); S.tracks = []; S.solved = S.view = null; S.hasVideo = false; V.blank(); drawOver(); drawTL(); $('run').disabled = true;
   $('empty').hidden = true; video.removeAttribute('src'); video.srcObject = ms; video.play(); $('live').hidden = false; const parts = [], t0 = Date.now(), ty = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t));
   const iv = setInterval(() => $('recT').textContent = ((Date.now() - t0) / 1000).toFixed(1) + '초', 100);
   rec = new MediaRecorder(ms, { mimeType: ty, videoBitsPerSecond: 8e6 }); rec.ondataavailable = e => parts.push(e.data);
@@ -127,19 +129,27 @@ $('cam').onclick = async () => {
 };
 
 // ---- tracking ----
-let sig;
+// While tracking, solve just the last few frames so the dummy follows along.
+let sig, liveL = null;
+function live(t, i) {
+  if (!t || !t.ok[i]) return; const a = Math.max(0, i - 11), n = i - a + 1; if (n < 5) return; const cut = (x, k) => x.subarray(a * k, (i + 1) * k);
+  try {
+    const c = solve({ ...t, n, world: cut(t.world, 99), image: cut(t.image, 66), vis: cut(t.vis, 33), ok: cut(t.ok, 1), hands: { L: cut(t.hands.L, 63), R: cut(t.hands.R, 63) }, handOk: { L: cut(t.handOk.L, 1), R: cut(t.handOk.R, 1) } }, { ...S.params, lengths: liveL, footLock: 0 });
+    liveL ||= { ...c.rig.L }; c.root = c.root.map((v, k) => k % 3 === 1 ? v : 0); V.setClip(c); V.show(n - 1);
+  } catch (e) { console.warn(e); }
+}
 $('bStop').onclick = () => { if (sig) sig.stop = true; };
 $('run').onclick = async () => {
   if (S.busy) return; const a = Math.max(0, +$('from').value || 0), b = Math.min(video.duration, +$('to').value || video.duration); if (b - a < .1) { toast('끝 시간이 시작 시간보다 뒤여야 합니다.'); return; }
-  problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; const old = S.tracks; S.solved = S.view = null;
+  problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; liveL = null; const old = S.tracks; S.solved = S.view = null;
   try {
     const { extract } = await tracker(), fps = +$('fps').value || S.nativeFps;
     const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, from: a, to: b, signal: sig,
-      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); } });
+      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
     if (!tr) { S.tracks = old; toast('추출을 중지했습니다.'); return; }
     if (!tr.length) { S.tracks = []; problem('영상에서 사람을 찾지 못했습니다. 사람이 더 크게 보이는 구간을 고른 뒤 움직임 추출을 다시 눌러 주세요.'); return; }
     S.tracks = tr; S.who = 0; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; who(); panel(); report(); V.snap = true; resolve(); play();
-  } catch (e) { console.error(e); S.tracks = old; problem('영상은 열렸지만 움직임을 추출하지 못했습니다. ' + e.message); } finally { S.busy = false; $('busy').hidden = true; $('run').disabled = false; if (!S.solved && old.length && S.tracks === old) resolve(); drawOver(); }
+  } catch (e) { console.error(e); S.tracks = old; problem('영상은 열렸지만 움직임을 추출하지 못했습니다. ' + e.message); } finally { S.busy = false; $('busy').hidden = true; $('run').disabled = false; if (!S.solved) { if (old.length && S.tracks === old) resolve(); else { S.tracks = []; V.blank(); } } drawOver(); }
 };
 function who() { $('whoL').hidden = S.tracks.length < 2; $('who').replaceChildren(...S.tracks.map((_, i) => new Option(`${i + 1}번`, i))); $('who').value = S.who; }
 $('who').onchange = e => { S.who = +e.target.value; S.edits = []; S.contacts = null; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; panel(); report(); V.snap = true; resolve(); };
@@ -194,7 +204,7 @@ document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => V.view(b.da
 const LINK = [[11, 13, 'L'], [13, 15, 'L'], [23, 25, 'L'], [25, 27, 'L'], [27, 31, 'L'], [29, 31, 'L'], [15, 19, 'L'], [12, 14, 'R'], [14, 16, 'R'], [24, 26, 'R'], [26, 28, 'R'], [28, 32, 'R'], [30, 32, 'R'], [16, 20, 'R'], [11, 12], [23, 24], [11, 23], [12, 24], [7, 8], [0, 7], [0, 8]];
 function drawOver() {
   const w = over.clientWidth, h = over.clientHeight, k = Math.min(2, devicePixelRatio); if (over.width !== Math.round(w * k) || over.height !== Math.round(h * k)) { over.width = Math.round(w * k); over.height = Math.round(h * k); }
-  const x = over.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); if (!raw()) return; const { w: W, h: H } = raw(), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
+  const x = over.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); if (!raw() || S.sample) return; const { w: W, h: H } = raw(), s = Math.min(w / W, h / H), ox = (w - W * s) / 2, oy = (h - H * s) / 2;
   S.tracks.forEach((t, ti) => {
     if (!t.ok[S.f]) return; const P = i => [ox + t.image[(S.f * 33 + i) * 2] * W * s, oy + t.image[(S.f * 33 + i) * 2 + 1] * H * s], me = ti === S.who; x.lineCap = 'round';
     for (const [a, b, c] of LINK) { const v = Math.min(t.vis[S.f * 33 + a], t.vis[S.f * 33 + b]); x.globalAlpha = (me ? 1 : .35) * (.2 + .8 * v); x.strokeStyle = c === 'L' ? '#6aa9f5' : c === 'R' ? '#ff6a4d' : '#fff'; x.lineWidth = me ? 3 : 2; x.beginPath(); x.moveTo(...P(a)); x.lineTo(...P(b)); x.stroke(); }
@@ -258,11 +268,11 @@ const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength
 export const project = () => JSON.stringify({ format: 'mocap-studio-project', version: 1, name: S.name, who: S.who, ...JSON.parse(snap()), tracks: S.tracks.map(t => ({ fps: t.fps, w: t.w, h: t.h, from: t.from, n: t.n, world: b64(t.world), image: b64(t.image), vis: b64(t.vis), ok: b64(t.ok), hands: { L: b64(t.hands.L), R: b64(t.hands.R) }, handOk: { L: b64(t.handOk.L), R: b64(t.handOk.R) } })) });
 $('saveProj').onclick = async () => { if (!S.solved) return toast('저장할 동작이 없습니다.'); try { await saveFile(S.name + '.mocap.json', project()); } catch (e) { toast(e.message); } };
 $('openProj').onclick = () => $('fProj').click(); $('fProj').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadProj(f); };
-async function loadProj(f, keepVideo = false) {
-  if (S.busy) return; S.touched = true; try {
-    const o = JSON.parse(await f.text()); if (o.format !== 'mocap-studio-project') throw new Error('이 도구에서 저장한 프로젝트 파일이 아닙니다.'); pause();
+async function loadProj(f) {
+  if (S.busy) return; try {
+    const o = JSON.parse(await f.text()); if (o.format !== 'mocap-studio-project') throw new Error('이 도구에서 저장한 프로젝트 파일이 아닙니다.'); pause(); leaveSample(); problem('');
     S.tracks = o.tracks.map(t => ({ ...t, world: un(t.world, Float32Array), image: un(t.image, Float32Array), vis: un(t.vis, Float32Array), ok: un(t.ok, Uint8Array), hands: { L: un(t.hands.L, Float32Array), R: un(t.hands.R, Float32Array) }, handOk: { L: un(t.handOk.L, Uint8Array), R: un(t.handOk.R, Uint8Array) } }));
-    if (!keepVideo) { S.hasVideo = false; video.removeAttribute('src'); video.load(); $('run').disabled = true; $('empty').hidden = true; $('meta').textContent = o.name + ' (영상 없이 동작만)'; } S.who = o.who || 0; S.name = o.name; $('fname').value = o.name; S.f = 0; undo.length = redo.length = 0; hist(); who(); report(); V.snap = true; restore(JSON.stringify({ params: { ...DEFAULTS, ...o.params }, edits: o.edits, trim: o.trim, contacts: o.contacts }));
+    { S.hasVideo = false; video.removeAttribute('src'); video.load(); $('run').disabled = true; $('empty').hidden = true; $('meta').textContent = o.name + ' (영상 없이 동작만)'; } S.who = o.who || 0; S.name = o.name; $('fname').value = o.name; S.f = 0; undo.length = redo.length = 0; hist(); who(); report(); V.snap = true; restore(JSON.stringify({ params: { ...DEFAULTS, ...o.params }, edits: o.edits, trim: o.trim, contacts: o.contacts }));
   } catch (e) { console.error(e); toast('프로젝트를 열지 못했습니다. ' + e.message); }
 }
 
@@ -271,10 +281,11 @@ function tab(t) { document.querySelectorAll('[role=tab]').forEach(b => b.setAttr
 document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => tab(b.dataset.t));
 panel(); tab('track'); hist(); theme(); document.fonts?.ready.then(drawTL);
 window.studio = { S, V, build, project, openVideo, loadProj, loadChar, resolve, show, play, pause };
-(async () => { // open on a finished example so every control does something straight away
-  try {
-    const [p, v] = await Promise.all([fetch('demo/demo.mocap.json'), fetch('demo/demo.webm')]); if (!p.ok) return; const pj = await p.blob(), vb = v.ok && await v.blob();
-    if (S.touched) return; if (vb) { video.src = vurl = URL.createObjectURL(vb); await loadMedia(vurl).catch(() => {}); if (S.touched) return; if (video.videoWidth) { S.hasVideo = true; $('empty').hidden = true; $('run').disabled = false; $('to').value = video.duration.toFixed(1); } }
-    await loadProj(pj, S.hasVideo); $('meta').textContent = '예시 동작. 영상을 열면 바뀝니다'; play();
-  } catch { /* no example shipped */ }
-})();
+// ---- example motions on the dummy ----
+function sample(key) {
+  if (S.busy) return; pause(); problem(''); S.sample = key; S.hasVideo = false; S.tracks = [sampleTrack(key)]; S.who = 0; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; S.name = SAMPLES[key][0]; $('fname').value = S.name;
+  S.params = { ...DEFAULTS, smooth: 5, depthFix: 0 }; undo.length = redo.length = 0; hist(); who(); panel(); $('report').replaceChildren(); samples(); V.snap = true; resolve(); play();
+}
+function samples() { $('samples').hidden = !S.sample; $('samples').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === S.sample)); }
+$('samples').append(...Object.entries(SAMPLES).map(([k, [n]]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.s = k; b.onclick = () => sample(k); return b; }));
+sample('walk');

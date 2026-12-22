@@ -228,6 +228,7 @@ export function solve(raw, params = {}, contactEdit = null) {
   if (P.upperOnly) { L.thigh = L.torso * .86; L.shin = L.torso * .82; L.foot = .24; }
   const scale = P.height / 100 / heightOf(L);
   for (const k in L) L[k] *= scale;
+  if (P.lengths) Object.assign(L, P.lengths);                    // live preview keeps one body size
   const rig = buildRig(L), B = rig.bones.length, ix = rig.index;
 
   // 4. Orientation per frame. "Poles" are bend normals, filtered in time so straight limbs don't spin.

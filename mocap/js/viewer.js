@@ -47,7 +47,7 @@ export class Viewer {
     if (this.grid) this.scene.remove(this.grid); this.grid = new THREE.GridHelper(40, 80, line, line); this.grid.position.y = .001; this.grid.material.transparent = true; this.grid.material.opacity = dark ? .5 : .55; this.scene.add(this.grid);
   }
   setClip(clip) {
-    const sig = JSON.stringify(clip.rig.L); this.clip = clip;
+    const sig = JSON.stringify(clip.rig.L); this.clip = clip; this.el.classList.remove('wait');
     if (sig !== this.sig) {
       const sel = this.sel; this.gz.detach(); if (this.char) { this.scene.remove(this.char.group); this.char.mesh.geometry.dispose(); this.char.mesh.material.dispose(); }
       this.char = buildCharacter(clip.rig); this.scene.add(this.char.group); this.buf = fkBuffers(clip.rig); this.sig = sig; if (sel) this.select(sel);
@@ -56,7 +56,7 @@ export class Viewer {
     const tr = new Float32Array(clip.n * 3); for (let i = 0; i < clip.n; i++) tr.set([clip.root[i * 3], .006, clip.root[i * 3 + 2]], i * 3); this.trail.geometry.dispose(); this.trail.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(tr, 3));
     this.char.group.visible = !this.custom; if (this.custom) this.custom.visible = true; this.trail.visible = true; this.dots.visible = !!this.editing;
   }
-  blank() { if (!this.char) return; this.select(null); this.clip = null; this.char.group.visible = false; if (this.custom) this.custom.visible = false; this.trail.visible = this.dots.visible = false; this.pads.forEach(p => p.visible = false); }
+  blank() { if (!this.char) return; this.select(null); this.clip = null; this.el.classList.add('wait'); this.char.group.visible = false; if (this.custom) this.custom.visible = false; this.trail.visible = this.dots.visible = false; this.pads.forEach(p => p.visible = false); }
   show(f) { if (!this.clip || this.dragging) return; this.f = Math.min(this.clip.n - 1, Math.max(0, f)); pose(this.char, this.clip, this.f); this.sync(); }
   sync() {
     const c = this.clip, f = this.f ?? 0; this.char.group.updateMatrixWorld(true); const ix = c.rig.index;

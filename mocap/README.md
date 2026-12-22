@@ -31,6 +31,7 @@ ES 모듈을 쓰므로 `index.html`을 더블클릭해서는 열리지 않습니
 |---|---|
 | `js/tracker.js` | 영상에서 관절 위치 추적(MediaPipe), 손 확대 추적, 여러 사람 구분, 놓친 프레임 재탐색 |
 | `js/solve.js` | 평활화, 깊이 보정, 관절 회전 계산, 바닥·발 접지·발 고정, 구간·반복·수정 적용 |
+| `js/samples.js` | 첫 화면의 예시 동작(걷기, 달리기, 인사, 점프, 춤) |
 | `js/rig.js`, `js/body.js` | 65관절 뼈대(Mixamo 이름, T포즈)와 마네킹 |
 | `js/export.js` | BVH, FBX 7.4 바이너리, GLB, JSON 쓰기 |
 | `js/retarget.js` | 다른 캐릭터에 동작 입히기 |
@@ -40,4 +41,4 @@ ES 모듈을 쓰므로 `index.html`을 더블클릭해서는 열리지 않습니
 
 - MediaPipe Tasks Vision과 모델: Apache-2.0 (`vendor/mediapipe/LICENSE`)
 - three.js: MIT (`vendor/three/LICENSE`)
-- 예시 영상: Mixamo X Bot 걷기 동작을 렌더링한 것
+- 예시 동작: `js/samples.js`가 직접 계산합니다. 외부 동작 데이터를 쓰지 않습니다.

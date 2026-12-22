@@ -1,0 +1,75 @@
+// Example motions computed from scratch (no captured or third-party data). Each one is written as body landmarks,
+// the same thing the tracker produces, so every clean-up, edit and export control works on it.
+import * as THREE from 'three';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), { sin, cos, PI, max, min } = Math, TAU = PI * 2;
+const mix = (a, b, t) => a + (b - a) * t, ease = t => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); };
+const HIP = .1, TORSO = .5, SH = .17, UA = .28, FA = .25, TH = .42, SN = .41, ANK = .08, STAND = .895;
+const rot = (v, x, y, z) => v.applyEuler(new THREE.Euler(x, y, z, 'YXZ'));
+
+// arm: swing forward a, away from the body b, elbow bend e
+const arm = (s, a, b, e) => [a, a + e].map(t => rot(V(0, -cos(t), sin(t)), 0, 0, s * b));
+
+// One gait covers walking and running: stance feet stay put in the world, swing feet arc forward.
+function gait(t, { T, v, duty, lift, bob, low, lean, swing, elbow }) {
+  const foot = o => {
+    const u = t / T + o, c = Math.floor(u), p = u - c, len = v * T, z0 = (c - o) * len + len * duty * .5;
+    if (p < duty) { const q = p / duty; return { z: z0, y: 0, pitch: q < .15 ? mix(.3, 0, q / .15) : q > .65 ? -.75 * ease((q - .65) / .35) : 0 }; }
+    const q = (p - duty) / (1 - duty); return { z: z0 + len * ease(q), y: lift * sin(PI * q) ** 1.2, pitch: mix(-.75, .3, ease(q * 1.1)) };
+  };
+  const L = foot(0), R = foot(.5), w = TAU * t / T, sw = cos(w - .25);
+  return { hip: V(.02 * sin(w), STAND - low + bob * cos(2 * w - 2 * TAU * duty / 2), v * t), yaw: .09 * sw, lean, twist: -.2 * sw, roll: .03 * sin(w),
+    L: { p: V(HIP * .8, L.y, L.z), pitch: L.pitch }, R: { p: V(-HIP * .8, R.y, R.z), pitch: R.pitch },
+    aL: arm(1, -swing * sw + .05, .13, elbow - .25 * sw), aR: arm(-1, swing * sw + .05, .13, elbow + .25 * sw) };
+}
+const still = { L: { p: V(.12, 0, 0), pitch: 0, yaw: .15 }, R: { p: V(-.12, 0, 0), pitch: 0, yaw: -.15 } };
+
+export const SAMPLES = {
+  walk: ['걷기', 5.3, t => gait(t, { T: 1.06, v: 1.25, duty: .62, lift: .09, bob: .018, low: .035, lean: .04, swing: .42, elbow: .35 })],
+  run: ['달리기', 3.5, t => gait(t, { T: .7, v: 2.9, duty: .36, lift: .3, bob: -.035, low: .05, lean: .2, swing: .75, elbow: 1.55 })],
+  wave: ['인사', 4, t => {
+    const up = ease(t / .7) * (1 - ease((t - 3.2) / .7)), w = sin(t * 9) * .38 * up, rest = arm(-1, .05, .16, .25), sway = sin(t * TAU / 4) * .025;
+    const hi = [V(-.72, .42, .5).normalize(), V(-.12 + w, 1, .22).normalize()];
+    return { ...still, hip: V(sway, STAND - .012, 0), yaw: 0, lean: .02, twist: .1 * up, roll: -.05 * up, headRoll: .13 * up, aL: arm(1, .04, .15, .25), aR: rest.map((r, i) => r.lerp(hi[i], up).normalize()) };
+  }],
+  jump: ['점프', 4.4, t0 => {
+    const t = t0 % 2.2, air = .56, t1 = .75, t2 = t1 + air; let y = STAND, foot = 0, a = .05, e = .25, lean = .02, pit = 0;
+    const crouch = q => .27 * q;
+    if (t < t1) { const c = t < .5 ? ease(t / .5) : 1 - ease((t - .5) / .25); y -= crouch(c); lean += .5 * c; a = t < .5 ? mix(.05, -1, c) : mix(2.5, -1, c); pit = t > .62 ? -.8 * ease((t - .62) / .13) : 0; y += t > .62 ? .07 * ease((t - .62) / .13) : 0; }
+    else if (t < t2) { const q = t - t1, h = 9.81 / 2 * q * (air - q); y += .07 + h; foot = h; const k = q / air; pit = mix(-.8, -.25, k); a = mix(2.5, 1.2, ease(k)); foot += .05 * sin(PI * k); }
+    else { const q = (t - t2) / (2.2 - t2), c = q < .22 ? ease(q / .22) : 1 - ease((q - .22) / .6); y += .07 * (1 - ease(q / .1)) - crouch(c) * .85; lean += .42 * c; a = q < .22 ? 1.2 : mix(.05, 1.2, 1 - ease((q - .22) / .5)); pit = -.25 * (1 - ease(q / .1)); }
+    const ft = x => ({ p: V(x, foot, 0), pitch: pit, yaw: x > 0 ? .12 : -.12 });
+    return { hip: V(0, y, -lean * .22), yaw: 0, lean, twist: 0, roll: 0, L: ft(.13), R: ft(-.13), aL: arm(1, a, .2, e), aR: arm(-1, a, .2, e) };
+  }],
+  dance: ['춤', 6.4, t => {
+    const B = t / .8, b = B * PI, side = sin(b), bounce = Math.abs(cos(b)), k = ease((B % 4 - 2) / .5) * (1 - ease((B % 4 - 3.5) / .5));
+    const ft = s => { const u = max(0, -s * side) ** 1.5; return { p: V(s * .19, .02 * u, 0), pitch: -.5 * u, yaw: s * .3 }; };
+    const pump = s => arm(s, .75 + .35 * sin(b * 2 + (s > 0 ? 0 : PI)), .3, 1.5 + .3 * cos(b * 2)), hi = s => [V(s * .8, .5 + .15 * side * s, .3).normalize(), V(s * .1 + .45 * side, 1, .2).normalize()];
+    const A = s => pump(s).map((v, i) => v.lerp(hi(s)[i], k).normalize());
+    return { hip: V(.1 * side, STAND - .06 - .045 * bounce, 0), yaw: .22 * side, lean: .06, twist: -.35 * side, roll: .11 * side, headRoll: -.12 * side, L: ft(1), R: ft(-1), aL: A(1), aR: A(-1) };
+  }],
+};
+
+export function sampleTrack(key) {
+  const [, secs, fn] = SAMPLES[key], fps = 30, n = Math.round(secs * fps), W = 720, H = 960, f = .5 * H / Math.tan(55 * PI / 360), CY = 1, CZ = 4.2;
+  const o = { fps, w: W, h: H, from: 0, n, world: new Float32Array(n * 99), image: new Float32Array(n * 66), vis: new Float32Array(n * 33).fill(1), ok: new Uint8Array(n).fill(1), hands: { L: new Float32Array(n * 63), R: new Float32Array(n * 63) }, handOk: { L: new Uint8Array(n), R: new Uint8Array(n) } };
+  const z0 = fn(0).hip.z, span = fn(secs).hip.z - z0;
+  for (let i = 0; i < n; i++) {
+    const P = fn(i / fps), pt = [], put = (k, v) => { pt[k] = v; }, body = v => rot(v, P.lean, P.yaw + P.twist, P.roll).add(P.hip), pelvis = v => rot(v, 0, P.yaw, P.roll * .6).add(P.hip);
+    const hy = P.yaw * .3, head = v => rot(v, .04, hy, (P.headRoll || 0)).add(neck), neck = body(V(0, TORSO + .06, .01));
+    put(0, head(V(0, .125, .115))); for (const [s, a] of [[1, 1], [-1, 4]]) { put(a, head(V(s * .015, .165, .1))); put(a + 1, head(V(s * .032, .167, .095))); put(a + 2, head(V(s * .05, .165, .085))); put(s > 0 ? 7 : 8, head(V(s * .075, .145, 0))); put(s > 0 ? 9 : 10, head(V(s * .025, .085, .1))); }
+    for (const [s, S, A] of [[1, 'L', 'aL'], [-1, 'R', 'aR']]) {
+      const d = s > 0 ? 0 : 1, turn = v => rot(v.clone(), P.lean * .3, P.yaw + P.twist, 0), [u, l] = P[A].map(turn), sh = body(V(s * SH, TORSO, 0)), el = sh.clone().addScaledVector(u, UA), wr = el.clone().addScaledVector(l, FA);
+      // thumb side of the hand: forward when the arm hangs, toward the head when it is raised
+      const th = V(0, 0, 1).addScaledVector(l, -l.z); if (th.lengthSq() < .1) th.set(0, 1, 0).addScaledVector(l, -l.y); th.normalize(); if (l.y > .5) th.lerp(V(-s, 0, 0).addScaledVector(l, s * l.x), ease((l.y - .5) * 2)).normalize();
+      put(11 + d, sh); put(13 + d, el); put(15 + d, wr); put(19 + d, wr.clone().addScaledVector(l, .09).addScaledVector(th, .03)); put(17 + d, wr.clone().addScaledVector(l, .08).addScaledVector(th, -.035)); put(21 + d, wr.clone().addScaledVector(l, .04).addScaledVector(th, .04));
+      const hp = pelvis(V(s * HIP, 0, 0)), F = P[S], yaw = (F.yaw || 0) + P.yaw * .2, fw = rot(V(0, 0, 1), -F.pitch, yaw, 0), flat = rot(V(0, 0, 1), 0, yaw, 0), up = V().crossVectors(fw, V(cos(yaw), 0, -sin(yaw)));
+      // tip about the ball of the foot or the heel, whichever touches the floor
+      const piv = F.pitch < 0 ? .12 : -.058, an = F.p.clone().addScaledVector(flat, piv).addScaledVector(fw, -piv).addScaledVector(up, ANK);
+      const dv = an.clone().sub(hp), D = min(TH + SN - .002, dv.length()); dv.normalize(); const c = (TH * TH + D * D - SN * SN) / (2 * TH * D), q = Math.acos(min(1, max(-1, c))), kd = flat.clone().addScaledVector(dv, -flat.dot(dv)).normalize();
+      put(23 + d, hp); put(25 + d, hp.clone().addScaledVector(dv, TH * cos(q)).addScaledVector(kd, TH * sin(q))); put(27 + d, an); put(29 + d, an.clone().addScaledVector(up, -ANK).addScaledVector(fw, -.058)); put(31 + d, an.clone().addScaledVector(up, -ANK).addScaledVector(fw, .182));
+    }
+    const m = pt[23].clone().add(pt[24]).multiplyScalar(.5);
+    for (let k = 0; k < 33; k++) { const p = pt[k], z = CZ + (span > 1 ? span : 0) - (p.z - z0); o.world.set([p.x - m.x, m.y - p.y, m.z - p.z], (i * 33 + k) * 3); o.image.set([.5 + f * p.x / z / W, .5 + f * (CY - p.y) / z / H], (i * 33 + k) * 2); }
+  }
+  return o;
+}
