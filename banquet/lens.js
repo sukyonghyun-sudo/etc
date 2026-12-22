@@ -56,7 +56,7 @@ export class Lens {
         c=mix(c,c*vec3(.84,.96,1.10)+vec3(.0,.002,.006),1.-smoothstep(0.,.32,l));c*=mix(vec3(1.),vec3(1.05,1.,.90),smoothstep(.25,.9,l));c=mix(vec3(l),c,1.06);
         c=mix(c,c*vec3(1.12,.74,.70),fear*smoothstep(.05,.45,rr));
         c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.28);
-        c*=1.-(.62+.3*fear)*smoothstep(.12,.62,rr);
+        c*=1.-(.62+.3*fear)*smoothstep(.12,.62,rr)*(1.-.8*smoothstep(.62,.95,max(c.r,max(c.g,c.b))));
         if(gore>.01){float th=smoothstep(.03,-.35,gh-.62*gore+.05),sp=pow(max(0.,texture2D(br,v*vec2(.8,.35)+vec2(.006,.05*gore+.01)).g-bg.g+.02)*9.,2.);c=mix(c,mix(c*vec3(.62,.03,.03),vec3(.085,.0,.003),.35+.6*th)+vec3(.5,.22,.2)*clamp(sp,0.,.5)*(1.-th),gm);}
         {float y=abs(v.y-.5-.05*cos(e.x*3.))*2.,k=1.-lid*1.25+.10*cos(e.x*2.4)*step(.001,lid);c*=lid<.001?1.:smoothstep(k+.10,k-.16,y);}
         c*=1.-fade;gl_FragColor=vec4(c,1.);}`);

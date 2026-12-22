@@ -42,7 +42,7 @@ let gt = '', gT = 0, gN = 0;
 export function hud(dt, st, G, me, full) {
   const dark = st.phase == 'freeze', w = $('wax'); w.style.setProperty('--k', dark || st.phase == 'warn' ? 0 : Math.max(0, Math.min(1, st.left / full)).toFixed(3)); w.className = dark ? 'out' : st.left < 10 || st.phase == 'warn' ? 'low' : '';
   const e = $('eye'); e.classList.toggle('on', dark || st.sus > 4); e.classList.toggle('hot', st.sus > 60); e.style.setProperty('--o', (.22 + .78 * Math.min(1, st.sus / 70)).toFixed(2));
-  if ((gN -= dt) < 0) { gN = .25; const g = dark ? { t: st.hunt ? st.hunt.mode == 'chase' ? '달아나 기둥 뒤로 숨는다' : '움직이지 않는다. 가까이 오면 숨을 참는다' : '움직이지 않는다' } : goal(st, G), b = $('goal'), s = b.lastElementChild; hud.at = g.at; if (g.t != gt) { gt = g.t; gT = 6; s.textContent = g.t; } b.classList.toggle('nw', !g.at); }
+  if ((gN -= dt) < 0) { gN = .25; const g = dark ? { t: st.fight ? '' : st.hunt ? st.hunt.mode == 'chase' ? '달아나 기둥 뒤로 숨는다' : '움직이지 않는다. 가까이 오면 숨을 참는다' : '움직이지 않는다' } : goal(st, G), b = $('goal'), s = b.lastElementChild; hud.at = g.at; if (g.t != gt) { gt = g.t; gT = 6; s.textContent = g.t; } b.classList.toggle('nw', !g.at); b.style.visibility = g.t ? '' : 'hidden'; }
   gT = Math.max(0, gT - dt); $('goal').classList.toggle('fresh', gT > 0); if (hud.at) { const a = Math.atan2(hud.at.x - me.x, hud.at.z - me.z) - me.yaw - Math.PI; $('goal').firstElementChild.style.transform = `rotate(${(-a * 180 / Math.PI).toFixed(0)}deg)`; }
 }
 export const refresh = () => { gt = ''; gN = 0; };
