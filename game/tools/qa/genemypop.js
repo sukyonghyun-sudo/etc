@@ -10,7 +10,7 @@ const KINDS = process.env.KINDS ? process.env.KINDS.split(',') : ALL, SEC = +(pr
   const res = {};
   for (const k of KINDS) {
     res[k] = await p.evaluate(([k, N, WIN, ATK]) => { const T = __dbg.THREE, P = __dbg.player; for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; P.pos.set(0, 0, 0); P.hp = P.maxHp;
-      const MBK = { ghoulking: 'ghoul', abbot: 'apostate', exec: 'knight' };   // mid-bosses spawn as their base kind + their id, as the waves do
+      const MBK = { ghoulking: 'ghoul', abbot: 'apostate', exec: 'knight', gwarden: 'warden', gflag: 'flagellant', gchoir: 'choir' };   /* 12-22: the graveyard mid-bosses too (they crashed: spawned without their base kind) */   // mid-bosses spawn as their base kind + their id, as the waves do
       let e; try { e = MBK[k] ? __dbg.spawnEnemy(MBK[k], k) : __dbg.spawnEnemy(k); } catch (x) { return { err: String(x) }; } if (!e) return { err: 'no spawn' }; e.pos.set(0, 0, 2.5); const A0 = e.T.atks; if (ATK && A0) { const m = A0.find(a => a.n === ATK); e.T.atks = A0.map(() => m); }   // same length: guards pick atks[0] or [1]
       const pick = re => { let f = null; e.model.traverse(o => { if (!f && o.isBone && re.test(o.name)) f = o; }); return f; };
       const J = { R: pick(/(hand.?r|righthand|r_wrist|wrist.?r)(_\d+)?$/i), L: pick(/(hand.?l|lefthand|l_wrist|wrist.?l)(_\d+)?$/i), H: pick(/^(hips|pelvis|root_?hips|mixamorig.?hips|coreik)/i) };
