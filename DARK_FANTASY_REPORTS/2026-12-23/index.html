@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 밤샘 작업 보고 (2026-12-23)</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; --warn: #c9a46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  h2 { font-size: 1.15rem; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; color: #e6ddcf; }
+  ul, ol { padding-left: 1.3em; margin: 8px 0; } li { margin: 5px 0; }
+  a { color: #c9a46a; }
+  code { font-size: .88em; background: #201d1a; padding: 1px 5px; border-radius: 3px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+  .st { display: inline-block; font-size: .78rem; padding: 0 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
+  .st.done { border-color: #4b5a3e; color: var(--ok); }
+  .st.part { border-color: #6b5a34; color: var(--warn); }
+  .st.no { border-color: var(--accent); color: #e0a29a; }
+  .st.chk { border-color: #4a4f5a; color: #a8b0c0; }
+  .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; }
+  .bar span { display: block; height: 100%; }
+  .q { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+  .q b { color: #e6ddcf; }
+</style>
+</head>
+<body>
+<main>
+<h1>Ashen Vale — 밤샘 작업 보고 (2026-12-23)</h1>
+<p class="sub">12-22 21:22 "선택은 나중에 하고 알아서 이것저것 계속 쉬지말고 개선해" → 12-23 04:2x까지. 자세한 사진·영상은 <a href="../2026-12-22/lefthand.html">작업별 상세 페이지</a> (12-23 절들은 아래쪽).</p>
+
+<h2>결정해 주실 것 (번호로 답해 주세요)</h2>
+<p>어제 아침 목록(1~8)과 그 뒤 생긴 것(9~12)을 한곳에 모았습니다. 답이 오기 전까지 기본값은 바꾸지 않았습니다.</p>
+<ol>
+<li>세트 갑옷 2벌을 기본으로? (가) 둘 다 (나) A만 (다) B만 (라) 더 다듬은 뒤 — 지금은 <code>?sets</code>일 때만. (어제 21:48 어둡게 읽히던 것은 고침)</li>
+<li>세트 효과 수치 — A: 2부위 체력 +150 / 4부위 방어 +60·초당 회복 +8, B: 2부위 치명 +5 % / 4부위 피해 +15 %·적중 회복 +6. 이대로?</li>
+<li>대검 새 3연타 <code>?swing2</code>를 기본으로? (타격 0.06~0.10 s 늦어짐)</li>
+<li>보스 타격 시각 바뀐 것 — (가) 이대로 (나) 예전(<code>?bosshit=0</code>)</li>
+<li>성전기사 한 벌 <code>?templset</code> 기본으로?</li>
+<li>사슬 한 벌 <code>?mailset</code> 기본으로?</li>
+<li>등급 금빛: a / b / c / 없음? — <b>새 근거</b>: 지금은 등급 차이가 대검에만 보이고 쌍검·철퇴·낫은 전설도 일반과 거의 같음. a/b/c 중 하나를 고르시면 모든 무기에 보입니다(그림 3).</li>
+<li>폰으로 몇 분 플레이해 보시고 꺼지면 알려 주세요.</li>
+<li>(12-22 17:33) 주인공 기본 자세 d(<code>?stance=d</code>), 더 큰 칼 호, Magnific 동작 생성 시도 — 어느 쪽으로?</li>
+<li>(12-22 23:5x) 보스 회전 공격 속도 — 1.0 지금 / 0.7 / 0.5 (<code>?whirlsp=</code>, 영상 <a href="../2026-12-22/img/whirl_cmp.mp4">whirl_cmp.mp4</a>)</li>
+<li>(12-23 02:3x) 적(특히 구울)이 붙으면 위 카메라에서 주인공이 가려짐 — 가려진 부분만 주인공 윤곽선을 보이게 하는 기능을 넣을까요? (새 기능이라 여쭙니다)</li>
+<li>(12-23) 쌍검 — 지금은 스킬(심판·회오리베기·도약)이 대검 동작을 두 칼로 합니다. 쌍검 전용 스킬 동작을 따로 만들까요?</li>
+</ol>
+
+<h2>1. 작업 요약 및 목적</h2>
+<ul>
+<li><b>새 무기 쌍검</b> (DM 02:28 "쌍검 무기 만들고 … 되게 멋지거 화려하게"): 4종, 좌우 4연타 + 한 바퀴 돌며 두 칼 교차베기, 두 칼 각자 궤적·판정, 인벤토리·갤러리·폰 확인. 그림 1·2.</li>
+<li><b>적 공격 동작 전면 수정</b> (DM 00:12 "몬스터들 공격의 다이나믹함과 동작이 이상한거 다고쳐", "트리플 a급"): 19종 영상 검수 → 문제 6가지(D-007~D-012) 처리 — 시체 포식자 달려들어 물기, 합창 살덩이·성가대 비명 터짐, 기사·처형인 들어올림 이어서·타격 뒤 칼 튐 없앰, 모든 적 공격 직전 정지 없앰, 배교자·수도원장 던지는 손짓, 구울 공격 사이 포효.</li>
+<li><b>어제 밤 개선</b>: 세트 갑옷이 어둡게 읽히던 것, 간수 내려찍기 방향, 무덤 파는 자 두 손, 고행자 사슬, 대검 2타 왼손 튐.</li>
+<li><b>쌍검 뒤 다듬기</b>: 스킬에서 두 칼 궤적, 기본 공격 설명이 무기마다 맞게(철퇴·낫·쌍검에서 틀렸음), 쌍검 ↔ 다른 무기 교체 때 손 튐.</li>
+</ul>
+
+<h2>2. 이번 작업의 요구사항</h2>
+<p>결정 대기 항목은 기본값을 바꾸지 않고 둘 것, 쉬지 말고 스스로 골라 개선. 쌍검은 멋지고 화려하게, 게임에 실제 적용. 지킬 것: 대검·철퇴·낫 동작과 수치, 세이브 형식, 인벤토리·스킬 구조 그대로.</p>
+
+<h2>3. 조사한 레퍼런스와 적용한 근거</h2>
+<p>쌍검은 다른 게임 무기를 베끼지 않고 우리 아트 방향(검게 그은 강철, 가시 무늬, 핏빛은 석류석 하나)으로 Magnific 컨셉을 만들고 3D로 옮김. 공격은 액션 RPG의 흔한 구조(빠른 좌우 연타 → 무거운 마무리)만 따름. 적 공격은 60 fps 영상 + 손 속도·정지 시간 측정으로 문제를 골라냄.</p>
+
+<h2>4. 수정·생성한 파일</h2>
+<ul>
+<li>게임: <code>game/src/tpl.html</code>, <code>ui_sys.js</code>, <code>ui_icons.js</code>, <code>ui_panels.js</code> → <code>game/index.html</code></li>
+<li>에셋: <code>game/assets/props/w_dual.glb</code> (+ 폰용 m/, k/)</li>
+<li>검사 도구(새로): gdual, gdualseq, gdualvid, gdualinv, gdualmob, gatktip, gatksnd, gatkside, gatklog</li>
+</ul>
+
+<h2>5. 구현 완료 항목과 미완료 항목</h2>
+<ul>
+<li>완료: 위 1번 전부 (커밋·푸시됨).</li>
+<li>미완료·미검증: 실제 폰 기기(폰 흉내로만 확인), 대검 2타 타격 오른손 비틀림(원인 미확인), 결정 대기 12개.</li>
+</ul>
+
+<h2>6. 실제 테스트 환경과 방법</h2>
+<p>회사 PC 헤드리스 브라우저(포트 없음), 게임 카메라 60 fps 영상 + 가까이 앞·옆·뒤 사진 + 수치(손 속도, 타격 기록, 피해). 폰은 가로 844×390·세로 390×844 흉내, 실제 터치 이벤트.</p>
+
+<h2>7. 테스트 결과 및 수치</h2>
+<figure><video src="../2026-12-22/img/dual_combo.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 1. 쌍검 5타, 게임 카메라 60 fps — 1~5타 모두 맞음(오른손·왼손 따로 기록), 마무리 두 칼 다 맞고 3마리 넘어짐, 오류 0</figcaption></figure>
+<figure><img src="../2026-12-22/img/dual_seq_side.jpg" style="max-width:100%" alt=""><figcaption>그림 2. 쌍검 1~5타 옆에서 (줄마다 한 타)</figcaption></figure>
+<figure><img src="../2026-12-22/img/rarity_weapons.jpg" style="max-width:100%" alt=""><figcaption>그림 3. 등급: 쌍검 일반·전설·전설+금빛 a / 대검 일반 // 대검 전설 / 철퇴 일반·전설·전설+금빛 a</figcaption></figure>
+<figure><video src="../2026-12-22/img/d007_eater_side.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 4. 시체 포식자 달려들어 물기(예전/지금)</figcaption></figure>
+<figure><video src="../2026-12-22/img/d009_holds.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 5. 공격 직전 멈춰 서 있던 것(위 예전, 아래 지금)</figcaption></figure>
+
+<h2>8. 기존 기능에 미친 영향·회귀 검사</h2>
+<p>대검·철퇴·낫: 공격 중 교체 12가지·왼손·쥐기 숫자가 공개판과 같음. 스킬·갤러리 오류 0(착용·세이브·위치 그대로), 린트 통과. 새 동작마다 되돌리는 스위치(<code>?eaterlunge=0 ?choirblast=0 ?knwind=0 ?wind=0 ?castarm=0 ?taunt=0 ?swapease=0 ?dualsktr=0</code>).</p>
+
+<h2>9. 발견한 문제와 해결 여부</h2>
+<ul>
+<li>해결: 왼칼이 아주 작게 보임(임시 변수 덮어쓰기), 주먹이 가드 위를 쥠, 쌍검 교체 손 튐, 스킬에서 왼칼 궤적 없음, 기본 공격 설명이 대검 고정.</li>
+<li>결정 대기: 등급 금빛(7번), 구울이 주인공을 가림(11번).</li>
+<li>문제 아님으로 확인: 쌍검 칼이 갑옷 6종을 뚫는지(안 뚫음), 쌍검 소리(타마다 있음), 보스 회전 칼 뒤집힘(측정상 없음).</li>
+</ul>
+
+<h2>10. 다음 작업 및 재개 지점</h2>
+<p>답을 주시면 그 번호부터 처리합니다. 답이 없으면 장부(DARK_FANTASY_AUDIT) 순서대로 계속. 쓴 크레딧: 쌍검 1,170 (계정 spent 약 739,757, 한도 818,112).</p>
+</main>
+</body></html>
