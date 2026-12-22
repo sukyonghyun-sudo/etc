@@ -1714,6 +1714,14 @@ const _sh = V3(), _sm = V3();
 // under the weight; scythe: the long snath held slanting up past the right shoulder (left hand low by the left hip, right hand at the chest), the blade high and out to the side.
 const STANCE = { mace: { idle: { p: [0.04, -0.42, 0.26], d: [-0.72, 1, -0.55], roll: 0.2, tw: 0.12, pit: 0.1, poleR: [-0.8, -0.6, 0.1], poleL: [0.6, -0.8, 0.1] } },
   scythe: { idle: { p: [-0.1, -0.28, 0.3], d: [-0.46, 1, 0.24], roll: -0.4, tw: -0.08, pit: 0.04, poleR: [-0.8, -0.6, -0.1], poleL: [0.7, -0.6, 0.2] } } };
+/* 12-22 ?stance=a|b|c (user DM 13:20: propose new attack motions; the idle stance may be what makes the armour look odd). Candidate greatsword guards, off by default:
+   the greatsword keeps the clip's guard unless one is asked for. a: low guard, point toward the ground in front (Alber / tutta porta di ferro); b: hilt before the right
+   shoulder, blade up and back over it (vom Tag at the shoulder / posta di donna); c: low on the right side, point trailing behind toward the ground (Nebenhut / coda longa).
+   clav: the clavicles' elevation (degrees, along the trunk) the shoulders are brought to, so the clip's raised left shoulder and dropped right one sit level under the pauldrons. */
+const HERO_ST = { a: { p: [0.1, -0.5, 0.28], d: [-0.12, -0.62, 1], roll: 1.57, tw: -0.1, pit: -0.2, poleR: [-0.7, -0.7, -0.2], poleL: [0.7, -0.7, -0.2], clav: 2 },
+  b: { p: [0.12, -0.24, 0.32], d: [-0.5, 1, -0.3], roll: 1.57, tw: -0.2, pit: -0.18, poleR: [-0.4, -1, -0.1], poleL: [0.5, -1, 0.2], clav: 2 },
+  c: { p: [-0.05, -0.6, 0.08], d: [-0.25, -0.7, -1], roll: 1.57, tw: -0.5, pit: -0.12, poleR: [-0.8, -0.4, -0.3], poleL: [0.3, -0.8, 0.6], clav: 2 } }[Q.get('stance')] || null;
+if (HERO_ST) STANCE.gs = { idle: HERO_ST };
 const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.56, 0.02, -0.05], tw: [-0.5, 0.2], pit: [-0.08, 0.16], poleR: [-0.75, -0.5, -0.35], poleL: [0.55, -0.8, 0.05], force: null,
   // the wrists in the sword's own frame, as the idle stance holds it (measured from 'Unsheathed Idle'; the blade runs along +Y from 0.28, its edges along X)
   gR: [0.1034, 0.0261, -0.0987, 0, -0.0889, -0.046, -0.1053, 0, -0.0502, 0.1353, -0.0168, 0, 0.1009, 0.1716, 0.0742, 1], gL: [0.0876, 0.0349, -0.1105, 0, -0.1082, 0.0745, -0.0622, 0, 0.0417, 0.1198, 0.0709, 0, -0.0087, -0.2561, 0.1084, 1] };
@@ -1920,6 +1928,9 @@ class Actor {
   poseStance(r, k, S) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry)); _t0.copy(sw.matrixWorld); _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));
     this._rot(r.chest, UPV, k * S.tw); this._rot(r.chest, _tl, k * S.pit); this._rot(r.neck, UPV, -0.6 * k * S.tw); this._rot(r.neck, _tl, -0.5 * k * S.pit);
+    if (S.clav !== undefined && t.coreIK) { r.neck.updateWorldMatrix(true, false); _tz.setFromMatrixPosition(r.neck.matrixWorld).sub(_tx.setFromMatrixPosition(t.coreIK.parent.matrixWorld)).normalize();   /* ?stance: each shoulder brought to clav degrees along the trunk (the clip's left one rides 22 degrees above the right) */
+      for (const ua of [t.upperarmR, t.upperarmL]) { const cl = ua.parent; cl.updateWorldMatrix(true, false); ua.updateWorldMatrix(true, false); _td.setFromMatrixPosition(ua.matrixWorld).sub(_tx.setFromMatrixPosition(cl.matrixWorld)); const ln = _td.length() || 1e-4;
+        const dE = Math.asin(clamp(_td.dot(_tz) / ln, -1, 1)) - S.clav * Math.PI / 180; _tw.crossVectors(_td, _tz); if (_tw.lengthSq() > 1e-8) this._rot(cl, _tw.normalize(), -clamp(dE, -0.2, 0.45) * k); } }
     t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
     _ts.setFromMatrixPosition(t.upperarmR.matrixWorld); _tc.setFromMatrixPosition(t.upperarmL.matrixWorld);
     const reach = (ua, fa, en) => (_tp.setFromMatrixPosition(ua.matrixWorld).distanceTo(_tw.setFromMatrixPosition(fa.matrixWorld)) + _tw.distanceTo(_tp.setFromMatrixPosition(en.matrixWorld))) * 0.97, rR = reach(t.upperarmR, t.armR, eR), rL = reach(t.upperarmL, t.armL, eL);
@@ -2452,6 +2463,14 @@ const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
 const SWING2 = Q.has('swing2');
 if (SWING2) [[0.36, 0.62, 0.19, 0.32, 0.43, 0.21, 0.26], [0.38, 0.64, 0.2, 0.32, 0.44, 0.2, 0.26], [0.56, 0.95, 0.3, 0.34, 0.53, 0.22, 0.32]].forEach(([hit, end, chain, move, lk, tB, tC], i) => { const a = ATK_GS[i];
   Object.assign(a, { hit, end, chain, move, lunge: a.lunge * lk }); a.sw = { ...a.sw, tB, tC, pC: clamp(Math.abs(a.sw.aw) * 1.8 / tB * tC / Math.max(1, Math.abs(a.sw.af)), 1.5, 4) }; });
+/* 12-22 ?stance (see HERO_ST): each candidate guard has its own combo shape - only the planes the blade turns in (a, b) and how far (aw, af) change; the impact,
+   end, chain and move times, the cut (tB) and the carry-through (tC) stay as they are (user DM 13:19: keep the attack speed). Greatsword only (set after the mace and
+   scythe copy their strikes). a: rising diagonal from the low right, falling diagonal back from the high left, overhead slam; b: diagonal down from the right shoulder (as now),
+   rising back-hand from the low left that ends at the right shoulder, overhead slam; c: flat sweep from the right side, rising back-hand from the low left, overhead slam. */
+{ const SC = { a: [{ a: [0, 0.05, 1], b: [-0.6, -0.75, 0], aw: 135, af: -110 }, { a: [0, -0.15, 1], b: [0.6, 0.8, 0], aw: 140, af: -105 }, null],
+    b: [null, { a: [0, 0.05, 1], b: [0.7, -0.6, 0], aw: 130, af: -120 }, null],
+    c: [{ a: [0, -0.12, 1], b: [-1, 0.1, 0], aw: 140, af: -120 }, { a: [0, 0.05, 1], b: [0.7, -0.6, 0], aw: 130, af: -120 }, null] }[HERO_ST ? Q.get('stance') : ''];
+  if (SC) SC.forEach((o, i) => { if (o) ATK_GS[i].sw = { ...ATK_GS[i].sw, ...o }; }); }
 // W3 (12-12, WEAPON MASTERY): each weapon's weight as the numbers the fight uses, on top of its own strike timings above. kb: how far a body is thrown; fk: how hard
 // the blow lands (the stagger tier: flinch / stagger / hurled; the warden's shield still breaks on the strike's own force); hold: the hit stop on the weapon and in
 // the bodies; shake: the camera kick and screen punch; turn: how fast the hero can still turn into a wind-up (a heavy head will not come round quickly); pitch: the
