@@ -10,17 +10,17 @@ require('fs').mkdirSync(O, { recursive: true });
   await click('#tgal'); await step(40); await shot('hero_open');
   // gear: step every row through all its values with the › button, then set a mixed set
   const rows = await p.$$eval('#gbody .g-row', r => r.length); console.log('gear rows', rows);
-  const seen = {}; for (const k of ['helm', 'chest', 'gloves', 'boots', 'weapon', 'rar']) { seen[k] = []; for (let i = 0; i < 13; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (seen[k].includes(v)) break; seen[k].push(v); await click(`[data-gs="${k}"][data-d="1"]`); } }
+  const seen = {}; for (const k of ['helm', 'chest', 'gloves', 'boots', 'weapon', 'rar']) { seen[k] = []; for (let i = 0; i < 20; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (seen[k].includes(v)) break; seen[k].push(v); await click(`[data-gs="${k}"][data-d="1"]`); } }
   console.log('gear values', JSON.stringify(seen));
   const look = async () => p.evaluate(() => ({ helm: __dbg.HELM.kind, mant: __dbg.MANT.kind, g: __dbg.LIMB.g.kind, b: __dbg.LIMB.b.kind, wpn: __dbg.WPN.kind }));
   // a templar set: crown, templar chest, bone fists, steel greaves, a scythe, legendary
-  const setTo = async (k, label) => { for (let i = 0; i < 13; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === label) return; await click(`[data-gs="${k}"][data-d="1"]`); } throw new Error('no ' + label); };
-  await setTo('helm', '텅 빈 왕관'); await setTo('chest', '성전기사 갑주'); await setTo('gloves', '뼈 주먹'); await setTo('boots', '강철 각반'); await setTo('weapon', '전쟁 낫'); await setTo('rar', '전설');
+  const setTo = async (k, label) => { for (let i = 0; i < 20; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === label) return; await click(`[data-gs="${k}"][data-d="1"]`); } throw new Error('no ' + label); };
+  await setTo('helm', '텅 빈 왕관'); await setTo('chest', '성전기사 갑주'); await setTo('gloves', '뼈 주먹'); await setTo('boots', '강철 각반'); await setTo('weapon', process.env.WPN || '전쟁 낫'); await setTo('rar', '전설');
   await step(20); console.log('look after set', JSON.stringify(await look())); await shot('hero_set');
   // moves: each button, a frame mid-move
   const moves = await p.$$eval('[data-gm]', bs => bs.map(b => [b.dataset.gm, b.textContent])); const states = [];
   for (const [m, l] of moves) { await click(`[data-gm="${m}"]`); await step(m === 'death' ? 70 : 14); const st = await p.evaluate(() => ({ st: __dbg.player.st, clip: __dbg.player.curName, d: +__dbg.player.pos.distanceTo(__dbg.player.pos.clone().set(0, 0, 0)).toFixed(2) }));
-    states.push(l + ':' + st.st + '/' + st.clip); if (['a0', 's2', 'death', 'run'].includes(m)) await shot('move_' + m); await step(90); }
+    states.push(l + ':' + st.st + '/' + st.clip); if (['a0', 'a2', 'a4', 's2', 'death', 'run'].includes(m)) await shot('move_' + m); await step(90); }
   console.log('moves', states.join(' | '));
   const back = await p.evaluate(() => ({ pos: __dbg.player.pos.toArray().map(x => +x.toFixed(2)), st: __dbg.player.st })); console.log('hero after the moves', JSON.stringify(back));
   // orbit: drag and wheel on the picture

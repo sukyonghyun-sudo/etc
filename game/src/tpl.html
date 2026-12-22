@@ -141,7 +141,7 @@ const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
 const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
-  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', ...(Q.has('tswordold') ? [] : ['w_tsword']), 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : !Q.has('oldbone') ? ['c_boneset', 'g_bone'] : ['c_bone', 'g_bone']), ...(Q.has('nobone') || Q.has('noboneback') || !Q.has('oldbone') ? [] : ['c_boneb']), ...(Q.has('templset') && !Q.has('notempl') ? ['c_templset'] : []), ...(Q.has('mailset') && !Q.has('nomail') ? ['c_mailset'] : []), ...(Q.has('sets') ? ['c_setA', 'h_setA', 'g_setA', 'b_setA', 'c_setB', 'h_setB', 'g_setB', 'b_setB'] : [])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
+  'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'w_dual', ...(Q.has('tswordold') ? [] : ['w_tsword']), 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : !Q.has('oldbone') ? ['c_boneset', 'g_bone'] : ['c_bone', 'g_bone']), ...(Q.has('nobone') || Q.has('noboneback') || !Q.has('oldbone') ? [] : ['c_boneb']), ...(Q.has('templset') && !Q.has('notempl') ? ['c_templset'] : []), ...(Q.has('mailset') && !Q.has('nomail') ? ['c_mailset'] : []), ...(Q.has('sets') ? ['c_setA', 'h_setA', 'g_setA', 'b_setA', 'c_setB', 'h_setB', 'g_setB', 'b_setB'] : [])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
   track(lim(() => new HDRLoader().loadAsync(A + 'tex/misty_pines.hdr'), 'hdr')),
@@ -818,7 +818,9 @@ function bindI(P, b) { const m = P._bi || (P._bi = new Map()); if (m.has(b)) ret
 // W2 stances (see poseStance). mace: a top-heavy maul rested back over the right shoulder, both hands low on the haft in front of the belly, chest a little forward
 // under the weight; scythe: the long snath held slanting up past the right shoulder (left hand low by the left hip, right hand at the chest), the blade high and out to the side.
 const STANCE = { mace: { idle: { p: [0.04, -0.42, 0.26], d: [-0.72, 1, -0.55], roll: 0.2, tw: 0.12, pit: 0.1, poleR: [-0.8, -0.6, 0.1], poleL: [0.6, -0.8, 0.1] } },
-  scythe: { idle: { p: [-0.1, -0.28, 0.3], d: [-0.46, 1, 0.24], roll: -0.4, tw: -0.08, pit: 0.04, poleR: [-0.8, -0.6, -0.1], poleL: [0.7, -0.6, 0.2] } } };
+  scythe: { idle: { p: [-0.1, -0.28, 0.3], d: [-0.46, 1, 0.24], roll: -0.4, tw: -0.08, pit: 0.04, poleR: [-0.8, -0.6, -0.1], poleL: [0.7, -0.6, 0.2] } },
+  // 12-23 dual blades: both fists low before the hips, the points forward and a little out and down (the left side the right's mirror image, poseStance / dualL); carried so in the run too
+  dual: { idle: { p: [-0.06, -0.48, 0.3], d: [-0.32, -0.22, 1], roll: 1.57, tw: 0, pit: 0.05, poleR: [-0.8, -0.6, -0.2], poleL: [0.8, -0.6, -0.2] } } };
 /* 12-22 ?stance=a|b|c (user DM 13:20: propose new attack motions; the idle stance may be what makes the armour look odd). Candidate greatsword guards, off by default:
    the greatsword keeps the clip's guard unless one is asked for. a: low guard, point toward the ground in front (Alber / tutta porta di ferro); b: hilt before the right
    shoulder, blade up and back over it (vom Tag at the shoulder / posta di donna); c: low on the right side, point trailing behind toward the ground (Nebenhut / coda longa).
@@ -846,8 +848,14 @@ const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.
 //   r       the handle's radius, for the fingers to close on
 //   ly      the left hand's place on the handle (wrist height); lo / hi how far it may slide when a clip moves it
 // The left hand is the right hand's grip mirrored across the plane of the handle and the knuckles, so both hands close round it from either side, knuckles out.
+/* 12-23 dual blades (user DM 02:28 '쌍검 무기 만들고 쌍검으로 공격하는것도 만들어서 게임에 적용해 되게 멋지고 화려하게'): one generated arming sword (props/w_dual) in each fist.
+   The right one hangs on the greatsword's joint like the mace, so every posed path moves it; the left one hangs on the left wrist, placed as the two-handed grip holds a hilt
+   (gripL), so each fist closes on a handle of its own. ?dualoy= how far the sword slides up through the fist, ?duallen= its length (m), ?dualflip=1 the left blade turned half
+   round its own line (which way the left fist faces round its handle). The fists close 14.6 (right) and 16.5 cm (left) up from the joint's origin along the handle
+   (_qa/dual: the middle of each palm, tools/qa/gdual.js), so each sword is slid up by that much: its grip's middle in the fist, the guard above it. */
+const DUAL_OY = +(Q.get('dualoy') ?? 0.138), DUAL_OYL = DUAL_OY + 0.018, DUAL_LEN = +(Q.get('duallen') || 0.95), DUAL_FLIP = Q.get('dualflip') === '1';
 const GRIP_C = [0.007, 0.047];
-const GRIP = { gs: { oy: 0.15, r: 0.026, ly: 0.02, lo: 0.0, hi: 0.03 }, mace: { oy: 0.0, r: 0.036, ly: 0.0, lo: -0.05, hi: 0.02 }, scythe: { oy: 0.0, r: 0.042, ly: -0.34, lo: -0.38, hi: -0.28 } };
+const GRIP = { gs: { oy: 0.15, r: 0.026, ly: 0.02, lo: 0.0, hi: 0.03 }, mace: { oy: 0.0, r: 0.036, ly: 0.0, lo: -0.05, hi: 0.02 }, scythe: { oy: 0.0, r: 0.042, ly: -0.34, lo: -0.38, hi: -0.28 }, dual: { oy: DUAL_OY, r: 0.018, ly: THR.gR[13], lo: THR.gR[13], hi: THR.gR[13] } };
 const gripOf = k => GRIP[k] || GRIP.gs;
 const _gl = { base: null, m: new THREE.Matrix4() };
 // The left wrist in the sword's frame for weapon kind k, at handle height y (default: the weapon's own place).
@@ -955,6 +963,7 @@ function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM =
 // 12-13 06:10 (master doc 2.2 "no pops"; gswingspec measured a one-frame jump of the right hand, 22 m/s, and the blade tip, 167 m/s, as a strike faded back into the guard):
 // the blade's turn between the clip's sword and the posed one was a shortest-way slerp, and when the two are about half a turn apart the shortest way flips from one side
 // to the other in a single frame. swSlerp takes whichever way lands nearer last frame's sword, so the blade keeps turning the way it was going. ?swpop: the old slerp.
+const _dlSc = V3(), _dlD = V3(), _dlX = V3(), _dlZ = V3(), _dlH = V3(), _dlC = V3(), _dlP = V3(), _dlO = V3(), _dlV = V3(), _dlS = V3(), _dlQ = new THREE.Quaternion(), _dlQ2 = new THREE.Quaternion(), _dlM = new THREE.Matrix4(), _dlW = new THREE.Matrix4();
 const SW_POP = Q.has('swpop'), SWAP_POP = Q.has('swappop'), _swqa = new THREE.Quaternion(), _swqb = new THREE.Quaternion(), _swv = new THREE.Vector3();
 function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; if (c > 0.9995) return out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize();
   c = Math.max(-1, Math.min(1, c)); const th = Math.acos(c), sn = Math.sin(th); if (sn < 1e-5) return out.copy(t < 0.5 ? a : b); const ka = Math.sin((1 - t) * th) / sn, kb = Math.sin(t * th) / sn;
@@ -1073,7 +1082,7 @@ class Actor {
     /* bind frame: the upper arm's and forearm's lengths' directions, the elbow's hinge (upper arm x forward, measured from the clips: _qa/motion/arms/ghinge.js), the hand's wrist line */
     const u0 = bp(kf, V[0]).sub(bp(ku, V[1])).normalize(), f0 = bp(kp, V[1]).sub(bp(kf, V[2])).normalize(), h0 = V[2].set(0, 0, 1).cross(u0).negate().normalize(), hf = V[3].copy(h0).addScaledVector(f0, -h0.dot(f0)).normalize();
     const S = V[4].setFromMatrixPosition(a.matrixWorld), El = V[5].setFromMatrixPosition(b.matrixWorld), l1 = S.distanceTo(El), l2 = El.distanceTo(V[6].setFromMatrixPosition(e.matrixWorld));
-    const sw = this.rig.sword, A = V[7], Cg = V[8]; let onH = false; if (sw) { sw.updateWorldMatrix(true, false); A.setFromMatrixColumn(sw.matrixWorld, 1).normalize(); Cg.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(sw.matrixWorld); V[6].setFromMatrixPosition(pa.matrixWorld); Cg.addScaledVector(A, V[6].clone().sub(Cg).dot(A)); onH = Cg.distanceTo(V[6]) < 0.16; }
+    const sw = this === player && WPN.kind === 'dual' && WPN.jL && pa === this.rig.tk.palmL ? WPN.jL : this.rig.sword, A = V[7], Cg = V[8]; let onH = false;   /* (dual blades: the left fist turns round its own sword's handle) */ if (sw) { sw.updateWorldMatrix(true, false); A.setFromMatrixColumn(sw.matrixWorld, 1).normalize(); Cg.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(sw.matrixWorld); V[6].setFromMatrixPosition(pa.matrixWorld); Cg.addScaledVector(A, V[6].clone().sub(Cg).dot(A)); onH = Cg.distanceTo(V[6]) < 0.16; }
     const solve = (Wp, qp, phi, out) => {   /* the elbow on its circle at swivel phi from the authored pole; upper arm and forearm as a hinge; the forearm's own turn (at most WRIST_K[1]) toward the hand */
       const N = V[9].copy(Wp).sub(S), D = N.length(), d = clamp(D, Math.abs(l1 - l2) + 0.01, (l1 + l2) * mx); N.multiplyScalar(1 / Math.max(D, 1e-5)); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
       const P1 = V[10].copy(pole).addScaledVector(N, -pole.dot(N)); if (P1.lengthSq() < 1e-8) P1.set(0, -1, 0).addScaledVector(N, N.y); P1.normalize(); const P2 = V[11].crossVectors(N, P1);
@@ -1116,7 +1125,7 @@ class Actor {
   // W2 stances (12-12, WEAPON MASTERY): each weapon is carried its own way while the hero stands and moves; the greatsword keeps the clip's middle guard. S (STANCE):
   // p where the right hand's grip is, from the right shoulder (left, up, forward, metres), d the weapon's line from the hands toward its head, roll about that line,
   // tw / pit the chest's turn and lean, poleR / poleL the elbows. Both hands are solved onto the weapon's own grip (W1), as in the thrust.
-  poseStance(r, k, S) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
+  poseStance(r, k, S) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y, DU = this === player && WPN.kind === 'dual' && WPN.jL; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry)); _t0.copy(sw.matrixWorld); _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));
     if (S.trunk) { const bt = Math.sin(now * 2 * Math.PI / S.breath), bh = Math.sin(now * 2 * Math.PI / S.breath + 1.1), bs = Math.sin(now * 2 * Math.PI / (S.breath * 1.37) + 0.4);   /* ?stance=d: hips, legs, trunk and shoulders first */
       r.tk.footL.updateWorldMatrix(true, false); r.tk.footR.updateWorldMatrix(true, false); _tdV.setFromMatrixPosition(r.tk.footL.matrixWorld); _tdW.setFromMatrixPosition(r.tk.footR.matrixWorld);
@@ -1136,9 +1145,10 @@ class Actor {
     _tp.copy(_tx).multiplyScalar(cr).addScaledVector(_tz, -sr); _tw.copy(_tx).multiplyScalar(sr).addScaledVector(_tz, cr); _tq2.setFromRotationMatrix(_t4.makeBasis(_tp, _td, _tw));
     _tj.addScaledVector(_td, -_tp.setFromMatrixPosition(_t2).y * _pv2.y);
     _tj.lerp(_pv1, 1 - k); if (S.trunk) stSlerp(this, _tq2, _tq, 1 - k); else _tq2.slerp(_tq, 1 - k); _t4.compose(_tj, _tq2, _pv2);
-    for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }
+    for (const [rel, sh, rr] of (DU ? [[_t2, _ts, rR]] : [[_t2, _ts, rR], [_t3, _tc, rL]])) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }
     this._setWorld(sw, _t4);
     _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(S.poleR[0]).addScaledVector(UPV, S.poleR[1]).addScaledVector(_tf, S.poleR[2]));
+    if (DU) { this.dualL(r, null, k, eL, rL, _pv2, S.poleL); return; }
     _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(S.poleL[0]).addScaledVector(UPV, S.poleL[1]).addScaledVector(_tf, S.poleL[2])); }
   poseThrust(r, k, e) { const t = r.tk, sw = r.sword, C = THR, ry = this.root.rotation.y, L = (a, b) => a + (b - a) * e; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry));
@@ -1180,7 +1190,7 @@ class Actor {
     // Where the right hand goes. The old point was fixed to the feet, and the trunk leans half a metre into a cut, so the hands ended up against the chest with both elbows
     // folded on the impact (user 12-11: the arms must be thrown out, not tucked in). Now it is measured from the shoulders as they are this frame: out from the chest along
     // S.hd until the right arm is S.xr of its full length. The left hand slides up the long hilt (S.gy) so that arm can straighten as well.
-    const xk = (S.xk || 0) * k; _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));   // each weapon's own two-handed grip (W1); the left hand no longer slides up the hilt (it has no room now that it is held properly)
+    const DU = this === player && WPN.kind === 'dual' && WPN.jL, xk = DU ? 0 : (S.xk || 0) * k; _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));   // each weapon's own two-handed grip (W1); the left hand no longer slides up the hilt (it has no room now that it is held properly)
     // 12-11 (user: the arms must go out to their full length): 96 % of an arm's length is still an elbow bent 30 degrees, and only the right arm was held to it. Now BOTH
     // arms are S.xr of their length: the right hand lies on the circle where the sphere round the right shoulder meets the sphere round the left shoulder moved by the
     // hilt's hand-to-hand offset, at the point of that circle farthest along S.hd.
@@ -1196,10 +1206,23 @@ class Actor {
       _sh.lerp(_sm, xk); }
     _tp.setFromMatrixPosition(_t2).multiply(_pv2).applyQuaternion(_tq2); _tj.copy(_sh).sub(_tp);   // the sword's origin, so the right hand's grip lands on that point
     _t4.compose(_tj, _tq2, _pv2);
-    for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
+    for (const [rel, sh, rr] of (DU ? [[_t2, _ts, rR]] : [[_t2, _ts, rR], [_t3, _tc, rL]])) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
     _pv1.lerp(_tj, k); if (SW_POP) _tq.slerp(_tq2, k); else swSlerp(this, _tq, _tq2, k); _t4.compose(_pv1, _tq, _pv2); this._setWorld(sw, _t4);
     _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]), 0.999);
+    if (DU) { this.dualL(r, S, k, eL, rL, _pv2, THR.poleL, 0.999); return; }
     _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(THR.poleL[0]).addScaledVector(UPV, THR.poleL[1]).addScaledVector(_tf, THR.poleL[2]), 0.999); }
+  /* 12-23 dual blades: the left hand onto its own sword. Its frame (S.dL, S.xL: the blade's line and edge, S.hL: the wrist) comes from the strike's second path (swingPose);
+     with none (guard, skills) it is the right sword's frame as posed this frame, mirrored across the middle of the chest. It is eased from where the clip has the left hand
+     by k, kept within the arm's reach, the wrist put on it and the arm solved to it. */
+  dualL(r, S, k, eL, rL, _sc, pole, rk) { const t = r.tk, jL = WPN.jL, sc = _dlSc; _t3.fromArray(gripL('dual')); r.sword.updateWorldMatrix(true, false); r.sword.matrixWorld.decompose(_dlV, _dlQ2, sc);   // (the sword's own scale: the caller's was overwritten by the right arm's solve)
+    if (S && S.dL) { _dlD.copy(S.dL); _dlX.copy(S.xL); _dlH.copy(S.hL); }
+    else { r.sword.updateWorldMatrix(true, false); const E = r.sword.matrixWorld, nm = _dlS.copy(_tc).sub(_ts).normalize(), mir = v => v.addScaledVector(nm, -2 * v.dot(nm));   /* across the chest as it stands (the shoulders), not the feet's facing */ _dlX.setFromMatrixColumn(E, 0); _dlD.setFromMatrixColumn(E, 1); mir(_dlX); mir(_dlD);
+      t.palmR.updateWorldMatrix(true, false); _dlC.copy(_ts).add(_tc).multiplyScalar(0.5); _dlH.setFromMatrixPosition(t.palmR.matrixWorld).sub(_dlC); mir(_dlH).add(_dlC); }
+    _dlD.normalize(); _dlX.addScaledVector(_dlD, -_dlX.dot(_dlD)).normalize(); if (DUAL_FLIP) _dlX.negate(); _dlZ.crossVectors(_dlX, _dlD).normalize(); _dlQ.setFromRotationMatrix(_dlM.makeBasis(_dlX, _dlD, _dlZ));
+    _dlP.setFromMatrixPosition(_t3).multiply(sc).applyQuaternion(_dlQ); _dlO.copy(_dlH).sub(_dlP);   // the left sword's own origin, so its grip lands on the wrist's place
+    _dlM.compose(_dlO, _dlQ, sc); _dlP.setFromMatrixPosition(_dlW.multiplyMatrices(_dlM, _t3)).sub(_tc); { const D = _dlP.length(); if (D > rL) _dlO.addScaledVector(_dlP, -(D - rL) / D); }   // never farther than the arm reaches
+    jL.updateWorldMatrix(true, false); jL.matrixWorld.decompose(_dlV, _dlQ2, _dlS); _dlV.lerp(_dlO, k); _dlQ2.slerp(_dlQ, k); _dlM.compose(_dlV, _dlQ2, sc);
+    _dlW.multiplyMatrices(_dlM, _t3); this._setWorld(t.palmL, _dlW); _dlP.setFromMatrixPosition(_dlW); this._reach(t.upperarmL, t.armL, eL, _dlP, _dlC.copy(_tl).multiplyScalar(pole[0]).addScaledVector(UPV, pole[1]).addScaledVector(_tf, pole[2]), rk); }
   // The generated two-handed clips put the left hand 13-25 cm off the hilt (the source body is not the hero's). When the clip has it near, the wrist is moved onto the idle
   // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
   poseGripL(r, wk = 1, dt = 0) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
@@ -1502,9 +1525,9 @@ class Actor {
     // 12-13 14:0x (weapon swap): the stance shown (stL) lets go before the new weapon's stance comes in. Before, the swap zeroed stK in one frame and a greatsword (no stance)
     // dropped the old one outright: the hands jumped 23 cm (mace to scythe) and 46 cm (scythe to greatsword) in one frame, 14 and 27.5 m/s. ?swappop = the old way.
     const stN = this === player && STANCE[WPN.kind] && STANCE[WPN.kind].idle; if (this === player && (this.stK || 0) <= 0.003) this.stL = stN;
-    const stS = SWAP_POP || !this.stL ? stN : this.stL, stOn = !!stS && stS === stN && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && /^MG (Idle|Stop)/.test(this.curName);
+    const stS = SWAP_POP || !this.stL ? stN : this.stL, stOn = !!stS && stS === stN && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && (this === player && WPN.kind === 'dual' ? /^MG (Idle|Stop|Run|Walk)/ : /^MG (Idle|Stop)/).test(this.curName);
     this.stK = clamp((this.stK || 0) + (stOn ? dt : -dt) * 4, 0, 1); const stc = this.stK > 0.003 && !!stS && !th && (!sv || !SW_POP) && r.sword && r.tk && r.tk.palmL && r.tk.palmR;   // W2: eased in and out over a quarter second
-    const gp = this === player && !th && (SW_POP ? !sv && !stc : true) && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
+    const gp = this === player && !(WPN.kind === 'dual' && WPN.jL) && !th && (SW_POP ? !sv && !stc : true) && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
     if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (this === player && !SW_POP && r.tk) { this.root.updateMatrixWorld(true); armsToPalms(this, r, 0.003); } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
     if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
     this.root.updateMatrixWorld(true); this.toeRel(r.tk);
@@ -1548,7 +1571,8 @@ class Actor {
     let d = a - this._hy0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) <= L) return; this._rot(h, UPV, Math.sign(d) * (L + (Math.abs(d) - L) * 0.1) - d); }
   wrapHands(r) { const H = this._hands || (this._hands = { R: handBones(this.model, 'R'), L: handBones(this.model, 'L') }); if (!r.sword || !H.R) return; const sw = r.sword, G = gripOf(WPN.kind);
     sw.updateWorldMatrix(true, false); const M = sw.matrixWorld; _wa.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(M); _wd.setFromMatrixColumn(M, 1); const sc = _wd.length(); _wd.multiplyScalar(1 / sc); const rad = G.r * sc;
-    this.wrapHand(H.R, rad); if (H.L) this.wrapHand(H.L, rad); }
+    this.wrapHand(H.R, rad); if (H.L && this === player && WPN.kind === 'dual' && WPN.jL) { const J = WPN.jL; J.updateWorldMatrix(true, false); _wa.set(GRIP_C[0], 0, GRIP_C[1]).applyMatrix4(J.matrixWorld); _wd.setFromMatrixColumn(J.matrixWorld, 1).normalize(); }   // (dual blades: the left fist round its own handle)
+    if (H.L) this.wrapHand(H.L, rad); }
   wrapHand(h, rad) { const P = (b, v) => { b.updateWorldMatrix(true, false); return v.setFromMatrixPosition(b.matrixWorld); }, D = p => { _wv.copy(p).sub(_wa); return _wv.addScaledVector(_wd, -_wv.dot(_wd)).length(); };
     P(h.f[3][0], _wk).sub(P(h.f[0][0], _wj)).normalize();   // the knuckle line, little finger minus forefinger: the fingers bend about it
     const on = D(P(h.f[1][0], _wj)) < rad + 0.07;   // the hand is on the handle
@@ -1611,7 +1635,7 @@ class Actor {
     this.lift.rotation.x = this.fdir.z * fk + this.lean.x + this.rollA; this.lift.rotation.z = -this.fdir.x * fk + this.lean.z;
     const jd = dt > 0 && this.freeze > 0 ? 0.035 * Math.min(1, this.freeze / 0.07) : 0; this.model.position.x = jd ? (Math.random() - .5) * 2 * jd : 0; this.model.position.z = jd ? (Math.random() - .5) * 2 * jd : 0;   // hit-stop judder
     if (this.elD) this.model.position.z += this.elD / (this.lift.scale.z || 1);   // lungeBlow: the body thrown forward in the bite or the scream
-    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this.st === 'dead' && this === player) this.deathLegs(); this.groundFix(Math.max(dt, DTR * 0.5)); }
+    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this === player) swapArmEase(this); if (this.st === 'dead' && this === player) this.deathLegs(); this.groundFix(Math.max(dt, DTR * 0.5)); }
     const k = clamp(1 - (now - this.flashT) / 0.12, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; for (const m of this.mats) m.color.copy(m.userData.c0).lerp(this.flashCol, k * 0.3).multiplyScalar(1 + k * 0.12); } }
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
@@ -1637,7 +1661,7 @@ function bladePts(tw, bw) { const r = player.rig, sw = r && r.sword; if (!sw) re
     const rad = v => Math.hypot(v.x, v.z); let tip = L[0]; for (const v of L) if (rad(v) > rad(tip)) tip = v; const sg = Math.sign(tip.y) || 1; let heel = null;
     for (const v of L) if (rad(v) < 0.06 && (!heel || v.y * sg > heel.y * sg)) heel = v; if (!heel) return; _blP.key = WPN.kind; _blP.tip = tip.add(g); _blP.heel = heel.add(g); }
   tw.copy(_blP.tip).applyMatrix4(sw.matrixWorld); bw.copy(_blP.heel); if (TRAIL_K === 1) bw.lerp(_blP.tip, 0.4); bw.applyMatrix4(sw.matrixWorld); }
-const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m => { if (m.isSkinnedMesh && /greatsword/i.test(m.name + (m.material.name || ''))) sm = m; }); if (!sm) return null;
+const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => { if (m.isSkinnedMesh && /greatsword/i.test(m.name + (m.material.name || ''))) sm = m; }); if (!sm) return null;
   // track two real vertices of the skinned blade (tip + lower blade) exactly as they are rendered
   player.root.updateMatrixWorld(true); sm.skeleton.update(); const P = sm.geometry.attributes.position, v = V3(), loc = [];
   for (let i = 0; i < P.count; i++) { sm.getVertexPosition(i, v); loc.push(v.clone()); }   // (a skinned mesh's getVertexPosition already applies the bones: applying them again threw the ribbon metres away from the blade)
@@ -1679,11 +1703,11 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
   // Its clock all but stops while the blade is held in a target, so the ribbon stays with the blow. A fast swing turns the blade a long way between two frames: the samples in between are
   // filled in along the arc (the blade turns about the hand), then a Catmull-Rom curve is drawn through all of them, so the ribbon is round and not a row of flat panels.
   const o = { on: 0, target: 0, clock: 0, tip: V3(), base: V3(), col: mat.uniforms.col.value, mat, mesh,
-    tipWorld() { refresh(); if (!hist.length) pickTip(); return vw(tipI, this.tip); },
+    src: null, tipWorld() { if (this.src) { this.src(this.tip, this.base); return this.tip; } refresh(); if (!hist.length) pickTip(); return vw(tipI, this.tip); },
     update(dt) { const held = player.st === 'atk' && player.hold > 0; this.clock += dt * (held ? 0.08 : 1); const T = this.clock; this.on += (this.target - this.on) * Math.min(1, dt * (this.target > this.on ? 22 : 14));
       while (hist.length && T - hist[hist.length - 1][3] > LIFE) hist.pop();
       if (this.target <= 0 && this.on <= 0.02 && !hist.some(h => h[2] > 0.01)) { mesh.visible = false; hist.length = 0; this.on = 0; return; }
-      if (dt < 1e-6) return; refresh(); if (!hist.length) pickTip(); const tw = vw(tipI, V3()), bw = vw(baseI, V3()); this.tip.copy(tw); this.base.copy(bw); if (TRAIL_K && WPN.kind === 'scythe') bladePts(tw, bw);
+      if (dt < 1e-6) return; let tw, bw; if (this.src) { tw = V3(); bw = V3(); this.src(tw, bw); } else { refresh(); if (!hist.length) pickTip(); tw = vw(tipI, V3()); bw = vw(baseI, V3()); } this.tip.copy(tw); this.base.copy(bw); if (TRAIL_K && WPN.kind === 'scythe') bladePts(tw, bw);
       if (!hist.length) hist.unshift([bw, tw, 0, T]); else { const h0 = hist[0], jump = tw.distanceTo(h0[1]);
         if (jump > 3.6) { h0[2] = 0; hist.unshift([bw, tw, 0, T]); }   /* the blade jumped (teleport): that one stretch is left undrawn, the rest burns out as usual */
         else if (jump < 0.02 && T - h0[3] < 0.04 && hist.length > 1) { h0[0] = bw; h0[1] = tw; h0[2] = Math.max(h0[2] * (held ? 1 : 0.9), 0); }   /* the blade is still: no pile of samples on one spot */
@@ -1699,7 +1723,8 @@ const sm2 = sm; const trail = (() => { let sm = null; player.model.traverse(m =>
       for (let i = 0; i < n - 1; i++) for (let s = 0; s < SUB; s++) put(i, s / SUB); put(n - 1, 0);
       for (; w < M; w++) for (let k = 0; k < 2; k++) { const q = P(n - 1, 1); pos.set([q.x, q.y, q.z], (w * 2 + k) * 3); uv.set([1, k], (w * 2 + k) * 2); al[w * 2 + k] = 0; }
       g.attributes.position.needsUpdate = true; g.attributes.al.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeBoundingSphere(); } };
-  return o; })();
+  return o; }
+const trail = mkTrail(); let trailL = null;   // 12-23: trailL, the left blade's ribbon (dual blades)
 // RUN_BASE is the ground speed of the run clip at its own rate (measured from the planted foot, tools/qa/gstride.js); STRIDE is how much wider the pose layer swings the legs at full speed.
 // AAA P3 (12-12): the roll was unlimited and safe for 0.48 of its 0.6 s, so rolling over and over left the hero untouchable ~80 % of the time and no enemy blow
 // had to be read. Now two charges (each back in ROLL_CD s, one after the other), safe for the first ROLL_IF s; a blow that lands inside that window is a
@@ -1746,7 +1771,27 @@ const ATK_SCY = [
   { ...ATK_GS[0], hit: 0.27, end: 0.5, chain: 0.16, dmg: [86, 118], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [-1, 0.1], sw: { ...ATK_GS[0].sw, a: [0, -0.22, 1], b: [-1, 0.12, 0], aw: 125, af: -125, tB: 0.1, tC: 0.15 } },
   { ...ATK_GS[1], hit: 0.27, end: 0.5, chain: 0.16, dmg: [90, 124], r: 4.1, cone: 1.75, arc: 2.6, lunge: 4.2, push: [1, 0.1], sw: { ...ATK_GS[1].sw, a: [0, -0.22, 1], b: [1, 0.12, 0], aw: 125, af: -130, tB: 0.1, tC: 0.15 } },
   { ...ATK_GS[1], hit: 0.42, end: 0.78, chain: 0.3, move: 0.3, dmg: [180, 250], r: 4.3, cone: 3.15, arc: 3.0, lunge: 3.0, heavy: true, push: [1, 0.3], sw: { ...ATK_GS[1].sw, a: [0, -0.25, 1], b: [1, 0.1, 0], aw: 170, af: -175, tB: 0.13, tC: 0.2, tw: 0.9, hy: 0.6 } }];
-const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY };
+/* 12-23 dual blades (user DM 02:28): quick blows that change hands, then a spin into a cross cut. Each strike poses two blades: sw, the cutting one (its path also turns and
+   steps the body, as for the other weapons), and sw2, the other hand's; hand says whose sw is. The off hand draws its blade back by the hip (nohit: it does not hurt).
+   1 right, down across from the right shoulder; 2 left, the same from the left; 3 right back-hand, flat from the left; 4 left back-hand; 5 one full turn on the spot with
+   both blades out wide (spin, hop), both coming in to cross in front at the impact (heavy). About 40-55 % of a greatsword blow each, a little faster than the greatsword's three
+   (research: DARK_FANTASY_DUAL_SWORD_PLAN.md). Hand pivots (pv) are from the feet, at the shoulders. */
+const swMir = W => ({ ...W, a: [-W.a[0], W.a[1], W.a[2]], b: [-W.b[0], W.b[1], W.b[2]], pv: [-W.pv[0], W.pv[1], W.pv[2]], lead: W.lead === 'R' ? 'L' : 'R', step: W.step && [-W.step[0], W.step[1]], rear: W.rear && [-W.rear[0], W.rear[1]], tl: -(W.tl || 0) });
+const DU_SH = (Q.get('dualsh') || '0.19,1.38').split(',').map(Number);   // the shoulder joint, from the feet (out, up): measured on the hero
+const DU_CUT = { a: [0.14, -0.34, 1], b: [-0.78, 0.62, 0], aw: 140, af: -72, cock: 0.62, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.3, eh: 0.6, ef: 0.5, tB: 0.09, tC: 0.13, tw: 0.22, hy: 0.14, pit: [-0.04, 0.16], drop: 0.07, lead: 'R', step: [-0.12, 0.3], rear: [0.22, -0.12], xr: [0.8, 0.97, 0.95], tl: 0.12, gy: 0 };
+const DU_BACK = { ...DU_CUT, a: [-0.12, -0.14, 1], b: [0.96, 0.06, 0], aw: 128, af: -95, cock: 0.55, tw: 0.26, hy: 0.16, pit: [-0.03, 0.14], tl: -0.1, step: [-0.08, 0.26], rear: [0.18, -0.1] };
+const DU_HOLD = { a: [0.32, -0.32, 1], b: [0.1, 1, 0], aw: 26, af: -12, cock: 0.5, pv: [DU_SH[0], DU_SH[1], 0.04], ew: 0.34, eh: 0.36, ef: 0.38, tB: 0.09, tC: 0.13, nohit: true };
+const DU_X = { a: [0.36, -0.46, 1], b: [-1, 0.32, 0], aw: 105, af: -72, cock: 0.7, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.62, eh: 0.6, ef: 0.42, tB: 0.12, tC: 0.16, tw: 0.12, hy: 0.08, pit: [-0.05, 0.34], drop: 0.14,
+  spin: -2 * Math.PI, hop: +(Q.get('dualhop') || 0.12), lead: 'R', step: [-0.1, 0.42], rear: [0.2, -0.1], xr: [0.8, 0.97, 0.95], tl: 0, gy: 0 };
+const ATK_DUAL = [
+  { n: 'MG Atk1', hand: 'R', hit: 0.21, end: 0.42, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: 1, lunge: 3.6, lw: [0.1, 0.85], r: 2.7, cone: 1.2, push: [-1, 0.2], sw: DU_CUT, sw2: swMir(DU_HOLD) },
+  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: -1, lunge: 3.6, lw: [0.1, 0.85], r: 2.7, cone: 1.2, push: [1, 0.2], sw: swMir(DU_CUT), sw2: DU_HOLD },
+  { n: 'MG Atk1', hand: 'R', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: -1, lunge: 3.4, lw: [0.1, 0.85], r: 2.7, cone: 1.35, push: [1, 0.15], sw: DU_BACK, sw2: swMir(DU_HOLD) },
+  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: 1, lunge: 3.4, lw: [0.1, 0.85], r: 2.7, cone: 1.35, push: [-1, 0.15], sw: swMir(DU_BACK), sw2: DU_HOLD },
+  { n: 'MG Atk3', hand: 'R', hit: 0.5, end: 0.95, chain: 0.34, move: 0.4, heavy: true, dmg: [118, 158], arc: 3.0, tilt: 0.3, dir: 1, lunge: 4.6, lw: [0.3, 0.9], r: 2.9, cone: 1.7, push: [0, 1], sw: DU_X, sw2: swMir(DU_X) }];
+const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY, dual: ATK_DUAL };
+// the body turns once over the spin's wind-up, ending half way through the cut (dual blades' fifth strike)
+const swSpin = (W, at, hit) => W.spin * sm(0.02, hit - W.tB * 0.5, at);
 // 12-22 ?swing2 (ledger E-3, greatsword spec 2.1/2.2; user DM 00:45 "플레이어 모션도 새로 짜본다고"): the greatsword's three strikes on the spec's timings - impact 0.36 / 0.38 / 0.56 s,
 // the cut 0.2 s (tip ~40 m/s, was 0.11 s and 70-80 m/s), a carry-through that leaves the impact at the cut's own speed and slows to a stop over 0.26-0.32 s (pC, the
 // ease-out power that matches the two speeds) instead of flicking past and freezing, the step in 0.45 / 0.45 / 0.8 m. Set after the mace and scythe copy their
@@ -1772,7 +1817,8 @@ if (HERO_ST && HERO_ST.trunk) [{ hy: 0.6, tl: 0.3, tw: 0.15, tlc: 0.06, hl: 0.05
 // whoosh and the impact sound (a maul is lower, a scythe higher); blunt: crushes (no cut marks: a dull blow, dust, dents on armour); deep: long cuts that bleed more.
 const WPHYS = { gs: { mass: 6, kb: 1, fk: 1, hold: 1, shake: 1, turn: 22, pitch: 1 },
   mace: { mass: 8, kb: +(Q.get('kbm') || 1.15), fk: 1.5, hold: 1.45, shake: 1.45, turn: 11, pitch: 0.78, blunt: true },
-  scythe: { mass: 4, kb: 0.55, fk: 0.8, hold: 0.65, shake: 0.7, turn: 30, pitch: 1.2, deep: true } };
+  scythe: { mass: 4, kb: 0.55, fk: 0.8, hold: 0.65, shake: 0.7, turn: 30, pitch: 1.2, deep: true },
+  dual: { mass: 3, kb: 0.6, fk: 0.75, hold: 0.55, shake: 0.65, turn: 34, pitch: 1.18 } };   // 12-23 dual blades: the lightest - quick turns, short hit stops, a high ring
 const wph = () => WPHYS[WPN.kind] || WPHYS.gs;
 // The models (generated with Magnific, see the asset catalogue) hang from the greatsword's own joint, grip at its origin and the head along +Y like the blade, so
 // the hands, the grip pin and every posed swing work unchanged. The greatsword mesh stays in the rig, hidden, as the trail's source: its tip is moved to the
@@ -1783,7 +1829,7 @@ const GAL = { on: false, mon: null, live: false, want: null, back: 0, auto: true
 // and back), a low ring of steel, and the stance it is carried in eases in afresh. Run from the hero's pose each frame (swapLook).
 function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) return; WPN.glD = u >= 1 ? 0 : (WPN.glD0 || 0) * (1 - sm(0, 0.85, u));   // 12-13 14:1x: the left hand slides to the new weapon's hold (scythe 34 cm lower) instead of jumping there in one frame
   const m = WPN.m[WPN.kind], c = 1.70158, e = u >= 1 ? 1 : 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2);
-  if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; if (SWAP_POP) player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
+  if (m && m.userData.s0) m.scale.setScalar(m.userData.s0 * (0.25 + 0.75 * e)); const mL = WPN.m[WPN.kind + 'L']; if (mL && mL.userData.s0) mL.scale.setScalar(mL.userData.s0 * (0.25 + 0.75 * e)); if (!WPN.swapFx) { WPN.swapFx = true; if (SWAP_POP) player.stK = 0; snd('clang', 0.5, 0.72, 0.3); snd('ui_equip', 0.5, 0.9, 0.1); }
   if (u < 1 && trail && RS() < 0.8) { const t = trail.tipWorld().clone(), h = V3().setFromMatrixPosition(player.rig.tk.palmR.matrixWorld); burst(h.lerp(t, RS()), 2, new THREE.Color(2.2, 0.8, 0.25), 1.0, 1.4, 0.4, 3); }
   if (u >= 1) { WPN.swapFx = false; WPN.swapT = -9; } }
 { const j = player.rig && player.rig.sword; const SPEC = { mace: ['w_mace', -0.42, 1.36, 0], scythe: ['w_scythe', -0.55, 1.95, -Math.PI / 2] };   // model, grip end and head end in joint units, turn about the shaft
@@ -1797,6 +1843,17 @@ function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) 
       holder.position.set(GRIP_C[0] - c.x, gripOf(k).oy, GRIP_C[1] - c.z); }
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
     holder.visible = false; holder.userData.s0 = holder.scale.x; j.add(holder); WPN.m[k] = holder; } }
+// 12-23 dual blades: the baked sword (props/w_dual: grip's middle at its origin, blade along +Y, edges along X, metres) put in the joint's frame on the handle line, scaled to
+// DUAL_LEN in the world; one on the sword joint (right fist) and one on a frame under the left wrist where the left fist holds a hilt (gripL), so the left sword sits in
+// the left fist as the right one sits in the right. WPN.jL is that frame; WPN.m.dualL its sword (shown with dual). Ribbon points: 0.2 m and 0.8 m up the blade.
+{ const j = player.rig && player.rig.sword, src = P.w_dual, tk = player.rig && player.rig.tk; if (j && src && tk && tk.palmL) { player.root.updateMatrixWorld(true);
+  const js = j.matrixWorld.getMaxScaleOnAxis(), mk = oy => { const g = src.scene.clone(true), h = new THREE.Group(); g.scale.setScalar(DUAL_LEN / 0.95 / js); h.add(g); h.position.set(GRIP_C[0], oy, GRIP_C[1]);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
+    h.visible = false; h.userData.s0 = 1; h.userData.tip = V3(0, 0.8 * DUAL_LEN / 0.95 / js, 0); h.userData.heel = V3(0, 0.2 * DUAL_LEN / 0.95 / js, 0); return h; };
+  const hr = mk(DUAL_OY); j.add(hr); WPN.m.dual = hr; const jL = new THREE.Group(); jL.name = 'dualL_joint'; new THREE.Matrix4().fromArray(gripL('dual')).invert().decompose(jL.position, jL.quaternion, jL.scale); tk.palmL.add(jL);
+  const hl = mk(DUAL_OYL); jL.add(hl); WPN.m.dualL = hl; WPN.jL = jL;
+  const pts = h => (tw, bw) => { h.updateWorldMatrix(true, false); const g = h.children[0]; g.updateWorldMatrix(false, false); tw.copy(h.userData.tip).applyMatrix4(h.matrixWorld); bw.copy(h.userData.heel).applyMatrix4(h.matrixWorld); };
+  WPN.srcR = pts(hr); WPN.srcL = pts(hl); if (trail) { trailL = mkTrail(); trailL.src = WPN.srcL; } } }
 // The generated scythe had a second grip standing out from the middle of the snath; the user wants a plain long shaft held with two hands. Its faces (every face
 // with a corner more than 6.5 cm off the shaft's line between 0.68 and 1.0 up) are dropped and a leather binding is wound where it joined, over the gap.
 // 12-13 15:0x (user DM 14:51: the mace's handle looks broken, like a coil spring): the generated mace's grip is a leather wrap modelled as a loose coil with nothing
@@ -1810,8 +1867,13 @@ function cutSideGrip(g, c, holder) { const v = V3(); let mat = null; g.traverse(
     for (let t = 0; t < I.length; t += 3) if (!(off(I[t]) || off(I[t + 1]) || off(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]); G.setIndex(keep); mat = mat || o.material; });
   const b = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a1d15, roughness: 0.85, metalness: 0.05 })); b.position.set(c.x, 0.84, c.z); b.castShadow = true; b.userData.own = true; holder.add(b);
   for (const dy of [-0.1, 0.1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.009, 6, 16), b.material); e.rotation.x = Math.PI / 2; e.position.set(c.x, 0.84 + dy, c.z); e.userData.own = true; holder.add(e); } }
-function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; const was = WPN.kind; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]); if (was && typeof started !== 'undefined' && started) { WPN.swapT = now; WPN.glD0 = SWAP_POP ? 0 : gripOf(was).ly - gripOf(k).ly + (WPN.glD || 0); WPN.glD = WPN.glD0; }
-  for (const n in WPN.m) WPN.m[n].visible = n === k; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
+// 12-23 dual: a swap to or from the dual blades mid-strike moved the hands 24-40 m/s in one frame (gswapatk PAIRS). For 0.2 s the arm bones ease from last frame's pose. Other swaps untouched. ?swapease=0
+const SWAP_EASE = Q.get('swapease') !== '0', _seT = new THREE.Quaternion(), _seV = new THREE.Vector3();
+function swapArmEase(P) { const t = P.rig && P.rig.tk; if (!t || !t.armR || !t.armL) return; const B = P._seB || (P._seB = [t.upperarmR, t.armR, t.armR.children[0], t.palmR, t.upperarmL, t.armL, t.armL.children[0], t.palmL].filter(Boolean)), u = (now - WPN.swapT) / 0.2;
+  if (SWAP_EASE && WPN.duSw && P._seS && u >= 0 && u < 1) { const k = 0.25 + 0.75 * u * u; B.forEach((b, i) => { _seT.copy(b.quaternion); b.quaternion.copy(P._seS[i].q).slerp(_seT, k); _seV.copy(b.position); b.position.copy(P._seS[i].p).lerp(_seV, k); }); }
+  if (!P._seS) P._seS = B.map(() => ({ q: new THREE.Quaternion(), p: new THREE.Vector3() })); B.forEach((b, i) => { P._seS[i].q.copy(b.quaternion); P._seS[i].p.copy(b.position); }); }
+function setWeaponKind(k) { if (!ATK_BY[k] || !WPN.m[k] && k !== 'gs') k = 'gs'; if (WPN.kind === k) return; const was = WPN.kind; WPN.kind = k; ATK.splice(0, ATK.length, ...ATK_BY[k]); if (was && typeof started !== 'undefined' && started) { WPN.swapT = now; WPN.duSw = was === 'dual' || k === 'dual'; WPN.glD0 = SWAP_POP ? 0 : gripOf(was).ly - gripOf(k).ly + (WPN.glD || 0); WPN.glD = WPN.glD0; }
+  for (const n in WPN.m) WPN.m[n].visible = n === k || n === k + 'L'; if (trail) trail.src = k === 'dual' ? WPN.srcR || null : null; player.model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Material.001') o.visible = k === 'gs'; }); }
 const ANK_Y = 0.065;   // the ankle bone's height with the sole flat on the ground
 const SW_A = V3(), SW_B = V3(), SW_V = V3(), SW_X = V3(), SW_H = V3(), SW_HD = V3();
 // 12-13 06:45 (mace audit): the wind-up turned the blade from where it was (F) to the cut's start by mixing the two directions as straight lines and rescaling; when
@@ -1824,7 +1886,7 @@ const toWorld = (ry, x, y, z, out) => out.set(Math.cos(ry) * x + Math.sin(ry) * 
 const toHero = (ry, v, out) => out.set(Math.cos(ry) * v.x - Math.sin(ry) * v.z, v.y, Math.sin(ry) * v.x + Math.cos(ry) * v.z);
 // Where the sword and the feet are at strike time at (see ATK.sw). Wind-up: from wherever the blade was when the strike began (the guard, or the end of the last cut) up to
 // the top, quickly at first and creeping into the top (the held moment before the drop); the cut: accelerating through the arc to the impact; then the carry-through, slowing.
-function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D = Math.PI / 180, F = Pl.swFrom, ry = Pl.root.rotation.y;
+function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D = Math.PI / 180, F = Pl.swFrom, Fm = a.hand === 'L' && F && F.L ? F.L : F, psi = W.spin ? swSpin(W, at, hit) : 0, ry = Pl.root.rotation.y + psi;   // (dual blades: Fm the cutting blade's start; psi the spin)
   SW_A.fromArray(W.a).normalize(); SW_B.fromArray(W.b).addScaledVector(SW_A, -SW_B.dot(SW_A)).normalize();
   const pl = (al, out) => out.copy(SW_A).multiplyScalar(Math.cos(al)).addScaledVector(SW_B, Math.sin(al));
   let al, ext, wA = 1, ph;   // ph: 0 → 1 through the wind-up, 1 → 2 through the cut, 2 → 3 through the carry-through
@@ -1835,7 +1897,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   pl(al, SW_V); pl(al + Math.PI / 2, SW_X); pl(al * W.cock, SW_HD); const az = Math.atan2(SW_HD.x, SW_HD.z);
   const drop = W.drop * (ph < 1 ? 0.25 * wA : ph < 2 ? 0.25 + 0.75 * (ph - 1) : 1 - 0.5 * sm(hit + W.tC, hit + W.tC + 0.4, at)), yaw = W.hy * az * (ph < 1 ? wA : 1);
   SW_H.fromArray(W.pv).addScaledVector(SW_HD, ext); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
-  if (wA < 1 && F) { if (SW_POP) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); } else swFrameMix(F, wA); SW_H.lerp(F.h, 1 - wA); }
+  if (wA < 1 && Fm) { if (SW_POP) { SW_V.lerp(Fm.d, 1 - wA).normalize(); SW_X.lerp(Fm.x, 1 - wA).normalize(); } else swFrameMix(Fm, wA); SW_H.lerp(Fm.h, 1 - wA); }
   const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); S.dz = !!W.dz;
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   // the arms: cocked through the wind-up, thrown out in the first half of the cut so they are straight well before the contact, held out through it, eased a little after.
@@ -1857,13 +1919,27 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
     const fy = f * F.yaw, ftw = f * F.tw, fp = f * F.pit, fh = f * (F.hp || 0);
     const yH = fy + (Z.hy * azAt(tH) + Z.tl * tgAt(tH) + ex(qH) - fy) * wH, yC = fy + ftw + ((Z.hy + Z.tw) * azAt(tC) + (Z.tl + Z.tlc) * tgAt(tC) + ex(qC) - fy - ftw) * wC;
     S.yaw = yH; S.tw = clamp(yC - yH, -Z.tmax, Z.tmax); S.pit = fp + (two(Z.cp, qC) - fp) * wC; S.hp = fh + (two(Z.hp, qH) - fh) * wH; S.sd = 0; }
+  const hv = W.spin ? (W.hop || 0) * Math.sin(Math.PI * clamp(psi / W.spin, 0, 1)) : 0; if (W.spin) { S.yaw = Math.atan2(Math.sin(S.yaw + psi), Math.cos(S.yaw + psi)); S.drop -= hv; S.h.y += hv; }   // (the spin: the hips go round with it, the body hops)
   // feet: the front one steps in during the wind-up and the cut, landing just before the impact (the stamp is the weight of the blow); the rear one comes up after it
   const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(Pl.st === 's3' ? pf[k].y : Math.min(pf[k].y, ANK_Y));   // a foot caught in the air (on its toes in a clip, mid-step in the last cut) comes down onto the ground
   const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit - 0.05, hit + 0.17, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
   ft(ld, W.step[0], W.step[1], oL).sub(pf[ld]).multiplyScalar(s1).add(pf[ld]); oL.y += 0.11 * Math.sin(Math.PI * s1);
   ft(rr, W.rear[0], W.rear[1], oR).sub(pf[rr]).multiplyScalar(s2).add(pf[rr]); oR.y += 0.06 * Math.sin(Math.PI * s2);
   { const dx = oR.x - Pl.pos.x, dz = oR.z - Pl.pos.z, l = Math.hypot(dx, dz); if (l > 0.38) { oR.x = Pl.pos.x + dx * 0.38 / l; oR.z = Pl.pos.z + dz * 0.38 / l; } }   // a rear foot left too far behind is dragged along
+  if (W.spin) { const e2 = sm(hit - W.tB, hit, at), c = Math.cos(psi), sn = Math.sin(psi); for (const [k, o] of [['L', S.fL], ['R', S.fR]]) { const q = pf[k], dx = q.x - Pl.pos.x, dz = q.z - Pl.pos.z; _spV.set(Pl.pos.x + c * dx + sn * dz, q.y + hv * 0.85, Pl.pos.z - sn * dx + c * dz).lerp(o, e2); o.copy(_spV); } }   // the feet go round with the spin, then plant for the cut
+  // dual blades: the other blade's path (same timing, its own plane, pivot and reach), turned with the hips; S.d / S.x / S.h are then the right sword's, S.dL / S.xL / S.hL the left's
+  if (a.sw2) { const W2 = a.sw2, t0 = hit - W2.tB, F2 = a.hand === 'L' ? F : F && F.L; let al2, ex2, w2 = 1; SW_A.fromArray(W2.a).normalize(); SW_B.fromArray(W2.b).addScaledVector(SW_A, -SW_B.dot(SW_A)).normalize();
+    if (at < t0) { const u = Math.max(0, at) / t0; w2 = 1 - Math.pow(1 - u, 2.6); al2 = W2.aw * D; ex2 = W2.ew; }
+    else if (at < hit) { const q = (at - t0) / W2.tB; al2 = W2.aw * D * (1 - Math.pow(q, 1.8)); ex2 = W2.ew + (W2.eh - W2.ew) * q * q; }
+    else { const q = Math.min(1, (at - hit) / W2.tC), e = 1 - Math.pow(1 - q, W2.pC || 2.5); al2 = W2.af * D * e; ex2 = W2.eh + (W2.ef - W2.eh) * e; }
+    pl(al2, SW_V); pl(al2 + Math.PI / 2, SW_X); pl(al2 * W2.cock, SW_HD); SW_H.fromArray(W2.pv).addScaledVector(SW_HD, ex2); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
+    if (w2 < 1 && F2) { swFrameMix(F2, w2); SW_H.lerp(F2.h, 1 - w2); }
+    if (!S._dL) { S._dL = V3(); S._xL = V3(); S._hL = V3(); } S.dL = S._dL; S.xL = S._xL; S.hL = S._hL;
+    toWorld(ry, SW_V.x, SW_V.y, SW_V.z, _spD); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, _spX); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, _spH).add(Pl.pos); _spH.y += hv;
+    if (a.hand === 'L') { S.dL.copy(S.d); S.xL.copy(S.x); S.hL.copy(S.h); S.d.copy(_spD); S.x.copy(_spX); S.h.copy(_spH); } else { S.dL.copy(_spD); S.xL.copy(_spX); S.hL.copy(_spH); } }
+  else S.dL = null;
   return S; }
+const _spV = V3(), _spD = V3(), _spX = V3(), _spH = V3();
 
 
 // ---------------- enemies
@@ -2373,6 +2449,7 @@ function updatePlayer(dt) {
   // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
   // is on it, so a plain tap used to queue the second strike too.
   else if (acts.has('atk')) { if (free || cancel && Pl.st !== 'atk') { Pl.qT = 0; Pl.combo = 0; startAttack(); autoAim(); } else if (Pl.st === 'atk' && (Pl.atkHold <= dt * 1.5 || Pl.atkHold > 0.45)) Pl.buffered = true; }
+  if (trailL && Pl.st !== 'atk') trailL.target = 0;
   if (trail && (Pl.st === 'idle' || Pl.st === 'run' || Pl.st === 'hurt' || Pl.st === 'dead')) trail.target = 0;
   if (Pl.st === 'idle' || Pl.st === 'run') {
     const tv = moveDir.clone().multiplyScalar(RUN_SPD * moveMul() * ml), sp0 = Pl.vel.length(); Pl.vel.lerp(tv, 1 - Math.exp(-dt * (moving ? 11 : 9.5))); Pl.pos.addScaledVector(Pl.vel, dt);
@@ -2398,11 +2475,12 @@ function updatePlayer(dt) {
       Pl.pos.addScaledVector(f, Math.min(Math.max(room, 0), a.lunge * dt * Pl.ak * 1.1 * sm(...(a.lw || [0.25, 0.7]), u) * (1 - sm(0.93, 1, u)))); }   // the step goes in with the cut, not before it, and stops at sword's length from whoever stands in the way
     const tB = a.sw ? a.sw.tB : 0.12; if (at > a.hit - tB - 0.03 && !Pl.swung) { Pl.swung = true; sfx.whoosh((a.heavy ? 0.7 : 1 + Pl.combo * 0.15) * wph().pitch); }
     if (trail) { trail.target = a.sw ? (at > a.hit - tB - 0.01 && at < a.hit + a.sw.tC * 0.7 ? 1 : 0) : at > a.hit - (a.heavy ? 0.14 : 0.09) && at < a.hit + 0.05 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
+    if (a.sw2) dualTrails(Pl, a, at);   // (dual blades: each sword's ribbon, only while it cuts)
     if (a.heavy && trail && trail.on > 0.5 && RS() < 0.6) burst(trail.tipWorld().clone(), 2, new THREE.Color(2.4, 0.85, 0.22), 1.2, 1.2, 0.45, 5);
     if (!Pl.hitDone && at >= a.hit) { Pl.hitDone = true; if (!Pl.swOn || !trail) doSwing(a); }   // posed strikes hit by their sweep (swingSweep, after the pose each step)
     if (Pl.swOn && trail && a.heavy && a.sw.b[1] > 0.9 && !Pl.slamDone && at >= a.hit + 0.04) { Pl.slamDone = true; slamShock(a); }   // an overhead slam shakes the ground just after the blade lands
     const chainT = a.hit + (a.chain ?? (a.heavy ? 0.26 : 0.17)), moveT = a.hit + (a.move ?? (a.heavy ? 0.32 : 0.22));   // research: next blow about 0.2 s after the hit, free movement about 0.3 s after
-    if (Pl.buffered && at >= chainT) { Pl.combo = Pl.combo < 2 ? Pl.combo + 1 : 0; startAttack(); autoAim(); }   // 12-12: after the third strike a held/buffered press wraps to the first (it used to be dropped and the hero idled ~1 s)
+    if (Pl.buffered && at >= chainT) { Pl.combo = Pl.combo < ATK.length - 1 ? Pl.combo + 1 : 0; startAttack(); autoAim(); }   // 12-12: after the third strike a held/buffered press wraps to the first (it used to be dropped and the hero idled ~1 s)
     else if ((moving && at >= moveT) || at >= a.end + 0.2) { Pl.set(moving ? 'run' : 'idle'); Pl.combo = 0; if (moving) Pl.play(RUN_CLIP, true, 0.12, 1.1); }
   } else if (Pl.st === 'dodge') { if (trail) trail.target = 0; const u = Math.min(1, Pl.stT / ROLL_T), f = Pl.fwd(); Pl.leanT.set(0, 0, 0); Pl.vel.copy(f).multiplyScalar(RUN_SPD * 0.9);
     // Shoulder roll: the body turns once about a point at the belly while that point drops to half a metre, then comes back up as the feet land.
@@ -2484,7 +2562,7 @@ function atkContext(Pl, a) { const y = Pl.aimYaw ?? Pl.root.rotation.y, fx = Mat
   return bk; }
 function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a0 = ATK[Pl.combo], C = k && CTX[k];
   Pl.ctxA = C ? { ...a0, heavy: true, ctx: k, dmg: [a0.dmg[0] * C.mul, a0.dmg[1] * C.mul], sw: a0.sw ? { ...a0.sw, drop: (a0.sw.drop || 0) + C.drop } : a0.sw } : null; Pl.atkA = SWAP_POP ? null : a0; const a = curAtk(Pl);
-  if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
+  if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl.swHitL = new Set(); Pl.spun = false; Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); swingPose(Pl, a, 0); }
@@ -2492,6 +2570,7 @@ function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a
 function swBegin(Pl) { const r = Pl.rig; if (Pl.curName !== IDLE_CLIP) Pl.play(IDLE_CLIP, true, 0.12);
   const ry = Pl.root.rotation.y, m = r.sword.matrixWorld.elements, F = Pl.swFrom || (Pl.swFrom = { d: V3(), x: V3(), h: V3() });
   toHero(ry, SW_V.set(m[4], m[5], m[6]).normalize(), F.d); toHero(ry, SW_V.set(m[0], m[1], m[2]).normalize(), F.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmR.matrixWorld).sub(Pl.pos), F.h);
+  if (WPN.kind === 'dual' && WPN.jL) { WPN.jL.updateWorldMatrix(true, false); const mL = WPN.jL.matrixWorld.elements, L = F.L || (F.L = { d: V3(), x: V3(), h: V3() }); toHero(ry, SW_V.set(mL[4], mL[5], mL[6]).normalize(), L.d); toHero(ry, SW_V.set(mL[0], mL[1], mL[2]).normalize(), L.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmL.matrixWorld).sub(Pl.pos), L.h); } else F.L = null;   // (dual blades: where the left sword starts from)
   const chained = Pl.swK > 0.5 && Pl.swS; { const S = Pl.swS, f = !S || SW_POP ? 0 : chained ? 1 : sm(0, 1, Pl.swK || 0); F.yaw = f * (S ? S.yaw || 0 : 0); F.tw = f * (S ? S.tw || 0 : 0); F.drop = f * (S ? S.drop || 0 : 0); F.pit = f * (S ? S.pit || 0 : 0); F.f = f; }   // the hips, waist, chest and the sink of the last strike, carried into this one's wind-up (they snapped back in one frame: pelvis 14 cm, hips 15 degrees)
   if (HERO_ST && HERO_ST.trunk) F.hp = F.f * (Pl.swS ? Pl.swS.hp || 0 : 0);   /* ?stance=d: the hips' lean carried into the next wind-up too */
   Pl.swFeet = { L: (chained ? Pl.swS.fL : V3().setFromMatrixPosition(r.tk.footL.matrixWorld)).clone(), R: (chained ? Pl.swS.fR : V3().setFromMatrixPosition(r.tk.footR.matrixWorld)).clone() }; }
@@ -2558,7 +2637,29 @@ function doSwing(a) { const Pl = player; let hits = 0; const f = Pl.fwd();
 // (hit stop) and plays the impact there, later ones just land. Players can now catch a flanker with the start of a sweep and miss one the blade never reaches.
 const SWP = { h: V3(), d: V3(), ph: V3(), pd: V3(), pL: 0, on: false, q: V3(), hq: V3(), dq: V3(), log: null };
 const SWEEP_IN = 0.8, SWEEP_OUT = 0.8, SWEEP_TIP = 0.3, SWEEP_PAD = 0.2;   // the live part of the cut (fractions of tB before the impact / tC after it), the smear past the tip, and padding on the body
-function swingSweep() { const Pl = player; if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
+// 12-23 dual blades: each ribbon drawn only while its own sword cuts (the spin's from its start), the blades' edge leaning to blood; the spin's whoosh and ring once.
+function dualTrails(Pl, a, at) { const R = a.hand === 'L' ? a.sw2 : a.sw, L = a.hand === 'L' ? a.sw : a.sw2, sp = !!a.sw.spin, on = W => !W.nohit && (sp ? at > 0.06 : at > a.hit - W.tB - 0.01) && at < a.hit + W.tC * 0.7 ? 1 : 0;
+  const e = BLADE_EDGE[EQ.weapon?.rar || 0], c = a.heavy ? [1.0, 0.42, 0.3] : [e[0] * 0.72 + 0.27, e[1] * 0.72 + 0.05, e[2] * 0.72 + 0.04];
+  for (const [T, W] of [[trail, R], [trailL, L]]) if (T) { T.target = on(W); T.col.setRGB(...c); T.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
+  if (sp && !Pl.spun && at > 0.05) { Pl.spun = true; sfx.whoosh(0.62 * wph().pitch); smearFX(Pl.pos.clone().add(V3(0, 1.15, 0)), Pl.root.rotation.y, 2.3, 6.1, 0.05, -1, 0.34, 1, { col: new THREE.Color(1.05, 0.2, 0.12) }); } }
+// Both swords are swept against the bodies as the greatsword's is (swingSweep), each with its own record and its own once-per-strike set: the crossing fifth strike lands
+// both blades on one body. The off hand's sword (nohit) does not hurt.
+const SWPL = { h: V3(), d: V3(), ph: V3(), pd: V3(), pL: 0, on: false, q: V3(), hq: V3(), dq: V3() };
+function dualSweep(Pl) { const a = curAtk(Pl), at = Pl.atkT, R = a.hand === 'L' ? a.sw2 : a.sw, L = a.hand === 'L' ? a.sw : a.sw2, got = [], before = Pl.swHit.size + Pl.swHitL.size;
+  for (const [Z, W, T, palm, set] of [[SWP, R, trail, Pl.rig.tk.palmR, Pl.swHit], [SWPL, L, trailL, Pl.rig.tk.palmL, Pl.swHitL]]) {
+    if (W.nohit || at < a.hit - W.tB * SWEEP_IN || at > a.hit + W.tC * SWEEP_OUT) { Z.on = false; continue; }
+    const tip = T.tipWorld(); Z.h.setFromMatrixPosition(palm.matrixWorld); const Ln = tip.distanceTo(Z.h) + SWEEP_TIP; Z.d.subVectors(tip, Z.h).normalize(); if (!Z.on) { Z.ph.copy(Z.h); Z.pd.copy(Z.d); Z.pL = Ln; }
+    const n = clamp(Math.ceil(Z.pd.angleTo(Z.d) / 0.12), 1, 16);
+    for (const e of nearestEnemies(Pl.pos, Ln + 1.2)) { if (set.has(e)) continue; const Rr = e.rad + SWEEP_PAD, R2 = Rr * Rr, yb = e.pos.y - 0.1, yt = e.pos.y + (e.hgt || 2); let p = null;
+      for (let k = 1; k <= n && !p; k++) { const s = k / n; Z.hq.lerpVectors(Z.ph, Z.h, s); Z.dq.lerpVectors(Z.pd, Z.d, s).normalize(); const Lk = Z.pL + (Ln - Z.pL) * s;
+        for (let j = 0; j <= 7; j++) { Z.q.copy(Z.hq).addScaledVector(Z.dq, Lk * j / 7); const dx = Z.q.x - e.pos.x, dz = Z.q.z - e.pos.z, dy = Z.q.y < yb ? yb - Z.q.y : Z.q.y > yt ? Z.q.y - yt : 0;
+          if (dx * dx + dz * dz + dy * dy < R2) { p = Z.q.clone(); break; } } }
+      if (p) { set.add(e); got.push([e, p, Z === SWPL]); } }
+    Z.on = true; Z.ph.copy(Z.h); Z.pd.copy(Z.d); Z.pL = Ln; }
+  if (!got.length) return;
+  for (const [e, p, l] of got) { if (e.alive) strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: l ? 'L' : 'R', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
+  if (!before) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
+function swingSweep() { const Pl = player; if (Pl.st === 'atk' && Pl.swOn && trail && trailL && Pl.swHit && Pl.swHitL && Pl.rig?.tk?.palmL && curAtk(Pl).sw2) { dualSweep(Pl); return; } if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
   const a = curAtk(Pl), at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
   if (!live) { SWP.on = false; return; }
   const tip = trail.tipWorld(); SWP.h.setFromMatrixPosition(Pl.rig.tk.palmR.matrixWorld); const L = tip.distanceTo(SWP.h) + SWEEP_TIP; SWP.d.subVectors(tip, SWP.h).normalize();
@@ -2589,6 +2690,8 @@ function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = 
   if (hits && a.heavy) addBuff('lust', 5);
   if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); kick((a.heavy ? 0.85 : 0.42) * W.shake, 0, f); zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { armourHit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) armourHit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
     if (a.thrust) { const tip = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 2.2); pierceFX(c.clone().addScaledVector(f, 0.6).setY(tip.y), f, 4.2); burst(tip, 30, new THREE.Color(2.6, 1.4, 0.5), 10, 2, 0.4, 7); cinderAt(tip, 16, 2.2, 3); puff(Pl.pos.clone().addScaledVector(f, 0.9), 8, 2, 0.6); heatAdd(tip, 1.0, 0.3, 0.5); }
+    else if (a.heavy && a.sw2) { for (const T of [trail, trailL]) { if (!T) continue; const tp = T.tipWorld().clone(); burst(tp, 22, new THREE.Color(2.3, 0.5, 0.2), 7, 1.7, 0.36, 6); cinderAt(tp, 10, 1.8, 2.6); }   // dual blades' cross: blood-ember sparks off both blades, a ring of air
+      const q = Pl.pos.clone().addScaledVector(f, 1.2); shock(q, 2.4, 0.4, 0.45); puff(q, 8, 1.8, 0.5); heatAdd(q.clone().setY(1.0), 0.9, 0.3, 0.5); }
     else if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
 function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = nearestEnemies(Pl.pos, 12).filter(e => f.angleTo(e.pos.clone().sub(Pl.pos).setY(0).normalize()) < 1.1 || e.pos.distanceTo(Pl.pos) < 3).slice(0, ST.thunderN);
   const at = ts.length ? ts : [1, 2, 3].map(i => ({ pos: Pl.pos.clone().addScaledVector(f, i * 2.6), alive: false }));
@@ -2990,7 +3093,7 @@ function frame(dtReal) {
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
-    pressed.clear(); if (trail) trail.update(d); dt += d; }
+    pressed.clear(); if (trail) trail.update(d); if (trailL) trailL.update(d); dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
   // fires
   for (const f of fires) { const fl2 = 0.75 + 0.25 * Math.sin(now * 13 + f.ph) * Math.sin(now * 7.3 + f.ph * 2) + 0.1 * Math.sin(now * 31 + f.ph); if (f.L) f.L.intensity = (f.I ?? (HQ ? 26 : 22)) * fl2;

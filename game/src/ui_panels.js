@@ -312,12 +312,12 @@ $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게�
 // weapon doing each move, and each monster doing each of its moves). The engine side is galTick (tpl.html); here the panel. The gear shown is a set of its own
 // (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
 const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
-const GAL_ROWS = [['helm', '투구', 0, SETS ? 5 : 3], ['chest', '갑옷', -1, SETS ? 5 : 3], ['gloves', '장갑', -1, SETS ? 4 : 2], ['boots', '장화', -1, SETS ? 4 : 2],   /* 12-22 user DM 12:54: with ?sets the gallery steps through the two new sets too */ ['weapon', '무기', 0, 11], ['rar', '등급', 0, 3]];
+const GAL_ROWS = [['helm', '투구', 0, SETS ? 5 : 3], ['chest', '갑옷', -1, SETS ? 5 : 3], ['gloves', '장갑', -1, SETS ? 4 : 2], ['boots', '장화', -1, SETS ? 4 : 2],   /* 12-22 user DM 12:54: with ?sets the gallery steps through the two new sets too */ ['weapon', '무기', 0, 15], ['rar', '등급', 0, 3]];
 const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k]).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
 const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
 const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }
-const galMoves = () => [['idle', '대기'], ['run', '달리기'], ['a0', '1타'], ['a1', '2타'], ['a2', '3타'], ['dodge', SK.dodge.n], ['s1', SK.s1.n], ['s2', SK.s2.n], ['s3', SK.s3.n], ['hit', '피격'], ['stagger', '비틀거림'], ['death', '쓰러짐']];
+const galMoves = () => [['idle', '대기'], ['run', '달리기'], ...ATK.map((_, i) => ['a' + i, (i + 1) + '타']), ['dodge', SK.dodge.n], ['s1', SK.s1.n], ['s2', SK.s2.n], ['s3', SK.s3.n], ['hit', '피격'], ['stagger', '비틀거림'], ['death', '쓰러짐']];
 // where the subject sits on screen: beside the panel (desktop, phone held sideways) or above it (phone held upright)
 function galFrame() { const r = $('#gal').getBoundingClientRect(); if (r.width > innerWidth * 0.7) { GAL.sx = 0; GAL.sy = (innerHeight - r.top) / innerHeight / 2; } else { GAL.sx = r.right / innerWidth / 2; GAL.sy = 0; } }
 function galRender() { const B = $('#gbody'); let h = ''; document.querySelectorAll('#gal [data-gt]').forEach(b => b.classList.toggle('on', b.dataset.gt === GALS.tab));

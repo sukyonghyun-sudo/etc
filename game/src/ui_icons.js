@@ -149,7 +149,9 @@ function icScythe(x, v, r) { const m = icMET[r]; x.save(); x.translate(70, 68); 
   x.beginPath(); x.moveTo(-L + 4, -28); x.quadraticCurveTo(-L * 0.5, -44, 0, -35); x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = 1; x.stroke();
   x.beginPath(); x.roundRect(-6, -48, 12, 14, 2); x.fillStyle = icSteel(x, 0, -48, 0, -34, m); x.fill(); icInk(x, 1.4);
   if (r === 3) icEmber(x, () => { x.beginPath(); x.moveTo(-L + 6, -28); x.quadraticCurveTo(-L * 0.5, -44, -2, -36); x.stroke(); }); x.restore(); }
-const ITEM_DRAW = { weapon: (x, v, r) => v >= 9 ? icScythe(x, v, r) : v >= 5 ? icMace(x, v, r) : icSword(x, v, r), helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
+// 12-23 dual blades: two arming swords crossed (the sword icon, smaller, once as drawn and once mirrored)
+function icDual(x, v, r) { for (const s of [1, -1]) { x.save(); x.translate(60, 62); x.scale(0.8 * s, 0.8); x.translate(-52, -58); icSword(x, 0, r); x.restore(); } }
+const ITEM_DRAW = { weapon: (x, v, r) => v >= 12 ? icDual(x, v, r) : v >= 9 ? icScythe(x, v, r) : v >= 5 ? icMace(x, v, r) : icSword(x, v, r), helm: icHelm, chest: icChest, gloves: icGloves, boots: icBoots, ring: icRing, amulet: icAmulet };
 const itemIcon = it => icon(`it-${it.base}-${it.v}-${it.rar}`, x => ITEM_DRAW[it.base](x, it.v, it.rar));
 const potionIcon = () => icon('potion-i', x => icPotion(x)); const goldIcon = () => icon('gold-i', icGold);
 const slotIcon = s => icon('slot-' + s, x => { x.globalAlpha = 0.9; ITEM_DRAW[s.replace(/\d/, '')](x, 0, 0); });

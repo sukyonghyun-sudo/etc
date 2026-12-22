@@ -42,9 +42,9 @@ const PS = { level: 1, xp: 0, gold: 0, potions: 3, pts: 0, kills: 0, wraiths: 0,
 const ECO_OLD = Q.has('econold');
 const xpNeed = ECO_OLD ? L => Math.round(90 * Math.pow(L, 1.6)) : L => Math.round(120 * L * L);
 const INV_N = 60, INV = new Array(INV_N).fill(null);
-const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : 'scythe';   // weapon kind from the name index: old saves (v 0-4) stay greatswords
-const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫' };
-const WC_TRAIT = { gs: '기세 — 1·2타가 모두 맞으면 3타 피해 +30 %, 더 멀리 날림', mace: '갑옷 균열 — 맞힐 때마다 6초간 받는 피해 +12 % (최대 3번), 쉽게 비틀거림 · 방패를 깸', scythe: '거두기 — 맞힌 적을 앞으로 끌어옴 (3타는 끝까지, 무거운 적 제외)' };   // W4 (12-12): what the weapon alone does (strikeE in tpl.html)
+const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9 ? 'mace' : it.v < 12 ? 'scythe' : 'dual';   // (12-23: v 12-15 dual blades)   // weapon kind from the name index: old saves (v 0-4) stay greatswords
+const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫', dual: '쌍검' };
+const WC_TRAIT = { gs: '기세 — 1·2타가 모두 맞으면 3타 피해 +30 %, 더 멀리 날림', mace: '갑옷 균열 — 맞힐 때마다 6초간 받는 피해 +12 % (최대 3번), 쉽게 비틀거림 · 방패를 깸', scythe: '거두기 — 맞힌 적을 앞으로 끌어옴 (3타는 끝까지, 무거운 적 제외)', dual: '난무 — 좌우 번갈아 빠른 4연타 뒤 한 바퀴 돌아 두 칼 교차베기 (두 칼이 따로 맞힘)' };   // W4 (12-12): what the weapon alone does (strikeE in tpl.html)
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
@@ -54,7 +54,7 @@ player.mana = 100;
 const RAR = [{ n: '일반', c: '#cfc6b4', c3: new THREE.Color(0.85, 0.8, 0.7) }, { n: '마법', c: '#8fa7c4', c3: new THREE.Color(0.42, 0.6, 1.05) },
   { n: '희귀', c: '#d9b45e', c3: new THREE.Color(1.7, 1.15, 0.4) }, { n: '전설', c: '#d4562e', c3: new THREE.Color(2.3, 0.55, 0.14) }];   // bone / oxidised steel / candle gold / blood ember
 const BASES = {
-  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개', '철퇴', '플랜지 철퇴', '모닝스타', '파문의 망치', '전쟁 낫', '수확자의 낫', '묘지기의 낫'] },   // v 0-4 greatswords, 5-8 maces, 9-11 scythes (weapon kinds 12-11)
+  weapon: { cat: 'weapon', names: ['대검', '플랑베르주', '처형인의 검', '클레이모어', '무덤 가르개', '철퇴', '플랜지 철퇴', '모닝스타', '파문의 망치', '전쟁 낫', '수확자의 낫', '묘지기의 낫', '상복의 쌍검', '참회자의 송곳니', '무덤지기의 쌍날', '피의 쌍둥이'] },   // v 0-4 greatswords, 5-8 maces, 9-11 scythes (weapon kinds 12-11), 12-15 dual blades (12-23)
   helm: { cat: 'armor', names: ['통투구', '바서닛', '뿔 달린 면갑', '텅 빈 왕관', '잿빛 순례 두건투구', '상복의 가면투구'], n0: 4, a: 0.8 },
   chest: { cat: 'armor', names: ['사슬 갑옷', '판금 흉갑', '납골당 갑옷', '성전기사 갑주', '잿빛 순례 갑주', '상복의 갑주'], n0: 4, a: 1.4 },
   gloves: { cat: 'armor', names: ['건틀릿', '강철 손아귀', '뼈 주먹', '잿빛 순례 토시', '상복의 토시'], n0: 3, a: 0.55 },
