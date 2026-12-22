@@ -62,115 +62,52 @@ function brushTexture() {
   g.putImageData(d, 0, 0);
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
-// The hall's bending field: nothing at the floor, stronger toward the ceiling. JS and GLSL must match.
-export const WARP = `uniform float uMad,uT;vec3 warp(vec3 p){float k=uMad*smoothstep(0.,9.5,p.y);return p+k*vec3(1.15*sin(p.z*.19+uT*.55)+.35*sin(p.y*.8+uT*.9),.55*sin(p.z*.31+p.x*.23+uT*.8),.7*sin(p.x*.27+uT*.47));}`;
-export const warpJS = (x, y, z, out) => { const s = Math.min(1, Math.max(0, y / 9.5)), k = U.uMad.value * s * s * (3 - 2 * s), t = U.uT.value; return out.set(x + k * (1.15 * Math.sin(z * .19 + t * .55) + .35 * Math.sin(y * .8 + t * .9)), y + k * .55 * Math.sin(z * .31 + x * .23 + t * .8), z + k * .7 * Math.sin(x * .27 + t * .47)); };
-export const U = { uMad: { value: 0 }, uBr: { value: brushTexture() }, uBoil: { value: new T.Vector2() }, uDecay: { value: 0 }, uBlood: { value: 0 }, uT: { value: 0 } };
+export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { value: 0 } };
 
-// Lambert light plus object-space bristles, colour drift, flecks, ink edge, and paint that peels to bare canvas.
+// Photoscanned stone and wood (Poly Haven, CC0): colour, and a second image holding normal x, normal y, roughness.
+export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Promise.all(['wall', 'floor', 'stone', 'wood'].map(async k => { const [a, b] = await Promise.all([L.loadAsync(`./models/${k}.jpg`), L.loadAsync(`./models/${k}_n.jpg`)]); for (const t of [a, b]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; } a.colorSpace = T.SRGBColorSpace; SURF[k] = [a, b]; })); }
+
+// Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height) and emi (emission).
+// `pbr` names a photoscanned surface projected along the object's own axes: `ps` tiles per unit, `pn` normal strength, `turn` rotates it on floors.
+// Older options: `s` scale of the wear pattern, `streak` its strength, `col2` a second colour in blotches, `fleck` dust.
 export function paintMat(o = {}) {
-  const { s = .5, col2 = null, fleck = .8, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, ink = .8, ...rest } = o;
-  const m = new T.MeshLambertMaterial(rest);
-  const c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
+  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, ...rest } = o;
+  const m = new T.MeshStandardMaterial({ roughness: rough, metalness: metal, ...rest }), c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
+  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0].join();
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector3(fleck, streak, ink) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;${WARP}${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
+    Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector4(fleck, streak, relief, sheen) } }); if (P) Object.assign(sh.uniforms, { uPA: { value: P[0] }, uPN: { value: P[1] }, uPS: { value: new T.Vector4(ps, pn, pg, turn) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;uniform float uT;${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
       .replace('#include <project_vertex>', `#include <project_vertex>
       vO=position; vON=normal; vec4 wq=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       wq=instanceMatrix*wq; vO+=instanceMatrix[3].xyz;
       #endif
-      vW=(modelMatrix*wq).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(warp(vW),1.);`);
+      vW=(modelMatrix*wq).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform vec2 uBoil; uniform float uDecay,uBlood,uT,uS; uniform vec3 uC2,uK;
-      vec4 tri(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?texture2D(uBr,p.xz):n.x>n.z?texture2D(uBr,p.zy):texture2D(uBr,p.xy);}
+      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform float uBlood,uT,uS; uniform vec3 uC2; uniform vec4 uK; ${pbr ? 'uniform sampler2D uPA,uPN; uniform vec4 uPS; uniform mat3 normalMatrix;' : ''}
+      vec4 tri(vec3 p,vec3 n){vec3 a=abs(n),dx=dFdx(p),dy=dFdy(p);return a.y>a.x&&a.y>a.z?textureGrad(uBr,p.xz,dx.xz,dy.xz):a.x>a.z?textureGrad(uBr,p.zy,dx.zy,dy.zy):textureGrad(uBr,p.xy,dx.xy,dy.xy);}
       ${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec4 b1=tri(vO*uS+uBoil.xyx,vON), b2=tri(vO*uS*.31+.37,vON);
+      vec4 b1=tri(vO*uS,vON), b2=tri(vO*uS*.31+.37,vON); float oR=-1.,oM=-1.,hgt=0.; vec3 emi=vec3(0.),pOff=vec3(0.); float dust=1.;
+      ${pbr ? `{vec3 w=pow(abs(vON),vec3(5.));w/=w.x+w.y+w.z;vec2 ux=vO.zy*uPS.x,uy=vO.xz*uPS.x,uz=vO.xy*uPS.x;float tc=cos(uPS.w),ts=sin(uPS.w);uy=mat2(tc,-ts,ts,tc)*uy;
+        vec3 A=w.x*texture2D(uPA,ux).rgb+w.y*texture2D(uPA,uy).rgb+w.z*texture2D(uPA,uz).rgb,nx=texture2D(uPN,ux).rgb,ny=texture2D(uPN,uy).rgb,nz=texture2D(uPN,uz).rgb;
+        diffuseColor.rgb*=A*uPS.z;vec2 a=(nx.rg*2.-1.)*w.x,b=mat2(tc,ts,-ts,tc)*((ny.rg*2.-1.)*w.y),c=(nz.rg*2.-1.)*w.z;pOff=uPS.y*(vec3(0.,a.y,a.x)+vec3(b.x,0.,b.y)+vec3(c.x,c.y,0.));oR=(nx.b*w.x+ny.b*w.y+nz.b*w.z)*roughness*1.15;}` : ''}
       ${body}
-      diffuseColor.rgb=mix(diffuseColor.rgb,uC2*(.4+diffuseColor.g+.4*diffuseColor.r),smoothstep(.5,.85,b2.g)*${col2 ? '.75' : '0.'});
-      diffuseColor.rgb*=mix(1.,.28+1.5*b1.r,uK.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.32),b1.b*uK.x*step(.45,b2.r));`)
-      .replace('#include <opaque_fragment>', `
-      float rim=1.-abs(dot(normalize(vViewPosition),normal));
-      outgoingLight*=1.-uK.z*smoothstep(.72,.95,rim+.25*(b1.r-.5));
-      vec4 bd=tri(vW*vec3(.23,.09,.23)+.41,vON);float bw=bd.g+.22*(b1.r-.5);float bl=smoothstep(.0,.03,bw-(.98-.42*uBlood))*step(.01,uBlood);
-      outgoingLight=mix(outgoingLight,vec3(.30,.002,.008)*(.35+1.1*b1.r)*(.35+1.6*clamp(dot(outgoingLight,vec3(.4)),0.,.8)),bl);
-      vec4 pe=tri(vW*vec3(.13,.05,.13),vON); float pk=pe.g+.18*(b1.r-.5);
-      float bare=1.-smoothstep(-.02,.012,pk-uDecay*1.25+.12);
-      float edge=smoothstep(.10,.0,abs(pk-uDecay*1.25+.10))*step(.01,uDecay);
-      float hatch=step(.62,tri(vW*.9,vON).r)*.35;
-      vec3 raw=vec3(.62,.57,.49)*(.75+.35*b1.r)*(1.-hatch)*(1.-.85*smoothstep(.62,.8,rim));
-      raw*=.45+.75*clamp(dot(outgoingLight,vec3(.33))*2.5,0.,1.);
-      outgoingLight=mix(outgoingLight*(1.-.7*edge),raw,bare);
+      ${col2 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,uC2*(.4+diffuseColor.g+.4*diffuseColor.r),smoothstep(.45,.9,b2.g)*.75);' : ''}
+      diffuseColor.rgb*=mix(1.,.62+.76*b1.r,uK.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.23),b1.b*uK.x*step(.45,b2.r));
+      {vec4 bd=textureLod(uBr,(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41,1.6);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.002,.004)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(oR,.05,1.);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(oM>=0.)metalnessFactor=oM;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      ${pbr ? 'normal=normalize(normal+normalMatrix*pOff*faceDirection);' : ''}
+      {float h=uK.z*.0035*(b1.r-.5)/max(uS*.4,.2)+hgt;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);float q=length(gr)/max(abs(dt),1e-9);if(q>1.2)gr*=1.2/q;normal=normalize(abs(dt)*normal-gr*faceDirection);}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=emi;')
+      .replace('#include <opaque_fragment>', `${sheen > 0 ? '{float rm=1.-abs(dot(normalize(vViewPosition),normal));outgoingLight+=reflectedLight.directDiffuse*uK.w*pow(rm,2.)*2.2+diffuseColor.rgb*uK.w*pow(rm,4.)*.10;}' : ''}
+      ${flesh > 0 ? '{vec3 q=reflectedLight.directDiffuse;float l=dot(q,vec3(.33));outgoingLight+=vec3(.55,.12,.05)*q*exp(-l*9.)*1.2;}' : ''}
+      outgoingLight=min(outgoingLight,vec3(40.));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => head + body + vert + !!col2;
+  m.customProgramCacheKey = () => key + head + body + vert;
   return m;
-}
-
-const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const COMMON = `varying vec2 v;uniform sampler2D a,b;uniform vec2 px;uniform float fr,melt,gone,deca,t,dark,gore;
-float h1(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
-vec3 tone(vec3 c){c=max(c,0.);float m=max(c.r,max(c.g,c.b));c=mix(c,vec3(m),smoothstep(.5,3.,m)*.45);c+=dot(c,vec3(.2,.6,.2))*vec3(.05,.045,.04);c=1.-exp(-c*1.12);return pow(c,vec3(1./2.2));}`;
-
-export class Painter {
-  constructor(r) {
-    this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.sc = new T.Scene().add(this.q); this.q.frustumCulled = false;
-    this.u = { a: { value: null }, b: { value: null }, br: U.uBr, px: { value: new T.Vector2() }, fr: { value: 0 }, melt: { value: 0 }, gone: { value: 0 }, dark: { value: 0 }, gore: { value: 0 }, deca: U.uDecay, t: U.uT, sz: { value: 1 } };
-    const M = f => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: COMMON + f, uniforms: this.u, depthTest: false, depthWrite: false });
-    // Local stroke direction from a smoothed structure tensor.
-    this.mO = M(`float L(vec2 o){return dot(tone(texture2D(a,v+o*px*2.5).rgb),vec3(.35,.5,.15));}
-    void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.2:1.2,i%2==0?-1.2:1.2);
-     float x=L(o+vec2(1,0))-L(o-vec2(1,0)),y=L(o+vec2(0,1))-L(o-vec2(0,1));s+=vec3(x*x-y*y,2.*x*y,x*x+y*y);}
-     float an=.5*atan(s.y,s.x)+1.5708;float k=clamp(s.z*9.,0.,1.);gl_FragColor=vec4(cos(an*2.)*.5+.5,sin(an*2.)*.5+.5,k,1.);}`);
-    // Two layers of real strokes; every stroke takes the colour under its own centre.
-    this.mS = M(`uniform sampler2D br;uniform float sz;
-    void lay(float s,float seed,float keep,vec2 P,vec3 ref,inout vec3 col,inout float H){
-     vec2 g=P/s,id=floor(g);float best=-1.;vec3 bc=col;float bh=H;
-     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=id+vec2(x,y);float k=h1(c+seed),k2=h1(c.yx+seed*1.7);
-      float pr=h1(c*1.3+seed+7.);if(pr<best)continue;
-      vec2 ce=(c+.5+.5*(vec2(k,k2)-.5)+.13*vec2(sin(t*(.7+k)+k2*6.28),cos(t*(.8+k2)+k*6.28)))*s;vec2 uv=ce*px;vec4 o=texture2D(b,uv);
-      float an=.5*atan(o.y*2.-1.,o.x*2.-1.);an=mix(.35+.9*(k-.5),an,step(.06,o.z))+.35*(k2-.5)+.10*sin(t*(.6+k2)+k*9.);
-      vec2 d=(P-ce)/s;vec2 e=vec2(cos(an)*d.x+sin(an)*d.y,-sin(an)*d.x+cos(an)*d.y);
-      e.y+=.18*e.x*e.x*(k-.5)*4.;
-      float bri=texture2D(br,vec2(e.x*.10+k,e.y*.16+k2)).r;
-      float m=1.-max(abs(e.x)/(.98-.35*bri),abs(e.y)/(.36+.1*k));if(m<.02)continue;
-      vec3 q=tone(texture2D(a,uv).rgb);if(distance(q,ref)>keep)continue;
-      best=pr;bc=q*(.9+.24*bri)+.035*(k-.5);bh=.25+.75*bri*smoothstep(0.,.35,m);}
-     col=bc;H=bh;}
-    void main(){vec2 P=v/px;vec3 ref=tone(texture2D(a,v).rgb),c=ref;float H=.4;
-     lay(19.*sz,3.,.22,P,ref,c,H);lay(6.2*sz,11.,.20,P,ref,c,H);gl_FragColor=vec4(c,H);}`);
-    this.mF = M(`uniform sampler2D br;uniform float sz;
-    void main(){vec2 uv=v;vec4 n=texture2D(br,vec2(v.x*1.3,.1));vec4 n2=texture2D(br,vec2(v.x*3.7,v.y*.2+.4));
-     float dr=(n.g*.75+n2.g*.35);uv.y+=(melt*dr*dr*1.3+deca*.018*n2.g*sin(t*.7+v.x*30.))*(1.-.2*v.y);uv.x+=melt*.03*sin(v.y*18.+n.g*9.);
-     uv=min(uv,vec2(.999));
-     vec4 s=texture2D(a,uv);vec2 q=px*1.1;
-     float hx=texture2D(a,uv+vec2(q.x,0)).a-texture2D(a,uv-vec2(q.x,0)).a,hy=texture2D(a,uv+vec2(0,q.y)).a-texture2D(a,uv-vec2(0,q.y)).a;
-     vec3 c=s.rgb;float rel=(-hx+hy);c*=1.+.17*rel;c+=.10*max(rel-.3,0.);
-     vec4 g1=texture2D(br,uv*vec2(1.7,1.)*1.1+.02*vec2(sin(t*.21),cos(t*.17)));c*=.80+.42*g1.r;c=mix(c,c*vec3(.62,.70,.86),smoothstep(.55,.8,g1.g)*.5);
-     float l=dot(c,vec3(.3,.55,.15));float red=smoothstep(.04,.30,c.r-max(c.g,c.b*1.05));c=mix(vec3(l)*vec3(1.,.985,.95),c,.76+.26*red);c=mix(c,vec3(c.r*.66,c.g*.45,c.b*.5),red*.85*smoothstep(.10,.55,c.r));c=mix(c,c*c*(3.-2.*c),.7);
-     // Copperplate: shadows are cut in crossed lines that swell with the dark.
-     {vec2 hp=v/px/sz;float e1=sin((hp.x+hp.y)*.92+g1.r*2.+g1.g*11.),e2=sin((hp.x*.8-hp.y)*1.02+g1.r*2.-g1.g*9.);float a1=smoothstep(.36,.06,l)*.9,a2=smoothstep(.16,.02,l)*.9;
-      c*=1.-.50*smoothstep(1.-1.5*a1,1.35-1.5*a1,e1)*a1;c*=1.-.40*smoothstep(1.-1.4*a2,1.35-1.4*a2,e2)*a2;c+=vec3(.055,.05,.045)*smoothstep(.55,1.,-e1)*smoothstep(.02,.12,l)*(1.-smoothstep(.3,.6,l));}
-     c=mix(c,vec3(.018,.020,.034),(1.-smoothstep(0.,.16,l))*.4);
-     vec2 w=v/px/sz;float cv=sin(w.x*2.1)*sin(w.y*2.1);c*=1.+.03*cv;
-     vec2 e=v-.5;c*=1.-.88*smoothstep(.22,.95,dot(e,e)*1.9);
-     {float lm=dot(c,vec3(.3,.5,.2));vec3 nc=vec3(.10,.17,.34)*lm*1.15+vec3(.45,.0,.015)*smoothstep(.30,.75,c.r-max(c.g,c.b))*.55;c=mix(c,nc*(1.-.5*smoothstep(.1,.5,dot(e,e)*2.)),dark);}
-     {float gg=texture2D(br,vec2(v.x*.8,v.y*.35+.12*gore)).g+.5*texture2D(br,v*vec2(2.3,.5)).g-.9*dot(e,e)*2.4;float gm=smoothstep(.02,-.03,gg-.62*gore+.05)*step(.01,gore);c=mix(c,vec3(.19,.0,.008)*(.45+.9*n2.r),gm*.94);}
-     vec3 paper=vec3(.20,.18,.155)*(.93+.05*cv+.09*n2.r);
-     float g=smoothstep(gone*1.3-.18,gone*1.3,texture2D(br,v*vec2(1.1,.6)).g);c=mix(paper,c,gone<.001?1.:g);
-     gl_FragColor=vec4(c,1.);}`);
-  }
-  size(w, h) {
-    this.rt?.forEach(t => t.dispose()); const o = { depthBuffer: false };
-    this.rt = [new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType }), new T.WebGLRenderTarget(w >> 2, h >> 2, o), new T.WebGLRenderTarget(w, h, o)];
-    this.u.px.value.set(1 / w, 1 / h); this.u.sz.value = Math.max(.42, Math.min(w, h * 1.5) / 1250);
-  }
-  pass(m, a, b, out) { this.q.material = m; this.u.a.value = a; this.u.b.value = b; this.r.setRenderTarget(out); this.r.render(this.sc, this.cam); }
-  render(scene, cam) {
-    const [A, O, S] = this.rt; this.r.setRenderTarget(A); this.r.render(scene, cam);
-    this.pass(this.mO, A.texture, null, O); this.pass(this.mS, A.texture, O.texture, S); this.pass(this.mF, S.texture, null, null);
-  }
 }

@@ -4,7 +4,6 @@ export const FACE = ['흰', '검은', '금빛', '핏빛'], COAT = ['파란', '�
 export const HAND = ['왼손', '오른손'], SCENT = ['장미', '담배', '정향'];
 export const LORDS = ['모르칸트 백작', '벨그라브 남작', '오스테르 공작', '루비네 자작', '카스팔 후작', '드레몽 경', '발타자르 판관', '녹스 의사', '페로 은행장', '실뱅 시인', '우고 대주교', '하르만 제독'];
 export const LADIES = ['이졸데 부인', '클로에 부인', '베아트리체 부인', '로잘리 부인', '오필리 부인', '마르고 부인', '셀레스트 부인', '비비안 부인', '아델 부인'];
-const MOTIVE = ['희생자들은 모두 그의 빚 문서를 쥐고 있었습니다', '희생자들은 그가 가짜 귀족임을 알고 있었습니다', '왕은 살아남는 단 한 명에게 왕관을 주겠다고 그에게 속삭였습니다', '그는 자기 초상화를 칠할 붉은 물감이 필요했습니다'];
 
 // Korean particle by final consonant.
 export const josa = (n, a, b) => n + ((n.charCodeAt(n.length - 1) - 0xAC00) % 28 ? a : b);
@@ -28,7 +27,7 @@ export function makeCase(lords, ladies, rnd = Math.random) {
   const open = mix([[{ tall: '굳은 손아귀에 실크해트에서 뜯어낸 비단 띠가 감겨 있다.', bowl: '벌어진 상처 속에 중산모의 갈색 펠트 조각이 끼어 있다.', bare: '뜯긴 손톱에 머릿기름과 짧은 머리카락이 엉겨 있다. 모자는 없었다.', long: '입안에 길고 젖은 머리카락 한 뭉치가 쑤셔 박혀 있다.' }[hat], HAT[hat]], [`손톱 밑에 ${FACE[face]} 물감이 끼어 있다. 살인자의 가면을 할퀸 흔적이다.`, `${FACE[face]} 가면`], [`칼자루에 ${COAT[coat]} 실오라기가 감겨 있다.`, `${COAT[coat]} 연미복`]]);
   const not = (n, v) => mix([...Array(n).keys()].filter(i => i != v)).slice(0, 2), hk = Object.keys(HAT), nh = not(4, hk.indexOf(hat)), nf = not(4, face), nc = not(5, coat);
   const words = mix([[`그 그림자는 ${HAT[hk[nh[0]]]}도 ${HAT[hk[nh[1]]]}도 아니었어`, `머리: ${HAT[hk[nh[0]]]}, ${HAT[hk[nh[1]]]} 아님`], [`${FACE[nf[0]]} 가면도 ${FACE[nf[1]]} 가면도 아니었어. 그건 확실해`, `가면: ${FACE[nf[0]]}, ${FACE[nf[1]]} 아님`], [`소매는 ${COAT[nc[0]]} 연미복도 ${COAT[nc[1]]} 연미복도 아니었어`, `옷: ${COAT[nc[0]]}, ${COAT[nc[1]]} 아님`], ['거짓말하는 신사는 둘이야. 하나는 사랑 때문에, 하나는 피 때문에', '거짓말쟁이는 둘. 사랑과 피'], [killer.dancing ? '그자는 춤추던 손으로 목을 땄어' : '그자는 춤추지 않아. 그저 바라볼 뿐이야', killer.dancing ? '춤추는 자' : '춤추지 않는 자']]);
-  return { killer: killer.id, lover: lover.id, mistress: mistress.id, breaker: breaker.id, P, evidence: [...hidden, ...open], words, name, motive: MOTIVE[int(4)] };
+  return { killer: killer.id, lover: lover.id, mistress: mistress.id, breaker: breaker.id, P, evidence: [...hidden, ...open], words, name, motive: int(4) };
 }
 // Who claims a companion that does not claim them back?
 export const liars = (c, ids) => ids.filter(i => c.P[i].claim != null && c.P[c.P[i].claim].claim != i);

@@ -14,7 +14,7 @@ const N = 360, ax = new T.Vector3(0, 1, 0), p = new T.Vector3(), q = new T.Quate
 export class Prints {
   constructor(S) {
     const g = new T.PlaneGeometry(.26, .33).rotateX(-Math.PI / 2).rotateY(Math.PI), k = this.k = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); g.setAttribute('aK', k);
-    const m = new T.MeshLambertMaterial({ map: soles(), color: '#a30b12', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+    const m = new T.MeshStandardMaterial({ map: soles(), color: '#5a040a', roughness: .16, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
     m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aK;varying float vK;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvK=aK.x;vMapUv.x=(aK.z>.5?1.-vMapUv.x:vMapUv.x)*.5+aK.y*.5;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vK;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat br=fract(sin(dot(floor(vMapUv*46.),vec2(12.99,78.2)))*43758.5);diffuseColor.a*=smoothstep(br*.8-.15,br*.8+.15,vK)*(.45+.55*vK);'); };
     this.o = new T.InstancedMesh(g, m, N); this.o.receiveShadow = true; this.o.frustumCulled = false; this.o.renderOrder = 1; S.add(this.o); this.reset();
   }
