@@ -62,22 +62,25 @@ function brushTexture() {
   g.putImageData(d, 0, 0);
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
-export const U = { uBr: { value: brushTexture() }, uBoil: { value: new T.Vector2() }, uDecay: { value: 0 }, uBlood: { value: 0 }, uT: { value: 0 } };
+// The hall's bending field: nothing at the floor, stronger toward the ceiling. JS and GLSL must match.
+export const WARP = `uniform float uMad,uT;vec3 warp(vec3 p){float k=uMad*smoothstep(0.,9.5,p.y);return p+k*vec3(1.15*sin(p.z*.19+uT*.55)+.35*sin(p.y*.8+uT*.9),.55*sin(p.z*.31+p.x*.23+uT*.8),.7*sin(p.x*.27+uT*.47));}`;
+export const warpJS = (x, y, z, out) => { const s = Math.min(1, Math.max(0, y / 9.5)), k = U.uMad.value * s * s * (3 - 2 * s), t = U.uT.value; return out.set(x + k * (1.15 * Math.sin(z * .19 + t * .55) + .35 * Math.sin(y * .8 + t * .9)), y + k * .55 * Math.sin(z * .31 + x * .23 + t * .8), z + k * .7 * Math.sin(x * .27 + t * .47)); };
+export const U = { uMad: { value: 0 }, uBr: { value: brushTexture() }, uBoil: { value: new T.Vector2() }, uDecay: { value: 0 }, uBlood: { value: 0 }, uT: { value: 0 } };
 
 // Lambert light plus object-space bristles, colour drift, flecks, ink edge, and paint that peels to bare canvas.
 export function paintMat(o = {}) {
-  const { s = .5, col2 = null, fleck = .8, streak = .85, head = '', body = '', uni = {}, ink = .8, ...rest } = o;
+  const { s = .5, col2 = null, fleck = .8, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, ink = .8, ...rest } = o;
   const m = new T.MeshLambertMaterial(rest);
   const c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector3(fleck, streak, ink) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON,vW;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;${WARP}${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
       .replace('#include <project_vertex>', `#include <project_vertex>
       vO=position; vON=normal; vec4 wq=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       wq=instanceMatrix*wq; vO+=instanceMatrix[3].xyz;
       #endif
-      vW=(modelMatrix*wq).xyz;`);
+      vW=(modelMatrix*wq).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(warp(vW),1.);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform vec2 uBoil; uniform float uDecay,uBlood,uT,uS; uniform vec3 uC2,uK;
       vec4 tri(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?texture2D(uBr,p.xz):n.x>n.z?texture2D(uBr,p.zy):texture2D(uBr,p.xy);}
@@ -102,7 +105,7 @@ export function paintMat(o = {}) {
       outgoingLight=mix(outgoingLight*(1.-.7*edge),raw,bare);
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => head + body + !!col2;
+  m.customProgramCacheKey = () => head + body + vert + !!col2;
   return m;
 }
 

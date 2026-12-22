@@ -51,5 +51,13 @@ export function faceCanvas(o = {}) {
   });
 }
 export function mask(o = {}) {
-  return new T.Mesh(o.geo || headGeo(o), paintMat({ map: tex(faceCanvas(o)), s: o.s ?? 2.4, streak: .35, fleck: .5, ink: .55 }));
+  // open: the jaw unhinges along the smile. sw: the features spiral around the nose.
+  const fx = { open: { value: 0 }, sw: { value: 0 } };
+  const m = new T.Mesh(o.geo || headGeo(o), paintMat({ map: tex(faceCanvas(o)), s: o.s ?? 2.4, streak: .35, fleck: .5, ink: .55, uni: { uOpen: fx.open, uSw: fx.sw }, vhead: 'uniform float uOpen,uSw;', head: 'uniform float uOpen;',
+    vert: `{float fz=smoothstep(-.1,.35,position.z),mx=position.x/.77,ml=position.y+.44-.75*mx*mx;float lo=smoothstep(.015,-.05,ml)*fz;
+      transformed.y-=lo*uOpen*(.62-.25*mx*mx);transformed.z-=lo*uOpen*.10;transformed.x*=1.-.16*lo*uOpen;transformed.y+=.12*uOpen*fz*smoothstep(.0,.3,position.y);
+      float an=uSw*exp(-dot(position.xy,position.xy)*2.6)*fz;float ca=cos(an),sa=sin(an);transformed.xy=mat2(ca,sa,-sa,ca)*transformed.xy;}`,
+    body: `{float mx=vO.x/.77,ml=vO.y+.44-.75*mx*mx;float gap=smoothstep(.02,.004,ml)*smoothstep(-.056,-.044,ml)*smoothstep(.02,.12,uOpen)*smoothstep(-.05,.15,vO.z)*smoothstep(.62,.5,abs(mx));
+      float tooth=smoothstep(.25,.4,abs(fract(vO.x*15.)-.5))*(smoothstep(.0,.012,ml)+smoothstep(-.038,-.046,ml));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.10,.0,.008),vec3(.8,.7,.45),clamp(tooth,0.,1.)),gap);}` }));
+  m.fx = fx; return m;
 }

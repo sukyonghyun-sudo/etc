@@ -1,7 +1,7 @@
 // The banquet hall: architecture, pool, goblet fountain, statues, tables, candles, ivy.
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
-import { canvas, tex, stroke, scrub, splat, paintMat, rr, pick, R, U } from './paint.js';
+import { canvas, tex, stroke, scrub, splat, paintMat, rr, pick, R, U, WARP } from './paint.js';
 import { mask, headGeo, faceCanvas } from './masks.js';
 
 export const HX = 12, HZ = 21, HY = 10.5, POOL = { x: 4.4, z0: -7, z1: 10 };
@@ -42,7 +42,7 @@ const doorTex = () => tex(canvas(512, 1024, (g, w, h) => {
   for (let i = 0; i < 13; i++) stroke(g, 256 + Math.cos(-.35 - i * .2) * 150, 380 + Math.sin(-.35 - i * .2) * 110, -.35 - i * .2, 70, 9, '#6d1408', .95);
   g.beginPath(); g.moveTo(256, 480); g.lineTo(256, 800); g.moveTo(196, 800); g.lineTo(316, 800); g.stroke(); splat(g, w, h, 120);
 }));
-const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d, Math.ceil(w), Math.ceil(h), Math.ceil(d)).translate(x, y, z);
 const lathe = (pts, n = 28) => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), n);
 
 export function blobShadow(r) {
@@ -66,18 +66,18 @@ export function buildHall(S, M) {
   const wall = (w, x, z, r) => {
     const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = r; S.add(g);
     const put = (geo, m, y, d = 0) => { const o = new T.Mesh(geo, m); o.position.set(0, y, d); o.receiveShadow = true; g.add(o); return o; };
-    const pg = new T.PlaneGeometry(w, HY); const u = pg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 7, u.getY(i) * 1.5); put(pg, mWall, HY / 2);
-    for (const [y, h] of [[2.75, .7], [7.1, .9], [HY - .3, .6]]) { const t = friezeTex(); t.repeat.set(Math.round(w / 5), 1); const m = paintMat({ map: t, s: .5, streak: .4, ink: 0 }); put(new T.PlaneGeometry(w, h), m, y, .13); put(new T.BoxGeometry(w, .1, .34), mGold, y - h / 2, .1); put(new T.BoxGeometry(w, .1, .4), mGold, y + h / 2, .12); }
+    const pg = new T.PlaneGeometry(w, HY, Math.ceil(w), 14); const u = pg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 7, u.getY(i) * 1.5); put(pg, mWall, HY / 2);
+    for (const [y, h] of [[2.75, .7], [7.1, .9], [HY - .3, .6]]) { const t = friezeTex(); t.repeat.set(Math.round(w / 5), 1); const m = paintMat({ map: t, s: .5, streak: .4, ink: 0 }); const W = Math.ceil(w); put(new T.PlaneGeometry(w, h, W, 1), m, y, .13); put(new T.BoxGeometry(w, .1, .34, W, 1, 1), mGold, y - h / 2, .1); put(new T.BoxGeometry(w, .1, .4, W, 1, 1), mGold, y + h / 2, .12); }
     put(new T.BoxGeometry(w, .9, .16), mDark, .45, .06); put(new T.BoxGeometry(w, .1, .22), mGold, .92, .08);
   };
   wall(HZ * 2, -HX, 0, Math.PI / 2); wall(HZ * 2, HX, 0, -Math.PI / 2); wall(HX * 2, 0, -HZ, 0); wall(HX * 2, 0, HZ, Math.PI);
-  add(new T.PlaneGeometry(HX * 2, HZ * 2).rotateX(Math.PI / 2).translate(0, HY, 0), paintMat({ map: cofferTex(), s: .4, streak: .6, ink: 0, emissive: '#180306' }), 0);
+  add(new T.PlaneGeometry(HX * 2, HZ * 2, 24, 42).rotateX(Math.PI / 2).translate(0, HY, 0), paintMat({ map: cofferTex(), s: .4, streak: .6, ink: 0, emissive: '#180306' }), 0);
   const beams = []; for (let z = -HZ; z <= HZ; z += 7) beams.push(box(HX * 2, .55, .5, 0, HY - .25, z)); for (const x of [-7.6, 7.6]) beams.push(box(.6, .6, HZ * 2, x, HY - .3, 0)); add(mergeGeometries(beams), mTeal, 0);
   // Columns wrapped in ivy.
   const colG = [], capG = [], leaves = [], fl = [];
   for (const x of [-7.6, 7.6]) for (let z = -14; z <= 14; z += 7) {
     columns.push([x, z, .75]);
-    colG.push(lathe([[.52, .5], [.5, 1.2], [.47, 5], [.41, HY - 1.2]]).translate(x, 0, z));
+    colG.push(lathe([[.52, .5], [.5, 1.2], [.49, 2.5], [.48, 3.8], [.47, 5], [.455, 6.2], [.44, 7.4], [.42, 8.5], [.41, HY - 1.2]]).translate(x, 0, z));
     capG.push(lathe([[.72, 0], [.72, .22], [.6, .3], [.66, .42], [.54, .52]]).translate(x, 0, z), lathe([[.42, HY - 1.25], [.6, HY - 1.1], [.5, HY - .95], [.78, HY - .6], [.78, HY - .5]]).translate(x, 0, z));
     for (let i = 0; i < 300; i++) { const y = Math.pow(R(), .75) * 9.6 + .5, a = y * 1.5 + (i % 2) * 3.14 + rr(-.55, .55); leaves.push([x + Math.cos(a) * rr(.5, .72), y, z + Math.sin(a) * rr(.5, .72), a, rr(.14, .3)]); }
     for (let i = 0; i < 16; i++) { const y = rr(1.4, 9.5), a = y * 1.5 + (i % 2) * 3.14 + rr(-.3, .3); fl.push([x + Math.cos(a) * .72, y, z + Math.sin(a) * .72, a, rr(.13, .24)]); }
@@ -92,9 +92,9 @@ export function buildHall(S, M) {
   const norm = (o, h) => { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o), k = h / (b.max.y - b.min.y), c = b.getCenter(new T.Vector3()); const g = new T.Group(); o.position.sub(new T.Vector3(c.x, b.min.y, c.z)); g.add(o); g.scale.setScalar(k); const w = new T.Group(); w.add(g); return w; };
   const statue = (n, h, mat = mBronze) => { const o = M[n].clone(); o.traverse(q => { if (q.isMesh) { q.material = mat(n) ?? mat; q.castShadow = true; } }); return norm(o, h); };
   const sMat = {}, bm = n => sMat[n] ??= paintMat({ color: '#218074', col2: '#7a3a16', s: { androm: .0022, bust: 2.2, seated: 1.6 }[n], fleck: .7, streak: 1, side: T.DoubleSide });
-  const plG = [], plT = []; let k = 0;
+  const statues = [], portraits = []; const plG = [], plT = []; let k = 0;
   for (const x of [-10.6, 10.6]) for (let z = -10.5; z <= 10.5; z += 7) {
-    const n = ['seated', 'androm', 'bust', 'seated', 'bust', 'androm', 'seated', 'bust'][k++], h = { seated: 1.75, androm: 2.3, bust: 1.35 }[n], s = statue(n, h, bm); s.position.set(x, 1.5, z); s.rotation.y = (x < 0 ? 1 : -1) * Math.PI / 2; S.add(s);
+    const n = ['seated', 'androm', 'bust', 'seated', 'bust', 'androm', 'seated', 'bust'][k++], h = { seated: 1.75, androm: 2.3, bust: 1.35 }[n], s = statue(n, h, bm); s.position.set(x, 1.5, z); s.rotation.y = (x < 0 ? 1 : -1) * Math.PI / 2; S.add(s); statues.push(s);
     plG.push(box(1.25, 1.25, 1.5, x, .72, z)); plT.push(box(1.5, .14, 1.75, x, 1.42, z), box(1.55, .2, 1.8, x, .1, z)); tables.push([x, z, .95, 1.1]);
   }
   add(mergeGeometries(plG), paintMat({ color: '#d98a16', col2: '#8a1c12', s: .8 })); add(mergeGeometries(plT), mTeal);
@@ -104,10 +104,11 @@ export function buildHall(S, M) {
     const x = i < 4 ? -HX : HX, z = -10.5 + (i % 4) * 7, t = tex(canvas(512, 640, g => { scrub(g, 0, 0, 512, 640, pick([['#0c3a4a', '#125a60', '#08242e'], ['#3a0a3a', '#5a1450', '#1e0620'], ['#0c4a34', '#14704a', '#083020']]), 260, 90, 24, .6, 1.2); scrub(g, 96, 470, 320, 170, ['#1c0c14', '#3a1020', '#120810'], 90, 80, 16, 1.4, .5); for (let q = 0; q < 14; q++) stroke(g, 256 + rr(-60, 60), 470, 1.57 + rr(-.5, .5), 70, 14, '#f4ead0'); g.save(); g.beginPath(); g.ellipse(256, 275, 148, 205, 0, 0, 7); g.clip(); g.drawImage(faceCanvas({ skin: pal[i % 4], iris: pick(['#d02020', '#2389c9', '#e8b020']) }), 70, 60, 372, 430); g.restore(); splat(g, 512, 640, 90); }));
     const gr = new T.Group(); gr.position.set(x + (i < 4 ? .2 : -.2), 5.0, z); gr.rotation.set(0, i < 4 ? Math.PI / 2 : -Math.PI / 2, 0); gr.rotateX(.08); gr.rotateZ(rr(-.05, .05));
     const pm = new T.Mesh(new T.PlaneGeometry(1.9, 2.4), paintMat({ map: t, s: .8, streak: .3, ink: 0, emissive: '#0c0606' })); pm.position.z = .1; gr.add(pm);
+    { const h = new T.Group(), f = mask({ skin: pal[i % 4], iris: pick(['#d02020', '#2389c9', '#e8b020']), nose: rr(.8, 1.6), chin: rr(.6, 1.6) }), nk = new T.Mesh(new T.CylinderGeometry(.24, .38, 1, 14, 6, true).translate(0, .5, 0).rotateX(Math.PI / 2), paintMat({ color: pal[i % 4][0], col2: pal[i % 4][3], s: 2, streak: 1 })); f.scale.set(.6, .72, .5); f.castShadow = true; h.add(f); h.position.set(0, .17, .1); nk.position.set(0, .05, .1); gr.add(h, nk); portraits.push({ gr, h, f, nk, e: 0 }); }
     const fr = new T.Mesh(mergeGeometries([box(2.4, .28, .2, 0, 1.3, .08), box(2.4, .28, .2, 0, -1.3, .08), box(.28, 2.6, .2, -1.06, 0, .08), box(.28, 2.6, .2, 1.06, 0, .08), ...[-1, 1].flatMap(a => [-1, 1].map(b => new T.SphereGeometry(.24, 10, 8).translate(a * 1.1, b * 1.32, .14)))]), mGold); gr.add(fr); S.add(gr);
   }
   // Doors at the entrance, giant and shut.
-  for (const x of [-1.55, 1.55]) { const o = add(new T.PlaneGeometry(3, 6).rotateY(Math.PI).translate(x, 3, HZ - .32), paintMat({ map: doorTex(), s: .5, streak: .4, ink: 0, emissive: '#2a1200' })); }
+  for (const x of [-1.55, 1.55]) { const o = add(new T.PlaneGeometry(3, 6, 3, 6).rotateY(Math.PI).translate(x, 3, HZ - .32), paintMat({ map: doorTex(), s: .5, streak: .4, ink: 0, emissive: '#2a1200' })); }
   add(mergeGeometries([box(.6, 6.4, .6, -3.4, 3.2, HZ - .3), box(.6, 6.4, .6, 3.4, 3.2, HZ - .3), box(7.8, .7, .8, 0, 6.5, HZ - .3)]), mTeal);
   // Candles.
   const candle = (x, y, z, h, r = 0) => { const o = norm(M.candle.clone(), h); o.traverse(q => { if (q.isMesh) q.material = candle.m ??= paintMat({ map: q.material.map, color: '#ffe0a0', s: 1.4, streak: .5, emissive: '#3a2004' }); }); o.position.set(x, y, z); o.rotation.y = r; S.add(o); for (const s of [-1, 0, 1]) { const off = new T.Vector3(s * .30 * h, h * (s ? .95 : 1.02), 0).applyAxisAngle(new T.Vector3(0, 1, 0), r); flames.push([x + off.x, y + off.y, z + off.z, .3 * Math.sqrt(h)]); } };
@@ -135,7 +136,7 @@ export function buildHall(S, M) {
       c+=vec3(.7,.95,.85)*exp(-r*2.2)*(.5+a);{float bb=smoothstep(.0,.25,uBlood*1.45-.15-g*.55+.35*exp(-r*.4)*uBlood);c=mix(c,vec3(.55,.012,.02)*(.12+1.25*k*k),bb);}c+=vec3(.35,.05,.03)*smoothstep(3.6,4.6,abs(p.x))*.5;c=mix(c,vec3(.66,.58,.42)*(.5+.6*a),smoothstep(.25,.95,uDecay+g*.25-.1));
       gl_FragColor=vec4(c*.8,.92);}` });
   const water = new T.Mesh(new T.PlaneGeometry(P.x * 2, zl, 24, 40).rotateX(-Math.PI / 2).translate(0, -.12, zc), wm); S.add(water);
-  const fallM = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const fallM = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: WARP + 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*vec4(warp((modelMatrix*vec4(position,1.)).xyz),1.);}',
     fragmentShader: `varying vec2 v;uniform sampler2D uBr;uniform float uT,uDecay,uBlood;void main(){float T2=uT;float a=texture2D(uBr,vec2(v.y*.5+T2*.55,v.x*1.+.2)).r,b=texture2D(uBr,vec2(v.y*.25+T2*.35,v.x*2.)).r;
       float k=a*.6+b*.6;vec3 c=mix(vec3(.01,.22,.24),vec3(.16,.80,.68),smoothstep(.42,.95,k));c*=.55+.75*sin(3.14*fract(v.x*2.));c=mix(c,vec3(.62,.01,.02)*(.25+1.1*k*k),smoothstep(.12,.5,uBlood));c=mix(c,vec3(.6,.52,.38),uDecay*.9);gl_FragColor=vec4(c,smoothstep(.22,.55,k)*.95);}` });
   const fp = []; for (let i = 0; i <= 26; i++) { const t = i / 26; fp.push(new T.Vector3(0, 6.75 - 6.95 * Math.pow(t, 1.7), 2.25 + 1.2 * Math.pow(t, .55))); }
@@ -155,6 +156,7 @@ export function buildHall(S, M) {
   const cr = []; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; cr.push(new T.ConeGeometry(.11, i % 2 ? .5 : .85, 5).translate(0, i % 2 ? .5 : .66, 0).rotateX(.18).translate(0, 0, .5).rotateY(a), new T.SphereGeometry(.075, 8, 6).translate(0, .28, .56).rotateY(a)); }
   cr.push(new T.CylinderGeometry(.53, .5, .3, 28, 1, true).translate(0, .27, 0)); const crown = new T.Mesh(mergeGeometries(cr.map(g => g.index ? g : g)), paintMat({ color: '#ffb81e', col2: '#d8290f', s: 1.6, emissive: '#4a2604', side: T.DoubleSide })); crown.position.set(0, .48, -.08); crown.rotation.x = -.12; crown.castShadow = true; head.add(crown);
   const wig = []; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) wig.push(new T.SphereGeometry(.2, 12, 9).scale(1, .75, 1).translate(s * (.56 + .07 * Math.sin(i)), .38 - i * .23, -.12 - .02 * i)); wig.push(new T.SphereGeometry(.68, 20, 14).scale(.95, .95, .8).translate(0, .12, -.28)); const wm2 = new T.Mesh(mergeGeometries(wig), paintMat({ color: '#e8e2d8', col2: '#6a9ab0', s: 2.2, streak: 1 })); wm2.castShadow = true; head.add(wm2);
+  const beads = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), paintMat({ color: '#e8b49a', col2: '#8a1420', s: .9, streak: 1, fleck: .4 }), 64); beads.castShadow = true; beads.frustumCulled = false; beads.count = 0; king.add(beads);
   const rays = new T.Group(); rays.position.set(0, 6.1, -1.55); king.add(rays); const fork = [], knife = [];
   for (let i = 0; i < 19; i++) {
     const a = (i / 18 - .5) * 4.0, big = i % 2, parts = big ? [box(.17, 2.1, .07, 0, 1.9, 0), box(.5, .16, .07, 0, 2.95, 0), ...[-.2, -.067, .067, .2].map(x => box(.075, .85, .06, x, 3.4, 0))] : [box(.16, 1.5, .08, 0, 1.6, 0), new T.CylinderGeometry(.03, .2, 2, 8).scale(1, 1, .25).translate(.05, 3.3, 0)];
@@ -167,5 +169,5 @@ export function buildHall(S, M) {
   const fc = canvas(64, 128, g => { const q = g.createRadialGradient(32, 84, 2, 32, 80, 42); q.addColorStop(0, '#fff8d8'); q.addColorStop(.3, '#ffc94a'); q.addColorStop(.6, '#f0641a'); q.addColorStop(1, 'rgba(160,10,0,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(32, 2); g.quadraticCurveTo(66, 84, 32, 124); g.quadraticCurveTo(-2, 84, 32, 2); g.fill(); });
   const ft2 = new T.CanvasTexture(fc); ft2.colorSpace = T.SRGBColorSpace; const fm = new T.SpriteMaterial({ map: ft2, transparent: true, depthWrite: false, color: new T.Color(2.4, 2, 1.6) });
   const fs = flames.map(f => { const s = new T.Sprite(fm); s.position.set(f[0], f[1], f[2]); s.scale.set(f[3] * .55, f[3], 1); s.center.set(.5, .15); S.add(s); return s; });
-  return { king, head, km, eyes, lids, crown, rays, gob, fs, eyeWhite: null };
+  return { statues, portraits, beads, rest: head.position.clone(), king, head, km, eyes, lids, crown, rays, gob, fs, eyeWhite: null };
 }
