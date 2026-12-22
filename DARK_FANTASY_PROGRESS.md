@@ -1184,3 +1184,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-22 23:5x 보스 회전 속도 후보 영상(1.0/0.7/0.5), 기본 그대로.
 
 - 12-23 00:0x 간수·무덤 파는 자·고행자 공격 실제 속도 영상 확인.
+- 12-23 01:0x D-007: 시체 포식자 달려들어 물기, 합창 살덩이·성가대 비명 껍질. 전후 영상 `DARK_FANTASY_REPORTS/2026-12-22/img/d007_*.mp4`.

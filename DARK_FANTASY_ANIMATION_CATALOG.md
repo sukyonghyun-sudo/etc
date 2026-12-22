@@ -161,3 +161,4 @@
 - 12-22 23:3x warden Attack hc 1.28 → 1.24(`?whc=`).
 
 - 12-22 23:5x boss Whirl 재생 속도 스위치 `?whirlsp=`(기본 1.0).
+- 12-23 시체 포식자 Attack: 코드 덧칠 `lungeBlow`(움츠림→달려들어 물기, `?eaterlunge=0`, 조절 `?elw= ?eld= ?elb= ?ela=`). 합창 살덩이·성가대 Attack: 웅크림→고개 젖힘+비명 껍질(`?choirblast=0`).

@@ -72,3 +72,4 @@
 | R50 | `node game/tools/qa/gwhirlvid.js <outDir> <sp>` (12-22 D-003) | 보스 회전 공격 60 fps 게임 카메라 영상(mp4) | 칼이 프레임마다 건너뛰어 보이는지 눈으로; 끝 상태 chase, 오류 0 |
 
 | R51 | `node game/tools/qa/gatkvid.js <outDir> <kind> [frames] [query]` (12-23) | 적 공격 60 fps 게임 카메라 영상(적은 주인공 옆 2.2 m) | 내려치기가 주인공 위, 튐 없음(눈으로) |
+| R52 | `node game/tools/qa/gatkside.js <outDir> <kind> [frames] [query] [dist]` (12-23 D-007) | 적 공격 60 fps 옆 고정 카메라 영상(주인공 0, 적 +x 2.2 m) | 들어올림 높이·타격 끝이 주인공 몸에 닿는지·몸을 던지는 거리(눈); 시체 포식자 머리가 주인공 몸을 뚫지 않음 |

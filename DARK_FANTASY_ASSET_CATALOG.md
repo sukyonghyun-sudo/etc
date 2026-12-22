@@ -237,3 +237,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
   - 쓴 크레딧(이번 세트 작업, 계정 spent로 잰 값): 726,372(00:5x) → 738,047(01:45) = 11,675 (이미지 11장 135씩, Tripo 2번 1,035씩, Meshy 7번 1,160씩; 실패한 Tripo 1번은 차감 없음). 한도 818,112 안.
 - 12-22 22:0x Magnific text-to-motion (two-handed spade chop) on the gravedigger rig, 540 credits: rejected (one-handed again), not shipped; digger.glb unchanged.
 - 12-22 23:0x chr3/flagellant.glb (+ m/, k/): re-weighted in place by `game/tools/addchain.mjs` — two new bones ScourgeA (under RightHand, at the handle) and ScourgeB (halfway down the strands); 1375 strand vertices moved from RightHand+RightLeg to ScourgeA, 851 blended ScourgeA→ScourgeB. Same model, same licence/source as line 22 (own Meshy generation); no new asset, 0 credits. Reason: the auto-rigger had tied the scourge strands to the right leg, so they stretched from the fist to the ankle.
+- 12-23 D-007: 새 에셋 없음(코드 동작·기존 비명 껍질 효과 재사용).
