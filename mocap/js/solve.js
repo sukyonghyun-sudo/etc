@@ -1,6 +1,6 @@
 // Landmarks (MediaPipe 33-point world + image) -> clean joint rotations on the rig.
 import * as THREE from 'three';
-import { recognise, shape, plant, leap, lifted } from './intent.js';
+import { recognise, shape, plant, leap, lifted, limbTo } from './intent.js';
 import { buildRig, heightOf, fk, fkBuffers, FINGERS } from './rig.js';
 
 export const DEFAULTS = {
@@ -303,8 +303,9 @@ export function solve(raw, params = {}, contactEdit = null) {
         const pd = d0.clone().applyQuaternion(gq[i].chest);
         def = n0.clone().applyQuaternion(gq[i].chest).applyQuaternion(_q.setFromUnitVectors(pd, u));
       } else {
+        // the shin and foot always stand at an angle, whatever the thigh does (a tucked thigh can point the same way as the foot)
         const foot = at(i, s > 0 ? 31 : 32).sub(at(i, s > 0 ? 29 : 30)).normalize();
-        def = new V().crossVectors(u, foot.negate()).normalize().multiplyScalar(.5).add(AX.clone().applyQuaternion(gq[i].hips).multiplyScalar(.5));
+        def = new V().crossVectors(l, foot.negate()).normalize().multiplyScalar(.5).add(AX.clone().applyQuaternion(gq[i].hips).multiplyScalar(.5));
         if (nn.dot(def) < 0) nn.multiplyScalar(-.2);        // knees never bend backwards
       }
       nn.multiplyScalar(w).addScaledVector(def, .12 + .3 * (1 - w));
@@ -450,7 +451,7 @@ function ground(clip, P, edit) {
   const heelOff = new V(0, -rig.ankleH, -rig.L.foot * .24), ballOff = new V(0, -rig.ankleH, rig.L.foot * .5);
   for (const s of ['Left', 'Right']) FT[s] = { heel: new Float32Array(n * 3), ball: new Float32Array(n * 3) };
   if (P.floor) levelFeet(clip);
-  const low = new Float32Array(n);
+  const low = new Float32Array(n), rest = clip.intents.filter(s => s.type === 'lie' && !s.off), rl = fps * .25, lying = i => rest.reduce((m, s) => Math.max(m, Math.min(sstep(-rl, 0, i - s.a), sstep(-rl, 0, s.b - i))), 0);
   const body = [['Hips', .1], ['LeftLeg', .05], ['RightLeg', .05], ['LeftHand', .02], ['RightHand', .02], ['LeftForeArm', .04], ['RightForeArm', .04], ['Spine2', .11], ['Head', .06]];
   for (let i = 0; i < n; i++) {
     fk(rig, q, root, i, wp, wq); let m = 1e9;
@@ -458,7 +459,8 @@ function ground(clip, P, edit) {
       const p = off.clone().applyQuaternion(wq[ix[s + 'Foot']]).add(wp[ix[s + 'Foot']]); FT[s][k].set([p.x, p.y, p.z], i * 3); m = Math.min(m, p.y);
     }
     for (const [b, r] of body) m = Math.min(m, wp[ix[b]].y - r * S);
-    low[i] = m;
+    // Lying down, the trunk rests on the floor; a leg or hand that pokes through it is an error and is lifted below.
+    const w = lying(i); low[i] = w > 0 ? m + (Math.min(wp[ix.Hips].y - .1 * S, wp[ix.Spine2].y - .11 * S) - m) * w : m;
   }
   // Floor = smoothed lower envelope; the window is longer than a normal jump, so jumps survive.
   const env = new Float32Array(n), R = Math.round(fps * .5);
@@ -468,7 +470,7 @@ function ground(clip, P, edit) {
     const thr = .025 * S, air = low.map((v, i) => v - fl[i]), keep = new Float32Array(n);
     for (let i = 0; i < n;) {
       if (air[i] <= thr) { i++; continue; } let j = i, top = 0; while (j < n && air[j] > thr) top = Math.max(top, air[j++]);
-      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3) { const run = clip.intents.some(s => (s.type === 'walk' || s.type === 'run') && s.a < j && s.b > i), seen = !clip.lift || clip.lift.subarray(i, j).some(Boolean); if (run || seen) keep.fill(1, i, j); if (T > .2 && !run && seen) leaps.push([i, j - 1]); } i = j;
+      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3 && (i > 0 && j < n || T < .4)) { const run = clip.intents.some(s => (s.type === 'walk' || s.type === 'run') && s.a < j && s.b > i), held = clip.intents.some(s => !s.off && (['roll', 'fall', 'lie', 'rise'].includes(s.type) || s.type === 'spin' && top < .15 * S) && s.a < j && s.b >= i), seen = !clip.lift || clip.lift.subarray(i, j).some(Boolean); if (!held && (run || seen)) keep.fill(1, i, j); if (T > .2 && !run && !held && seen) leaps.push([i, j - 1]); } i = j;
     }
     const ks = gauss(keep, 1, n, fps * .05), raw = gauss(low, 1, n, fps * .04); fl = fl.map((v, i) => v + (raw[i] - v) * (1 - clamp(ks[i] * 1.6, 0, 1)));
   }
@@ -560,6 +562,7 @@ function ground(clip, P, edit) {
       const t = wp[ix[s + 'Foot']].clone(); t.x += D[s][i * 3]; t.y += D[s][i * 3 + 1] + ds[i]; t.z += D[s][i * 3 + 2];
       legIK(clip, i, s, t, wp, wq);
     }
+    if (lying(i) > 0 && P.floor) { fk(rig, q, root, i, wp, wq); for (const s of ['Left', 'Right']) { const h = wp[ix[s + 'Hand']]; if (h.y < .03 * S) limbTo(rig, q, B, i, ['Arm', 'ForeArm', 'Hand'].map(j => s + j), h.clone().setY(.03 * S), wp, wq); } }
   }
 }
 
