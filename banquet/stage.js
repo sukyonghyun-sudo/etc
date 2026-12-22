@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { U, rr, canvas } from './paint.js';
 import { HX, HZ, tables } from './hall.js';
-import { INTRO } from './story.js';
+import { INTRO, RECALL } from './story.js';
 
 const ss = T.MathUtils.smootherstep, near = (a, b, k) => a + (b - a) * Math.min(1, k), v = new T.Vector3(), w = new T.Vector3(), m4 = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
 
@@ -76,4 +76,22 @@ export class Intro {
   done() { const { C, g } = this; if (g.dead) return; g.f = g.f0; C.die(g, 'head'); }
   wake() { const { C } = this, st = C.st(); this.back = 1; C.say('', 1); C.X.shadow.visible = false; st.black = 0; st.gore = 0; st.speak = null; C.P.u.dof.value = 0; C.music.on = true; C.pts[0].position.set(0, 6.6, 13.8); C.pts[0].i0 = 60; C.music.hit('match'); this.eye = 1; }
   skip() { if (this.t < 27.5) { const { C } = this; this.stop = this.kill = 1; this.fl = 4; this.done(); C.X.update(1.2); for (let i = 0; i < 30; i++) C.X.update(.2); C.X.p.fill(-50); C.st().flash = 0; C.P.u.fade.value = 1; this.t = OPEN - .05; if (!this.back) this.wake(); } }
+}
+
+// What the papers bring back: the door from the inside, at a child's height, and the waltz going on behind the wall.
+const RC = [0, 5.4, 10.6, 15.8, 20.4];
+export class Recall {
+  constructor(C) { this.C = C; const st = C.st(); this.t = 0; this.n = -1; this.k = 0; this.f0 = st.fire; this.hand = 0; this.me = false; this.B = C.G().filter(g => g.beast).map(g => ({ g, p: g.o.position.clone(), r: g.o.rotation.y })); C.music.rate = .72; C.music.hit('knock'); }
+  update(dt) {
+    const { C } = this, { cam, P, music, me } = C, st = C.st(), t = this.t += dt, u = P.u, n = t < RC[1] ? 0 : t < RC[2] ? 1 : t < RC[3] ? 2 : 3, k = t - RC[n], L = RC[n + 1] - RC[n], q = ss(k / L, 0, 1);
+    if (n != this.n) { this.n = n; C.say(RECALL[n], 0); if (n == 3) { this.home(); music.hit('stop'); C.big('나였다', 3400); } } u.fade.value = n < 3 ? Math.max(1 - k * 1.7, ss(k, L - .45, L)) : Math.max(0, 1 - k * 1.7); u.dof.value = n < 3 ? .8 : Math.max(0, 1 - ss(k, 2.8, 4.4));
+    if (n < 2) { st.fire = n ? .55 : .9; this.B.forEach(({ g }, i) => { g.o.visible = n == 1; g.o.position.set(i ? 1.75 : -1.75, 0, 18.7); g.o.rotation.set(0, Math.PI, 0); }); }
+    if (n == 0) { const T = [.7, 1.16, 1.62, 3.0, 3.46, 3.92][this.k]; if (t > T) { this.k++; this.hand = 1; st.mash = 1; st.shake = .34; music.thud(music.ac.currentTime, 1.2, 320); } this.hand *= Math.exp(-dt * .8); st.mash = (st.mash || 0) * Math.exp(-dt * 8); look(cam, .10 * Math.sin(t * 2.1), .96 + .02 * Math.sin(t * 5), 18.3 + .5 * q, .05, 2.2 - .5 * q, 21, .05 * Math.sin(t * 1.3)); u.foc.value = 2; }
+    if (n == 1) { this.hand = 0; look(cam, .5 - .8 * q, .92, 14.9 + .9 * q, 0, 1.55, 19, -.03); u.foc.value = 3.8 - .8 * q; }
+    if (n == 2) { st.fire = 0; const a = C.G().filter(g => g.mate && !g.dead && !g.mate.dead)[0], p = a ? a.o.position : { x: 0, z: 4 }, l = Math.hypot(p.x, p.z - 2) || 1; look(cam, p.x - p.x / l * 2.7, .95, p.z - (p.z - 2) / l * 2.7, p.x, 1.35 + .1 * q, p.z, .03); u.foc.value = 2.7; }
+    if (n == 3) { me.pitch = near(me.pitch, -.16, dt * 3); u.foc.value = .55 + 3 * ss(k, 2.2, 4.2); }
+    if (t > RC[4]) { u.fade.value = u.dof.value = 0; return true; } return false;
+  }
+  home() { if (this.me) return; const { C } = this; this.me = true; this.hand = 0; C.st().fire = this.f0; C.st().mash = 0; C.music.rate = 1; this.B.forEach(({ g, p, r }) => { g.o.visible = true; g.o.position.copy(p); g.o.rotation.set(0, r, 0); g.ft = null; }); }
+  skip() { this.home(); this.n = 3; this.t = RC[4]; this.C.say(RECALL[3], 5000); }
 }

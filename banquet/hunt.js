@@ -2,7 +2,7 @@
 // He sees along a cone, blocked by piers. Standing still among the frozen guests hides you almost as well as stone does.
 import { MathUtils as M } from 'three';
 import { HX, HZ, columns, tables } from './hall.js';
-import { HUNT, TORN } from './story.js';
+import { HUNT, TORN, SPARE } from './story.js';
 
 const rnd = (a, b) => a + (b - a) * Math.random(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, b, k) => a + (b - a) * Math.min(1, k);
 // Is there clear air between two points at chest height?
@@ -78,6 +78,7 @@ function fight(C, dt) {
   if (f.n >= f.need) {
     st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.wounds = (st.wounds || 0) + 1; st.gore = Math.max(st.gore, .62); C.HD.bl.value = Math.min(1, C.HD.bl.value + .4); o.mode = 'seek'; o.stun = 3.6; o.wait = 1.4; st.sus = 20; o.dur = Math.min(o.dur, o.t + 7 + 3 * o.lv); o.numb = 6; music.tense = 1; music.hit('gore'); music.hit('shove');
     const E = st.c.evidence.slice(2).filter(e => !st.ev.includes(e[1])), e = E[Math.random() * E.length | 0], [hat] = X.killerId; if (e) { C.learn('ev', e[1]); const m = /가면/.test(e[1]) ? TORN.face : /연미복/.test(e[1]) ? TORN.coat : TORN.hat[hat]; C.say(`뿌리쳤다. ${m}. 살인자의 흔적: ${e[1]}. 달아나라.`, 5200); } else C.say('뿌리쳤다. 달아나라.', 3000);
+  } else if (f.t > f.dur && st.c.motive == 1 && !st.spared) { st.spared = 1; st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.sus = 0; o.mode = 'seek'; o.stun = 5; o.wait = 9; o.numb = 9; o.dur = o.t + 4.4; music.tense = 0; music.hit('stop'); C.learn('past', SPARE[1]); C.say(SPARE[0], 7000);
   } else if (f.t > f.dur) { st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); C.lose('hunted'); }
 }
 // The candles are about to be lit again: he steps back into the crowd.

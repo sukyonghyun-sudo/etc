@@ -134,3 +134,13 @@ export const END = {
 };
 // What he tears loose, or what is torn from him, in a struggle.
 export const TORN = { hat: { tall: '손끝에 비단 모자 테가 걸렸다', bowl: '손끝에 둥근 펠트 모자가 스쳤다', bare: '손에 짧은 머리카락이 한 줌 남았다', long: '긴 머리카락이 손가락에 감겼다' }, face: '손톱 밑에 물감이 긁혀 나왔다', coat: '찢어진 옷감 한 조각이 손에 남았다' };
+
+// The moment the papers add up, about the third one read: who the player is.
+export const RECALL = [
+  '여섯 살이었다. 문은 열리지 않았다. 두드리고, 또 두드렸다.',
+  '문지기 둘은 문 앞에 서서 듣고만 있었다. 모자를 벗은 채로. 그들도 오늘 밤 여기에 와 있다.',
+  '담장 너머에서는 왈츠가 들렸다. 아무도 춤을 멈추지 않았다.',
+  '명부의 마지막 줄. 마흔여덟 번째 아이. 이 손의 흉터는 그 문에서 얻은 것이다.',
+];
+// If he is the brother, he cannot bring the knife down on the child he once tried to dig out.
+export const SPARE = ['칼끝이 눈앞에서 멈췄다. “아니… 너는 아니야. 너는 안에 있었잖아. 살아서 끝까지 봐라.”', '살인자는 나를 죽일 수 있었는데 놓아주었다. “너는 안에 있었잖아.”'];
