@@ -1187,3 +1187,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-23 01:0x D-007: 시체 포식자 달려들어 물기, 합창 살덩이·성가대 비명 껍질. 전후 영상 `DARK_FANTASY_REPORTS/2026-12-22/img/d007_*.mp4`.
 - 12-23 01:2x D-010 기사 들어올림·타격 뒤 칼 튐 고침. 영상 d010_knight*.mp4.
 - 12-23 01:4x D-009 공격 전 정지 없앰(전 종류). 영상 d009_holds.mp4.
+- 12-23 02:1x D-012 시전자 손짓·손에서 발사. D-008 문제 아님 확인.
