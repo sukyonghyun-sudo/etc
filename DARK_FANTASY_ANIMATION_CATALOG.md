@@ -163,3 +163,4 @@
 - 12-22 23:5x boss Whirl 재생 속도 스위치 `?whirlsp=`(기본 1.0).
 - 12-23 시체 포식자 Attack: 코드 덧칠 `lungeBlow`(움츠림→달려들어 물기, `?eaterlunge=0`, 조절 `?elw= ?eld= ?elb= ?ela=`). 합창 살덩이·성가대 Attack: 웅크림→고개 젖힘+비명 껍질(`?choirblast=0`).
 - 12-23 기사(처형인 포함) 공격 페이스: AW.knight W[0] 0.64, Attack1·3 rec 0.04 (`?knwind=0`, 조절 `?kww=0.64,0.04`).
+- 12-23 적 공격 시간 굽힘: `windW` 꼭대기 정지 0.08 s(`?wind=0`, `?windh=`).
