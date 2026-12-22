@@ -16,19 +16,25 @@ button:hover{background:#ffd976}button:focus-visible{outline:3px solid #fff;outl
 .off{opacity:0!important;pointer-events:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;transition:opacity .5s}
 #got{position:absolute;left:18px;top:14px;display:flex;gap:7px}#got svg{width:32px;height:38px;fill:rgba(255,240,210,.16);stroke:var(--ink);stroke-width:1.6}#got svg.y{fill:var(--gold);stroke:#5a0a0c}
-#note:not(:empty){background:rgba(38,3,8,.62);padding:8px 14px;border-radius:3px 12px 4px 9px}
-#note{position:absolute;left:18px;top:58px;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.55;max-width:min(300px,56vw);text-shadow:0 1px 3px #000,0 0 8px #1a0206}
+#nb{position:absolute;left:18px;top:62px;pointer-events:auto;padding:8px 18px;min-height:44px;font-size:16px;background:rgba(38,3,8,.75);color:var(--ink);border:1px solid rgba(255,194,58,.6)}
+#talk{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(760px,100vw);padding:18px 22px max(20px,env(safe-area-inset-bottom));background:rgba(28,2,7,.93);border-top:3px solid var(--gold);transition:opacity .3s;max-height:72vh;overflow:auto;touch-action:pan-y}
+#talk h2,#book h2{font:400 40px/1 "East Sea Dokdo",cursive;color:var(--gold);margin:0 0 6px}#talk p{margin:0 0 12px}#talk .see{color:#d9b9a0;font-size:15px;margin-bottom:8px}
+#ops{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}#ops button{font-size:17px;font-weight:400;text-align:left;width:100%;padding:10px 16px;background:#5a0b14;color:var(--ink)}#ops button:hover{background:#7d1520}#ops .k{background:var(--gold);color:#2a0508;font-weight:700}
+#book{position:fixed;inset:0;background:rgba(28,2,7,.95);overflow:auto;padding:22px clamp(14px,4vw,48px) 40px;transition:opacity .3s;touch-action:pan-y}#book .cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:28px}#book ul{margin:0;padding-left:1.1em}#book li{margin-bottom:5px}#book h3{font-size:18px;margin:14px 0 6px;color:#ffd98a}
+#sus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:9px}#sus button{all:unset;box-sizing:border-box;cursor:pointer;background:#430a12;padding:10px 13px;border-radius:3px 12px 4px 9px;font-size:14.5px;line-height:1.5}#sus b{font-size:17px;display:block}#sus .out{opacity:.42}#sus .out b{text-decoration:line-through}#sus .hot{background:#9b1520}#sus .rip{background:#1a0a0c;color:#9a8078}#sus button:focus-visible{outline:3px solid #fff}
+#sus i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}@media(max-width:760px){#book .cols{grid-template-columns:minmax(0,1fr)}}
 #dead{position:absolute;right:18px;top:62px;font-size:14px;text-shadow:0 1px 4px #000}
 #eye{position:absolute;right:18px;top:14px;width:min(210px,42vw);text-align:right;font-size:14px;text-shadow:0 1px 4px #000}
 #bar{height:10px;margin-top:3px;background:rgba(20,2,6,.6);border-radius:2px 6px 3px 5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
 #big{position:absolute;left:0;right:0;top:17%;text-align:center;font:400 clamp(50px,9vw,104px)/.9 "East Sea Dokdo",cursive;color:var(--ink);text-shadow:0 3px 0 #6d0a10,0 0 26px #1a0206;transition:opacity .25s;padding:0 12px}
+#say:not(:empty){background:radial-gradient(closest-side,rgba(20,0,5,.6),transparent);padding:14px 30px}
 #say{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(17px,2.2vw,21px);text-shadow:0 1px 3px #000,0 0 16px #1a0206;transition:opacity .5s}
 #act{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);pointer-events:auto}
 #stick{position:absolute;width:112px;height:112px;margin:-56px;border:2px solid rgba(255,241,214,.5);border-radius:50%;display:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,194,58,.7)}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
-<div id="hud" class="off"><div id="got"></div><ul id="note"></ul><div id="dead"></div><div id="eye">살인자의 시선<div id="bar"><i></i></div></div><div id="big" class="off"></div><div id="say" class="off"></div><button id="act" class="off">이 자가 범인이다</button><div id="stick"><i></i></div></div>
-<div id="top"><h1>살인 무도회</h1><p id="story">음악이 멈추면 불이 꺼지고, 손님 한 명이 살해됩니다. 금빛 가면이 들려주는 증언을 모아 신사들 가운데 숨은 살인자를 지목하세요. 어둠 속에서 움직이면 다음은 당신입니다.</p><button id="go" disabled>물감을 푸는 중</button>
-<small id="help">컴퓨터: WASD 이동, 마우스로 둘러보기, Shift 빠르게, E 지목. 휴대폰: 왼쪽을 끌어 이동, 오른쪽을 끌어 둘러보기.</small>
+<div id="hud" class="off"><div id="got"></div><button id="nb">수첩</button><div id="dead"></div><div id="eye">살인자의 시선<div id="bar"><i></i></div></div><div id="big" class="off"></div><div id="say" class="off"></div><button id="act" class="off">말을 건다</button></div><div id="talk" class="off"><h2 id="who"></h2><p class="see" id="see"></p><p id="line"></p><div id="ops"></div></div><div id="book" class="off"><h2>수첩</h2><button id="shut">덮는다</button><div class="cols"><div><h3>용의자 (누르면 의심, 제외로 바뀝니다)</h3><div id="sus"></div></div><div><h3>시신이 남긴 흔적</h3><ul id="ev"></ul><h3>금빛 가면의 증언</h3><ul id="ws"></ul><h3>들은 말</h3><ul id="hs"></ul></div></div></div><div id="stick"><i></i></div>
+<div id="top"><h1>살인 무도회</h1><p id="story">음악이 멈추면 불이 꺼지고, 손님 하나가 도륙됩니다. 시신을 살피고, 손님을 심문하고, 거짓말을 찾아내세요. 살인자는 신사들 가운데 있습니다. 어둠 속에서 움직이면 다음은 당신입니다.</p><button id="go" disabled>물감을 푸는 중</button>
+<small id="help">컴퓨터: WASD 이동, 마우스로 둘러보기, Shift 빠르게, E 살피기와 말 걸기, Q 수첩. 휴대폰: 왼쪽을 끌어 이동, 오른쪽을 끌어 둘러보기. 잔인한 장면이 나옵니다.</small>
 <small>3D 모델(CC BY 4.0, 채색과 형태 수정): onlytalk, Theatre_Museum, thebest6337.business, robint1, mana5677, OpusPoly. 왕좌의 조각상: Smithsonian(CC0). <a href="CREDITS.md" style="color:inherit">원본 링크</a></small></div>
 <script type="module" src="game.js"></script></body></html>

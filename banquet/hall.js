@@ -128,16 +128,16 @@ export function buildHall(S, M) {
   for (const s of [-1, 1]) { const ch = []; for (let i = 0; i < 22; i++) ch.push(new T.TorusGeometry(.11, .035, 6, 10).rotateY(i % 2 * 1.57).translate(s * 1.15, 7.2 + i * .16, 1.2)); add(mergeGeometries(ch), mGold, 0); }
   // Water.
   const wm = new T.ShaderMaterial({ uniforms: { ...U, col: { value: 1 } }, transparent: true, vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);p.y+=.03*sin(p.x*2.+p.z*1.3);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader: `varying vec3 w;uniform sampler2D uBr;uniform vec2 uBoil;uniform float uT,uDecay;void main(){float T2=floor(uT*10.)/10.;vec2 p=w.xz;
+    fragmentShader: `varying vec3 w;uniform sampler2D uBr;uniform vec2 uBoil;uniform float uT,uDecay,uBlood;void main(){float T2=uT;vec2 p=w.xz;
       float a=texture2D(uBr,p*vec2(.16,.38)+vec2(T2*.02,T2*.045)).r,b=texture2D(uBr,p.yx*vec2(.12,.30)+vec2(-T2*.03,T2*.02)).r,g=texture2D(uBr,p*.07+T2*.008).g;
       float r=length(p-vec2(0.,3.4));float ring=.5+.5*sin(r*5.-T2*6.);ring*=exp(-r*.35);
       float k=a*b*2.2+ring*.35;vec3 c=mix(vec3(.004,.10,.13),vec3(.03,.50,.46),smoothstep(.25,.75,k));c=mix(c,vec3(.35,.95,.80),smoothstep(.78,1.15,k));c=mix(c,vec3(.02,.05,.20),smoothstep(.6,.8,g)*.5);
-      c+=vec3(.7,.95,.85)*exp(-r*2.2)*(.5+a);c+=vec3(.35,.05,.03)*smoothstep(3.6,4.6,abs(p.x))*.5;c=mix(c,vec3(.66,.58,.42)*(.5+.6*a),smoothstep(.25,.95,uDecay+g*.25-.1));
+      c+=vec3(.7,.95,.85)*exp(-r*2.2)*(.5+a);{float bb=smoothstep(.0,.25,uBlood*1.45-.15-g*.55+.35*exp(-r*.4)*uBlood);c=mix(c,vec3(.55,.012,.02)*(.12+1.25*k*k),bb);}c+=vec3(.35,.05,.03)*smoothstep(3.6,4.6,abs(p.x))*.5;c=mix(c,vec3(.66,.58,.42)*(.5+.6*a),smoothstep(.25,.95,uDecay+g*.25-.1));
       gl_FragColor=vec4(c*.8,.92);}` });
   const water = new T.Mesh(new T.PlaneGeometry(P.x * 2, zl, 24, 40).rotateX(-Math.PI / 2).translate(0, -.12, zc), wm); S.add(water);
   const fallM = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 v;uniform sampler2D uBr;uniform float uT,uDecay;void main(){float T2=floor(uT*12.)/12.;float a=texture2D(uBr,vec2(v.y*.5+T2*.55,v.x*1.+.2)).r,b=texture2D(uBr,vec2(v.y*.25+T2*.35,v.x*2.)).r;
-      float k=a*.6+b*.6;vec3 c=mix(vec3(.01,.22,.24),vec3(.16,.80,.68),smoothstep(.42,.95,k));c*=.55+.75*sin(3.14*fract(v.x*2.));c=mix(c,vec3(.6,.52,.38),uDecay*.9);gl_FragColor=vec4(c,smoothstep(.22,.55,k)*.95);}` });
+    fragmentShader: `varying vec2 v;uniform sampler2D uBr;uniform float uT,uDecay,uBlood;void main(){float T2=uT;float a=texture2D(uBr,vec2(v.y*.5+T2*.55,v.x*1.+.2)).r,b=texture2D(uBr,vec2(v.y*.25+T2*.35,v.x*2.)).r;
+      float k=a*.6+b*.6;vec3 c=mix(vec3(.01,.22,.24),vec3(.16,.80,.68),smoothstep(.42,.95,k));c*=.55+.75*sin(3.14*fract(v.x*2.));c=mix(c,vec3(.62,.01,.02)*(.25+1.1*k*k),smoothstep(.12,.5,uBlood));c=mix(c,vec3(.6,.52,.38),uDecay*.9);gl_FragColor=vec4(c,smoothstep(.22,.55,k)*.95);}` });
   const fp = []; for (let i = 0; i <= 26; i++) { const t = i / 26; fp.push(new T.Vector3(0, 6.75 - 6.95 * Math.pow(t, 1.7), 2.25 + 1.2 * Math.pow(t, .55))); }
   const fg = new T.TubeGeometry(new T.CatmullRomCurve3(fp), 40, .42, 14); { const u = fg.attributes.uv; for (let i = 0; i < u.count; i++) { const a = u.getX(i), b = u.getY(i); u.setXY(i, b, 1 - a); } } S.add(new T.Mesh(fg, fallM));
   // Dais, throne halo of giant cutlery, curtains, and the king.

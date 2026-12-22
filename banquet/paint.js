@@ -62,7 +62,7 @@ function brushTexture() {
   g.putImageData(d, 0, 0);
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
-export const U = { uBr: { value: brushTexture() }, uBoil: { value: new T.Vector2() }, uDecay: { value: 0 }, uT: { value: 0 } };
+export const U = { uBr: { value: brushTexture() }, uBoil: { value: new T.Vector2() }, uDecay: { value: 0 }, uBlood: { value: 0 }, uT: { value: 0 } };
 
 // Lambert light plus object-space bristles, colour drift, flecks, ink edge, and paint that peels to bare canvas.
 export function paintMat(o = {}) {
@@ -79,7 +79,7 @@ export function paintMat(o = {}) {
       #endif
       vW=(modelMatrix*wq).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform vec2 uBoil; uniform float uDecay,uT,uS; uniform vec3 uC2,uK;
+      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform vec2 uBoil; uniform float uDecay,uBlood,uT,uS; uniform vec3 uC2,uK;
       vec4 tri(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?texture2D(uBr,p.xz):n.x>n.z?texture2D(uBr,p.zy):texture2D(uBr,p.xy);}
       ${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -91,6 +91,8 @@ export function paintMat(o = {}) {
       .replace('#include <opaque_fragment>', `
       float rim=1.-abs(dot(normalize(vViewPosition),normal));
       outgoingLight*=1.-uK.z*smoothstep(.72,.95,rim+.25*(b1.r-.5));
+      vec4 bd=tri(vW*vec3(.23,.09,.23)+.41,vON);float bw=bd.g+.22*(b1.r-.5);float bl=smoothstep(.0,.03,bw-(.98-.42*uBlood))*step(.01,uBlood);
+      outgoingLight=mix(outgoingLight,vec3(.30,.002,.008)*(.35+1.1*b1.r)*(.35+1.6*clamp(dot(outgoingLight,vec3(.4)),0.,.8)),bl);
       vec4 pe=tri(vW*vec3(.13,.05,.13),vON); float pk=pe.g+.18*(b1.r-.5);
       float bare=1.-smoothstep(-.02,.012,pk-uDecay*1.25+.12);
       float edge=smoothstep(.10,.0,abs(pk-uDecay*1.25+.10))*step(.01,uDecay);
@@ -105,7 +107,7 @@ export function paintMat(o = {}) {
 }
 
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const COMMON = `varying vec2 v;uniform sampler2D a,b;uniform vec2 px;uniform float fr,melt,gone,deca,t,dark;
+const COMMON = `varying vec2 v;uniform sampler2D a,b;uniform vec2 px;uniform float fr,melt,gone,deca,t,dark,gore;
 float h1(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 vec3 tone(vec3 c){c=max(c,0.);float m=max(c.r,max(c.g,c.b));c=mix(c,vec3(m),smoothstep(.5,3.,m)*.45);c+=dot(c,vec3(.2,.6,.2))*vec3(.05,.045,.04);c=1.-exp(-c*1.12);return pow(c,vec3(1./2.2));}`;
 
@@ -113,7 +115,7 @@ export class Painter {
   constructor(r) {
     this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.sc = new T.Scene().add(this.q); this.q.frustumCulled = false;
-    this.u = { a: { value: null }, b: { value: null }, br: U.uBr, px: { value: new T.Vector2() }, fr: { value: 0 }, melt: { value: 0 }, gone: { value: 0 }, dark: { value: 0 }, deca: U.uDecay, t: U.uT, sz: { value: 1 } };
+    this.u = { a: { value: null }, b: { value: null }, br: U.uBr, px: { value: new T.Vector2() }, fr: { value: 0 }, melt: { value: 0 }, gone: { value: 0 }, dark: { value: 0 }, gore: { value: 0 }, deca: U.uDecay, t: U.uT, sz: { value: 1 } };
     const M = f => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: COMMON + f, uniforms: this.u, depthTest: false, depthWrite: false });
     // Local stroke direction from a smoothed structure tensor.
     this.mO = M(`float L(vec2 o){return dot(tone(texture2D(a,v+o*px*2.5).rgb),vec3(.35,.5,.15));}
@@ -124,10 +126,10 @@ export class Painter {
     this.mS = M(`uniform sampler2D br;uniform float sz;
     void lay(float s,float seed,float keep,vec2 P,vec3 ref,inout vec3 col,inout float H){
      vec2 g=P/s,id=floor(g);float best=-1.;vec3 bc=col;float bh=H;
-     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=id+vec2(x,y);float k=h1(c+seed),k2=h1(c.yx+seed*1.7+fr*3.1);
+     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=id+vec2(x,y);float k=h1(c+seed),k2=h1(c.yx+seed*1.7);
       float pr=h1(c*1.3+seed+7.);if(pr<best)continue;
-      vec2 ce=(c+.5+.55*(vec2(k,k2)-.5))*s;vec2 uv=ce*px;vec4 o=texture2D(b,uv);
-      float an=.5*atan(o.y*2.-1.,o.x*2.-1.);an=mix(.35+.9*(k-.5),an,step(.06,o.z))+.35*(k2-.5);
+      vec2 ce=(c+.5+.5*(vec2(k,k2)-.5)+.13*vec2(sin(t*(.7+k)+k2*6.28),cos(t*(.8+k2)+k*6.28)))*s;vec2 uv=ce*px;vec4 o=texture2D(b,uv);
+      float an=.5*atan(o.y*2.-1.,o.x*2.-1.);an=mix(.35+.9*(k-.5),an,step(.06,o.z))+.35*(k2-.5)+.10*sin(t*(.6+k2)+k*9.);
       vec2 d=(P-ce)/s;vec2 e=vec2(cos(an)*d.x+sin(an)*d.y,-sin(an)*d.x+cos(an)*d.y);
       e.y+=.18*e.x*e.x*(k-.5)*4.;
       float bri=texture2D(br,vec2(e.x*.10+k,e.y*.16+k2)).r;
@@ -144,12 +146,13 @@ export class Painter {
      vec4 s=texture2D(a,uv);vec2 q=px*1.1;
      float hx=texture2D(a,uv+vec2(q.x,0)).a-texture2D(a,uv-vec2(q.x,0)).a,hy=texture2D(a,uv+vec2(0,q.y)).a-texture2D(a,uv-vec2(0,q.y)).a;
      vec3 c=s.rgb;float rel=(-hx+hy);c*=1.+.17*rel;c+=.10*max(rel-.3,0.);
-     vec4 g1=texture2D(br,uv*vec2(1.7,1.)*1.1+.13*fr);c*=.80+.42*g1.r;c=mix(c,c*vec3(.55,.75,.95)+vec3(.0,.012,.03),smoothstep(.55,.8,g1.g)*.45);
+     vec4 g1=texture2D(br,uv*vec2(1.7,1.)*1.1+.02*vec2(sin(t*.21),cos(t*.17)));c*=.80+.42*g1.r;c=mix(c,c*vec3(.55,.75,.95)+vec3(.0,.012,.03),smoothstep(.55,.8,g1.g)*.45);
      float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.10);c=mix(c,c*c*(3.-2.*c),.55);
      c=mix(c,vec3(.02,.07,.08),(1.-smoothstep(0.,.22,l))*.35);
      vec2 w=v/px/sz;float cv=sin(w.x*2.1)*sin(w.y*2.1);c*=1.+.03*cv;
      vec2 e=v-.5;c*=1.-.75*smoothstep(.25,.85,dot(e,e)*1.9);
      {float lm=dot(c,vec3(.3,.5,.2));vec3 nc=vec3(.10,.17,.34)*lm*1.15+vec3(.45,.0,.015)*smoothstep(.30,.75,c.r-max(c.g,c.b))*.55;c=mix(c,nc*(1.-.5*smoothstep(.1,.5,dot(e,e)*2.)),dark);}
+     {float gg=texture2D(br,vec2(v.x*.8,v.y*.35+.12*gore)).g+.5*texture2D(br,v*vec2(2.3,.5)).g-.9*dot(e,e)*2.4;float gm=smoothstep(.02,-.03,gg-.62*gore+.05)*step(.01,gore);c=mix(c,vec3(.34,.0,.012)*(.45+.9*n2.r),gm*.94);}
      vec3 paper=vec3(.86,.79,.64)*(.93+.05*cv+.09*n2.r);
      float g=smoothstep(gone*1.3-.18,gone*1.3,texture2D(br,v*vec2(1.1,.6)).g);c=mix(paper,c,gone<.001?1.:g);
      gl_FragColor=vec4(c,1.);}`);
