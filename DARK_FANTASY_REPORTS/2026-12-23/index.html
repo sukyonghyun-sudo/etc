@@ -69,6 +69,9 @@
 <li><b>쌍검 뒤 다듬기</b>: 스킬에서 두 칼 궤적, 기본 공격 설명이 무기마다 맞게(철퇴·낫·쌍검에서 틀렸음), 쌍검 ↔ 다른 무기 교체 때 손 튐.</li>
 <li><b>쌍검 리치</b> (DM 05:56 "칼길이를 코드로 좀 늘려서 리치를 좀 늘려봐"): 칼날만 1.4배(0.67 → 0.94 m, 손잡이 그대로), 맞는 거리 2.7 → 2.95 m(5타 3.15 m). <code>?dualblade=1</code> 예전.</li>
 <li><b>걷는 적 발이 순간 튀던 것</b>: 걷기 동작 8종이 고리로 안 이어져 감길 때마다 발이 0.1~0.5 m 점프 + 12-12 다리 보정이 경계에서 딱 켜지고 꺼짐 → 둘 다 고침(<code>?seamold</code> <code>?legold</code> 예전).</li>
+<li><b>맞는 반응 검수(07:1x)</b>: 무기 4종 × 적 13종, 칼이 몸에 닿는 순간 = 피해 순간(차이 ±0.06 s). 쌍검 1~4타에 적이 칼 반대 방향으로 밀리던 것 고침(<code>?dualpushold</code>).</li>
+<li><b>성기사·처형인 왼손 튐(07:3x)</b>: 내려찍기 직후 왼손이 손잡이에서 떨어졌다 한 프레임에 붙던 것 고침(<code>?hlrtold</code>). 적 16종 튐 0.</li>
+<li><b>칼이 자기 몸을 뚫던 것(08:0x)</b>: 성기사·처형인 3타 칼이 가슴 속 20~30 cm, 성전기사 2타 칼이 투구 속 → 손목을 돌려 몸 밖으로(<code>?bclrold</code>). 그림 8.</li>
 </ul>
 
 <h2>2. 이번 작업의 요구사항</h2>
@@ -100,6 +103,8 @@
 <figure><video src="../2026-12-22/img/d007_eater_side.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 4. 시체 포식자 달려들어 물기(예전/지금)</figcaption></figure>
 <figure><img src="../2026-12-22/img/dual_blade_len.jpg" style="max-width:100%" alt=""><figcaption>그림 6. 쌍검 칼 길이: 위 예전, 아래 지금(대기·달리기·1타·5타)</figcaption></figure>
 <figure><img src="../2026-12-22/img/foot_seam.jpg" style="max-width:100%" alt=""><figcaption>그림 7. 걷기 동작이 다시 감기는 순간 옆에서 12장(줄마다 old/new): 파수병·성가대·종지기·목매단 것·무덤 파는 자·보스. old는 5→6장에서 발 자세가 확 바뀜. 발 튐 최대: 보스 0.61→0.20 m, 무덤 0.54→0.40, 종지기 0.45→0.17</figcaption></figure>
+<figure><img src="../2026-12-22/img/selfclip.jpg" style="max-width:100%" alt=""><figcaption>그림 8. 칼이 자기 몸을 뚫던 것: 위 두 줄 성기사 3타(예전/지금, 뒤·옆·위), 아래 두 줄 성전기사 2타(예전/지금)</figcaption></figure>
+<figure><img src="../2026-12-22/img/knight_lhand_hold.jpg" style="max-width:100%" alt=""><figcaption>그림 9. 성기사 내려찍기 직후 왼손: 위 예전(멈춤 중 왼손이 손잡이에서 떨어짐), 아래 지금</figcaption></figure>
 <figure><video src="../2026-12-22/img/d009_holds.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 5. 공격 직전 멈춰 서 있던 것(위 예전, 아래 지금)</figcaption></figure>
 
 <h2>8. 기존 기능에 미친 영향·회귀 검사</h2>
@@ -107,6 +112,7 @@
 
 <h2>9. 발견한 문제와 해결 여부</h2>
 <ul>
+<li>해결(07:1x~08:0x 추가): 쌍검 밀림 방향(D-016), 성기사·처형인 왼손 튐(D-017), 칼이 자기 몸 뚫음(D-018). 미검증: 무기가 몸 메시에 붙은 4종(파수병·종지기·고행자·무덤 파는 자)의 칼·삽이 몸을 지나는지(사진상 가려져 안 보이거나 작음).</li>
 <li>해결(07:0x 추가): 걷는 적 발 튐(D-014 동작 이음매, D-015 다리 보정 경계), 쌍검 리치. 미검증: 디딘 발이 땅에서 미끄러지는 속도.</li>
 <li>해결: 왼칼이 아주 작게 보임(임시 변수 덮어쓰기), 주먹이 가드 위를 쥠, 쌍검 교체 손 튐, 스킬에서 왼칼 궤적 없음, 기본 공격 설명이 대검 고정.</li>
 <li>결정 대기: 등급 금빛(7번), 구울이 주인공을 가림(11번).</li>
