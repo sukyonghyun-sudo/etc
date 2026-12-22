@@ -104,13 +104,36 @@ export async function extract(video, { quality = 'full', people = 1, fingers = t
       for (let g = main, k = main - 1; k >= 0; k--) fits(runs[k].at(-1), runs[g][0]) ? g = k : bad.push(...runs[k]);
       for (const i of bad) { o.ok[i] = 0; o.handOk.L[i] = o.handOk.R[i] = 0; }
     }
+    // Rolls, falls and flips: the tracker expects an upright person and, once wrong, stays wrong. Look at those frames again turned
+    // four ways and keep the readings that agree with each other and join up over time.
+    const hopeless = new Set(); if (sharp) for (const o of out) {
+      const doubt = suspects(o); if (!doubt.length) continue;
+      zoom ||= (await make(PoseLandmarker, { baseOptions: { modelAssetBuffer: pb.slice() }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .4, minPosePresenceConfidence: .5 }))[0];
+      const Q = 512, tn = new OffscreenCanvas(Q, Q), tx = tn.getContext('2d'), R = body(o), picks = new Map(); let c = 0, was = null;
+      for (const i of doubt) {
+        if (signal.stop) return null; let k = 0; while (!o.ok[i - k] && !o.ok[i + k] && k < n) k++; const ref = o.ok[i - k] ? i - k : i + k, xs = [], ys = [];
+        for (const j of [11, 12, 23, 24, 25, 26]) { xs.push(o.image[(ref * 33 + j) * 2] * W); ys.push(o.image[(ref * 33 + j) * 2 + 1] * H); }
+        const [mx, my] = was && was.i === i - 1 ? was.c : [mid(xs), mid(ys)], sz = R * 2.1, list = [];
+        if (o.ok[i]) list.push({ im: o.image.slice(i * 66, i * 66 + 66), wd: o.world.slice(i * 99, i * 99 + 99), vis: o.vis.slice(i * 33, i * 33 + 33), old: true });
+        await seek(video, Math.min(video.duration - 1e-3, from + (i + .5) / fps));
+        for (const [co, si] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+          tx.setTransform(1, 0, 0, 1, 0, 0); tx.fillStyle = '#777'; tx.fillRect(0, 0, Q, Q); const g = Q / sz; tx.setTransform(co * g, si * g, -si * g, co * g, Q / 2 - g * (co * mx - si * my), Q / 2 - g * (si * mx + co * my)); tx.drawImage(video, 0, 0);
+          const z = zoom.detect(tn); if (!z.landmarks.length) continue; const e = { im: new Float32Array(66), wd: new Float32Array(99), vis: new Float32Array(33) };
+          z.landmarks[0].forEach((p, j) => { const x = (p.x - .5) * sz, y = (p.y - .5) * sz, w = z.worldLandmarks[0][j]; e.im.set([(mx + co * x + si * y) / W, (my - si * x + co * y) / H], j * 2); e.wd.set([co * w.x + si * w.y, -si * w.x + co * w.y, w.z], j * 3); e.vis[j] = p.visibility ?? 1; }); list.push(e);
+        }
+        const seen = list.filter(e => !e.old).map(e => [0, 1].map(d => mid([11, 12, 23, 24, 25, 26].map(j => e.im[j * 2 + d])) * (d ? H : W))); was = seen.length > 1 ? { i, c: [mid(seen.map(p => p[0])), mid(seen.map(p => p[1]))] } : null; // look next where most readings put the body
+        picks.set(i, list); onProgress({ stage: 'turn', i: ++c, n: doubt.length, p: c / doubt.length, eta: 0, delegate });
+      }
+      for (const [i, e] of choose(o, picks, R)) if (!e) { o.ok[i] = 0; o.handOk.L[i] = o.handOk.R[i] = 0; hopeless.add(out.indexOf(o) + '/' + i); } else if (!e.old) store(o, i, { lm: Array.from({ length: 33 }, (_, j) => ({ x: e.im[j * 2], y: e.im[j * 2 + 1], visibility: e.vis[j] })), wl: Array.from({ length: 33 }, (_, j) => ({ x: e.wd[j * 3], y: e.wd[j * 3 + 1], z: e.wd[j * 3 + 2] })), s: R * .3 / H }, video);
+      onFrame(n - 1, out);
+    }
     // Second pass: where someone was lost, zoom in around the nearest frame that did see them.
     const todo = []; out.forEach(o => { for (const dir of [1, -1]) for (let i = dir > 0 ? 1 : n - 2; i >= 0 && i < n; i += dir) if (!o.ok[i] && (o.ok[i - dir] || todo.some(t => t[0] === o && t[1] === i - dir && t[2] === dir))) todo.push([o, i, dir]); });
     if (todo.length) {
-      [zoom] = await make(PoseLandmarker, { baseOptions: { modelAssetBuffer: pb.slice() }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .4, minPosePresenceConfidence: .5 });
+      zoom ||= (await make(PoseLandmarker, { baseOptions: { modelAssetBuffer: pb.slice() }, runningMode: 'IMAGE', numPoses: 1, minPoseDetectionConfidence: .4, minPosePresenceConfidence: .5 }))[0];
       const zc = new OffscreenCanvas(512, 512), zx = zc.getContext('2d'); let c = 0;
       for (const [o, i, dir] of todo) {
-        if (signal.stop) return null; c++; if (o.ok[i] || !o.ok[i - dir]) continue;
+        if (signal.stop) return null; c++; if (o.ok[i] || !o.ok[i - dir] || hopeless.has(out.indexOf(o) + '/' + i)) continue;
         const P = k => [o.image[((i - dir) * 33 + k) * 2] * W, o.image[((i - dir) * 33 + k) * 2 + 1] * H], xs = [], ys = []; for (let k = 0; k < 33; k++) { const [x, y] = P(k); xs.push(x); ys.push(y); }
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), sz = Math.max(x1 - x0, y1 - y0) * 1.5, px = (x0 + x1) / 2 - sz / 2, py = (y0 + y1) / 2 - sz / 2;
         await seek(video, Math.min(video.duration - 1e-3, from + (i + .5) / fps)); zx.fillStyle = '#777'; zx.fillRect(0, 0, 512, 512); zx.drawImage(video, px, py, sz, sz, 0, 0, 512, 512);
@@ -133,4 +156,43 @@ export async function extract(video, { quality = 'full', people = 1, fingers = t
         }
     }
   } finally { pose?.close(); hands?.close(); zoom?.close(); }
+}
+
+const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1], KEY = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+// How big the person is on screen: a generous median of the longest side.
+function body(o) {
+  const a = []; for (let i = 0; i < o.n; i++) if (o.ok[i]) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const k of KEY) { const x = o.image[(i * 33 + k) * 2] * o.w, y = o.image[(i * 33 + k) * 2 + 1] * o.h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } a.push(Math.max(x1 - x0, y1 - y0)); }
+  a.sort((x, y) => x - y); return a.length ? a[Math.floor(a.length * .9)] : o.h / 2;
+}
+// Frames where the trunk is far from upright, the person was lost, or the pose leaps; with a margin on both sides.
+export function suspects(o) {
+  const { n, fps } = o, bad = new Uint8Array(n), pad = Math.round(fps * .15); let last = -1;
+  for (let i = 0; i < n; i++) {
+    let b = !o.ok[i]; if (!b) { const g = (p, q, d) => (o.world[(i * 33 + p) * 3 + d] + o.world[(i * 33 + q) * 3 + d]) / 2, x = g(11, 12, 0) - g(23, 24, 0), y = g(23, 24, 1) - g(11, 12, 1), z = g(11, 12, 2) - g(23, 24, 2); b = Math.atan2(Math.hypot(x, z), y) > .96; last = i; }
+    if (b) bad.fill(1, Math.max(0, i - pad), Math.min(n, i + pad + 1));
+  }
+  return last < 0 ? [] : Array.from({ length: n }, (_, i) => i).filter(i => bad[i]);
+}
+// Upside down, left and right are easily confused: offer every reading with the sides exchanged as well.
+const PAIR = [0, 4, 5, 6, 1, 2, 3, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17, 20, 19, 22, 21, 24, 23, 26, 25, 28, 27, 30, 29, 32, 31];
+function mirror(e) { const r = { im: new Float32Array(66), wd: new Float32Array(99), vis: new Float32Array(33), own: e.own + .01 }; PAIR.forEach((s, k) => { for (let d = 0; d < 2; d++) r.im[k * 2 + d] = e.im[s * 2 + d]; for (let d = 0; d < 3; d++) r.wd[k * 3 + d] = e.wd[s * 3 + d]; r.vis[k] = e.vis[s]; }); return r; }
+// Best chain of readings: close to the other readings of the same frame, clearly seen, and moving no more than needed.
+const BEND = .8, SKIP = 1.2; // prices for a sudden bend and for giving up on a frame
+export function choose(o, picks, R) {
+  const gap = (a, b) => { let s = 0; for (const k of KEY) s += Math.min(.5, Math.hypot((a.im[k * 2] - b.im[k * 2]) * o.w, (a.im[k * 2 + 1] - b.im[k * 2 + 1]) * o.h) / R) + .5 * Math.min(.5, Math.hypot(a.wd[k * 3] - b.wd[k * 3], a.wd[k * 3 + 1] - b.wd[k * 3 + 1], a.wd[k * 3 + 2] - b.wd[k * 3 + 2]) / 1.7); return s / KEY.length; };
+  const trunk = e => { const w = e.wd, v = [0, 1, 2].map(d => w[33 + d] + w[36 + d] - w[69 + d] - w[72 + d]), l = Math.hypot(...v) || 1; return v.map(x => x / l); }, bend = (a, b) => { const p = a.dir ||= trunk(a), q = b.dir ||= trunk(b); return BEND * (1 - p[0] * q[0] - p[1] * q[1] - p[2] * q[2]); }; // a trunk does not snap round between two pictures
+  const held = i => [{ im: o.image.slice(i * 66, i * 66 + 66), wd: o.world.slice(i * 99, i * 99 + 99), vis: o.vis.slice(i * 33, i * 33 + 33), old: true, own: 0 }];
+  const out = new Map(), at = [...picks.keys()].filter(i => picks.get(i).length);
+  for (let a = 0; a < at.length;) {
+    let b = a; while (b + 1 < at.length && at[b + 1] - at[b] < 3) b++;
+    const seq = at.slice(a, b + 1).map(i => { const L = picks.get(i); for (const e of L) { e.own = 0; for (const f of L) if (f !== e) e.own += gap(e, f) / Math.max(1, L.length - 1); let v = 0; for (const k of KEY) v += e.vis[k] / KEY.length; e.own += .25 * (1 - v); } return [i, L.concat(L.map(mirror))]; });
+    if (at[a] > 0 && o.ok[at[a] - 1] && !picks.has(at[a] - 1)) seq.unshift([at[a] - 1, held(at[a] - 1)]); if (at[b] < o.n - 1 && o.ok[at[b] + 1] && !picks.has(at[b] + 1)) seq.push([at[b] + 1, held(at[b] + 1)]);
+    // a frame with nothing believable may be skipped, at a price; it is filled in from its neighbours later
+    const T = seq.length, cost = [], back = []; let end = [1e9, 0, 0];
+    for (let t = 0; t < T; t++) { const from = []; cost.push(seq[t][1].map((e, j) => { let m = t * SKIP; from[j] = null; for (let u = t - 1; u >= Math.max(0, t - 5); u--) { const w = 1.5 / (seq[t][0] - seq[u][0]), miss = (t - u - 1) * SKIP; seq[u][1].forEach((f, q) => { const c = cost[u][q] + miss + w * gap(e, f) + bend(e, f); if (c < m) { m = c; from[j] = [u, q]; } }); } return m + e.own; })); back.push(from); }
+    for (let t = 0; t < T; t++) cost[t].forEach((c, q) => { c += (T - 1 - t) * SKIP; if (c < end[0]) end = [c, t, q]; });
+    for (const [i] of seq) if (picks.has(i)) out.set(i, null); for (let at = [end[1], end[2]]; at; at = back[at[0]][at[1]]) { const [i, L] = seq[at[0]]; if (picks.has(i)) out.set(i, L[at[1]]); }
+    a = b + 1;
+  }
+  return out;
 }

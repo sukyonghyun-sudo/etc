@@ -2,6 +2,7 @@
 // and uses what is known about each of those actions to correct the captured motion. Plain rules, no extra model.
 import * as THREE from 'three';
 import { fk, fkBuffers } from './rig.js';
+import { findActions, shapeActions } from './action.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, { min, max, abs, hypot, round } = Math;
 const clamp = (x, a, b) => min(b, max(a, x)), sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -11,6 +12,8 @@ export const INTENTS = {
   stand: ['서 있기', '발을 바닥에 고정하고 허리 기울기를 바로잡음'], bow: ['허리 숙이기', '발을 고정하고 허리 기울기를 바로잡음'], squat: ['몸 낮추기', '두 발을 바닥에 고정'],
   punch: ['지르기', '가장 빠른 순간을 살리고 맞는 순간 팔을 끝까지 폄'], kick: ['발차기', '맞는 순간 다리를 펴고 딛는 발을 고정'], slash: ['베기', '검이 지나는 길을 한 면 위의 매끈한 호로 정리'],
   grip: ['양손으로 쥐기', '두 손 간격을 일정하게 유지'], guard: ['겨눔 자세', '다음 공격 전까지 자세를 안정시킴'],
+  roll: ['구르기', '한 방향으로 끝까지 돌고 몸이 바닥에서 뜨지 않음'], flip: ['공중제비', '한 방향으로 끝까지 돎'], spin: ['돌기', '도중에 되돌아가지 않고 한 방향으로 돎'], dodge: ['피하기', '빠르게 출발하고 멈추는 속도를 살림'],
+  fall: ['쓰러지기', '몸이 바닥에서 뜨지 않음'], lie: ['누워 있기', '몸을 바닥과 나란하게 붙임'], rise: ['일어나기', '몸이 바닥에서 뜨지 않음'],
   clasp: ['손 모으기', '떨어져 있던 두 손을 맞붙임'], accent: ['뻗고 멈추기', '멈춘 순간 팔을 딱 고정'],
 };
 const smooth = (a, s) => { const n = a.length, R = Math.ceil(s * 3); return a.map((_, i) => { let t = 0, w = 0; for (let k = -R; k <= R; k++) { const j = i + k; if (j < 0 || j >= n) continue; const g = Math.exp(-.5 * (k / s) ** 2); t += g * a[j]; w += g; } return t / w; }); };
@@ -30,7 +33,14 @@ export function recognise(raw, vis, clip, upperOnly, combat, quick, hilt) {
   const size = median(ok.map(i => d2(md(im(i, 11), im(i, 12)), md(im(i, 23), im(i, 24))))) || 1, shW = median(ok.map(i => d2(im(i, 11), im(i, 12))).concat(size * .45));
   const lean = P.map(p => { const x = p.LeftUpLeg.clone().sub(p.RightUpLeg), l = hypot(x.x, x.z) || 1, d = p.Neck.clone().sub(p.Hips); return Math.atan2((-x.z * d.x + x.x * d.z) / l, d.y) * DEG; });
   const knee = (p, s) => p[s + 'Leg'].clone().sub(p[s + 'UpLeg']).angleTo(p[s + 'Foot'].clone().sub(p[s + 'Leg'])) * DEG;
-  const busy = new Uint8Array(n), kicks = combat && !upperOnly ? findKicks(quick ? world(quick) : P, n, fps, S, knee) : [];
+  const busy = new Uint8Array(n);
+  if (combat && !upperOnly) { // tumbling, falling and turning first: the other rules expect someone on their feet
+    const foot = Array.from({ length: n }, (_, i) => max(...[0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 27, 28, 31, 32].map(k => im(i, k)[1])));
+    const A = findActions(raw, P, S, { lean: i => { const a = md(im(i, 11), im(i, 12)), b = md(im(i, 23), im(i, 24)); return Math.atan2(a[0] - b[0], b[1] - a[1]); }, hip: i => md(im(i, 23), im(i, 24))[0] / size * .5, air: (a, b) => { let c = 0; const p = max(0, a - 2), r = min(n - 1, b + 2); const big = max(size, ...[p, r].map(i => d2(md(im(i, 11), im(i, 12)), md(im(i, 23), im(i, 24))))); for (let i = a; i <= b; i++) if (foot[p] + (foot[r] - foot[p]) * (i - p) / (r - p) - foot[i] > big * .65) c++; /* against a floor line from before to after */ return c > (b - a) * .35; } });
+    out.push(...A.list); busy.set(A.busy);
+  }
+  const down = (a, b) => { for (let i = max(0, a); i <= min(n - 1, b); i++) if (busy[i]) return true; return false; };
+  const kicks = combat && !upperOnly ? findKicks(quick ? world(quick) : P, n, fps, S, knee) : [];
 
   if (!upperOnly) {
     // Walking and running: the feet swing past each other again and again.
@@ -45,7 +55,7 @@ export function recognise(raw, vis, clip, upperOnly, combat, quick, hilt) {
       if (!pk[a]) { a++; continue; } let b = a;
       while (pk[b + 1] && pk[b + 1].s !== pk[b].s && pk[b + 1].i - pk[b].i > fps * .17 && pk[b + 1].i - pk[b].i < fps * .95) b++;
       const g = pk.slice(a, b + 1), core = g.filter(p => !p.end), use = core.length >= 2 ? core : g, half = use.slice(1).map((p, k) => p.i - use[k].i), h = median(half);
-      if (g.length >= 3 && !kicks.some(z => z.at > g[0].i - 3 && z.at < g.at(-1).i + 3) && half.every(x => x < h * 1.6 && x > h * .6)) {
+      if (g.length >= 3 && !down(g[0].i, g.at(-1).i) && !kicks.some(z => z.at > g[0].i - 3 && z.at < g.at(-1).i + 3) && half.every(x => x < h * 1.6 && x > h * .6)) {
         const A = max(0, round(g[0].i - h * .6)), B = min(n - 1, round(g.at(-1).i + h * .6)), kn = []; for (let i = A; i <= B; i++) kn.push(max(knee(P[i], 'Left'), knee(P[i], 'Right'))); kn.sort((x, y) => x - y);
         const quick = h / fps < .43 && kn[Math.floor(kn.length * .85)] > 74;
         out.push({ type: quick ? 'run' : 'walk', a: A, b: B, peaks: use.map(p => ({ i: p.i, ph: p.s > 0 ? 0 : .5 })), half: h }); busy.fill(1, A, B + 1);
@@ -111,7 +121,7 @@ function fights(raw, vis, P, F, im, shW, busy, striking, out, S, hilt) {
       let at = a; for (let k = a; k <= min(n - 1, b + 1); k++) if (ext[k] > ext[at]) at = k; const gain = ext[at] - min(...ext.slice(a, at + 1));
       const c0 = mid(F[a]), A = F[a][s + 'Hand'].clone().sub(c0), Bv = F[b][s + 'Hand'].clone().sub(mid(F[b])), turn = A.angleTo(Bv) * DEG, face = F[at][s + 'Hand'].clone().sub(F[at][s + 'Arm']), level = abs(face.y) / (face.length() || 1);
       if (gain > .2 && ext[at] > .8 && level < .6 && at - a <= fps * .45 && turn < 75) out.push({ type: 'punch', a, b: max(b, at), at, side: s, v: v[i] });
-      else if (go > .45 && turn > 48 && v[i] > 2.1) cuts.push({ type: 'slash', a, b, at: i, side: s, v: v[i], go });
+      else if (go > .45 && turn > 48 && v[i] > 2.1 && !out.some(x => ['roll', 'flip', 'fall', 'lie', 'rise'].includes(x.type) && i >= x.a - fps * .5 && i <= x.b + fps * .7)) cuts.push({ type: 'slash', a, b, at: i, side: s, v: v[i], go });
     }
   }
   // Two hands on one hilt: they stay close while they travel.
@@ -126,11 +136,12 @@ function fights(raw, vis, P, F, im, shW, busy, striking, out, S, hilt) {
   const twin = c => cuts.some(x => x.side !== c.side && min(x.b, c.b) - max(x.a, c.a) > .5 * (c.b - c.a)); // both arms swinging apart: dancing, not cutting
   for (const c of cuts) { const g = grips.find(x => c.at >= x.a && c.at <= x.b); if (g) { c.both = true; if (kept.some(x => x.both && x.a <= c.b && x.b >= c.a)) continue; } else if (c.v < 3 || c.go < .7 || twin(c)) continue; if (out.some(x => x.type === 'punch' && x.side === c.side && x.a <= c.b && x.b >= c.a)) continue; kept.push(c); }
   // lifting the sword is the wind-up, not a cut: a cut ends lower or goes across
-  for (const c of kept) { const A = P[c.a][c.side + 'Hand'], Z = P[c.b][c.side + 'Hand'], dy = Z.y - A.y, flat = hypot(Z.x - A.x, Z.z - A.z); if (c.both && dy > .25 * S && dy > flat * .8) continue; out.push(c); }
+  for (const c of kept) { const A = P[c.a][c.side + 'Hand'], Z = P[c.b][c.side + 'Hand'], dy = Z.y - A.y, flat = hypot(Z.x - A.x, Z.z - A.z); const own = P[c.b][c.side + 'UpLeg'], rest = !c.both && Z.y < own.y + .08 * S && hypot(Z.x - own.x, Z.z - own.z) < .3 * S; if (rest || dy > .25 * S && dy > flat * .8) continue; out.push(c); }
   for (const s of out) if (s.type === 'punch' || s.type === 'slash') striking.fill(1, s.a, s.b + 1);
   if (grips.length) for (let i = out.length; i--;) if (out[i].type === 'punch' && grips.some(g => out[i].at >= g.a && out[i].at <= g.b)) { const p = out[i]; p.both = true; if (P[p.at][p.side + 'Hand'].y - P[p.a][p.side + 'Hand'].y > .18 * S || out.some((x, j) => j < i && x.type === 'punch' && x.both && x.a <= p.b && x.b >= p.a)) out.splice(i, 1); }
   // Guard: both hands up in front with bent arms, or a hilt held ready, on feet set apart.
-  const strikes = out.filter(s => ['punch', 'kick', 'slash'].includes(s.type)); if (!strikes.length) return;
+  for (let i = out.length; i--;) if (['punch', 'slash'].includes(out[i].type) && out.some(x => ['roll', 'flip', 'fall', 'lie', 'rise'].includes(x.type) && x.a <= out[i].b && x.b >= out[i].a)) out.splice(i, 1); // flailing on the way down
+  const strikes = out.filter(s => ['punch', 'kick', 'slash', 'dodge'].includes(s.type)); if (!strikes.length) return;
   const bent = (p, s) => p[s + 'ForeArm'].clone().sub(p[s + 'Arm']).angleTo(p[s + 'Hand'].clone().sub(p[s + 'ForeArm'])) * DEG;
   for (const [a, b] of runs(n, i => { const p = P[i], w = hypot(p.LeftFoot.x - p.RightFoot.x, p.LeftFoot.z - p.RightFoot.z) / S; return !busy[i] && !strikes.some(s => i >= s.a && i <= s.b) && w > .22 && (grips.some(g => i >= g.a && i <= g.b) || ['Left', 'Right'].every(s => bent(p, s) > 55 && p[s + 'Hand'].y > p.Hips.y + .22 * S)); }, fps * .25)) out.push({ type: 'guard', a, b });
 }
@@ -141,7 +152,7 @@ const get = (q, B, i, b, o) => o.fromArray(q, (i * B + b) * 4), put = (q, B, i, 
 // Before the floor pass: joint rotations only.
 export function shape(raw, clip, segs, k, upperOnly, quick, vis) {
   const { n, fps, rig, q } = clip, ix = rig.index, B = rig.bones.length, on = segs.filter(s => !s.off);
-  if (!upperOnly) level(clip, on, k); for (const s of on) if (s.type === 'walk' || s.type === 'run') gait(clip, s, k);
+  if (!upperOnly) { level(clip, on, k); shapeActions(clip, on, k, quick); } for (const s of on) if (s.type === 'walk' || s.type === 'run') gait(clip, s, k);
   const a = new Q(), m = new Q();
   if (quick) strikes(clip, on, quick, k, vis);
   for (const s of on) if (s.type === 'accent') for (const j of ARMS) {
@@ -255,7 +266,7 @@ function clasp(clip, s, k) {
     for (const [N, sg] of [['Left', 1], ['Right', -1]]) limbTo(rig, q, B, i, ARMS.map(j => N + j), wp[ix[N + 'Hand']].clone().addScaledVector(move, sg), wp, wq);
   }
 }
-function limbTo(rig, q, B, i, [un, ln, hn], target, wp, wq) {
+export function limbTo(rig, q, B, i, [un, ln, hn], target, wp, wq) {
   const ix = rig.index, u = ix[un], l = ix[ln], h = ix[hn], A = wp[u], E = wp[l], H = wp[h], a = E.distanceTo(A), b = H.distanceTo(E), d = target.clone().sub(A), D = clamp(d.length(), abs(a - b) + .01, (a + b) * .999); d.normalize();
   const pole = E.clone().sub(A); pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0).addScaledVector(d, d.y); pole.normalize();
   const c = (a * a + D * D - b * b) / (2 * a * D), nu = d.clone().multiplyScalar(c).addScaledVector(pole, Math.sqrt(max(0, 1 - c * c))), ne = nu.clone().multiplyScalar(a), nl = d.multiplyScalar(D).sub(ne).normalize();

@@ -149,7 +149,7 @@ $('run').onclick = async () => {
   try {
     const { extract } = await tracker(), nf = S.nativeFps > 11 && S.nativeFps < 250 ? S.nativeFps : 30, pick = $('fps').value, fps = pick === 'auto' ? nf / Math.ceil(nf / (S.params.combat ? 61 : 31)) : +pick || nf; // auto: a whole fraction of the video's own rate, so no picture repeats; strikes need up to 60
     const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, sharp: S.params.combat, from: a, to: b, signal: sig,
-      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
+      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'turn' ? `뒤집히거나 누운 자세를 여러 각도로 다시 보는 중 ${p.i} / ${p.n}` : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
     if (!tr) { S.tracks = old; toast('추출을 중지했습니다.'); return; }
     if (!tr.length) { S.tracks = []; problem('영상에서 사람을 찾지 못했습니다. 사람이 더 크게 보이는 구간을 고른 뒤 움직임 추출을 다시 눌러 주세요.'); return; }
     S.tracks = tr; S.who = 0; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; who(); panel(); report(); V.snap = true; resolve(); play();
@@ -167,7 +167,7 @@ function report() {
 
 // ---- clean-up panel ----
 const F = [
-  ['h', '동작 이해'], ['r', 'intent', '동작에 맞게 보정', 0, 100, 1, '%', '걷기, 점프 같은 동작을 알아보고 그 동작답게 고칩니다'], ['c', 'combat', '격투·검술 동작 찾기'], ['s', 'hilt', '무기 쥐는 법', [['auto', '알아서 판단'], ['two', '양손으로 쥠'], ['none', '한 손 또는 맨손']]], ['i'],
+  ['h', '동작 이해'], ['r', 'intent', '동작에 맞게 보정', 0, 100, 1, '%', '걷기, 점프 같은 동작을 알아보고 그 동작답게 고칩니다'], ['c', 'combat', '격투·액션 동작 찾기'], ['s', 'hilt', '무기 쥐는 법', [['auto', '알아서 판단'], ['two', '양손으로 쥠'], ['none', '한 손 또는 맨손']]], ['i'],
   ['h', '노이즈'], ['r', 'smooth', '떨림 제거', 0, 100, 1, '%', '멈춘 곳은 강하게, 빠른 동작은 약하게 알아서 조절합니다'], ['r', 'snap', '동작 절도', 0, 100, 1, '%', '높일수록 멈추는 자세가 딱 고정됩니다'], ['r', 'depthFix', '깊이 과장 보정', 0, 100, 5, '%', '앞으로 숙거나 무릎이 굽어 보이는 오차를 줄입니다'], ['c', 'mirror', '좌우 반전'], ['c', 'fingers', '손가락 동작 사용'],
   ['h', '발과 바닥'], ['r', 'footLock', '발 고정', 0, 100, 1, '%'], ['r', 'contactSens', '접지 민감도', 10, 120, 1, ''], ['c', 'floor', '바닥에 맞추기'], ['b', '접지 수정 되돌리기'],
   ['h', '이동과 카메라'], ['s', 'root', '이동', [['full', '영상대로 이동'], ['inplace', '제자리']]], ['r', 'pitch', '카메라 기울기 보정', -35, 35, .5, '°'], ['r', 'fov', '카메라 화각', 25, 100, 1, '°'], ['c', 'upperOnly', '상반신만 사용'],
