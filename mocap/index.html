@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <title>모션 캡처 스튜디오</title>
 <meta name="claude:search" content="A browser motion capture studio in Korean. Drop in a video of a person, or record a webcam, and it tracks body and fingers, shows the motion on a 3D mannequin beside the footage, and lets you clean it up on a timeline with smoothing, foot lock, pose fixes, trim and loop. Exports FBX, BVH, GLB and JSON animation for Blender, Unity and Unreal. Video to animation, markerless mocap.">
+<!-- blocks MediaPipe's usage logging; only the model download may leave the page -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://storage.googleapis.com">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
