@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Vale — 공격 중 왼손·오른손 손목 (2026-12-22 20:50)</title>
+<style>
+  :root { --bg: #0e0d0c; --panel: #181614; --line: #2c2824; --text: #d9d2c7; --dim: #9a9187; --accent: #8e2a22; --ok: #8fa67a; --warn: #c9a46a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 1.9rem; letter-spacing: .02em; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  h2 { font-size: 1.15rem; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h2::before { content: ""; display: inline-block; width: 4px; height: .95em; background: var(--accent); margin-right: 10px; vertical-align: -2px; }
+  h3 { font-size: 1rem; margin: 24px 0 8px; color: #e6ddcf; }
+  ul, ol { padding-left: 1.3em; margin: 8px 0; } li { margin: 5px 0; }
+  a { color: #c9a46a; }
+  code { font-size: .88em; background: #201d1a; padding: 1px 5px; border-radius: 3px; }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 10px 0; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #000; }
+  figcaption { padding: 10px 12px; font-size: .9rem; color: var(--dim); }
+  .links a { display: block; padding: 10px 12px; margin: 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; }
+  .note { background: var(--panel); border-left: 3px solid var(--accent); padding: 10px 14px; margin: 14px 0; }
+  .st { display: inline-block; font-size: .78rem; padding: 0 7px; border-radius: 3px; border: 1px solid var(--line); white-space: nowrap; }
+  .st.done { border-color: #4b5a3e; color: var(--ok); }
+  .st.part { border-color: #6b5a34; color: var(--warn); }
+  .st.no { border-color: var(--accent); color: #e0a29a; }
+  .st.chk { border-color: #4a4f5a; color: #a8b0c0; }
+  .bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; margin: 6px 0 2px; }
+  .bar span { display: block; height: 100%; }
+  .q { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+  .q b { color: #e6ddcf; }
+</style>
+<main>
+<h1>공격 중 손목 — 왼손까지</h1>
+<p class="sub">2026-12-22 20:50 · 19:53 보고의 "아직 안 된 것" 1번(공격 중 왼손 105~154°)과 2번(오른손 1타 끝 136°)</p>
+
+<h2>1. 작업 요약</h2>
+<p>공격 중 왼손이 토시(팔뚝 갑옷) 끝에서 떨어져 옆으로 나와 있던 것을 고쳤습니다. 이제 대기·달리기·3연타 모든 순간에 두 손이 토시 끝에서 나와 칼자루를 쥡니다. 오른손도 같이 좋아졌습니다.</p>
+
+<h2>2. 지시 원문</h2>
+<p>12-22 17:49 "왜 손이 분리되서 붙어잇어?", 17:52 "사람의 신체에 대한 이해가 없나" — 19:53 보고에서 남겨 둔 왼손 부분.</p>
+
+<h2>3. 원인 (측정으로 확인)</h2>
+<ul>
+<li><b>왼손 손목이 꺾이던 이유</b>: 주먹이 칼자루를 70°로만 쥐게 되어 있는데, 공격 중 왼팔 팔뚝은 칼자루와 거의 나란히(130~158°) 놓입니다. 주먹을 칼자루 둘레로 아무리 돌려도 60~87°가 남았습니다(<code>ghiltbend.js</code>로 잼).</li>
+<li><b>왼손 주먹을 돌리면 튀던 이유</b>(19:53엔 "추정"이었던 것): 세 가지를 찾았습니다. ① 공격 코드와 왼손 쥐기 코드가 손을 서로 다르게 놓아서, 같은 순간에 "가장 좋은 돌림"이 −150°와 +118°로 갈렸고, 둘 사이를 먼 쪽으로 돌아가며 손이 휘둘렸음(13 m/s). ② 팔이 다 펴지는 타격 순간, 손목을 팔 길이 안에 두는 제한이 주먹을 한 프레임에 140° 되돌렸음(17 m/s). ③ 맞는 동작 중 19프레임 동안 주먹을 안 돌리다가 다시 쥘 때 옛 값으로 한 번에 돌렸음(24.6 m/s).</li>
+</ul>
+
+<h2>4. 고친 것 (기본에 적용, 예전 동작 <code>?wrist=0</code>)</h2>
+<ul>
+<li>주먹이 칼자루 위에서 −15°~+40° 기울 수 있게 함(실제 손도 손잡이가 손바닥을 비스듬히 가로지르는 정도가 달라짐).</li>
+<li>주먹 돌림을 "칼 기준으로 손목선이 어디를 향하나"로 저장하고 짧은 쪽으로 부드럽게 따라가게 함 → ① 해결.</li>
+<li>팔 길이 제한에 걸리면 지난 프레임 돌림에서 필요한 만큼만 물러남 → ②는 손목 틈 없이 1프레임으로 줄어듦(아래 9번).</li>
+<li>주먹을 안 돌리는 동안엔 저장값이 보이는 손을 따라감 → ③ 해결.</li>
+<li>왼손 주먹도 공격 중에 돌림(초당 5 속도로 따라감).</li>
+</ul>
+
+<h2>5. 숫자 (손과 팔뚝이 어긋난 각도, 작을수록 좋음)</h2>
+<table><tr><th>순간</th><th>오른손 전 → 후</th><th>왼손 전 → 후</th></tr>
+<tr><td>대기</td><td>18 → 2</td><td>54 → 8</td></tr>
+<tr><td>달리기</td><td>54 → 38</td><td>60 → 7</td></tr>
+<tr><td>1타 위 / 타격 / 끝</td><td>68 / 85 / 136 → 47 / 55 / 53</td><td>148 / 132 / 76 → 68 / 86 / 72</td></tr>
+<tr><td>2타 위 / 타격 / 끝</td><td>89 / 114 / 75 → 52 / 97 / 32</td><td>105 / 155 / 105 → 53 / 78 / 64</td></tr>
+<tr><td>3타 위 / 타격 / 끝</td><td>70 / 110 / 131 → 40 / 78 / 80</td><td>129 / 145 / 135 → 29 / 54 / 63</td></tr>
+</table>
+<p>손목 틈(팔뚝 끝과 손 사이): 대검·철퇴·낫 3타 모두, 피격·구르기·스킬 모두 0 cm. 팔꿈치 비틀림 ±93° 이내.</p>
+
+<h2>6. 사진 — 기본 갑옷 손 확대 (왼쪽 3칸 전, 오른쪽 3칸 후; f 앞, r 오른쪽, l 왼쪽)</h2>
+<p>전: 달리기, 1타 끝, 2타 위·타격, 3타 타격·끝에서 토시 구멍이 비어 있고 손이 밖에 있음. 후: 손이 토시 끝에서 나와 칼자루를 쥠.</p>
+<img src="img/lefthand_1.jpg" alt="대기·달리기·1타 손 확대 전후" style="width:100%">
+<img src="img/lefthand_2.jpg" alt="2타·3타 손 확대 전후" style="width:100%">
+
+<h2>7. 사진 — 세트 A·B (후)</h2>
+<img src="img/lefthand_sets.jpg" alt="세트 A, B 손 확대" style="width:100%">
+<p>두 세트 모두 손이 토시에 붙어 있음. (오른쪽에서 본 2타 끝 등 몇 장은 어깨판이 카메라를 가려 손이 안 보임 — 손 문제 아님.)</p>
+
+<h2>8. 기존 기능 영향·회귀 검사</h2>
+<ul>
+<li>R1 스킬, R2 새 셰이더, R3 캔슬, R5 갤러리, R7 터치, R9 성전기사 타격(6회), 세트 기본: 모두 오류 0.</li>
+<li>R28 손목 틈(gwrist·gwristall): 모든 줄 0 cm.</li>
+<li>칼 궤적·튐(gswingspec): 1~3타, 회오리, 단타, 연타, 피격 모두 튐 없음. 골반 흔들림 ≤ 3.1 cm(예전과 같음).</li>
+<li>무기 쥐기 사진(gherogrip): 오류 0. 타격 시각·칼 궤적·세이브·인벤토리 안 건드림.</li>
+<li>새 검사: R48 <code>glhop.js</code>(왼손 속도, 예전보다 3 m/s 넘게 빠른 프레임 없음 — 예외 1곳), R49 <code>ghiltbend.js</code>.</li>
+</ul>
+
+<h2>9. 남은 문제</h2>
+<ul>
+<li>2타 타격 1프레임: 왼팔이 다 펴져 주먹 돌림을 지킬 수 없어 왼손이 그 프레임만 17 m/s(예전 10 m/s)로 돌아감. 손목이 벌어지는 것보다 낫다고 판단. 실제 속도에서 눈에 띄는지는 <b>미검증</b>.</li>
+<li>오른손 2타 타격 97°로 90°를 조금 넘음.</li>
+<li>대검을 머리 위로 든 2타 '위'는 앞·게임 카메라에서 팔이 가려짐 — 예전 동작도 같음(미해결).</li>
+<li><code>?stance=d</code>: 1타 위 오른손 127°, 1·2타 타격 왼손 98·102° 남음(기본 아님).</li>
+</ul>
+
+<h2>10. 다음 작업</h2>
+<ul>
+<li>결정 대기: 아침 보고 8개, 17:33 질문(① d를 기본으로 ② 칼 궤적 크게 ③ 생성 동작).</li>
+<li>답이 없으면: 머리 위 순간 팔 가림, <code>?stance=d</code> 손목.</li>
+</ul>
+</main></body></html>

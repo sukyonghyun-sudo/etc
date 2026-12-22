@@ -1169,3 +1169,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - Enemy weapon grips K21 (7424352): hilt seated in the fist, left hand on the hilt, blade on the hero at damage; new check R44, FAILs 32→4. Boss damage times moved (`?bosshit=0` old). Warden, digger open; flagellant not measured.
 - Morning report: `DARK_FANTASY_REPORTS/2026-12-22/index.html`, 8 numbered decisions.
 - 12-22 19:40 K23 손·토시 분리 + 대기 d 왼팔: 팔 풀이 `_wrist`(기본 켬), d 칼자루 이동, 검사 R46·R47. 보고서 `DARK_FANTASY_REPORTS/2026-12-22/hands.html`. 남은 것: 공격 중 왼손 손목 105~154°.
+- 12-22 20:50 K23 공격 중 왼손: 주먹 기울이기 + 돌림 칼 기준 저장 + 도달 제한 물러남 + 왼손 돌림 기본 켬. 왼손 공격 29~86°(전 76~155), 오른손 31~97°(전 68~136), 손목 틈 0, 튐 없음(2타 타격 1프레임 예외). 보고서 2026-12-22/lefthand.html.

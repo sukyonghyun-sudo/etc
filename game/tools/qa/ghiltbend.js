@@ -1,0 +1,14 @@
+// R49 (12-22 K23) // At each strike moment: for each hand, the hilt's angle to the forearm (thF) and to the palm's own wrist line (thX). A turn of the fist about the hilt
+// cannot bring the wrist line nearer the forearm than |thX - thF|: that much bend is left whatever the roll (lower bound, lb).
+const { open } = require('./lib'); const [, , QX = ''] = process.argv;
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed' + QX, width: 640, height: 360 }); await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = document.getElementById('cfy'); if (c && c.offsetParent) c.click(); }); await step(30); await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; }); await step(60);
+  const atk = await p.evaluate(() => __dbg.ATK.map(a => ({ hit: a.hit, tB: a.sw.tB, tC: a.sw.tC })));
+  const meas = () => p.evaluate(() => { const D = __dbg, T = D.THREE, P = D.player, tk = P.rig.tk, am = D.LOOK.arms.meshes.find(o => o.isSkinnedMesh), sk = am.skeleton; P.root.updateMatrixWorld(true);
+    const bp = k => new T.Vector3().setFromMatrixPosition(sk.boneInverses[k].clone().invert()); const sw = P.rig.sword, A = new T.Vector3().setFromMatrixColumn(sw.matrixWorld, 1).normalize(); const o = {};
+    for (const s of ['R', 'L']) { const fa = tk['arm' + s], pa = tk['palm' + s], kf = sk.bones.indexOf(fa), kp = sk.bones.indexOf(pa), f0 = bp(kp).sub(bp(kf)).normalize(); const q = new T.Quaternion(); new T.Matrix4().multiplyMatrices(pa.matrixWorld, sk.boneInverses[kp]).decompose(new T.Vector3(), q, new T.Vector3());
+      const X = f0.clone().negate().applyQuaternion(q), F = new T.Vector3().setFromMatrixPosition(fa.matrixWorld).sub(new T.Vector3().setFromMatrixPosition(pa.matrixWorld)).normalize(); const thX = X.angleTo(A) * 57.3, thF = F.angleTo(A) * 57.3; o[s] = [Math.round(thX), Math.round(thF), Math.round(Math.abs(thX - thF)), Math.round(X.angleTo(F) * 57.3)]; } return o; });
+  const out = {}; await p.evaluate(() => { const P = __dbg.player; P.root.rotation.y = P.aimYaw = 0.6; }); await step(90, 1 / 60); out.idle = await meas();
+  for (const k of [0, 1, 2]) { await p.evaluate(() => { const P = __dbg.player; P.root.rotation.y = P.aimYaw = 0.6; }); await step(40, 1 / 60); await p.evaluate(k => { __dbg.player.combo = k; __dbg.strike(k); }, k); let at = 0;
+    for (const [lab, t] of [['top', atk[k].hit - atk[k].tB], ['hit', atk[k].hit], ['thru', atk[k].hit + atk[k].tC]]) { const f = Math.round(t * 60); await step(f - at, 1 / 60); at = f; out['s' + k + lab] = await meas(); } await step(70, 1 / 60); }
+  console.log('moment   [thX thF lb now]  R | L'); for (const [k, v] of Object.entries(out)) console.log(k.padEnd(7), JSON.stringify(v.R), JSON.stringify(v.L)); console.log('errs', errs.length); await b.close(); })();
