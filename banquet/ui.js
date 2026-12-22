@@ -32,6 +32,7 @@ export function clash(st, G) { const out = {}; for (const g of G) { const c = g.
 // What to do next, in one line, with an arrow when it is a place.
 export function goal(st, G) {
   const body = G.filter(g => g.dead && !g.seen && g.dt > 2)[0], lords = G.filter(g => g.lord && !g.beast), men = lords.filter(g => !g.dead), told = lords.filter(g => st.claims[g.i]).length;
+  if (st.dead > 6) return { t: '음악이 멈추기 전에 살인자를 고발한다' };
   if (body) return { t: `${body.name}의 시신을 살핀다`, at: body.fx.pool.position };
   if (Object.keys(clash(st, G)).length) return { t: '알리바이가 어긋난 신사를 고발한다' };
   if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `신사들에게 알리바이를 묻는다 (${told}/${lords.length})` };
