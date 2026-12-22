@@ -31,9 +31,10 @@
     <div class="row"><button id="pick" class="main">영상 열기</button><button id="cam">웹캠 녹화</button><span id="meta"></span></div>
   </section>
   <section id="view" aria-label="3D 결과">
-    <div id="vp"></div>
+    <div id="vp"><p>추출이 시작되면 더미가 따라 움직입니다</p></div>
     <div class="over tl"><button data-v="front">앞</button><button data-v="side">옆</button><button data-v="back">뒤</button><button data-v="top">위</button><label class="chip"><input type="checkbox" id="follow" checked>따라가기</label></div>
     <div class="over tr"><button id="poseBtn" aria-pressed="false">포즈 수정</button></div>
+    <div class="over bl" id="samples" hidden><span>예시 동작</span></div>
     <div class="over bl" id="poseBar" hidden></div>
   </section>
   <aside>
