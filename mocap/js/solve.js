@@ -1,9 +1,10 @@
 // Landmarks (MediaPipe 33-point world + image) -> clean joint rotations on the rig.
 import * as THREE from 'three';
+import { recognise, shape, plant, leap, lifted } from './intent.js';
 import { buildRig, heightOf, fk, fkBuffers, FINGERS } from './rig.js';
 
 export const DEFAULTS = {
-  smooth: 50, snap: 50, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
+  intent: 80, intentOff: [], smooth: 50, snap: 50, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
   root: 'full', mirror: false, upperOnly: false, loop: 0, headPitch: 0, armSpread: 0, fingers: true,
 };
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -394,11 +395,16 @@ export function solve(raw, params = {}, contactEdit = null) {
     const m = at(i, 23).add(at(i, 24)).multiplyScalar(.5);
     conv(trans[i * 3], trans[i * 3 + 1], trans[i * 3 + 2], o).add(m).multiplyScalar(scale); root.set([o.x, o.y, o.z], i * 3);
   }
-  const clip = { n, fps, rig, q, root, contacts: { L: new Uint8Array(n), R: new Uint8Array(n) }, info: { flips: pre.flips, scale } };
+  const clip = { n, fps, rig, q, root, intents: [], contacts: { L: new Uint8Array(n), R: new Uint8Array(n) }, info: { flips: pre.flips, scale } };
   if (P.upperOnly) { for (let i = 0; i < n; i++) root.set([0, rig.hipH, 0], i * 3); }
   steady(clip, P);
+  if (P.intent > 0) { // understand the action, then correct it with what is known about that action
+    clip.intents = recognise(raw, pre.vis, clip, P.upperOnly); for (const s of clip.intents) s.off = P.intentOff.includes(s.type);
+    clip.lift = lifted(raw);
+    shape(raw, clip, clip.intents, P.intent / 100, P.upperOnly); fixSigns(clip);
+  }
   if (!P.upperOnly) ground(clip, P, contactEdit);
-  fixSigns(clip);
+  delete clip.lift; fixSigns(clip);
   return clip;
 }
 
@@ -450,12 +456,12 @@ function ground(clip, P, edit) {
   // Floor = smoothed lower envelope; the window is longer than a normal jump, so jumps survive.
   const env = new Float32Array(n), R = Math.round(fps * .5);
   for (let i = 0; i < n; i++) { let m = 1e9; for (let k = Math.max(0, i - R); k <= Math.min(n - 1, i + R); k++) m = Math.min(m, low[k]); env[i] = m; }
-  let fl = gauss(env, 1, n, fps * .25);
+  let fl = gauss(env, 1, n, fps * .25); const leaps = [], still = plant(clip, clip.intents);
   if (P.floor) { // off the ground only counts as a jump if height and air time agree (h = g*T^2/8); otherwise it is drift
     const thr = .025 * S, air = low.map((v, i) => v - fl[i]), keep = new Float32Array(n);
     for (let i = 0; i < n;) {
       if (air[i] <= thr) { i++; continue; } let j = i, top = 0; while (j < n && air[j] > thr) top = Math.max(top, air[j++]);
-      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3) keep.fill(1, i, j); i = j;
+      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3) { const run = clip.intents.some(s => (s.type === 'walk' || s.type === 'run') && s.a < j && s.b > i), seen = !clip.lift || clip.lift.subarray(i, j).some(Boolean); if (run || seen) keep.fill(1, i, j); if (T > .2 && !run && seen) leaps.push([i, j - 1]); } i = j;
     }
     const ks = gauss(keep, 1, n, fps * .05), raw = gauss(low, 1, n, fps * .04); fl = fl.map((v, i) => v + (raw[i] - v) * (1 - clamp(ks[i] * 1.6, 0, 1)));
   }
@@ -477,6 +483,7 @@ function ground(clip, P, edit) {
     }
     const min = Math.max(2, Math.round(fps * .08));
     for (const val of [0, 1]) for (let i = 0; i < n;) { let j = i; while (j < n && c[j] === c[i]) j++; if (c[i] === val && j - i < min && i > 0 && j < n) c.fill(1 - val, i, j); i = j; }
+    for (let i = 0; i < n; i++) if (still[i] && Math.min(heel[i * 3 + 1], ball[i * 3 + 1]) < hT * 2) c[i] = 1;
     if (edit) for (let i = 0; i < n; i++) if (edit[s[0]][i] >= 0) c[i] = edit[s[0]][i];
   }
 
@@ -501,6 +508,8 @@ function ground(clip, P, edit) {
   }
 
   { const r = adapt(root, 3, n, fps, .004 * S, P.smooth / 50); root.set(P.snap > 0 ? hold(r, 3, n, fps, .05 * S, .03 * S, P.snap / 100) : r); }
+
+  if (P.intent > 0) for (const [a, b] of leaps) { const off = P.intentOff.includes('jump'); clip.intents.push({ type: 'jump', a, b, off }); if (!off) leap(root, a, b, fps, S, P.intent / 100); }
 
   // Lock planted feet with two-bone IK and keep every foot above the floor.
   const blend = Math.max(2, Math.round(fps * .14)), D = {};
