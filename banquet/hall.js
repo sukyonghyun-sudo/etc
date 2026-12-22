@@ -1,4 +1,5 @@
 // The cathedral: clustered piers, ribbed vaults, stained glass, a wall of skulls, the blood fountain and the king.
+import { MIRROR } from './mirror.js';
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { canvas, tex, stroke, scrub, splat, paintMat, rr, pick, R, U, WARP } from './paint.js';
@@ -69,7 +70,7 @@ export function buildHall(S, M) {
   // Floor with the pool cut out.
   const sh = new T.Shape([[-HX, -HZ], [HX, -HZ], [HX, HZ], [-HX, HZ]].map(p => new T.Vector2(...p))), P = POOL;
   sh.holes.push(new T.Path([[-P.x, P.z0], [-P.x, P.z1], [P.x, P.z1], [P.x, P.z0]].map(p => new T.Vector2(p[0], -p[1]))));
-  const ft = floorTex(); ft.repeat.set(.17, .17); add(new T.ShapeGeometry(sh).rotateX(-Math.PI / 2), paintMat({ map: ft, s: .3, streak: .5, ink: 0, fleck: .2 }), 0);
+  const ft = floorTex(); ft.repeat.set(.17, .17); const mu = { g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, gr: { value: null } }; add(new T.ShapeGeometry(sh).rotateX(-Math.PI / 2), paintMat({ map: ft, s: .3, streak: .5, ink: 0, fleck: .2, uni: mu, head: MIRROR.head, body: MIRROR.body }), 0);
   const zl = P.z1 - P.z0, zc = (P.z0 + P.z1) / 2;
   add(merge([box(P.x * 2, .2, zl, 0, -1.6, zc), box(.1, 1.6, zl, -P.x, -.8, zc), box(.1, 1.6, zl, P.x, -.8, zc), box(P.x * 2, 1.6, .1, 0, -.8, P.z0), box(P.x * 2, 1.6, .1, 0, -.8, P.z1)]), mBlack, 0);
   add(merge([box(.55, .18, zl + 1.1, -P.x - .22, .05, zc), box(.55, .18, zl + 1.1, P.x + .22, .05, zc), box(P.x * 2 + .2, .18, .55, 0, .05, P.z0 - .22), box(P.x * 2 + .2, .18, .55, 0, .05, P.z1 + .22)]), mStone, 0);
@@ -97,11 +98,11 @@ export function buildHall(S, M) {
   const trim = [], arc = []; for (const s of [-1, 1]) { trim.push(box(.34, .14, HZ * 2, s * (HX - .14), 1.5, 0), box(.3, .12, HZ * 2, s * (HX - .12), .06, 0), box(.36, .16, HZ * 2, s * (HX - .16), 6.95, 0)); for (let i = 0; i < 36; i++) arc.push(frame(.82, 1.55, .13, .1).rotateY(-s * Math.PI / 2).translate(s * (HX - .02), 1.62, -20.4 + i * 1.166)); }
   add(merge(trim), mStone, 0); add(merge(arc), mPale, 0);
   // Stained glass, lit from outside.
-  const glass = [], gm = [0, 1, 2, 3].map(n => { const t = glassTex(n), m = paintMat({ color: '#000000', emissive: '#ffffff', emissiveMap: t, s: 1, ink: 0, fleck: 0 }); glass.push(m); return m; }), tr = [];
+  const glass = [], gm = [0, 1, 2, 3].map(n => { const t = glassTex(n), m = paintMat({ color: '#000000', emissive: '#ffffff', emissiveMap: t, s: 1, ink: 0, fleck: 0 }); glass.push(m); mu['g' + n].value = t; return m; }), tr = [];
   const win = (w, h, x, y, z, r, m) => { const o = new T.Mesh(pane(w, h), m); o.position.set(x, y, z); o.rotation.y = r; S.add(o); const f = merge([frame(w, h, .2, .28), box(.08, h * .93, .12, 0, h * .465, .06), new T.TorusGeometry(w * .2, .045, 5, 16).translate(0, h - w * .5, .08)]); f.applyMatrix4(o.matrix.compose(o.position, o.quaternion, o.scale)); tr.push(f); };
   let gi = 0; for (const s of [-1, 1]) for (let z = -17.5; z <= 17.5; z += 7) win(2.3, 5.5, s * (HX - .06), 7.2, z, -s * Math.PI / 2, gm[gi++ % 4]);
   for (const s of [-1, 1]) { win(2, 6.2, s * 4.9, 3.0, -HZ + .06, 0, gm[s > 0 ? 1 : 0]); win(1.6, 6, s * 9.8, 3.4, -HZ + .06, 0, gm[2]); }
-  const rm = paintMat({ color: '#000000', emissive: '#ffffff', emissiveMap: roseTex(), s: 1, ink: 0, fleck: 0 }); glass.push(rm);
+  const rt = mu.gr.value = roseTex(), rm = paintMat({ color: '#000000', emissive: '#ffffff', emissiveMap: rt, s: 1, ink: 0, fleck: 0 }); glass.push(rm);
   for (const [y, z, r, ry] of [[10.9, -HZ + .06, 2.7, 0], [10.4, HZ - .06, 2.6, Math.PI]]) { const o = new T.Mesh(new T.CircleGeometry(r, 48), rm); o.position.set(0, y, z); o.rotation.y = ry; S.add(o); const L = [new T.TorusGeometry(r, .2, 8, 48), new T.TorusGeometry(r * .65, .07, 6, 40), new T.TorusGeometry(r * .36, .07, 6, 30)]; for (let i = 0; i < 12; i++) L.push(new T.BoxGeometry(.09, r * .76, .12).translate(0, r * .62, 0).rotateZ(i * .5236)); for (let i = 0; i < 12; i++) L.push(new T.TorusGeometry(r * .15, .05, 5, 14).translate(0, r * .82, 0).rotateZ((i + .5) * .5236)); const f = merge(L); f.rotateY(ry).translate(0, y, z + (ry ? -.08 : .08)); tr.push(f); }
   add(merge(tr), mIron, 0);
   // Moonlight slanting down from the left windows.
@@ -112,7 +113,7 @@ export function buildHall(S, M) {
   // Statues on tombs between the piers: pale stone, weeping black.
   const norm = (o, h) => { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o), k = h / (b.max.y - b.min.y), c = b.getCenter(new T.Vector3()); const g = new T.Group(); o.position.sub(new T.Vector3(c.x, b.min.y, c.z)); g.add(o); g.scale.setScalar(k); const w = new T.Group(); w.add(g); return w; };
   const statue = (n, h) => { const o = M[n].clone(); o.traverse(q => { if (q.isMesh) { q.material = bm(n); q.castShadow = true; } }); return norm(o, h); };
-  const sMat = {}, bm = n => sMat[n] ??= paintMat({ color: '#a29c94', col2: '#15141a', s: { androm: .0022, bust: 2.2, seated: 1.6 }[n], fleck: .3, streak: 1, side: T.DoubleSide });
+  const hs = n => { M[n].updateMatrixWorld(true); const b = new T.Box3(); M[n].traverse(q => { if (q.isMesh) { q.geometry.computeBoundingBox(); b.union(q.geometry.boundingBox); } }); const d = b.getSize(new T.Vector3()); return { seated: 1.75, androm: 2.3, bust: 1.35 }[n] / Math.max(d.x, d.y, d.z); }, sMat = {}, bm = n => sMat[n] ??= paintMat({ color: '#a29c94', col2: '#15141a', s: 1.15 * hs(n), fleck: .3, streak: 1, side: T.DoubleSide, shadowSide: T.BackSide });
   const statues = [], portraits = [], plG = [], plT = []; let k = 0;
   for (const x of [-10.6, 10.6]) for (let z = -10.5; z <= 10.5; z += 7) {
     const n = ['seated', 'androm', 'bust', 'seated', 'bust', 'androm', 'seated', 'bust'][k++], h = { seated: 1.75, androm: 2.3, bust: 1.35 }[n], s = statue(n, h); s.position.set(x, 1.5, z); s.rotation.y = (x < 0 ? 1 : -1) * Math.PI / 2; S.add(s); statues.push(s);

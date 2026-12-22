@@ -4,6 +4,7 @@ import { U, Painter, canvas, rr, warpJS } from './paint.js';
 import { buildHall, HX, HZ, HY, POOL, columns, tables } from './hall.js';
 import { buildGuests, setPeople } from './guests.js';
 import { BEAT } from './motion.js';
+import { Prints } from './detail.js';
 import { setFlesh } from './flesh.js';
 import { makeCase, josa, HAT, FACE, COAT, HAND, SCENT } from './case.js';
 import { Gore, STYLE } from './gore.js';
@@ -26,13 +27,13 @@ const NF = 700, fg = new T.BufferGeometry(), fpos = new Float32Array(NF * 3), fc
 fg.setAttribute('position', new T.BufferAttribute(fpos, 3)); fg.setAttribute('color', new T.BufferAttribute(fcol, 3)); const flecks = new T.Points(fg, new T.PointsMaterial({ size: .05, vertexColors: true, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .6, 0, 7); c.fill(); })) })); flecks.frustumCulled = false; S.add(flecks);
 
 let H, G, X, shards = [], st, READY = false;
-const me = { x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
+const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
 function reset() {
   st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 40, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0 }; music.rate = 1;
   Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); $('got').innerHTML = '<svg viewBox="0 0 32 38"><path d="M16 2C6 2 2 9 3 17c.4 4 3 5 4 8l1 6q8 5 16 0l1-6c1-3 3.600-4 4-8C30 9 26 2 16 2Z"/><path d="M7 15q5-4 7 1-1 5-5 4-3-1-2-5ZM25 15q-5-4-7 1 1 5 5 4 3-1 2-5ZM16 21l-2 4h4ZM12 28v5M16 29v5M20 28v5" stroke-width="1.4"/></svg>'.repeat(5);
   P.u.gone.value = 0; P.u.melt.value = 0; for (const i of ['act', 'talk', 'book']) $(i).classList.add('off'); $('dead').textContent = ''; if (!X) return;
-  X.reset(); G.you.o.visible = false; $('hud').classList.remove('cine'); if (music.m) music.m.gain.value = .5; const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
+  X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); if (music.m) music.m.gain.value = .5; const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
   const first = D.pop(); st.c = makeCase(L, D); st.c.P[first.id] = {}; st.killer = G[st.c.killer]; X.cloak(st.killer); st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
 }
 let bigT, sayT; const big = (s, ms = 1800) => { $('big').textContent = s; $('big').classList.remove('off'); clearTimeout(bigT); if (ms) bigT = setTimeout(() => $('big').classList.add('off'), ms); };
@@ -53,12 +54,14 @@ function move(dt) {
   const circ = (a, b, q) => { const dx = me.x - a, dz = me.z - b, d = Math.hypot(dx, dz); if (d < q && d > .001) { me.x = a + dx / d * q; me.z = b + dz / d * q; } };
   for (const [a, b, q] of columns) circ(a, b, q + .3); circ(0, -HZ + 2.6, 2.5); for (const g of G) if (!g.beast && !g.dead) circ(g.o.position.x, g.o.position.z, .7);
   for (const [a, b, w, h] of tables) { const dx = me.x - a, dz = me.z - b, ox = w + .3 - Math.abs(dx), oz = h + .3 - Math.abs(dz); if (ox > 0 && oz > 0) ox < oz ? me.x += Math.sign(dx) * ox : me.z += Math.sign(dz) * oz; }
-  me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); me.bob = (me.bob || 0) + me.sp * dt * 2.2;
+  me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); const b0 = Math.floor((me.bob || 0) / Math.PI); me.bob = (me.bob || 0) + Math.PI * me.sp * dt / (.52 + .10 * me.sp); const b1 = Math.floor(me.bob / Math.PI); if (b1 != b0 && me.want) { const s = b1 & 1 ? -.09 : .09, a = Math.atan2(me.vx, me.vz); land.call(me, b1 & 1, me.x + Math.cos(a) * s, me.y, me.z - Math.sin(a) * s, a, me.sp); }
 }
 const MAXD = 8, DARK = 6.2;
 const alive = () => G.filter(g => !g.dead && !g.beast), suspects = () => alive().filter(g => g.lord);
 const learn = (k, s) => { if (!st[k].includes(s)) st[k].push(s); };
-function die(g, style) { X.kill(g, style); if (g.cup) g.cup.visible = false; g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill'); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
+// A foot has come down: a heel click for whoever is close, and whatever the sole was carrying.
+function land(i, x, y, z, a, v) { const k = PR.step(this, i, x, y, z, a, !this.lord, G), d = Math.hypot(x - me.x, z - me.z); if (d > 10 || st.mode == 'title') return; const r = Math.atan2(x - me.x, z - me.z) - me.yaw - Math.PI; music.foot(k, (this.b ? .30 + .12 * Math.min(2, v) : .5) / (1 + d * d * .12), -Math.sin(r) * Math.min(1, d) * .8, !this.lord); }
+function die(g, style) { X.kill(g, style); if (g.cup) { const c = g.cup, p = g.o.position; if (c.visible && p.y > -.1 && !st.mob) { S.add(c); c.scale.setScalar(1); const cx = p.x + Math.cos(g.o.rotation.y) * .7, cz = p.z - Math.sin(g.o.rotation.y) * .7; c.position.set(cx, Math.max(0, ground(cx, cz), ground(cx, cz - .12), ground(cx - Math.sign(cx) * .12, cz)) + .045, cz); c.rotation.set(0, g.i, 1.5); music.foot('glass', .6, 0, 1); } else c.visible = false; } g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill'); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
 function choose() { // someone near the player, sparing the key witnesses for a while
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : []; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
@@ -152,7 +155,7 @@ function slainRules(dt) {
   if (t > E.end - 2.4) st.melt = Math.min(1, st.melt + dt * .42);
   if (t > E.end) { h.visible = false; finish('벽에 걸리다', `당신의 머리는 액자에 담겨 새로운 초상화가 되었습니다. 살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${st.c.motive}. ${josa(nm(st.c.breaker), '과', '와')} 함께 있었다던 말이 거짓이었습니다.`, '다시 초대받기'); }
 }
-const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
+let PR; const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
 function slainCam(dt) {
   const m = st.mob, t = m.t, E = SL, sm = T.MathUtils.smootherstep, sx = Math.sin(m.ca), sz = Math.cos(m.ca), yB = m.yB; if (m.g.jolt > .9) { m.jp = Math.max(m.jp, .8); m.g.jolt = .85; } m.g.jolt = Math.max(0, m.g.jolt - dt * 3); m.jp *= Math.exp(-dt * 5.5); const j = m.jp, kx = (m.kick?.[0] || 0) * j, ky = (m.kick?.[1] || 0) * j;
   // Standing: glance left and right at the closing ring, then reel with each blow.
@@ -188,7 +191,7 @@ function rules(dt) {
     if (me.want && me.sp > .4 && T0 > .5) st.sus += dt * (22 + me.sp * 8);
     const v = st.victim, k = st.killer; if (T0 > .7 && !st.walk) { const a = k.o.position, b = (v || k).o.position, w = Math.atan2(a.x - b.x, a.z - b.z); const R = T.MathUtils.clamp(Math.hypot(a.x - b.x, a.z - b.z), 1.6, 5); st.walk = { a: new T.Vector3(b.x + Math.sin(w) * R, 0, b.z + Math.cos(w) * R), b: new T.Vector3(b.x + Math.sin(w) * .75, 0, b.z + Math.cos(w) * .75), w }; X.fig.ft = null; X.shadow.visible = true; k.o.visible = false; }
     if (st.walk) { const { a, b, w } = st.walk, go = T.MathUtils.smoothstep(T0, .7, 2.8), back = T.MathUtils.smoothstep(T0, 3.9, 6), h = X.shadow; h.position.lerpVectors(a, b, go - back); h.position.y = T.MathUtils.lerp(st.walk.y ?? Math.max(-.72, ground(a.x, a.z)), Math.max(-.72, ground(h.position.x, h.position.z)), Math.min(1, dt * 7)); st.walk.y = h.position.y; h.rotation.set(0, w + Math.PI + T.MathUtils.smoothstep(T0, 3.5, 4.3) * Math.PI, 0); X.kn.position.y = 1.2 + .75 * T.MathUtils.smoothstep(T0, 2.2, 2.75) - 1.0 * T.MathUtils.smoothstep(T0, 2.85, 3.0); if ((st.stepT = (st.stepT || 0) + dt) > .42) { st.stepT = 0; music.hit('step'); } }
-    if (!st.done && T0 > 2.95) { st.done = true; murder(); }
+    if (!st.done && T0 > 2.95) { st.done = true; murder(); X.fig.wet = [1, 1]; }
     if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; if (st.dead >= MAXD) return lose('이제 당신 차례다', 1); st.phase = 'dance'; st.left = rr(42, 50); music.on = true; music.decay = Math.min(1, st.dead * .13); big(`${st.dead}번째 시체`, 2400); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
   }
   if (st.phase == 'dance') { // strange interludes
@@ -223,10 +226,10 @@ function director(dt) {
 }
 // Eyes find the player wherever the head points; past their reach they strain at the corner.
 const gz = new T.Vector3(); function gaze(m, k, own = m) { m.worldToLocal(gz.copy(cam.position)); const D = gz.length(); if (own == m) { for (const q of m.fine) q.visible = D < 62; if (m.eyes) m.eyes.visible = D < 130; } const g = own.fx.gaze.value, a = Math.atan2(gz.x, Math.max(.01, gz.z)), b = Math.atan2(gz.y, Math.hypot(gz.x, gz.z)); g.x = near(g.x, T.MathUtils.clamp(a, -.62, .62) * k, .2); g.y = near(g.y, T.MathUtils.clamp(b, -.32, .32) * k, .2); }
-// Faces: jaw, grin and slump per guest. Nobody ever blinks.
+// Faces: jaw, grin and slump per guest. People blink; the lidless cannot.
 function face(g, dt, look) {
   const F = g.mask?.fx; if (!F) return; const fz = st.phase == 'freeze' && st.mode == 'play', m = st.mob, w = st.t * 1.3 + g.t * 4; let o = .03 + .10 * Math.max(0, Math.sin(w * .6)), q = .5 * st.mad * Math.sin(w * .2), s = .12;
-  gaze(g.mask, 1);
+  gaze(g.mask, 1); if (g.mask.lid) { g.bl = (g.bl ?? 2 + g.t) - dt; const L = g.mask.lid, u = 1 - Math.abs(g.bl / .09 + 1); L.visible = u > 0 && g.mask.eyes.visible; L.rotation.x = -1.15 + 1.5 * Math.max(0, u); if (g.bl < -.18) g.bl = fz ? 1.2 + Math.random() * 2 : Math.random() < .15 ? .12 : 1.6 + Math.random() * 4; }
   if (st.talk == g) { o = .06 + .34 * Math.abs(Math.sin(st.t * 7) * Math.sin(st.t * 2.7)); s = .35; } else if (fz) { o = .1 + st.creep * 1.5; s = .4 + st.creep; q = st.creep * Math.sin(g.t * 5); } else if (m) { o = m.g == g ? 1.5 : m.t > m.E.stop ? .05 : .55 + .4 * Math.sin(st.t * 6 + g.t); s = m.g == g ? -.6 : 1.15; q = 0; } else if (st.evt) { const L = st.evt.k == 'laugh'; o = near(o, L ? .75 + .45 * Math.sin(st.t * 9 + g.t) : .25, st.evk); s = near(s, 1.25, st.evk); } else if (look != null) { g.sm = Math.min(1.2, (g.sm || 0) + dt * .28); s = g.sm; o = .05 + .12 * g.sm; } else g.sm = 0;
   F.open.value = near(F.open.value, o * g.mask.lim, dt * 7); F.sw.value = near(F.sw.value, q, dt * 2); F.grin.value = near(F.grin.value, s, dt * 3);
 }
@@ -252,7 +255,7 @@ function go(g, x, z, spd, face, dt) {
 function tickWorld(dt, first) {
   const t = st.dt, fz = st.phase == 'freeze';
   for (const g of G) {
-    if (g.dead) { if (g.mask) gaze(g.prop ? g.prop.children[0] : g.mask, 1, g.mask); continue; } const p = g.o.position, R = g.o.rotation; g.gore.value += (Math.min(.62, st.dead * .085) - g.gore.value) * Math.min(1, dt * .5);
+    if (g.dead) { if (g.mask?.lid) { const L = g.mask.lid; L.visible = g.i % 2 == 0 && g.dt > 1.5 && g.mask.eyes.visible; L.rotation.x = -.55; } if (g.mask) gaze(g.prop ? g.prop.children[0] : g.mask, 1, g.mask); continue; } const p = g.o.position, R = g.o.rotation; g.gore.value += (Math.min(.62, st.dead * .085) - g.gore.value) * Math.min(1, dt * .5);
     if (first) { const [x, y, z, a] = g.f(t, st.tr); p.set(x, y, z); R.set(0, a, 0, 'YXZ'); g.att = 1; g.hold = g.mate ? 1 : 0; g.vg = 0; g.aside = null; g.ft = null; g.ahead = d => g.f(st.dt + d, st.tr + d * st.tv); }
     if (g.beast) { stalker(g, dt); continue; }
     const toMe = Math.atan2(me.x - p.x, me.z - p.z), mm = st.mob, mo = mm && mm.L.find(o => o.g == g), E = st.evt, ek = st.evk, near2 = Math.hypot(me.x - p.x, me.z - p.z), lookAt = (x, z) => { const l = Math.atan2(x - p.x, z - p.z) - R.y; return Math.atan2(Math.sin(l), Math.cos(l)); };
@@ -303,7 +306,7 @@ function step(dt) {
   hy += ((open ? T.MathUtils.clamp(ay, -1.1, 1.1) : .35 * Math.sin(st.dt * .8)) - hy) * k; hx += ((open ? T.MathUtils.clamp(ax, -.2, .6) : -.22 + .09 * Math.sin(st.dt * 5)) - hx) * k; H.head.rotation.set(hx, hy, open ? 0 : .12 * Math.sin(st.dt * 1.1));
   H.rays.rotation.z = .06 * Math.sin(st.dt * .5);
   if (st.mode == 'title') { const a = st.t * .05; cam.position.set(-3.4 + Math.sin(a) * 1.2, 2.1, 12.4); cam.rotation.set(.12, -.2 + .1 * Math.sin(a * 1.7), .07 + .03 * Math.sin(st.t * .4), 'YXZ'); }
-  else if (st.mode != 'over') { const bo = Math.sin(me.bob) * .035 * Math.min(1, me.sp / 2); cam.position.set(me.x, me.y + 1.66 + bo, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+  else if (st.mode != 'over') { const am = Math.min(1, me.sp / 3), bo = Math.abs(Math.sin(me.bob)) * .030 * am, sd = Math.cos(me.bob) * .010 * am; cam.position.set(me.x + Math.cos(me.yaw) * sd, me.y + 1.645 + bo, me.z - Math.sin(me.yaw) * sd); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
   if (st.mob) st.mob.you ? st.mode == 'slain' && slainCam(dt) : mobCam(dt);
   if (st.mode == 'end') { st.mob.t += dt; st.end += dt; const e = st.end, k = st.killer, F = st.fallen;
     if (e > 2.5) st.decay = Math.min(1.1, st.decay + dt * .16); if (e > 6.5) st.gone = Math.min(1, st.gone + dt * .24); if (e > 6.5 && !st.rung) { st.rung = 1; music.hit('end'); $('say').classList.add('off'); }
@@ -319,7 +322,7 @@ $('go').onclick = () => { reset(); G.forEach(g => { if (g.half) g.half.visible =
     setFlesh(M.flesh, await sk); setPeople(M.people, await cl); $('go').textContent = '무덤을 여는 중'; await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
     $('go').textContent = '손님을 부르는 중'; await new Promise(f => setTimeout(f, 30)); G = buildGuests(S, M);
     shards = H.relics.map((o, i) => ({ i, o, on: true }));
-    X = new Gore(S, [...G, G.you]);
+    X = new Gore(S, [...G, G.you]); PR = new Prints(S); for (const g of G) g.land = land; X.fig.land = land;
     reset(); tickWorld(0, 1); r.compile(S, cam); READY = true; $('go').disabled = false; $('go').textContent = '성당 안으로 들어간다'; window.GAME = { lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules }; window.READY = true;
     last = performance.now(); if (!location.search.includes('hold')) requestAnimationFrame(frame); else step(.01);
   } catch (e) { console.error(e); $('go').textContent = '불러오지 못했습니다'; $('story').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }

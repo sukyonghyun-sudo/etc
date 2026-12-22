@@ -57,7 +57,7 @@ export class Rig {
     const L = this.limbs.lt.a + this.limbs.lt.c, loc = this.loc ??= [V(), V()]; let hard = 9, lean = 0;
     P.forEach((f, i) => {
       let lift = 0, pt = 0; const bk = (x - f.x) * sa + (z - f.z) * ca;
-      if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.d); const k = f.s * f.s * (3 - 2 * f.s); f.x = f.sx + (f.ex - f.sx) * k; f.z = f.sz + (f.ez - f.sz) * k; f.a = f.sa + wrap(f.ea - f.sa) * k; const g = Math.min(1, v / 1.3); lift = (f.on ? .022 : .03 + .05 * g + .05 * ss(v, 2, 4)) * Math.sin(PI * f.s); pt = f.on ? .22 : g * (f.s < .55 ? .55 * (1 - f.s) : -.32 * f.s); lean += i ? 1 : -1; } else pt = Math.max(rise * .34, cl((bk - .10) * 1.9, 0, .7));
+      if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.d); if (f.s >= 1) this.land?.(i, f.x, o.position.y || m[13], f.z, f.a, v); const k = f.s * f.s * (3 - 2 * f.s); f.x = f.sx + (f.ex - f.sx) * k; f.z = f.sz + (f.ez - f.sz) * k; f.a = f.sa + wrap(f.ea - f.sa) * k; const g = Math.min(1, v / 1.3); lift = (f.on ? .022 : .03 + .05 * g + .05 * ss(v, 2, 4)) * Math.sin(PI * f.s); pt = f.on ? .22 : g * (f.s < .55 ? .55 * (1 - f.s) : -.32 * f.s); lean += i ? 1 : -1; } else pt = Math.max(rise * .34, cl((bk - .10) * 1.9, 0, .7));
       f.p += (pt - f.p) * Math.min(1, dt * 16); if (dt <= 0) f.p = 0; const dx = (f.x - x) / sc, dz = (f.z - z) / sc, u = Math.max(0, f.p); const l = loc[i].set(dx * ca - dz * sa, .09 + .14 * Math.sin(u) + .05 * Math.max(0, -f.p) + lift, dx * sa + dz * ca + .13 * (1 - Math.cos(u))); this.s[i] = cl(l.z / .38, -1, 1);
       const h = Math.hypot(l.x - (i ? -.09 : .09), l.z); hard = Math.min(hard, l.y + Math.sqrt(Math.max(.05, L * L * .992 - h * h)));
     });
@@ -65,11 +65,18 @@ export class Rig {
     this.py += (want - this.py) * (dt > 0 ? 1 - Math.exp(-dt * 15) : 1); this.py = Math.min(this.py, hard + .012); this.px += (lean * .022 - this.px) * Math.min(1, dt * 7); b.pe.position.set(this.px, this.py, 0);
     P.forEach((f, i) => { const u = i ? 'rt' : 'lt', da = wrap(f.a - a); H.copy(b[u].position).applyQuaternion(b.pe.quaternion).add(b.pe.position); const r = this.limb(u, H, b.pe.quaternion, loc[i], pl.set(Math.sin(da) * .6 + (i ? -.06 : .06), 0, 1), 1); q1.setFromEuler(e1.set(f.p, da, 0, 'YXZ')); b[r.e].quaternion.copy(qi.copy(gb).invert().multiply(q1)); });
   }
+  // Skirts and coat tails trail the body and swing past it when it stops.
+  swing(dt) {
+    const w = this.sway; if (!w) return; const o = this.o, x = o.position.x, z = o.position.z, a = o.rotation.y, h = Math.min(dt, .034); let q = this.sq; if (!q || dt <= 0 || dt >= 1 || Math.hypot(x - q.x, z - q.z) > 1) { this.sq = { x, z, a, vx: 0, vz: 0, va: 0, r: 0 }; w.value.set(0, 0, 0); return; }
+    const vx = (x - q.x) / dt, vz = (z - q.z) / dt, r = wrap(a - q.a) / dt, c = Math.cos(a), s = Math.sin(a), tx = cl(-(vx * c - vz * s) * .085, -.15, .15), tz = cl(-(vx * s + vz * c) * .085, -.15, .15), tr = cl(-r * .13, -.5, .5), v = w.value, K = 46, C = 6.5;
+    q.vx += ((tx - v.x) * K - q.vx * C) * h; q.vz += ((tz - v.y) * K - q.vz * C) * h; q.va += ((tr - v.z) * K - q.va * C) * h; v.x += q.vx * h; v.y += q.vz * h; v.z += q.va * h; q.x = x; q.z = z; q.a = a;
+  }
   // Legs swing free: falling, hanging, dead.
   limp(dt) { const p = this.b.pe, k = Math.min(1, dt * 4); p.position.x += -p.position.x * k; p.position.y += (this.pe0 - p.position.y) * k; p.quaternion.slerp(q1.identity(), k); this.set('lo', 0, 0, 0); this.set('ro', 0, 0, 0); this.ft = null; }
 
   pose(kind, t, look, dt = .016) {
     const s = Math.sin, w = this.tt = (this.tt ?? this.t * 7) + dt, L = this.lord; this.ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * (kind == 'die' ? 7 : 5));
+    this.swing(dt);
     if (kind == 'die') { this.limp(dt); const c = Math.exp(-t * .55), p = t % 7.3, tw = c + .2 * Math.exp(-p * 2.2) * (t > 5 ? 1 : 0), j = s(t * 17 + this.t) * tw, j2 = s(t * 13.3) * tw; this.set('lu', 1.1 + .5 * j, 0, .5 + .4 * j2); this.set('ru', -1.5 + .5 * j2, 0, .9 * c + .2 + .4 * j); this.set('lf', .3 * j2, .4, .7 + .5 * j); this.set('rf', -.4, 0, .4 + .5 * j2); this.set('lh', 0, 0, .3); this.set('rh', 0, 0, .3); this.set('lt', .28, 0, .5 * c + .3 * j); this.set('rt', -.2, 0, .25 + .35 * j2); this.set('lc', 0, 0, -.9 + .3 * j); this.set('rc', 0, 0, -.35 + .3 * j2); this.set('wa', .15 * j, .2, -.55 * c - .15 * j2); this.set('sp', 0, -.2, -.35 * c); this.set('hd', .35, .7 + .2 * j, -.2); return; }
     if (kind == 'puppet') { this.limp(dt); const q = t * 1.7 + this.t, a = s(q), b = s(q - .9); this.set('lu', 1.7 + .25 * a, 0, .3 + .15 * b); this.set('ru', -1.7 + .25 * a, 0, .3 - .15 * b); this.set('lf', .5 + .2 * b, 0, .2); this.set('rf', -.5 + .2 * b, 0, .2); this.set('lh', .4, 0, 0); this.set('rh', -.4, 0, 0); this.set('wa', .12 * b, .15 * a, -.2); this.set('sp', -.12 * a, 0, -.25); this.set('lt', .08 + .10 * b, 0, .14 * a); this.set('rt', -.08 + .10 * b, 0, -.14 * a); this.set('lc', 0, 0, -.3 + .15 * b); this.set('rc', 0, 0, -.3 - .15 * b); this.set('hd', .25 + .1 * b, .15 * a, -.7); return; }
     // Everyone alive: breath, a slow shift of weight, arms that answer the opposite foot.
