@@ -235,3 +235,4 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
   - 세트 A 잿빛 순례: `c_setA.glb`(흉갑 앞·뒤 컨셉 → Tripo 3D, 마네킹 목 잘라내고 몸통·두건 목깃·왼/오른 견갑으로 나눔, `--join false`), `h_setA.glb`(두건 통투구, 컨셉 → Meshy 7.1 6000면), `g_setA.glb`(천 감은 토시, Meshy 7.1), `b_setA.glb`(둥근 무릎 각반, Meshy 7.1).
   - 세트 B 상복의 기사: `c_setB.glb`(흑칠·은빛 가시덩굴 흉갑, 앞·뒤 컨셉 → Tripo 3D; 한 덩어리라 삼각형 자리로 몸통·목깃·견갑 나눔, 마네킹 목 버림 — `_qa/armour/setB/mkB.mjs`), `h_setB.glb`(잠든 얼굴 가면 + 뒤로 누운 가시관, Meshy 7.1), `g_setB.glb`(손등 끝이 뾰족한 토시, Meshy 7.1), `b_setB.glb`(무릎 가시 각반, 두 번째 생성 — 첫 생성은 앞판만 있는 반쪽 껍질이라 다리에 맞지 않아 버림).
   - 쓴 크레딧(이번 세트 작업, 계정 spent로 잰 값): 726,372(00:5x) → 738,047(01:45) = 11,675 (이미지 11장 135씩, Tripo 2번 1,035씩, Meshy 7번 1,160씩; 실패한 Tripo 1번은 차감 없음). 한도 818,112 안.
+- 12-22 22:0x Magnific text-to-motion (two-handed spade chop) on the gravedigger rig, 540 credits: rejected (one-handed again), not shipped; digger.glb unchanged.
