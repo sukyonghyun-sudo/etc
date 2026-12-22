@@ -138,7 +138,7 @@ function ask(g, line) {
     A.a = 1;    if (!g.lord) { learn('hear', `${g.name}: ${q.note}`); return ask(g, `“${q.say}”`); }
     st.claims[g.i] = 1; hint('word', '함께 있었다는 말은 상대에게도 물어보아야 한다. 두 사람의 말이 어긋나면 한쪽이 거짓말하는 것이다.'); ask(g, q.claim == null ? '“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”' : `“${josa(nm(q.claim), '과', '와')} 함께 있었소. 한순간도 떨어지지 않았지.”`);
   }, was('a')], ['다른 손님에 대해 아는 것이 있습니까?', () => { A.b = 1; learn('hear', `${g.name}의 말. ${q.gossip.note}`); ask(g, `“${q.gossip.say}”`); }, was('b')]];
-  ops.push(['스무 해 전 그 밤, 이곳에서 무엇을 했습니까?', () => { A.c = 1; learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }, was('c')]);
+  ops.push(['스무 해 전 그 밤에 무엇을 했습니까?', () => { A.c = 1; learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }, was('c')]);
   for (const i in st.claims) if (g.lord && st.c.P[i].claim == g.i) ops.push([`${josa(nm(i), '은', '는')} 당신과 있었다던데요.`, () => { A['d' + i] = 1; const ok = q.claim == i; learn('hear', ok ? `${g.name}: ${josa(nm(i), '과', '와')} 함께 있었다고 확인` : `${g.name}: ${josa(nm(i), '을', '를')} 본 적 없다고 부인`); if (q.claim != null) st.claims[g.i] = 1; ask(g, ok ? '“그렇소. 내 바로 곁에 있었소.”' : `“${josa(nm(i), '이', '가')}? 금시초문이오. 그 시간에 나는 ${q.claim == null ? '혼자였소' : josa(nm(q.claim), '과', '와') + ' 있었소'}.”`); }, was('d' + i)]);
   if (g.lord) ops.push(['당신이 살인자다', () => accuse(g), 4]); ops.push(['물러난다', closeAll, 3]); menu(line, ops); UI.unread(st);
 }
@@ -242,9 +242,11 @@ function book() { if (st.mode != 'play' || st.phase == 'freeze' || st.talk || st
 $('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else st.hold = v && !!st.hunt; });
 
 function rules(dt) {
-  const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])]; let n = null, nd = 9; for (const [g, R] of near) { const d = Math.hypot(me.x - (g.dead ? g.fx.pool : g.o).position.x, me.z - (g.dead ? g.fx.pool : g.o).position.z); if (d < R && d - (g.dead ? 1.5 : 0) < nd) { nd = d - (g.dead ? 1.5 : 0); n = g; } }
+  // Whoever is looked at comes before whoever is merely close; nobody behind the back is offered. The one already offered keeps a small lead, so two people side by side do not flicker.
+  const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); let n = null, nd = 9;
+  for (const [g, R] of near) { const q = (g.dead ? g.fx.pool : g.o).position, x = q.x - me.x, z = q.z - me.z, d = Math.hypot(x, z), c = (x * fx + z * fz) / (d || 1); if (d > R || c < .1 && d > (g.dead ? 1.3 : .6)) continue; const k = d - 1.3 * c - (g.dead ? 1.5 : 0) - (g == st.near ? .2 : 0); if (k < nd) { nd = k; n = g; } }
   st.near = n; if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
-  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
+  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (touch && !st.taught) { st.trod = (st.trod || 0) + me.sp * dt; st.spun = (st.spun || 0) + Math.min(.2, Math.abs(me.yaw - (st.yaw0 ?? me.yaw))); st.yaw0 = me.yaw; if (st.trod > 4 && st.spun > .8) st.taught = 1; } if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
   if (st.phase == 'dance' && st.left <= 0) { save(); st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {

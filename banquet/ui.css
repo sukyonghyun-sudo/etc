@@ -118,3 +118,5 @@ details{background:#141015;border:1px solid #352c32;margin-bottom:7px}summary{li
 @media(orientation:landscape) and (max-height:460px){#hud:not(.cine) #low:has(#act.off) #say{max-width:min(32em,calc(100vw - 120px - var(--sl) - var(--sr)))}}
 @media(orientation:landscape) and (max-height:460px) and (max-width:760px){#hud:not(.cine) #low:not(:has(#act.off)) #say{align-self:flex-start;max-width:calc(100vw - 290px - var(--sl) - var(--sr))}}
 #see,#line{text-wrap:balance}
+.talking #card,.talking #big{transition-duration:.12s}
+@media(orientation:landscape) and (max-height:460px) and (max-width:760px){#talk{width:57vw}#talk .in{padding-left:52px;padding-right:calc(14px + var(--sr))}#ops button{font-size:.9375rem;padding:.5rem .7rem;gap:6px}}
