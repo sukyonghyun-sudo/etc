@@ -70,3 +70,5 @@
 - (도구, 12-21 12:07) `node game/tools/qa/gauditinv.js out.json` — 검수 목록: 갤러리에서 주인공 동작·장비 줄·괴물 종류와 클립을 뽑음. 기준: 주인공 동작 12, 무기 12, 가슴 5, 괴물 13, errors 0 (줄어들면 뭔가 빠진 것).
 
 | R50 | `node game/tools/qa/gwhirlvid.js <outDir> <sp>` (12-22 D-003) | 보스 회전 공격 60 fps 게임 카메라 영상(mp4) | 칼이 프레임마다 건너뛰어 보이는지 눈으로; 끝 상태 chase, 오류 0 |
+
+| R51 | `node game/tools/qa/gatkvid.js <outDir> <kind> [frames] [query]` (12-23) | 적 공격 60 fps 게임 카메라 영상(적은 주인공 옆 2.2 m) | 내려치기가 주인공 위, 튐 없음(눈으로) |

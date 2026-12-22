@@ -1182,3 +1182,5 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-22 23:4x 갤러리 괴물 탭에 중간 보스 6종.
 
 - 12-22 23:5x 보스 회전 속도 후보 영상(1.0/0.7/0.5), 기본 그대로.
+
+- 12-23 00:0x 간수·무덤 파는 자·고행자 공격 실제 속도 영상 확인.
