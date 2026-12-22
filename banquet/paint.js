@@ -31,7 +31,7 @@ export function scrub(g, x, y, w, h, cols, n, len, wid, ang = 0, spread = .3) {
   for (let i = 0; i < n; i++) stroke(g, x + rr(-.1, 1) * w, y + rr(0, 1) * h, ang + rr(-spread, spread), len * rr(.5, 1.4), wid * rr(.5, 1.4), pick(cols));
   g.restore();
 }
-export function splat(g, w, h, n, cols = ['#fff6e2', '#fff6e2', '#e8a21c', '#3fc3b4']) {
+export function splat(g, w, h, n, cols = ['#b8ac96', '#0a0608', '#5a0a0e', '#8a7a5c']) {
   for (let i = 0; i < n; i++) {
     g.fillStyle = pick(cols); g.globalAlpha = rr(.6, 1); const x = R() * w, y = R() * h, r = Math.pow(R(), 4) * 4.5 + .5;
     g.beginPath(); g.ellipse(x, y, r, r * rr(.6, 1.6), R() * 3, 0, 7); g.fill();
@@ -90,7 +90,7 @@ export function paintMat(o = {}) {
       ${body}
       diffuseColor.rgb=mix(diffuseColor.rgb,uC2*(.4+diffuseColor.g+.4*diffuseColor.r),smoothstep(.5,.85,b2.g)*${col2 ? '.75' : '0.'});
       diffuseColor.rgb*=mix(1.,.28+1.5*b1.r,uK.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.8),b1.b*uK.x*step(.45,b2.r));`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.32),b1.b*uK.x*step(.45,b2.r));`)
       .replace('#include <opaque_fragment>', `
       float rim=1.-abs(dot(normalize(vViewPosition),normal));
       outgoingLight*=1.-uK.z*smoothstep(.72,.95,rim+.25*(b1.r-.5));
@@ -100,7 +100,7 @@ export function paintMat(o = {}) {
       float bare=1.-smoothstep(-.02,.012,pk-uDecay*1.25+.12);
       float edge=smoothstep(.10,.0,abs(pk-uDecay*1.25+.10))*step(.01,uDecay);
       float hatch=step(.62,tri(vW*.9,vON).r)*.35;
-      vec3 raw=vec3(.80,.70,.52)*(.75+.35*b1.r)*(1.-hatch)*(1.-.85*smoothstep(.62,.8,rim));
+      vec3 raw=vec3(.62,.57,.49)*(.75+.35*b1.r)*(1.-hatch)*(1.-.85*smoothstep(.62,.8,rim));
       raw*=.45+.75*clamp(dot(outgoingLight,vec3(.33))*2.5,0.,1.);
       outgoingLight=mix(outgoingLight*(1.-.7*edge),raw,bare);
       #include <opaque_fragment>`);
@@ -141,7 +141,7 @@ export class Painter {
       best=pr;bc=q*(.9+.24*bri)+.035*(k-.5);bh=.25+.75*bri*smoothstep(0.,.35,m);}
      col=bc;H=bh;}
     void main(){vec2 P=v/px;vec3 ref=tone(texture2D(a,v).rgb),c=ref;float H=.4;
-     lay(26.*sz,3.,.30,P,ref,c,H);lay(11.*sz,11.,.24,P,ref,c,H);gl_FragColor=vec4(c,H);}`);
+     lay(19.*sz,3.,.22,P,ref,c,H);lay(7.5*sz,11.,.20,P,ref,c,H);gl_FragColor=vec4(c,H);}`);
     this.mF = M(`uniform sampler2D br;uniform float sz;
     void main(){vec2 uv=v;vec4 n=texture2D(br,vec2(v.x*1.3,.1));vec4 n2=texture2D(br,vec2(v.x*3.7,v.y*.2+.4));
      float dr=(n.g*.75+n2.g*.35);uv.y+=(melt*dr*dr*1.3+deca*.018*n2.g*sin(t*.7+v.x*30.))*(1.-.2*v.y);uv.x+=melt*.03*sin(v.y*18.+n.g*9.);
@@ -149,14 +149,17 @@ export class Painter {
      vec4 s=texture2D(a,uv);vec2 q=px*1.1;
      float hx=texture2D(a,uv+vec2(q.x,0)).a-texture2D(a,uv-vec2(q.x,0)).a,hy=texture2D(a,uv+vec2(0,q.y)).a-texture2D(a,uv-vec2(0,q.y)).a;
      vec3 c=s.rgb;float rel=(-hx+hy);c*=1.+.17*rel;c+=.10*max(rel-.3,0.);
-     vec4 g1=texture2D(br,uv*vec2(1.7,1.)*1.1+.02*vec2(sin(t*.21),cos(t*.17)));c*=.80+.42*g1.r;c=mix(c,c*vec3(.55,.75,.95)+vec3(.0,.012,.03),smoothstep(.55,.8,g1.g)*.45);
-     float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,1.10);c=mix(c,c*c*(3.-2.*c),.55);
-     c=mix(c,vec3(.02,.07,.08),(1.-smoothstep(0.,.22,l))*.35);
+     vec4 g1=texture2D(br,uv*vec2(1.7,1.)*1.1+.02*vec2(sin(t*.21),cos(t*.17)));c*=.80+.42*g1.r;c=mix(c,c*vec3(.62,.70,.86),smoothstep(.55,.8,g1.g)*.5);
+     float l=dot(c,vec3(.3,.55,.15));float red=smoothstep(.04,.30,c.r-max(c.g,c.b*1.05));c=mix(vec3(l)*vec3(1.,.985,.95),c,.76+.26*red);c=mix(c,vec3(c.r*.66,c.g*.45,c.b*.5),red*.85*smoothstep(.10,.55,c.r));c=mix(c,c*c*(3.-2.*c),.7);
+     // Copperplate: shadows are cut in crossed lines that swell with the dark.
+     {vec2 hp=v/px/sz;float e1=sin((hp.x+hp.y)*.92+g1.r*2.+g1.g*11.),e2=sin((hp.x*.8-hp.y)*1.02+g1.r*2.-g1.g*9.);float a1=smoothstep(.36,.06,l)*.9,a2=smoothstep(.16,.02,l)*.9;
+      c*=1.-.50*smoothstep(1.-1.5*a1,1.35-1.5*a1,e1)*a1;c*=1.-.40*smoothstep(1.-1.4*a2,1.35-1.4*a2,e2)*a2;c+=vec3(.055,.05,.045)*smoothstep(.55,1.,-e1)*smoothstep(.02,.12,l)*(1.-smoothstep(.3,.6,l));}
+     c=mix(c,vec3(.018,.020,.034),(1.-smoothstep(0.,.16,l))*.4);
      vec2 w=v/px/sz;float cv=sin(w.x*2.1)*sin(w.y*2.1);c*=1.+.03*cv;
-     vec2 e=v-.5;c*=1.-.75*smoothstep(.25,.85,dot(e,e)*1.9);
+     vec2 e=v-.5;c*=1.-.88*smoothstep(.22,.95,dot(e,e)*1.9);
      {float lm=dot(c,vec3(.3,.5,.2));vec3 nc=vec3(.10,.17,.34)*lm*1.15+vec3(.45,.0,.015)*smoothstep(.30,.75,c.r-max(c.g,c.b))*.55;c=mix(c,nc*(1.-.5*smoothstep(.1,.5,dot(e,e)*2.)),dark);}
-     {float gg=texture2D(br,vec2(v.x*.8,v.y*.35+.12*gore)).g+.5*texture2D(br,v*vec2(2.3,.5)).g-.9*dot(e,e)*2.4;float gm=smoothstep(.02,-.03,gg-.62*gore+.05)*step(.01,gore);c=mix(c,vec3(.34,.0,.012)*(.45+.9*n2.r),gm*.94);}
-     vec3 paper=vec3(.86,.79,.64)*(.93+.05*cv+.09*n2.r);
+     {float gg=texture2D(br,vec2(v.x*.8,v.y*.35+.12*gore)).g+.5*texture2D(br,v*vec2(2.3,.5)).g-.9*dot(e,e)*2.4;float gm=smoothstep(.02,-.03,gg-.62*gore+.05)*step(.01,gore);c=mix(c,vec3(.19,.0,.008)*(.45+.9*n2.r),gm*.94);}
+     vec3 paper=vec3(.20,.18,.155)*(.93+.05*cv+.09*n2.r);
      float g=smoothstep(gone*1.3-.18,gone*1.3,texture2D(br,v*vec2(1.1,.6)).g);c=mix(paper,c,gone<.001?1.:g);
      gl_FragColor=vec4(c,1.);}`);
   }

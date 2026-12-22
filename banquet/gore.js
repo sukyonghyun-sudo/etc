@@ -3,7 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { canvas, paintMat, rr, pick } from './paint.js';
 const ss = T.MathUtils.smoothstep;
-export const STYLE = { stab: '칼 다섯 자루가 꽂혀 있다', fork: '연회용 포크가 몸을 꿰뚫고 바닥에 박혀 있다', head: '목이 잘려 은쟁반에 올려져 있다', hang: '발목이 사슬에 묶여 거꾸로 매달려 있다', puppet: '손목과 목을 꿴 붉은 실에 매달려 아직도 왈츠를 춘다' };
+export const STYLE = { stab: '칼 다섯 자루가 꽂혀 있다', fork: '처형인의 대검이 몸을 꿰뚫고 바닥에 박혀 있다', head: '목이 잘려 은쟁반에 올려져 있다', hang: '발목이 사슬에 묶여 거꾸로 매달려 있다', puppet: '손목과 목을 꿴 붉은 실에 매달려 아직도 왈츠를 춘다' };
 
 export class Gore {
   constructor(S, G) {
@@ -15,16 +15,16 @@ export class Gore {
     })); bt.colorSpace = T.SRGBColorSpace;
     this.pm = new T.MeshLambertMaterial({ map: bt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.pg = new T.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2);
-    const steel = paintMat({ color: '#d2d8dc', col2: '#8a0a14', s: 3 }), gold = paintMat({ color: '#f0a51e', col2: '#8a0a14', s: 1.6, emissive: '#2a1202' }), meat = paintMat({ color: '#8a0610', col2: '#d83a3a', s: 6, fleck: .4 });
+    const steel = paintMat({ color: '#a4a8ae', col2: '#6a0810', s: 3, fleck: .2 }), gold = paintMat({ color: '#6e5a34', col2: '#2a1008', s: 1.6, fleck: .3 }), meat = paintMat({ color: '#8a0610', col2: '#d83a3a', s: 6, fleck: .4 });
     const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
-    const forkG = mergeGeometries([box(.09, 1.7, .05, 0, 1.75, 0), box(.42, .12, .05, 0, .9, 0), ...[-.17, -.057, .057, .17].map(x => box(.055, .95, .045, x, .45, 0))]);
+    const forkG = mergeGeometries([box(.17, 1.75, .035, 0, .85, 0), box(.05, 1.6, .055, 0, .85, 0), box(.85, .09, .09, 0, 1.76, 0), box(.06, .5, .06, 0, 2.05, 0), box(.13, .13, .13, 0, 2.36, 0)]);
     const kb = new T.BoxGeometry(.05, .012, .2).translate(0, 0, .08), kh = new T.CylinderGeometry(.022, .03, .17, 8).rotateX(1.57).translate(0, 0, .26);
-    this.chain = mergeGeometries(Array.from({ length: 40 }, (_, i) => new T.TorusGeometry(.07, .02, 5, 8).rotateY(i % 2 * 1.57).translate(0, i * .13, 0)));
+    this.chain = mergeGeometries(Array.from({ length: 92 }, (_, i) => new T.TorusGeometry(.07, .02, 5, 8).rotateY(i % 2 * 1.57).translate(0, i * .13, 0)));
     for (const g of G) {
       const f = g.fx = {}; const add = (o, p = S) => { p.add(o); o.visible = false; return o; };
       f.pool = add(new T.Mesh(this.pg, this.pm)); f.pool.receiveShadow = true; f.pool.rotation.y = rr(0, 6);
       f.knives = add(new T.Group(), g.o); for (let i = 0; i < 5; i++) { const k = new T.Group(); k.add(new T.Mesh(kb, steel), new T.Mesh(kh, gold)); k.position.set(rr(-.13, .13), rr(.85, 1.35), .13); k.rotation.set(rr(-.5, .4), rr(-.5, .5), 0); f.knives.add(k); }
-      f.fork = add(new T.Mesh(forkG, gold)); f.fork.castShadow = true;
+      f.fork = add(new T.Mesh(forkG, steel)); f.fork.castShadow = true;
       f.chain = add(new T.Mesh(this.chain, gold));
       f.strings = add(new T.Group()); for (let i = 0; i < 3; i++) f.strings.add(new T.Mesh(this.strG ??= new T.CylinderGeometry(.013, .013, 1, 5).translate(0, .5, 0), this.strM ??= new T.MeshBasicMaterial({ color: '#8a0510' })));
 g.hands = null; if (g.lord) { const h = {}; g.o.traverse(o => { if (o.isBone && /^[LR]_Hand/.test(o.name)) h[o.name[0]] ??= o; }); g.hands = [h.R, h.L, g.b.hd]; }
@@ -63,8 +63,8 @@ g.hands = null; if (g.lord) { const h = {}; g.o.traverse(o => { if (o.isBone && 
         const up = ss(t, 1.2, 4.2), h = 4.2 - (g.lord ? 0 : .3), sw = Math.sin(t * .9 + g.i) * .10 * up, flip = ss(t, .5, 2.4); o.position.set(s.x + sw, s.y * (1 - up) + (.25 + flip * 1.5) * (1 - up) * flip + h * up, s.z + Math.cos(t * .7) * .06 * up); o.rotation.set(0, s.r + .35 * Math.sin(t * .33), Math.PI * flip + sw, 'YXZ');
         f.chain.visible = flip > .5; f.chain.position.copy(o.position); f.chain.rotation.z = -sw * .4; px = s.x; pz = s.z; r = .9; if (t > 2 && Math.random() < dt * 14) this.burst(o.position.x + rr(-.1, .1), Math.max(.3, o.position.y - 1.7), o.position.z + rr(-.1, .1), 1, 0);
       } else if (g.style == 'puppet') {
-        const up = ss(t, 1.3, 3.6), q = t * 1.3 + g.i; o.position.set(s.x + .35 * Math.sin(q) * up, s.y - .45 * fall * (1 - up) + (.55 + .16 * Math.sin(q * 2)) * up, s.z + .35 * Math.cos(q * .8) * up); o.rotation.set(.12 * Math.sin(q), s.r + t * .5 * up, .14 * Math.sin(q - .5) * up, 'YXZ'); px = s.x; pz = s.z; r = 1.05;
-        f.strings.visible = up > .1; o.updateMatrixWorld(true); f.strings.children.forEach((c, i) => { if (g.hands) g.hands[i].getWorldPosition(c.position); else c.position.set([-.2, .2, 0][i], [1.14, 1.14, 1.75][i], [.46, .46, 0][i]).applyMatrix4(g.sw.matrixWorld); this.tv ??= new T.Vector3(); this.tv.set(s.x + (i == 0 ? -1 : i == 1 ? 1 : 0) * 1.1, 10.2, s.z).sub(c.position); c.scale.y = this.tv.length() * up; c.quaternion.setFromUnitVectors(this.uv ??= new T.Vector3(0, 1, 0), this.tv.normalize()); }); if (Math.random() < dt * 9) this.burst(o.position.x + rr(-.3, .3), o.position.y + rr(.2, 1.2), o.position.z + rr(-.3, .3), 1, 0);
+        const up = ss(t, 1.3, 3.6), q = t * 1.3 + g.i; o.position.set(s.x + .35 * Math.sin(q) * up, s.y - .45 * fall * (1 - up) + (.04 + .05 * Math.sin(q * 2)) * up, s.z + .35 * Math.cos(q * .8) * up); o.rotation.set(.12 * Math.sin(q), s.r + t * .5 * up, .14 * Math.sin(q - .5) * up, 'YXZ'); px = s.x; pz = s.z; r = 1.05;
+        f.strings.visible = up > .1; o.updateMatrixWorld(true); f.strings.children.forEach((c, i) => { if (g.hands) g.hands[i].getWorldPosition(c.position); else c.position.set([-.2, .2, 0][i], [1.14, 1.14, 1.75][i], [.46, .46, 0][i]).applyMatrix4(g.sw.matrixWorld); this.tv ??= new T.Vector3(); this.tv.set(s.x + (i == 0 ? -1 : i == 1 ? 1 : 0) * 1.1, 13.4, s.z).sub(c.position); c.scale.y = this.tv.length() * up; c.quaternion.setFromUnitVectors(this.uv ??= new T.Vector3(0, 1, 0), this.tv.normalize()); }); if (Math.random() < dt * 9) this.burst(o.position.x + rr(-.3, .3), o.position.y + rr(.2, 1.2), o.position.z + rr(-.3, .3), 1, 0);
       } else {
         o.position.set(s.x, s.y + .15 * e + (s.water ? .03 * Math.sin(t * 1.4) : 0), s.z); o.rotation.set(-1.52 * e, s.r + .3 * e * s.side, .12 * s.side * e, 'YXZ');
         if (g.style == 'stab') f.knives.visible = true;
