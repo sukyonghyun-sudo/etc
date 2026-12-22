@@ -206,8 +206,9 @@ function mobGuest(m, o, dt) {
 // The player's death, first person: surrounded, stabbed, felled, beheaded, and still watching.
 const SL = { stab: 3.1, fall: 7.6, cut: 12.2, stop: 16.4, stare: 99, back: 99, end: 22 };
 function slay() {
+  const at = stand(me), cut = at != me; if (cut) { me.x = at.x; me.z = at.z; P.u.fade.value = 1; } // cornered: black for a breath, then the middle of them
   const y = G.you; X.shadow.visible = false; st.killer.o.visible = false; y.o.visible = false; y.dead = false; y.cut.value = 0; y.head.visible = true; y.o.position.set(me.x, Math.max(-.72, ground(me.x, me.z)), me.z);
-  const m = ring(y, false, y.o.position, SL); m.you = true; m.r = m.ca + Math.PI; m.yB = m.y < -.1 ? -.04 : m.y; m.yaw0 = me.yaw; m.roll = 0; m.jp = 0; m.L = m.L.filter(o => o.g != st.killer); y.o.rotation.set(0, m.r, 0); st.mode = 'slain'; st.end = 0; music.hit('stop'); $('say').classList.add('off');
+  const m = ring(y, false, y.o.position, SL); m.you = true; m.blk = cut; m.r = m.ca + Math.PI; m.yB = m.y < -.1 ? -.04 : m.y; m.yaw0 = me.yaw; m.roll = 0; m.jp = 0; m.L = m.L.filter(o => o.g != st.killer); y.o.rotation.set(0, m.r, 0); st.mode = 'slain'; st.end = 0; music.hit('stop'); $('say').classList.add('off');
 }
 function slainRules(dt) {
   const m = st.mob, t = m.t += dt, E = SL, y = m.g, sm = T.MathUtils.smootherstep, h = X.shadow; st.gore = Math.max(st.gore, t > E.stab ? .16 : 0); if (t > E.cut + 1.2) st.gore = Math.min(st.gore, .34);
@@ -226,7 +227,7 @@ function slainRules(dt) {
 }
 let PR; const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
 function slainCam(dt) {
-  const m = st.mob, t = m.t, E = SL, sm = T.MathUtils.smootherstep, sx = Math.sin(m.ca), sz = Math.cos(m.ca), yB = m.yB; if (m.g.jolt > .9) { m.jp = Math.max(m.jp, .8); m.g.jolt = .85; } m.g.jolt = Math.max(0, m.g.jolt - dt * 3); m.jp *= Math.exp(-dt * 5.5); const j = m.jp, kx = (m.kick?.[0] || 0) * j, ky = (m.kick?.[1] || 0) * j;
+  const m = st.mob, t = m.t, E = SL, sm = T.MathUtils.smootherstep, sx = Math.sin(m.ca), sz = Math.cos(m.ca), yB = m.yB; if (m.blk && t < 2) P.u.fade.value = 1 - sm(t, .15, .8); if (m.g.jolt > .9) { m.jp = Math.max(m.jp, .8); m.g.jolt = .85; } m.g.jolt = Math.max(0, m.g.jolt - dt * 3); m.jp *= Math.exp(-dt * 5.5); const j = m.jp, kx = (m.kick?.[0] || 0) * j, ky = (m.kick?.[1] || 0) * j;
   // Standing: glance left and right at the closing ring, then reel with each blow.
   const pan = (1 - sm(t, 2.0, 2.8)) * 1.15 * Math.sin(Math.min(t, 2.8) * 2.25), weak = sm(t, E.stab, E.fall); cam.position.set(me.x + .10 * kx, m.y + 1.62 - .28 * weak + .02 * Math.sin(t * 5) - .08 * Math.abs(ky), me.z); cam.quaternion.setFromEuler(e2.set(.02 - .16 * weak + .20 * ky, m.yaw0 + pan + .22 * kx + .12 * weak * Math.sin(t * 1.7), .05 * Math.sin(t * 1.1) + .25 * kx + .15 * weak * Math.sin(t * 1.3), 'YXZ'));
   // On the floor, looking up into the masks.
