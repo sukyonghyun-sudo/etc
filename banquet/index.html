@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>살인 무도회</title>
+<meta name="claude:search" content="A first-person 3D murder mystery inside a moving oil painting. At a crimson masquerade ball the lights go out whenever the music stops and a guest is murdered. The player gathers golden masks holding testimony, compares hats, masks and coats, and accuses the killer. Thick brush strokes, teal pool, grotesque faces. Korean text.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&family=Gowun+Batang:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff1d6;--gold:#ffc23a;--red:#c4121b;--teal:#0f6f62}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a060a;color:var(--ink);font:17px/1.6 "Gowun Batang",serif;touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{font:400 clamp(84px,17vw,200px)/.82 "East Sea Dokdo",cursive;margin:0;color:var(--gold);text-shadow:0 .03em 0 #6d0a10,.02em .07em .12em #1a0206}
+#top{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,64px);gap:14px;background:linear-gradient(75deg,rgba(38,3,8,.86),rgba(38,3,8,.25) 55%,transparent);transition:opacity .8s}
+#top p{margin:0;max-width:27em;text-shadow:0 1px 6px #1a0206}#top small{font-size:14px;opacity:.85;max-width:44em;line-height:1.5}
+button{font:700 19px "Gowun Batang",serif;color:#2a0508;background:var(--gold);border:0;border-radius:3px 14px 4px 11px;padding:14px 30px;min-height:48px;cursor:pointer;align-self:flex-start}
+button:hover{background:#ffd976}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{background:#8b5a34;color:#f6dfb6;cursor:progress}
+.off{opacity:0!important;pointer-events:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;transition:opacity .5s}
+#got{position:absolute;left:18px;top:14px;display:flex;gap:7px}#got svg{width:32px;height:38px;fill:rgba(255,240,210,.16);stroke:var(--ink);stroke-width:1.6}#got svg.y{fill:var(--gold);stroke:#5a0a0c}
+#note:not(:empty){background:rgba(38,3,8,.62);padding:8px 14px;border-radius:3px 12px 4px 9px}
+#note{position:absolute;left:18px;top:58px;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.55;max-width:min(300px,56vw);text-shadow:0 1px 3px #000,0 0 8px #1a0206}
+#dead{position:absolute;right:18px;top:62px;font-size:14px;text-shadow:0 1px 4px #000}
+#eye{position:absolute;right:18px;top:14px;width:min(210px,42vw);text-align:right;font-size:14px;text-shadow:0 1px 4px #000}
+#bar{height:10px;margin-top:3px;background:rgba(20,2,6,.6);border-radius:2px 6px 3px 5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
+#big{position:absolute;left:0;right:0;top:17%;text-align:center;font:400 clamp(50px,9vw,104px)/.9 "East Sea Dokdo",cursive;color:var(--ink);text-shadow:0 3px 0 #6d0a10,0 0 26px #1a0206;transition:opacity .25s;padding:0 12px}
+#say{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(17px,2.2vw,21px);text-shadow:0 1px 3px #000,0 0 16px #1a0206;transition:opacity .5s}
+#act{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);pointer-events:auto}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;border:2px solid rgba(255,241,214,.5);border-radius:50%;display:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,194,58,.7)}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
+<div id="hud" class="off"><div id="got"></div><ul id="note"></ul><div id="dead"></div><div id="eye">살인자의 시선<div id="bar"><i></i></div></div><div id="big" class="off"></div><div id="say" class="off"></div><button id="act" class="off">이 자가 범인이다</button><div id="stick"><i></i></div></div>
+<div id="top"><h1>살인 무도회</h1><p id="story">음악이 멈추면 불이 꺼지고, 손님 한 명이 살해됩니다. 금빛 가면이 들려주는 증언을 모아 신사들 가운데 숨은 살인자를 지목하세요. 어둠 속에서 움직이면 다음은 당신입니다.</p><button id="go" disabled>물감을 푸는 중</button>
+<small id="help">컴퓨터: WASD 이동, 마우스로 둘러보기, Shift 빠르게, E 지목. 휴대폰: 왼쪽을 끌어 이동, 오른쪽을 끌어 둘러보기.</small>
+<small>3D 모델(CC BY 4.0, 채색과 형태 수정): onlytalk, Theatre_Museum, thebest6337.business, robint1, mana5677, OpusPoly. 왕좌의 조각상: Smithsonian(CC0). <a href="CREDITS.md" style="color:inherit">원본 링크</a></small></div>
+<script type="module" src="game.js"></script></body></html>
