@@ -3,6 +3,7 @@
 // and which way the blow shoves the body (e.kb) - the shove should go the way the blade travels. Also how long he is held (hit stop in the body, stagger state).
 // usage: node gcontact.js [outDir for contact photos] [enemy kind=templar] (env Q=extra query, WK=gs,mace,scythe,dual)
 const { open } = require('./lib'); const fs = require('fs'); const O = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null, K = process.argv[3] || 'templar';
+const PIN = !!process.env.PIN; // PIN=1: hold the enemy at 1.6 m until the first contact (the apostate backs away from the hero, as designed)
 const WKS = (process.env.WK || 'gs,mace,scythe,dual').split(','), V = { gs: 0, mace: 5, scythe: 9, dual: 12 };
 (async () => { if (O) fs.mkdirSync(O, { recursive: true }); const { b, p, errs, step } = await open({ query: '?fixed' + (process.env.Q || ''), width: 960, height: 720 }); await step(6);
   await p.evaluate(() => { __dbg.ui.begin(false); __dbg.setWave(0); __dbg.holdWaves(); const P = __dbg.player; P.maxHp = P.hp = 1e7; for (const e of __dbg.enemies.splice(0)) e.remove(); }); await step(30);
@@ -14,7 +15,7 @@ const WKS = (process.env.WK || 'gs,mace,scythe,dual').split(','), V = { gs: 0, m
         const e = __dbg.spawnEnemy(K); e.pos.set(0, 0, 1.6); if (e.lift) e.lift.position.y = 0; e.hp = e.maxHp = 1e7; e.st = 'idle'; e.stT = 9; e.cd = 99; window.__E = e; __dbg.SWP.log = []; }, K); await step(8);
       await p.evaluate(c => { __dbg.SWP.log = []; window.__tips = []; __dbg.strike(c); }, c);
       let rec = null, held = 0, st0 = null;
-      for (let i = 0; i < 60; i++) { await step(1);
+      for (let i = 0; i < 60; i++) { if (PIN) await p.evaluate(() => { if (!__dbg.SWP.log.length) { __E.pos.x = 0; __E.pos.z = 1.6; } }); await step(1);
         const q = await p.evaluate(() => { const S = __dbg.SWP, L = __dbg.SWPL, P = __dbg.player, e = __E, tip = Z => Z && Z.on ? Z.h.clone().addScaledVector(Z.d, Z.pL - 0.3) : null; const t = { R: tip(S), L: tip(L), ry: P.root.rotation.y }; __tips.push(t);
           const lg = S.log.length ? S.log[0] : null; return { lg, st: e.st, fr: e.freeze || 0, kb: [e.kb.x, e.kb.z], n: __tips.length }; });
         if (q.lg && !rec) { rec = await p.evaluate(lg => { const T = __tips, h = lg.hand || 'R', a = T[T.length - 2], c = T[T.length - 1], P = __dbg.player, e = __E;
