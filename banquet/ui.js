@@ -35,7 +35,7 @@ export function goal(st, G) {
   if (body) return { t: `${body.name}의 시신을 살핀다`, at: body.fx.pool.position };
   if (Object.keys(clash(st, G)).length) return { t: '알리바이가 어긋난 신사를 고발한다' };
   if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `신사들에게 알리바이를 묻는다 (${told}/${lords.length})` };
-  if (st.got < 5) return { t: `이 사이에 쪽지를 문 해골을 찾는다 (${st.got}/5)` };
+  if (st.got < 5) return { t: `입에 쪽지를 문 해골을 찾는다 (${st.got}/5)` };
   return { t: '수첩을 펴고 살인자를 가려낸다' };
 }
 let gt = '', gT = 0, gN = 0;
@@ -72,7 +72,7 @@ function sus(P, st, G) {
     if (!g.dead) b.onclick = () => { st.mark[g.i] = (m + 1) % 3; C.music.hit('paper'); book(st, G); }; box.append(b);
   }
 }
-function ev(P, st) { P.append(el('h3', '', '시신이 남긴 흔적'), st.ev.length ? list(st.ev.map(e => '살인자는 ' + (/잡이|가면|연미복/.test(e) ? (/잡이/.test(e) ? e + '다' : e.replace(/ (가면|연미복)$/, ' $1을 ') + (/가면/.test(e) ? '썼다' : '입었다')) : /냄새/.test(e) ? e.replace(' 냄새', ' 냄새가 난다') : e == '맨머리' ? '모자를 쓰지 않은 맨머리다' : e == '긴 머리' ? '머리가 길다' : josa(e, '을', '를') + ' 썼다'))) : none('시신을 살피면 살인자의 흔적이 하나씩 적힌다.'), el('h3', '', `해골이 문 쪽지 (${st.ws.length}/5)`), st.ws.length ? list(st.ws.map(w => { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w), s = m && { 머리: '', 가면: ' 가면', 옷: ' 연미복' }[m[1]]; return m ? `그의 ${josa(m[1], '은', '는')} ${josa(m[2] + s, '도', '도')} ${m[3] + s}도 아니다` : /^춤/.test(w) ? `살인자는 ${w}다` : w == '거짓말쟁이는 둘. 사랑과 피' ? '거짓말하는 신사는 둘이다. 하나는 사랑 때문에, 하나는 피 때문에' : w; })) : none('성당 곳곳에 이 사이에 쪽지를 문 해골이 다섯 개 있다.')); }
+function ev(P, st) { P.append(el('h3', '', '시신이 남긴 흔적'), st.ev.length ? list(st.ev.map(e => '살인자는 ' + (/잡이|가면|연미복/.test(e) ? (/잡이/.test(e) ? e + '다' : e.replace(/ (가면|연미복)$/, ' $1을 ') + (/가면/.test(e) ? '썼다' : '입었다')) : /냄새/.test(e) ? e.replace(' 냄새', ' 냄새가 난다') : e == '맨머리' ? '모자를 쓰지 않은 맨머리다' : e == '긴 머리' ? '머리가 길다' : josa(e, '을', '를') + ' 썼다'))) : none('시신을 살피면 살인자의 흔적이 하나씩 적힌다.'), el('h3', '', `해골이 문 쪽지 (${st.ws.length}/5)`), st.ws.length ? list(st.ws.map(w => { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w), s = m && { 머리: '', 가면: ' 가면', 옷: ' 연미복' }[m[1]]; return m ? `그의 ${josa(m[1], '은', '는')} ${josa(m[2] + s, '도', '도')} ${m[3] + s}도 아니다` : /^춤/.test(w) ? `살인자는 ${w}다` : w == '거짓말쟁이는 둘. 사랑과 피' ? '거짓말하는 신사는 둘이다. 하나는 사랑 때문에, 하나는 피 때문에' : w; })) : none('성당 곳곳에 입에 쪽지를 문 해골이 다섯 개 있다.')); }
 function hear(P, st) { P.append(el('h3', '', '오늘 밤에 대해 들은 말'), st.hear.length ? list(st.hear) : none('손님에게 말을 걸면 들은 말이 여기 적힌다. 거짓말하는 신사는 언제나 있다.')); }
 function doc(P, st) { P.append(el('h3', '', '모은 문서')); if (!st.docs.length) P.append(none('시신이 쥐고 있던 종이가 여기 모인다. 네 장 이상 읽으면 마지막 선택이 달라진다.')); for (const [t, d] of st.docs) P.append(el('details', '', el('summary', '', t), el('p', '', d))); P.append(el('h3', '', '스무 해 전 그 밤'), st.past.length ? list(st.past) : none('손님들에게 그 밤에 대해 물으면 여기 적힌다.')); }
 
