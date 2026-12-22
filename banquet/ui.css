@@ -120,3 +120,4 @@ details{background:#141015;border:1px solid #352c32;margin-bottom:7px}summary{li
 #see,#line{text-wrap:balance}
 .talking #card,.talking #big{transition-duration:.12s}
 @media(orientation:landscape) and (max-height:460px) and (max-width:760px){#talk{width:57vw}#talk .in{padding-left:52px;padding-right:calc(14px + var(--sr))}#ops button{font-size:.9375rem;padding:.5rem .7rem;gap:6px}}
+@media(max-width:560px){#cnt{transition:opacity .3s}#hud:has(#eye.on) #cnt{opacity:0}}

@@ -9,7 +9,7 @@ import { setLod } from './lod.js';
 import { BEAT } from './motion.js';
 import { Prints } from './detail.js';
 import { setFlesh } from './flesh.js';
-import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, FRAMED, CAUGHT } from './story.js';
+import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, FRAMED, CAUGHT, nth } from './story.js';
 import { opening, hunted, burning, framed, lastWaltz, showLetter, readT } from './film.js';
 import * as UI from './ui.js';
 import { start as startHunt, update as hunt, mash, LEVEL } from './hunt.js';
@@ -275,7 +275,7 @@ function finish(k, title, story, truth, won) {
 function card(name, sub, text) { $('card').innerHTML = ''; for (const [t, x] of [['small', name], ['b', sub]]) { const e = document.createElement(t); e.textContent = x; $('card').append(e); } $('card').classList.remove('off'); st.card = 5.5; st.cardSay = text; music.hit('knock'); }
 function curtain() {
   const n = actNo(), a = ACTS[n]; if (n > st.act) { st.act = n; const open = () => card(a.name, a.sub, a.say); return n == 1 && !SET.lustre.down ? roll(hunted(C), open) : n == 2 ? roll(burning(C), open) : open(); }
-  if (st.dead == 5 && !st.framed) { st.framed = 1; return roll(framed(C), blame); } big(`${st.dead}번째 시신`, 2400);
+  if (st.dead == 5 && !st.framed) { st.framed = 1; return roll(framed(C), blame); } big(`${nth(st.dead)} 번째 시신`, 2400);
 }
 // Everybody saw the knife in your hand. Let it go, or read it first and pay for that.
 function blame() {
