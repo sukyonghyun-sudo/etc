@@ -52,7 +52,7 @@ export async function detectFps(v) {
 
 const newTrack = (n, meta) => ({ ...meta, n, world: new Float32Array(n * 99), image: new Float32Array(n * 66), vis: new Float32Array(n * 33), ok: new Uint8Array(n), hands: { L: new Float32Array(n * 63), R: new Float32Array(n * 63) }, handOk: { L: new Uint8Array(n), R: new Uint8Array(n) } });
 
-export async function extract(video, { quality = 'full', people = 1, fingers = true, fps = 30, from = 0, to = video.duration, onProgress = () => {}, onFrame = () => {}, signal = {} }) {
+export async function extract(video, { quality = 'full', people = 1, fingers = true, fps = 30, sharp = false, from = 0, to = video.duration, onProgress = () => {}, onFrame = () => {}, signal = {} }) {
   const mb = k => (g, t) => onProgress({ stage: 'model', text: `${k} ${(g / 1e6).toFixed(1)}${t ? ' / ' + (t / 1e6).toFixed(1) : ''} MB`, p: t ? g / t : 0 });
   const pb = await model(quality, mb('자세 모델')), hb = fingers ? await model('hand', mb('손 모델')) : null;
   if (signal.stop) return null;
@@ -72,7 +72,8 @@ export async function extract(video, { quality = 'full', people = 1, fingers = t
       // A repeated picture (frame rates that do not match) would freeze the pose for a frame and make it stutter.
       tx.drawImage(cv, 0, 0, 96, 96); const px = new Uint32Array(tx.getImageData(0, 0, 96, 96).data.buffer); dup[i] = prev && r && px.every((v, j) => v === prev[j]) ? 1 : 0; prev = px;
       // The tracker needs a few looks before it settles, so let it warm up on the first picture.
-      const WARM = 8, ts = f => Math.round((f + 1) * 1000 / fps); if (!i) for (let w = 0; w < WARM; w++) pose.detectForVideo(cv, ts(w));
+      // It also smooths over time by the clock, which blunts strikes; a stretched clock turns that off and our own clean-up does the job.
+      const WARM = 8, ts = f => Math.round((f + 1) * 1000 / fps) * (sharp ? 1000 : 1); if (!i) for (let w = 0; w < WARM; w++) pose.detectForVideo(cv, ts(w));
       if (!dup[i]) r = pose.detectForVideo(cv, ts(i + WARM));
       const dets = r.landmarks.map((lm, j) => ({ lm, wl: r.worldLandmarks[j], c: [(lm[23].x + lm[24].x + lm[11].x + lm[12].x) / 4, (lm[23].y + lm[24].y + lm[11].y + lm[12].y) / 4], s: Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2 * W, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2 * H) / H + .02 }));
       // greedy nearest-centre association keeps identities across frames

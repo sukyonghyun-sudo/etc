@@ -4,7 +4,7 @@ import { recognise, shape, plant, leap, lifted } from './intent.js';
 import { buildRig, heightOf, fk, fkBuffers, FINGERS } from './rig.js';
 
 export const DEFAULTS = {
-  intent: 80, intentOff: [], smooth: 50, snap: 50, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
+  intent: 80, intentOff: [], combat: true, hilt: 'auto', smooth: 50, snap: 50, depthFix: 80, footLock: 100, contactSens: 50, floor: true, height: 170, fov: 55, pitch: 0,
   root: 'full', mirror: false, upperOnly: false, loop: 0, headPitch: 0, armSpread: 0, fingers: true,
 };
 const V = THREE.Vector3, Q = THREE.Quaternion;
@@ -16,8 +16,9 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 export function smoothSeries(src, dim, n, sigma, weight) {
   const out = new Float32Array(src.length);
   const s = Math.max(sigma, .01), R0 = Math.max(1, Math.ceil(s * 3));
-  for (let i = 0; i < n; i++) {
-    let R = R0, S0, S1, S2, S3, S4, a, b;
+  const step = n > 40 ? Math.max(1, Math.floor(s / 3)) : 1;           // wide windows change slowly: compute some, join the rest
+  for (let i = 0; i < n; i = i === n - 1 ? n : Math.min(n - 1, i + step)) {
+    let R = R0, S0, S1, S2, S3, S4;
     for (;;) {                                      // widen the window across dropouts
       S0 = S1 = S2 = S3 = S4 = 0;
       for (let k = -R; k <= R; k++) {
@@ -48,6 +49,7 @@ export function smoothSeries(src, dim, n, sigma, weight) {
       out[i * dim + d] = acc;
     }
   }
+  if (step > 1) for (let i = 0; i < n - 1; i += step) { const j = Math.min(n - 1, i + step); for (let f = i + 1; f < j; f++) { const w = (f - i) / (j - i); for (let d = 0; d < dim; d++) out[f * dim + d] = out[i * dim + d] * (1 - w) + out[j * dim + d] * w; } }
   return out;
 }
 // Adaptive smoothing: every moment gets the widest window that still agrees with the narrower ones within the
@@ -60,9 +62,13 @@ export function adapt(src, dim, n, fps, prior, k, weight, boost) {
   // noise level from second differences, kept near the prior so real motion is not mistaken for noise
   for (let i = 1; i < n - 1; i++) if (w[i - 1] > .1 && w[i] > .1 && w[i + 1] > .1) { let s = 0; for (let d = 0; d < dim; d++) s += (src[(i - 1) * dim + d] - 2 * src[i * dim + d] + src[(i + 1) * dim + d]) ** 2; dif.push(Math.sqrt(s / dim / 6)); }
   const noise = clamp(median(dif) * 1.2, prior * .6, prior * 2.2) * k;
-  // single-frame misreads: far from the median of their neighbours
-  for (let i = 0; i < n; i++) { let s = 0; for (let d = 0; d < dim; d++) { const a = []; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) if (w[j] > .02) a.push(src[j * dim + d]); s += a.length > 2 ? (src[i * dim + d] - median(a)) ** 2 : 0; } dev[i] = Math.sqrt(s / dim); }
-  for (let i = 1; i < n - 1; i++) { const t = 3.5 * noise + 1.5 * Math.min(dev[i - 1], dev[i + 1]); if (dev[i] > t) w[i] *= Math.max(.02, (t / dev[i]) ** 4); }
+  // single-frame misreads jump out and straight back while the frames around them are calm; a real strike is fast before and after its peak
+  const gap = (a, b) => { let e = 0; for (let d = 0; d < dim; d++) e += (src[a * dim + d] - src[b * dim + d]) ** 2; return Math.sqrt(e / dim); };
+  for (let i = 1; i < n - 1; i++) {
+    let e = 0; for (let d = 0; d < dim; d++) e += (src[i * dim + d] - (src[(i - 1) * dim + d] + src[(i + 1) * dim + d]) / 2) ** 2; e = Math.sqrt(e / dim);
+    const t = 3.5 * noise + .9 * gap(i - 1, i + 1) + .9 * Math.max(i > 1 ? gap(i - 2, i - 1) : 0, i < n - 2 ? gap(i + 1, i + 2) : 0); if (e > t) dev[i] = Math.max(.02, (t / e) ** 4);
+  }
+  for (let i = 0; i < n; i++) if (dev[i]) w[i] *= dev[i];
   const lv = [.45, .03 * fps, .05 * fps, .085 * fps, .14 * fps, .24 * fps, .4 * fps].filter((s, i, a) => !i || (s > a[i - 1] && s < n / 2));
   const est = lv.map(s => smoothSeries(src, dim, n, s, w)), sd = lv.map(s => noise * Math.min(1, Math.sqrt(1.1 / s))), pick = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -204,7 +210,7 @@ export function solve(raw, params = {}, contactEdit = null) {
     const pic = smoothSeries(b, 2, n, .05 * fps, w), sp = new Float32Array(n), D = Math.max(1, Math.round(fps * .07)), by = new Float32Array(n), bz = new Float32Array(n);
     for (let i = 0; i < n; i++) { const p = Math.max(0, i - D), r = Math.min(n - 1, i + D); sp[i] = Math.hypot((pic[r * 2] - pic[p * 2]) * raw.w, (pic[r * 2 + 1] - pic[p * 2 + 1]) * raw.h) / size * fps / Math.max(1, r - p); }
     const vs = gauss(Float32Array.from({ length: n }, (_, i) => pre.vis[i * 33 + k]), 1, n, fps * .1), ss = gauss(sp, 1, n, fps * .1); // still on screen: doubt sudden depth changes; fast on screen: smooth less
-    for (let i = 0; i < n; i++) { const still = 1 - sstep(.15, .7, ss[i]), fast = sstep(.8, 2.2, ss[i]), hid = 1 - sstep(.45, .9, vs[i]); by[i] = 1 + .6 * still - .7 * fast + 1.2 * hid; bz[i] = 1 + (k < 13 || k === 23 || k === 24 ? .2 : 3) * still - .7 * fast + 1.6 * hid; } // hidden points are guesses; a bow is mostly depth, so the trunk is trusted more
+    for (let i = 0; i < n; i++) { const still = P.light ? 0 : 1 - sstep(.15, .7, ss[i]), fast = sstep(.8, 2.2, ss[i]), hid = 1 - sstep(.45, .9, vs[i]); by[i] = 1 + .6 * still - .7 * fast + 1.2 * hid; bz[i] = 1 + (k < 13 || k === 23 || k === 24 ? .2 : 3) * still - .7 * fast + 1.6 * hid; } // hidden points are guesses; a bow is mostly depth, so the trunk is trusted more
     const sa = adapt(xy, 2, n, fps, .006, amt, w, by), sz = adapt(z, 1, n, fps, .014, amt, w, bz), sb = adapt(b, 2, n, fps, .0025, amt, w, by);
     for (let i = 0; i < n; i++) {
       X[(i * 33 + k) * 3] = sa[i * 2]; X[(i * 33 + k) * 3 + 1] = sa[i * 2 + 1]; X[(i * 33 + k) * 3 + 2] = sz[i];
@@ -397,13 +403,14 @@ export function solve(raw, params = {}, contactEdit = null) {
   }
   const clip = { n, fps, rig, q, root, intents: [], contacts: { L: new Uint8Array(n), R: new Uint8Array(n) }, info: { flips: pre.flips, scale } };
   if (P.upperOnly) { for (let i = 0; i < n; i++) root.set([0, rig.hipH, 0], i * 3); }
+  const quick = P.intent > 0 && P.combat ? solve(raw, { ...P, intent: 0, snap: 0, smooth: P.smooth * .35, lengths: L, light: true }) : null; // barely smoothed copy, for strikes
   steady(clip, P);
   if (P.intent > 0) { // understand the action, then correct it with what is known about that action
-    clip.intents = recognise(raw, pre.vis, clip, P.upperOnly); for (const s of clip.intents) s.off = P.intentOff.includes(s.type);
+    clip.intents = recognise(raw, pre.vis, clip, P.upperOnly, P.combat, quick, P.hilt); for (const s of clip.intents) s.off = P.intentOff.includes(s.type);
     clip.lift = lifted(raw);
-    shape(raw, clip, clip.intents, P.intent / 100, P.upperOnly); fixSigns(clip);
+    shape(raw, clip, clip.intents, P.intent / 100, P.upperOnly, quick, pre.vis); fixSigns(clip);
   }
-  if (!P.upperOnly) ground(clip, P, contactEdit);
+  if (!P.upperOnly && !P.light) ground(clip, P, contactEdit);
   delete clip.lift; fixSigns(clip);
   return clip;
 }
@@ -483,7 +490,7 @@ function ground(clip, P, edit) {
     }
     const min = Math.max(2, Math.round(fps * .08));
     for (const val of [0, 1]) for (let i = 0; i < n;) { let j = i; while (j < n && c[j] === c[i]) j++; if (c[i] === val && j - i < min && i > 0 && j < n) c.fill(1 - val, i, j); i = j; }
-    for (let i = 0; i < n; i++) if (still[i] && Math.min(heel[i * 3 + 1], ball[i * 3 + 1]) < hT * 2) c[i] = 1;
+    for (let i = 0; i < n; i++) if (still[s][i] && Math.min(heel[i * 3 + 1], ball[i * 3 + 1]) < hT * 2) c[i] = 1;
     if (edit) for (let i = 0; i < n; i++) if (edit[s[0]][i] >= 0) c[i] = edit[s[0]][i];
   }
 
