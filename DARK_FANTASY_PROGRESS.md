@@ -1196,3 +1196,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-23 04:0x 무기 등급 겉모습 비교(대검만 보임) — 결정 대기.
 - 12-23 04:1x 쌍검 × 갑옷 6종 확인(뚫림 없음).
 - 12-23 04:1x 쌍검 소리 확인(gatksnd).
+- 12-23 06:5x 적 발 튐 고침(장부 C-5): 걷기 고리 이음매(seamClip, `?seamold`) + 다리 보정 경계 띠·풀림 0.1 s(`?legold`). 도구 gfootslide.js·gfootcam.js.

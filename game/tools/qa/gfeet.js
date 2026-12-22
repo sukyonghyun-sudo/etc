@@ -2,7 +2,7 @@
 // (the 300 lowest of the bind pose) are skinned every frame through idle, walking / chasing and an attack, and the lowest one's height above the ground is
 // logged: below 0 the sole is in the floor, well above it the character floats. usage: node gfeet.js [kinds]
 const { open } = require('./lib'); const KINDS = (process.argv[2] || 'hero,ghoul,templar,apostate,knight,bellringer,warden,eater,boss').split(',');
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed', width: 640, height: 400 });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed' + (process.env.Q || ''), width: 640, height: 400 });
   await step(5); await p.evaluate(() => document.getElementById('tnew').click()); await p.waitForTimeout(400); await p.evaluate(() => { const c = document.getElementById('cfy'); if (c && c.offsetParent) c.click(); }); await step(20);
   await p.evaluate(() => { __dbg.holdWaves(); for (const e of __dbg.enemies) e.remove(); __dbg.enemies.length = 0; const T = __dbg.THREE;
     window.__feet = a => { if (!a.__fv) { a.__fv = []; a.model.updateMatrixWorld(true); a.model.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const q = o.geometry.attributes.position, v = new T.Vector3(), L = [];
