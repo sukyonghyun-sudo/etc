@@ -2266,6 +2266,19 @@ class Actor {
   shieldHold() { const s = this._sh !== undefined ? this._sh : (this._sh = (() => { let h = null, sk = null; this.model.traverse(o => { if (o.isBone && o.name === 'LeftHand') h = o; if (o.isSkinnedMesh) sk = o; }); if (!h || !sk) return null;
       const q = new THREE.Quaternion(); sk.skeleton.boneInverses[sk.skeleton.bones.indexOf(h)].clone().invert().decompose(V3(), q, V3()); return { h, sk, q }; })()); if (!s) return;
     s.h.parent.updateWorldMatrix(true, false); s.sk.matrixWorld.decompose(_gv, _gq, _gu); _gq.multiply(s.q); s.h.parent.matrixWorld.decompose(_gv, _tq, _gu); s.h.quaternion.copy(_tq.invert().multiply(_gq)); }
+  // 12-22 (K21, user DM 00:44 "the monsters' grips and attack motions are still weird"): the warden's Attack clip chops down at his own LEFT side - at the
+  // damage frame the cleaver head is 103 deg off his facing (1.0 m to his left, a little behind, 1.8 m up) and 0.86 m from a hero standing in front; the
+  // clip ends on the ground by his left foot. No new clip: over the wind-up the chest turns to his right (spread over the three spine bones, the head kept
+  // toward the hero), and through the cut the right arm turns about the shoulder, so the same chop comes down in front onto the hero. Only the pose: the
+  // root, his facing, the damage check, timing and the legs are untouched. ?wardenaim=0: as before; ?wa=chest,arm,head (deg, head as a fraction of the chest
+  // turn); ?waw=chest from,to,arm from,to,hold (strike fractions of the damage time; hold = where the release starts).
+  wardenAim(dt) { const B = this._wa || (this._wa = (() => { const b = {}; this.model.traverse(o => { if (o.isBone && /^(Spine02|Spine01|Spine|neck|RightArm)$/.test(o.name)) b[o.name] = o; }); return b.Spine02 && b.RightArm ? b : null; })()); if (!B) return;
+    const A = this.ak, on = this.alive && this.st === 'atk' && A && !A.bash && A.n === 'Attack' && this.curName === A.n; let tc = 0, ta = 0;
+    if (on) { const Th = A.hit / A.sp, Te = A.end / A.sp, hu = this.stT / Th, out = hu < WDW[4] ? 1 : 1 - sm(Th * WDW[4], Te, this.stT); tc = sm(WDW[0], WDW[1], hu) * out; ta = sm(WDW[2], WDW[3], hu) * out; }
+    const r = dt * (on ? 14 : 5); this.waC = (this.waC || 0) + Math.max(-r, Math.min(r, tc - (this.waC || 0))); this.waA = (this.waA || 0) + Math.max(-r, Math.min(r, ta - (this.waA || 0)));   // eased out (not dropped) when a blow interrupts him
+    if (this.waC < 1e-3 && this.waA < 1e-3) return; const c = -WDA[0] * this.waC, a = -WDA[1] * this.waA;   // to his right = clockwise from above
+    this._rot(B.Spine02, UPV, c * 0.3); if (B.Spine01) this._rot(B.Spine01, UPV, c * 0.35); if (B.Spine) this._rot(B.Spine, UPV, c * 0.35); if (B.neck) this._rot(B.neck, UPV, -c * WDA[2]);
+    this._rot(B.RightArm, UPV, a); }
   // The hero's death clip (user DM 12-11 22:18 / 22:23: "the legs get squashed when I die in boots"): from 0.9 to 2.2 s it kneels with the knees 25 cm off the
   // ground and the legs folded to 40 deg, so the greaves pinch into a lump in mid-air; lying, both knees bend sideways along the ground and the knee plates fold.
   // While kneeling the body is set down until the knees touch (never a foot, hand or the head below the ground) and the knees open to at least 49 deg; once he lies
@@ -2420,7 +2433,7 @@ class Actor {
     if (!this._px.includes(B.sw)) this._save(B.sw); _hwm1.copy(B.sw.parent.matrixWorld).invert().multiply(_hwm2).decompose(B.sw.position, B.sw.quaternion, _hwc); B.sw.updateMatrixWorld(true); }
   tickBase(dt) { this.stT += dt; this.freeze = Math.max(0, this.freeze - dt); this.poseUndo();
     const md = this.freeze > 0 ? dt * 0.05 : dt; if (this._xf) this.xfTick(md); if (this.vis === false) { this.cullT += md; if (this.cullT > 0.12) { this.mx.update(this.cullT); this.cullT = 0; } } else { this.mx.update(md + this.cullT); this.cullT = 0; }   // off-screen: animate in coarse steps
-    this.atkAmp(dt); this.applyFix(dt); if (this.nm === 'warden' && this.alive) this.shieldHold(); if (TWO_H[this.nm] && TWO_HAND) this.twoHand(dt); if (this.nm === 'boss') this.whirlArm(dt); this.legFix();
+    this.atkAmp(dt); this.applyFix(dt); if (this.nm === 'warden' && WAIM) this.wardenAim(dt); if (this.nm === 'warden' && this.alive) this.shieldHold(); if (TWO_H[this.nm] && TWO_HAND) this.twoHand(dt); if (this.nm === 'boss') this.whirlArm(dt); this.legFix();
     if (this.kb.lengthSq() > 1e-4) { this.pos.addScaledVector(this.kb, dt); this.kb.multiplyScalar(Math.pow(0.0012, dt)); }
     if (this.rp && dt > 0) { const k = Math.min(1, dt / this.rp.t); this.pos.x += (this.rp.x - this.pos.x) * k; this.pos.z += (this.rp.z - this.pos.z) * k; this.rp.t -= dt; if (this.rp.t <= 0) this.rp = null; }   // W4: dragged by the scythe to a point, over 0.22 s, whatever else shoves it
     if (this.alive) collide(this.pos, this.rad);
@@ -2694,7 +2707,8 @@ const enemies = []; let PACK = null;
 // lands at 1.26, its impact (was 1.18: the sword still raised 4.4 m high) - 0.08 s earlier and 0.08 s later in play; at 1.24 the hit-stop froze the slam 2 cm short and it popped on release. gclip: the attacks whose sword track the
 // fist follows (gripClip); the knight's first cut is left on the wrist (its track whips the blade a quarter turn every 1/30 s; on the wrist with hc 0.57
 // the blade crosses the hero, 0.18 m). ?khc=0: the knight's old hc; ?bosshit=0: the boss's old damage times. (The warden's cleaver comes down at his
-// right side in the clip itself, never in front - no hc moves it onto the hero; left as is, K21 open.)
+// LEFT side in the clip itself, never in front - no hc alone moves it onto the hero; wardenAim turns his chest and sword arm, and his hc is 1.28.)
+const WAIM_HC = Q.get('wardenaim') === '0' ? 0 : +(Q.get('whc') || 1.28);   /* K21 (wardenAim): the warden's Attack clip time at the damage frame - 1.28, the cleaver coming down past the hero's chest (at 1.2, the hit time, it is still at head height; with the turned arm it flew level at his head) */
 const KHC = Q.get('khc') !== '0'; const BOSS_HIT = Q.get('bosshit') !== '0';   /* K21: GAMEPLAY TIMING - the boss's damage frames moved to where his blade actually reaches the hero (Attack1 0.5->0.42 s, Attack2 1.18->1.26 s of the clip, the slam's impact); ?bosshit=0 = the old timing */
 const TWO_HAND = Q.get('twohand') === '1', TWO_H = { digger: +(Q.get('twof') || 0.28) };   /* K21 (off by default): kinds whose left hand joins the right on the weapon during an attack, and where along it (fraction of the weapon's length from the right fist's end). Tried on the digger: his clip swings the spade overhead with the right arm straight, the shaft is then 1.0-1.2 m from the left shoulder (arm 0.72 m), so the hand only grabs at the start and lets go at the top - worse than leaving the clip alone; it needs a two-handed clip */
 const ET = {
@@ -2707,7 +2721,7 @@ const ET = {
   // 묘지 파수병 (grave warden, 2026-12-11): rusted plate and a coffin-lid tower shield, a butcher's cleaver. Generated like the bell-ringer. guard: light blows from the front
   // glance off the shield (20 %); three in a row and he answers with a shield bash; from the side or back, or while he swings the cleaver, blows land in full; the
   // heavy third strike from the front breaks the guard and staggers him for 2.4 s.
-  warden: { hp: 520, spd: 1.85, dmg: [50, 68], reach: 2.1, walk: 'Walk', walkSp: 2.3, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.2, hit: 1.2, end: 2.05 }, { n: 'Bash', sp: 1.3, hit: 0.9, end: 1.7, bash: true }], death: ['Death'], kbk: 0.45, poise: 130, w: 1.2, s: [1.0, 1.05], minWave: 4, steel: true, guard: true },
+  warden: { hp: 520, spd: 1.85, dmg: [50, 68], reach: 2.1, walk: 'Walk', walkSp: 2.3, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.2, hit: 1.2, ...(WAIM_HC ? { hc: WAIM_HC } : {}), end: 2.05 }, { n: 'Bash', sp: 1.3, hit: 0.9, end: 1.7, bash: true }], death: ['Death'], kbk: 0.45, poise: 130, w: 1.2, s: [1.0, 1.05], minWave: 4, steel: true, guard: true },
   // 시체 포식자 (corpse-eater): crawls, dives at the hero, eats the dead to heal (eaterThink / eaterAct)
   eater: { hp: 170, spd: 3.0, dmg: [26, 38], reach: 1.7, walk: 'Crawl', walkSp: 2.4, idle: 'Idle', atks: [{ n: 'Attack', sp: 1.25, hit: 1.3, end: 2.2 }], leapA: { n: 'Leap', sp: 1.15, up: 0.62, land: 1.5, end: 2.05 }, feedA: { n: 'Feed', dur: 2.6 }, death: ['Death'], kbk: 1.2, w: 1.2, s: [0.95, 1.05], minWave: 2, eater: true, tint: [0.6, 0.56, 0.5] },
   // 부푼 망자 (bloated dead): a slow, swollen corpse full of bile; slams with both fists and its belly, swells and bursts beside the hero, bursts when it dies (bloatThink / bloatAct / bloatPop)
@@ -3465,6 +3479,7 @@ const ATK_OLD = Q.has('atkold'), _aq = new THREE.Quaternion(), _av = V3();
 // 0.86 without the push), the bell-ringer's bell 0.47 m off (0.19 without), the knight's heavy blade upright. The push now lets go over the cut (hu from
 // the warp's strike start - 0.12 to the impact) and comes back after it for the follow-through. ?ampstrike=0: as before.
 const AMP_STRIKE = Q.get('ampstrike') !== '0';
+const WAIM = Q.get('wardenaim') !== '0', WDA = (Q.get('wa') || '40,55,0.6').split(',').map(Number).map((x, i) => i < 2 ? x * Math.PI / 180 : x), WDW = (Q.get('waw') || '0.3,0.9,0.7,1.0,1.15').split(',').map(Number);   /* K21: the warden's chop turned to land in front (wardenAim); ?wardenaim=0 = as before */
 const _aq2 = new THREE.Quaternion();
 const AMP = { ghoul: 1.15, templar: 1.25, knight: 1.6, bellringer: 1.35, warden: 1.3, eater: 1.6, bloat: 1.15, flagellant: 1.2, choir: 1.5, digger: 1.15, hanged: 1.7 };   // measured limp (gatk.js): knight, eater, choir, hanged
 const GSLAM = { digger: 1, bellringer: 0.8, warden: 1, choir: 1.1, flagellant: 0.7 };   // blows that come down onto the ground: dust and grit where they land, hit or miss
