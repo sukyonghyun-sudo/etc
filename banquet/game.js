@@ -67,7 +67,8 @@ function restore(o) {
   for (const [i, style, x, z, r, seen, ev] of o.B) { const g = G[i]; g.o.position.set(x, Math.max(-.72, ground(x, z)), z); g.o.rotation.set(0, r, 0); X.kill(g, style); g.seen = !!seen; g.ev = ev; if (g.cup) g.cup.visible = false; } for (let i = 0; i < 40; i++) X.update(.2); X.p.fill(-50); $('dead').textContent = `희생자 ${st.dead}명`; music.decay = Math.min(1, st.dead * .13); if (o.down || st.dead >= 3) SET.lustre.fell(C); st.act = Math.max(st.act, actNo()); UI.unread(st);
 }
 let bigT, sayT; const big = (s, ms = 1800) => { $('big').textContent = s; $('big').classList.remove('off'); clearTimeout(bigT); if (ms) bigT = setTimeout(() => $('big').classList.add('off'), ms); };
-const say = (s, ms = 6500) => { $('say').textContent = s; $('say').classList.remove('off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => $('say').classList.add('off'), ms); };
+// A line breaks between sentences first, so that no sentence loses its last word to the next line.
+const say = (s, ms = 6500) => { const Q = s.match(/[^.?!]+[.?!]+[”’]?\s*|[^.?!]+$/g) || [s]; $('say').replaceChildren(...Q.length > 1 && Q.length < 5 ? Q.flatMap(q => { const e = document.createElement('span'); e.textContent = q.trim(); return [e, ' ']; }) : [s]); $('say').classList.remove('off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => $('say').classList.add('off'), ms); };
 
 // Input
 const K = {}; addEventListener('keydown', e => { K[e.code] = 1; if (e.repeat) return; if (UI.paused()) { if (/Escape|KeyP/.test(e.code)) UI.resume(); return; } if (e.code == 'KeyP') return UI.pause(); if (e.code == 'KeyE' || e.code == 'Space' && (st?.fight || /recall|mob|slain/.test(st?.mode))) act(); if (e.code == 'Space' && (st?.film || st?.cap)) tapped(); if (e.code == 'KeyQ') st?.book ? closeAll() : book(); if (e.code == 'Escape') st?.doc ? $('dx').onclick() : st?.talk || st?.book ? closeAll() : UI.pause(); if (/Arrow|Space/.test(e.code) && st?.mode == 'play') e.preventDefault(); }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
@@ -111,7 +112,7 @@ function choose() { // someone near the player, sparing the key witnesses: the o
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : [st.c.breaker]; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
 function murder() { const v = st.victim || choose(); if (v && !v.dead) die(v); st.victim = null; }
-function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; prompt(''); st.over = kind; if (kind != 'hunted') forget(); big({ hunted: '마흔여덟', mob: '저 자다', late: '마지막 왈츠' }[kind], 2800); if (kind == 'late') roll(lastWaltz(C), () => finish('late', ...END.late, fate())); else slay(); }
+function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; prompt(''); st.over = kind; if (kind != 'hunted') forget(); big({ hunted: '마흔여덟', mob: '저놈이다', late: '마지막 왈츠' }[kind], 2800); if (kind == 'late') roll(lastWaltz(C), () => finish('late', ...END.late, fate())); else slay(); }
 const fate = () => `살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '과', '와')} 함께 있었다던 말이 거짓이었습니다.`;
 
 // Cut scenes run on their own clock; the game goes on from `then` when they are over.
@@ -146,7 +147,7 @@ function ask(g, line) {
 function accuse(g) {
   const cl = st.c.P[g.i].claim, others = suspects().filter(o => o != g && o.i != cl).sort(() => Math.random() - .5).slice(0, cl == null ? 3 : 2).map(o => o.i), L = [...others, ...(cl == null ? [] : [cl])].sort((a, b) => a - b);
   // The price of being quick is said before it is paid: stop him now, or let more die and learn the whole of that night.
-  if (st.docs.length < 4) $('see').textContent = `읽은 문서 ${st.docs.length}장. 지금 맞히면 더는 죽지 않지만, 네 장을 읽기 전에는 그날 밤의 진실이 묻힌다.`;
+  if (st.docs.length < 4) $('see').textContent = `읽은 문서 ${st.docs.length}장. 지금 맞히면 더는 아무도 죽지 않지만, 네 장을 읽기 전에는 그날 밤의 진실이 묻힌다.`;
   menu(`“${folk(g).deny}” 누구의 말이 그의 알리바이를 깨뜨리는가?`, [...L.map(i => [(G[i].dead ? '죽은 ' : '') + nm(i), () => verdict(g, i), 1]), ['아직 모른다. 물러난다', closeAll, 3]]); $('ops').className = 'two';
 }
 function verdict(g, w) {
@@ -172,7 +173,7 @@ function stand(p) {
   const room = (x, z) => { const y = ground(x, z); for (let i = 0; i < 8; i++) if (Math.abs(ground(x + 1.5 * Math.sin(i * TAU / 8), z + 1.5 * Math.cos(i * TAU / 8)) - y) > .06) return 0; let q = Math.min(HX - 2 - Math.abs(x), HZ - 2.4 - z); for (const [a, b, w] of columns) q = Math.min(q, Math.hypot(x - a, z - b) - w); for (const [a, b, w, h] of tables) q = Math.min(q, Math.max(Math.abs(x - a) - w, Math.abs(z - b) - h)); for (const o of G) if (o.dead) q = Math.min(q, Math.hypot(x - o.o.position.x, z - o.o.position.z) - .2); return y > .05 ? 0 : q; };
   if (room(p.x, p.z) >= 1.5) return p; let best = p, bd = 99; for (let x = -9; x <= 9; x += .5) for (let z = -13; z <= 17; z += .5) { const d = Math.hypot(x - p.x, z - p.z); if (d < bd && room(x, z) >= 1.7) { bd = d; best = { x, z }; } } return best;
 }
-function execute(g, right) { const p = g.o.position, q = stand(p), m = ring(g, right, q, EX); m.from = p.clone(); m.r = m.ca + rr(-.4, .4); st.mode = 'mob'; big(right ? '저 자를 죽여라' : '죽여라', 2600); }
+function execute(g, right) { const p = g.o.position, q = stand(p), m = ring(g, right, q, EX); m.from = p.clone(); m.r = m.ca + rr(-.4, .4); st.mode = 'mob'; big(right ? '저놈을 죽여라' : '죽여라', 2600); }
 const cp = new T.Vector3(), cq = new T.Quaternion(), cm = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
 function mobRules(dt) {
   const m = st.mob, t = m.t += dt, g = m.g; if (t > 2.2 && t < EX.stop && !m.btn) { m.btn = 1; prompt('건너뛰기'); }
@@ -267,7 +268,7 @@ function rules(dt) {
     // From the third victim on he does not go back to his place. Neither does he if you gave yourself away.
     if (st.done && !st.hunted && st.dead < MAXD && T0 > 3.6 && (st.dead >= 3 || st.sus >= 100)) { st.hunted = true; startHunt(C, st.sus >= 100); }
     if (st.sus > 100) st.sus = 100;
-    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; prompt(''); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); FULL = st.left; music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); save(); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
+    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; prompt(''); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); FULL = st.left; music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); save(); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 고발해야 한다.', 8000); }
   }
   if (st.hint && st.phase == 'dance' && !st.card) { say(st.hint, 7500); st.hint = null; }
   if (st.phase == 'dance') { // strange interludes
@@ -403,7 +404,7 @@ function tickWorld(dt, first) {
       if (g.att < 1) { const d = Math.hypot(x - p.x, z - p.z); if (g.att > 0 || d < .5) { g.att = Math.min(1, g.att + dt / .8); const k = Math.min(1, dt * 5 / (1.02 - g.att)); p.x += (x - p.x) * k; p.z += (z - p.z) * k; p.y = near(p.y, y, k); R.y = lerpA(R.y, a, k); } else { go(g, x, z, d > 4 ? 2.1 : 1.6, a, dt); kd = idle; } }
       if (g.att >= 1) { p.set(x, y, z); R.set(0, a, 0, 'YXZ'); } }
     g.sh.visible = p.y >= 0; if (g.mate) g.hold = first ? 1 : near(g.hold, !to && g.att >= 1 && g.mate.att >= 1 && !g.mate.dead ? 1 : 0, dt * 4); if (kd == 'waltz' && g.att < .4) kd = idle; if (g.cup) g.cup.visible = kd == 'toast' || kd == 'laugh';
-    let look = null; if (st.phase == 'freeze' || q == g || st.stare || st.brink || near2 < 4.5 && st.mode == 'play') look = lookAt(me.x, me.z); if (E && ek > .3 && q != g) look = E.k == 'king' && E.t < 4.2 ? null : lookAt(me.x, me.z);
+    let look = null; const gz = st.film && st.gaze?.(g); g.far = gz ? 1 : 0; if (gz) look = lookAt(gz[0], gz[1]); else if (st.phase == 'freeze' || q == g || st.stare || st.brink || near2 < 4.5 && st.mode == 'play') look = lookAt(me.x, me.z); if (E && ek > .3 && q != g) look = E.k == 'king' && E.t < 4.2 ? null : lookAt(me.x, me.z);
     g.pose(kd, kd == 'waltz' ? t : st.t, look, first ? 1 : dt); face(g, dt, look);
   }
   X.update(dt, me); 
@@ -422,7 +423,7 @@ function frame(now) {
   step(dt);
 }
 function step(dt) {
-  st.t += dt; U.uT.value = st.t; const fz = st.phase == 'freeze' || st.black; st.ts += ((fz ? 0 : st.book || st.doc ? 0 : st.mob ? .06 : 1) - st.ts) * (1 - Math.exp(-dt * 4)); st.dt += dt * st.ts; { const b = st.phase == 'dance' && !st.mob ? music.pos() : null; if (b != null) { const e = ((b - st.dt / BEAT) % 3 + 4.5) % 3 - 1.5; st.dt += T.MathUtils.clamp(e * .8, -.12, .12) * dt; } } st.tv += (.070 * st.ts * (st.talk ? .1 : st.evt && st.evk > .25 ? 0 : 1) - st.tv) * Math.min(1, dt * 3); st.tr += st.tv * dt;
+  st.t += dt; U.uT.value = st.t; const fz = st.phase == 'freeze' || st.black; st.ts += ((fz || st.halt ? 0 : st.book || st.doc ? 0 : st.mob ? .06 : 1) - st.ts) * (1 - Math.exp(-dt * 4)); st.dt += dt * st.ts; { const b = st.phase == 'dance' && !st.mob ? music.pos() : null; if (b != null) { const e = ((b - st.dt / BEAT) % 3 + 4.5) % 3 - 1.5; st.dt += T.MathUtils.clamp(e * .8, -.12, .12) * dt; } } st.tv += (.070 * st.ts * (st.talk ? .1 : st.evt && st.evk > .25 ? 0 : 1) - st.tv) * Math.min(1, dt * 3); st.tr += st.tv * dt;
   if (st.mode == 'play' && !st.talk && !st.book && !st.doc) { move(dt); if (!st.fight || st.hunt) rules(dt); } if (st.card && !st.doc) { const c = st.card; st.card = Math.max(0, c - dt); if (c > 1.9 && st.card <= 1.9 && st.cardSay) { if (st.mode == 'play') say(st.cardSay, 8500); st.cardSay = ''; } if (st.card < 1.3) $('card').classList.add('off'); }
   if (st.mode == 'mob') mobRules(dt); if (st.mode == 'slain') slainRules(dt);
   st.gore = Math.max(0, st.gore - dt * .16); st.blood += (Math.min(1, st.dead / 7) - st.blood) * Math.min(1, dt * .35); U.uBlood.value = st.blood; P.u.gore.value = Math.min(1, st.gore);
@@ -438,7 +439,7 @@ function step(dt) {
   else if (!/over|choose|leave|film|recall/.test(st.mode) || st.mode == 'recall' && SET.recall.me) { const am = Math.min(1, me.sp / 3), bo = Math.abs(Math.sin(me.bob)) * .030 * am, sd = Math.cos(me.bob) * .010 * am; cam.position.set(me.x + Math.cos(me.yaw) * sd, me.y + 1.645 + bo, me.z - Math.sin(me.yaw) * sd); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
   if (st.mob) st.mob.you ? st.mode == 'slain' && slainCam(dt) : mobCam(dt);
   if (st.mode == 'end') { st.mob.t += dt; st.end += dt; if (st.end > 3.4) reckon(); } else if (st.mode == 'leave') leave(dt); else if (st.brink > 0) atDoor(dt);
-  if (st.mode == 'recall' && SET.recall.update(dt)) { st.mode = 'play'; $('hud').classList.remove('cine'); prompt(''); say('이제 안다. 당신은 손님이 아니라 증인으로 불려 왔다.', 6500); }
+  if (st.mode == 'recall' && SET.recall.update(dt)) { st.mode = 'play'; $('hud').classList.remove('cine'); prompt(''); say('이제 안다. 나는 손님이 아니라 증인으로 불려 왔다.', 6500); }
   if (st.film && st.film.update(dt)) rolled(); if (st.cap) speak(dt);
   if (st.open) { st.open = Math.max(0, st.open - dt * .7); P.u.lid.value = T.MathUtils.smoothstep(st.open, 0, 1); }
   if (st.mode == 'play') UI.hud(dt, st, G, me, FULL); director(dt); if (st.mode == 'slain') P.u.lid.value = st.melt * 1.05; mood(dt); lamps(dt); H.skulls.update(cam); P.render(S, cam, LAMP);
@@ -462,7 +463,7 @@ const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn
 function begin(S0) {
   reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
   if (S0) { st.mode = 'play'; FULL = 48; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
-  $('hud').classList.add('cine'); showLetter(); roll(opening(C), () => { me.pitch = -.12; say('', 1); const go = () => card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); if (st0) return go(); paper(...TASK); st.after = go; }); if (st0) { st.film.skip(); st.film.k = 99; }
+  $('hud').classList.add('cine'); showLetter(); roll(opening(C), () => { me.pitch = -.18; say('', 1); const go = () => card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); if (st0) return go(); paper(...TASK); st.after = go; }); if (st0) { st.film.skip(); st.film.k = 99; }
 }
 function title() { reset(); X.cloak(G[0], 1); tickWorld(0, 1); st.mode = 'title'; st.noHand = 0; $('hud').classList.add('off'); $('top').classList.remove('off'); pts[0].color.copy(amber); G.forEach(g => { if (g.half) g.half.visible = true; }); music.on = false; music.tense = 0; music.fire = 0; $('cont').hidden = !UI.store.get('night'); }
 // The whole screen on a phone, kept awake, and a back gesture that pauses instead of leaving.

@@ -17,7 +17,7 @@ export function makeCase(lords, ladies, rnd = Math.random) {
   const [pk, pl] = mix(pairs), breaker = pk[int(2)], fooled = pl[int(2)], mistress = ladies[int(ladies.length)];
   P[killer.id].claim = breaker.id; P[lover.id].claim = fooled.id;
   const seen = mix([...pairs.map(p => `${josa(p[0].name, '과', '와')} ${josa(p[1].name, '이', '가')} 함께 있는 걸 봤어요. 틀림없어요.`), ...rest.map(a => `${josa(a.name, '은', '는')} 기둥 옆에 혼자 서 있었어요. 피는 묻지 않았고요.`)]);
-  ladies.forEach((l, i) => P[l.id] = l == mistress ? { say: `${josa(lover.name, '은', '는')} 저와 커튼 뒤에 있었어요. 그이는 남들에게 거짓말을 할 거예요. 비밀로 해 주세요.`, note: `${josa(lover.name, '은', '는')} 나와 있었다` } : { say: seen[i % seen.length], note: seen[i % seen.length].replace(/ 틀림없어요\.| 피는 묻지 않았고요\./, '') });
+  ladies.forEach((l, i) => P[l.id] = l == mistress ? { say: `${josa(lover.name, '은', '는')} 저와 커튼 뒤에 있었어요. 그이는 남들에게 거짓말을 할 거예요. 비밀로 해 주세요.`, note: `${josa(lover.name, '은', '는')} 커튼 뒤에 부인과 함께 있었다고 한다` } : { say: seen[i % seen.length], note: seen[i % seen.length].replace(/ 틀림없어요\.| 피는 묻지 않았고요\./, '') });
   const vis = lords.map(l => l.id), talk = id => { // gossip: an observable habit of someone else; the killer misreports one
     const her = ladies.some(l => l.id == id), O = lords.filter(l => l.id != id), o = O[int(O.length)], q = P[o.id], lie = id == killer.id, h = lie ? 1 - q.hand : q.hand; return rnd() < .5 || lie ? { say: `${josa(o.name, '은', '는')} ${HAND[h]}으로 칼을 ${her ? '쥐더군요' : '쓰오'}.`, note: `${josa(o.name, '은', '는')} ${HAND[h]}잡이라고 한다` } : { say: `${o.name}의 장갑에서 ${SCENT[q.scent]} 냄새가 ${her ? '났어요' : '났소'}.`, note: `${o.name}의 장갑에서 ${SCENT[q.scent]} 냄새가 났다고 한다` };
   };
