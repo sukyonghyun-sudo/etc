@@ -73,21 +73,44 @@ addEventListener('keydown', e => {
 
 // ---- video in ----
 let vurl;
+const problem = m => { const p = $('problem'); p.hidden = !m; $('pMsg').textContent = m || ''; };
+// Which video codec is inside? Only used to explain a file that will not open.
+async function codecOf(blob) {
+  const n = blob.size, k = 4e6, bits = [blob.slice(0, k), blob.slice(Math.max(k, n - k), n)]; let t = '';
+  for (const b of bits) t += new TextDecoder('latin1').decode(await b.arrayBuffer());
+  return /hvc1|hev1|dvh1/.test(t) ? 'HEVC(H.265)' : /ap4h|apch|apcn|apcs/.test(t) ? 'ProRes' : /av01/.test(t) ? 'AV1' : /mp4v/.test(t) ? 'MPEG-4' : '';
+}
+// Phones do not decode a picture until playback is asked for, so nudge play() and never wait forever.
+function loadMedia(url) {
+  return new Promise((res, rej) => {
+    const t0 = Date.now(), end = (f, x) => { clearInterval(iv); video.onerror = null; f(x); };
+    const iv = setInterval(() => {
+      if (video.readyState >= 2 && video.videoWidth) end(res); else if (video.readyState >= 2 && !video.videoWidth) end(rej, new Error('codec')); else if (Date.now() - t0 > 20000) end(rej, new Error('timeout'));
+    }, 60);
+    video.onerror = () => end(rej, new Error('codec')); video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url; video.load(); video.play().then(() => S.playing || video.pause()).catch(() => {});
+  });
+}
 async function openVideo(blob, name) {
-  if (S.busy) return; S.touched = true; pause(); if (vurl) URL.revokeObjectURL(vurl); vurl = URL.createObjectURL(blob); $('empty').hidden = true; S.busy = true; $('run').disabled = true; V.blank();
+  if (S.busy) { toast('지금 작업이 끝난 뒤에 열어 주세요.'); return; } S.touched = true; pause(); problem(''); if (vurl) URL.revokeObjectURL(vurl); vurl = URL.createObjectURL(blob); $('empty').hidden = true; S.busy = true; $('run').disabled = true; V.blank();
+  S.hasVideo = false; S.tracks = []; S.solved = S.view = null; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); who(); editList(); $('report').replaceChildren(); $('time').textContent = ''; drawOver(); drawTL();
+  $('meta').textContent = name || ''; $('busy').hidden = false; $('bStop').hidden = true; $('bBar').removeAttribute('value'); $('bMsg').textContent = '영상 불러오는 중'; let auto = false;
   try {
-    await new Promise((res, rej) => { video.onloadeddata = res; video.onerror = () => rej(new Error('이 브라우저가 재생할 수 없는 영상 형식입니다. MP4(H.264)나 WebM으로 바꿔서 다시 열어 주세요.')); video.src = vurl; });
+    await loadMedia(vurl); video.pause();
     if (!isFinite(video.duration)) await new Promise(r => { video.ondurationchange = () => isFinite(video.duration) && r(); video.currentTime = 1e7; setTimeout(r, 4000); });
-    if (!video.videoWidth) throw new Error('영상 트랙이 없는 파일입니다.');
-    video.currentTime = 0; S.hasVideo = true; S.tracks = []; S.solved = S.view = null; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); who(); editList(); $('report').replaceChildren();
-    S.name = (name || 'mocap').replace(/\.[^.]+$/, ''); $('fname').value = S.name; const d = video.duration;
-    $('from').value = 0; $('to').value = d.toFixed(1); $('from').max = $('to').max = d.toFixed(1);
+    video.currentTime = 0; S.hasVideo = true;
+    S.name = (name || 'mocap').replace(/\.[^.]+$/, ''); $('fname').value = S.name; const d = video.duration, cut = Math.min(d, 20);
+    $('from').value = 0; $('to').value = cut.toFixed(1); $('from').max = $('to').max = d.toFixed(1);
     const { detectFps } = await tracker(); S.nativeFps = await detectFps(video); $('meta').textContent = `${name || ''} ${video.videoWidth}×${video.videoHeight}, ${d.toFixed(1)}초, ${+S.nativeFps.toFixed(2)} fps`; $('meta').title = $('meta').textContent;
-    $('run').disabled = false; tab('track'); drawOver(); drawTL();
-  } catch (e) { S.hasVideo = false; $('empty').hidden = false; toast(e.message); } finally { S.busy = false; }
+    $('run').disabled = false; tab('track'); auto = true; if (cut < d) toast('긴 영상이라 앞 20초만 먼저 추출합니다. 추적 탭에서 구간을 바꿀 수 있습니다.');
+  } catch (e) {
+    console.error(e); const c = await codecOf(blob).catch(() => ''); video.removeAttribute('src'); video.load();
+    problem((e.message === 'timeout' ? '영상을 불러오다 멈췄습니다.' : e.message === 'codec' ? '이 브라우저가 이 영상을 재생하지 못합니다.' : '영상을 열지 못했습니다. ' + e.message) + (c ? ` 영상 형식이 ${c}입니다.` : '') +
+      (/HEVC|ProRes/.test(c) ? ' 아이폰이나 갤럭시에서 고효율로 찍은 영상에 흔합니다. 다른 브라우저(Safari, Edge)로 열거나, MP4(H.264)로 변환해서 다시 올려 주세요. 아이폰은 설정 > 카메라 > 포맷에서 "높은 호환성"을 고르면 다음 촬영부터 바로 열립니다.' : ' MP4(H.264)로 변환해서 다시 올려 주세요.'));
+  } finally { S.busy = false; $('busy').hidden = true; $('bStop').hidden = false; $('bBar').value = 0; }
+  if (auto) $('run').click();
 }
 let trk; const tracker = () => trk ||= import('./tracker.js');
-$('pick').onclick = $('empty').onclick = () => $('fVideo').click(); $('fVideo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f, f.name); };
+$('pick').onclick = $('empty').onclick = () => $('fVideo').click(); $('pBtn').onclick = () => $('fVideo').click(); $('fVideo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openVideo(f, f.name); };
 const st = document.body; let dc = 0;
 st.addEventListener('dragenter', () => { dc++; $('stage').classList.add('drop'); }); st.addEventListener('dragleave', () => { if (--dc <= 0) { dc = 0; $('stage').classList.remove('drop'); } }); st.addEventListener('dragover', e => e.preventDefault());
 st.addEventListener('drop', e => { e.preventDefault(); dc = 0; $('stage').classList.remove('drop'); const f = e.dataTransfer.files[0]; if (!f) return; if (/\.(glb|gltf|fbx|vrm)$/i.test(f.name)) loadChar(f); else if (/\.json$/i.test(f.name)) loadProj(f); else openVideo(f, f.name); });
@@ -96,7 +119,7 @@ let rec;
 $('cam').onclick = async () => {
   if (rec) { rec.stop(); return; } if (S.busy) return;
   let ms; try { ms = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }); } catch (e) { toast(e.name === 'NotFoundError' ? '연결된 카메라가 없습니다.' : '카메라를 쓸 수 없습니다. 브라우저의 카메라 권한을 확인하거나 영상 파일을 열어 주세요.'); return; }
-  S.touched = true; pause(); S.tracks = []; S.solved = S.view = null; S.hasVideo = false; V.blank(); drawOver(); drawTL(); $('run').disabled = true;
+  S.touched = true; problem(''); pause(); S.tracks = []; S.solved = S.view = null; S.hasVideo = false; V.blank(); drawOver(); drawTL(); $('run').disabled = true;
   $('empty').hidden = true; video.removeAttribute('src'); video.srcObject = ms; video.play(); $('live').hidden = false; const parts = [], t0 = Date.now(), ty = ['video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t));
   const iv = setInterval(() => $('recT').textContent = ((Date.now() - t0) / 1000).toFixed(1) + '초', 100);
   rec = new MediaRecorder(ms, { mimeType: ty, videoBitsPerSecond: 8e6 }); rec.ondataavailable = e => parts.push(e.data);
@@ -108,15 +131,15 @@ let sig;
 $('bStop').onclick = () => { if (sig) sig.stop = true; };
 $('run').onclick = async () => {
   if (S.busy) return; const a = Math.max(0, +$('from').value || 0), b = Math.min(video.duration, +$('to').value || video.duration); if (b - a < .1) { toast('끝 시간이 시작 시간보다 뒤여야 합니다.'); return; }
-  pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; const old = S.tracks; S.solved = S.view = null;
+  problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; const old = S.tracks; S.solved = S.view = null;
   try {
     const { extract } = await tracker(), fps = +$('fps').value || S.nativeFps;
     const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, from: a, to: b, signal: sig,
       onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); } });
     if (!tr) { S.tracks = old; toast('추출을 중지했습니다.'); return; }
-    if (!tr.length) { S.tracks = []; toast('영상에서 사람을 찾지 못했습니다. 사람이 더 크게 보이는 구간을 골라 보세요.'); return; }
+    if (!tr.length) { S.tracks = []; problem('영상에서 사람을 찾지 못했습니다. 사람이 더 크게 보이는 구간을 고른 뒤 움직임 추출을 다시 눌러 주세요.'); return; }
     S.tracks = tr; S.who = 0; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; who(); panel(); report(); V.snap = true; resolve(); play();
-  } catch (e) { console.error(e); S.tracks = old; toast('추출하지 못했습니다. ' + e.message); } finally { S.busy = false; $('busy').hidden = true; $('run').disabled = false; if (!S.solved && old.length && S.tracks === old) resolve(); drawOver(); }
+  } catch (e) { console.error(e); S.tracks = old; problem('영상은 열렸지만 움직임을 추출하지 못했습니다. ' + e.message); } finally { S.busy = false; $('busy').hidden = true; $('run').disabled = false; if (!S.solved && old.length && S.tracks === old) resolve(); drawOver(); }
 };
 function who() { $('whoL').hidden = S.tracks.length < 2; $('who').replaceChildren(...S.tracks.map((_, i) => new Option(`${i + 1}번`, i))); $('who').value = S.who; }
 $('who').onchange = e => { S.who = +e.target.value; S.edits = []; S.contacts = null; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; panel(); report(); V.snap = true; resolve(); };
@@ -251,7 +274,7 @@ window.studio = { S, V, build, project, openVideo, loadProj, loadChar, resolve, 
 (async () => { // open on a finished example so every control does something straight away
   try {
     const [p, v] = await Promise.all([fetch('demo/demo.mocap.json'), fetch('demo/demo.webm')]); if (!p.ok) return; const pj = await p.blob(), vb = v.ok && await v.blob();
-    if (S.touched) return; if (vb) { video.src = vurl = URL.createObjectURL(vb); await new Promise(r => { video.onloadeddata = r; video.onerror = r; }); if (S.touched) return; if (video.videoWidth) { S.hasVideo = true; $('empty').hidden = true; $('run').disabled = false; $('to').value = video.duration.toFixed(1); } }
+    if (S.touched) return; if (vb) { video.src = vurl = URL.createObjectURL(vb); await loadMedia(vurl).catch(() => {}); if (S.touched) return; if (video.videoWidth) { S.hasVideo = true; $('empty').hidden = true; $('run').disabled = false; $('to').value = video.duration.toFixed(1); } }
     await loadProj(pj, S.hasVideo); $('meta').textContent = '예시 동작. 영상을 열면 바뀝니다'; play();
   } catch { /* no example shipped */ }
 })();

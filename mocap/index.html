@@ -24,6 +24,7 @@
   <section id="src" aria-label="원본 영상">
     <div id="stage"><video id="video" playsinline muted></video><canvas id="over"></canvas>
       <div id="empty"><strong>영상을 여기에 놓으세요</strong><span>한 사람의 전신이 보이고 카메라가 고정된 영상이 가장 정확합니다. 영상은 이 기기 밖으로 나가지 않습니다.</span></div>
+      <div id="problem" role="alert" hidden><p id="pMsg"></p><button id="pBtn">다른 영상 열기</button></div>
       <div id="live" hidden><i></i>녹화 중 <b id="recT">0.0초</b></div>
       <div id="busy" hidden><b id="bMsg"></b><progress id="bBar" max="1" value="0"></progress><button id="bStop">중지</button></div>
     </div>

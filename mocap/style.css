@@ -16,6 +16,7 @@ section{position:relative;min-height:0;display:flex;flex-direction:column}
 #stage{position:relative;flex:1;min-height:0;background:#0f0f0f;overflow:hidden}
 #stage video,#over{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;padding:24px;color:#eee;cursor:pointer}#empty strong{font-size:20px;font-weight:600}#empty span{color:#b8b5ae;max-width:34ch}
+#problem{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#0f0f0f;color:#fff;overflow:auto;z-index:2}#problem button{background:#2b2b2b;color:#fff;border-color:#777}#problem p{margin:0;max-width:44ch}
 #stage.drop{outline:3px solid var(--act);outline-offset:-3px}
 #src .row{padding:8px 16px;background:var(--panel)}#meta{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 #busy{position:absolute;left:0;right:0;bottom:0;background:#0f0f0fe6;color:#fff;padding:12px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}#busy progress{grid-column:1;width:100%;accent-color:var(--act);height:8px}#busy button{grid-row:1/3;grid-column:2;background:#2b2b2b;color:#fff;border-color:#666}#busy b{font-weight:500;font-variant-numeric:tabular-nums}

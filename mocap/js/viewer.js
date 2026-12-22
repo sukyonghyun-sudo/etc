@@ -56,7 +56,7 @@ export class Viewer {
     const tr = new Float32Array(clip.n * 3); for (let i = 0; i < clip.n; i++) tr.set([clip.root[i * 3], .006, clip.root[i * 3 + 2]], i * 3); this.trail.geometry.dispose(); this.trail.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(tr, 3));
     this.char.group.visible = !this.custom; if (this.custom) this.custom.visible = true; this.trail.visible = true; this.dots.visible = !!this.editing;
   }
-  blank() { if (!this.char) return; this.char.group.visible = false; if (this.custom) this.custom.visible = false; this.trail.visible = this.dots.visible = false; this.pads.forEach(p => p.visible = false); this.select(null); this.clip = null; }
+  blank() { if (!this.char) return; this.select(null); this.clip = null; this.char.group.visible = false; if (this.custom) this.custom.visible = false; this.trail.visible = this.dots.visible = false; this.pads.forEach(p => p.visible = false); }
   show(f) { if (!this.clip || this.dragging) return; this.f = Math.min(this.clip.n - 1, Math.max(0, f)); pose(this.char, this.clip, this.f); this.sync(); }
   sync() {
     const c = this.clip, f = this.f ?? 0; this.char.group.updateMatrixWorld(true); const ix = c.rig.index;
