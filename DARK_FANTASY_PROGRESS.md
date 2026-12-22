@@ -1194,3 +1194,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-23 03:3x 쌍검 스킬에서 두 칼 궤적(`?dualsktr=0`).
 - 12-23 03:4x 기본 공격 툴팁 무기별(대검 그대로).
 - 12-23 04:0x 무기 등급 겉모습 비교(대검만 보임) — 결정 대기.
+- 12-23 04:1x 쌍검 × 갑옷 6종 확인(뚫림 없음).
