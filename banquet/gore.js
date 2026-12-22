@@ -29,6 +29,13 @@ export class Gore {
       f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], [.36, .08], [.3, .06], [.001, .03]].map(p => new T.Vector2(...p)), 26), gold)); f.plate.castShadow = true;
       f.stump = add(new T.Mesh(new T.SphereGeometry(.075, 12, 8).scale(1, .45, 1).translate(0, 1.47, g.lord ? .02 : 0), meat), g.o);
     }
+    // One carving knife per guest for the execution, held point-down.
+    const blade = new T.Shape([[0, 0], [.032, .02], [.034, .24], [0, .36], [-.018, .24], [-.018, 0]].map(p => new T.Vector2(...p))), bG = new T.ExtrudeGeometry(blade, { depth: .008, bevelEnabled: false }).translate(0, .06, -.004), hG = new T.CylinderGeometry(.02, .024, .15, 8);
+    for (const g of G) {
+      const k = g.blade = new T.Group(); k.scale.setScalar(1.45); k.add(new T.Mesh(bG, steel), new T.Mesh(hG, gold)); k.visible = false;
+      if (g.lord) { let h; g.o.traverse(o => { if (o.isBone && o.name.startsWith('R_Hand')) h = o; }); g.o.updateMatrixWorld(true); S.add(k); h.getWorldPosition(k.position); k.position.y -= .07 * g.o.scale.y; k.rotation.set(-Math.PI / 2, 0, 0); k.updateMatrixWorld(true); h.attach(k); }
+      else { k.position.set(-.2, 1.14, .5); k.rotation.x = 2.2; g.sw.add(k); }
+    }
     // Spray
     const N = this.N = 420; this.p = new Float32Array(N * 3).fill(-50); this.v = new Float32Array(N * 3); this.k = 0; const bg = new T.BufferGeometry(); bg.setAttribute('position', this.pa = new T.BufferAttribute(this.p, 3));
     this.pts = new T.Points(bg, new T.PointsMaterial({ color: '#c00812', size: .075, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .7, 0, 7); c.fill(); })) })); this.pts.frustumCulled = false; S.add(this.pts);
@@ -38,9 +45,9 @@ export class Gore {
     sh.add(new T.Mesh(ck, black), new T.Mesh(new T.SphereGeometry(.17, 16, 12).scale(.95, 1.15, 1).translate(0, 1.6, 0), black)); const eye = new T.MeshBasicMaterial({ color: new T.Color(1.1, .01, .01) }); for (const s of [-1, 1]) sh.add(new T.Mesh(new T.SphereGeometry(.022, 8, 6).translate(s * .06, 1.63, .165), eye));
     const kn = this.kn = new T.Group(); kn.add(new T.Mesh(new T.BoxGeometry(.05, .45, .015).translate(0, .3, 0), new T.MeshBasicMaterial({ color: '#8fa6c8' })), new T.Mesh(new T.CapsuleGeometry(.05, .5, 4, 8).rotateX(1.57).translate(0, 0, -.25), black)); kn.position.set(.32, 1.2, .5); sh.add(kn); this.black = black;
   }
-  reset() { this.order = ['stab', 'fork', 'hang', 'head'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; } this.shadow.visible = false; this.p.fill(-50); }
+  reset() { this.order = ['stab', 'fork', 'hang', 'head'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.blade.visible = false; } this.shadow.visible = false; this.p.fill(-50); }
   cloak(killer) { if (this.hat) this.shadow.remove(this.hat); const h = this.hat = killer.hat.clone(); h.traverse(o => { if (o.isMesh) o.material = this.black; }); h.position.set(0, 1.62, -.03); h.scale.setScalar(1.15); this.shadow.add(h); }
-  burst(x, y, z, n = 150, up = 3) { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.p.set([x, y, z], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } }
+  burst(x, y, z, n = 150, up = 3)  { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.p.set([x, y, z], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } }
   kill(g, style) {
     const p = g.o.position; let s = style || this.order.shift(); this.order.push(s); if (p.y < -.1 && s != 'hang') s = 'stab';
     g.dead = true; g.dt = 0; g.style = s; g.spot = { x: p.x, y: p.y < -.1 ? -.32 : p.y, z: p.z, r: g.o.rotation.y, side: pick([-1, 1]), water: p.y < -.1 }; g.sh.visible = false; this.burst(p.x, p.y + 1.4, p.z, 190, 3.6);

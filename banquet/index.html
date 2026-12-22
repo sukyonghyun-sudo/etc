@@ -26,6 +26,7 @@ button:hover{background:#ffd976}button:focus-visible{outline:3px solid #fff;outl
 #dead{position:absolute;right:18px;top:62px;font-size:14px;text-shadow:0 1px 4px #000}
 #eye{position:absolute;right:18px;top:14px;width:min(210px,42vw);text-align:right;font-size:14px;text-shadow:0 1px 4px #000}
 #bar{height:10px;margin-top:3px;background:rgba(20,2,6,.6);border-radius:2px 6px 3px 5px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--red)}
+#hud.cine>:not(#big):not(#say):not(#act){opacity:0;pointer-events:none}
 #big{position:absolute;left:0;right:0;top:17%;text-align:center;font:400 clamp(50px,9vw,104px)/.9 "East Sea Dokdo",cursive;color:var(--ink);text-shadow:0 3px 0 #6d0a10,0 0 26px #1a0206;transition:opacity .25s;padding:0 12px}
 #say:not(:empty){background:radial-gradient(closest-side,rgba(20,0,5,.6),transparent);padding:14px 30px}
 #say{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(620px,88vw);text-align:center;font-size:clamp(17px,2.2vw,21px);text-shadow:0 1px 3px #000,0 0 16px #1a0206;transition:opacity .5s}

@@ -21,7 +21,7 @@ export class Music {
       const b = this.i / 3 | 0, k = this.i % 3, c = CH[b % 8], t = this.next, m = ME[b % 16][k];
       if (!k) this.note(c[0], t, 1.1, .20, 'triangle', 900); else for (const n of c.slice(1)) this.note(n, t, .3, .045);
       if (m) { this.note(m, t, .7, .10, 'sawtooth', 3400); if ((b >> 4) % 2) this.note(m - 12, t, .6, .05); }
-      this.next += (.40 + (k == 1 ? .02 : 0)) * (1 + this.decay * .3 * (Math.random() - .3)); this.i++;
+      this.next += (.40 + (k == 1 ? .02 : 0)) * (1 + this.decay * .3 * (Math.random() - .3)) * (this.rate || 1); this.i++;
     }
   }
   hit(kind) {
@@ -33,6 +33,8 @@ export class Music {
       const a = this.ac, o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain(), l = a.createOscillator(), lg = a.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 3; f.frequency.value = 1500; o.frequency.setValueAtTime(620, t); o.frequency.linearRampToValueAtTime(980, t + .12); o.frequency.exponentialRampToValueAtTime(300, t + .8); l.frequency.value = 27; lg.gain.value = 45; l.connect(lg).connect(o.frequency);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .85); o.connect(f).connect(g); g.connect(this.rv); g.connect(this.m); o.start(t); l.start(t); o.stop(t + .9); l.stop(t + .9); this.note(24, t + 1, .7, .5, 'square', 260); }
     if (kind == 'gore') { const a = this.ac, n = a.createBufferSource(), bf = a.createBuffer(1, a.sampleRate, a.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 5) * (.5 + .5 * Math.sin(i * .012 * (1 - i / d.length))); n.buffer = bf; const f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 5; g.gain.value = .9; n.connect(f).connect(g).connect(this.m); g.connect(this.rv); n.start(t); }
+    if (kind == 'heart') { this.note(28, t, .22, .5, 'triangle', 220); this.note(26, t + .2, .25, .38, 'triangle', 200); }
+    if (kind == 'chop') { this.note(20, t, .5, .8, 'square', 400); this.note(96, t, .35, .16, 'square', 9000); this.hit('gore'); }
     if (kind == 'step') this.note(30, t, .12, .12, 'square', 300);
     if (kind == 'end') [38, 50, 57, 62, 66, 69, 74].forEach((n, i) => this.note(n, t + i * .22, 5, .13, 'triangle', 5000));
   }
