@@ -125,7 +125,7 @@ const tapped = () => { if (st.film) st.film.next(); else if (st.mode == 'recall'
 // Interrogation
 const folk = g => FOLK[g.name], actNo = () => st.dead >= 6 ? 2 : st.dead >= 3 ? 1 : 0;
 function closeAll() { if (st.doc) return; document.documentElement.classList.remove('talking'); st.talk = null; $('talk').classList.add('off'); $('book').classList.add('off'); st.book = false; for (const k in K) K[k] = 0; }
-const prompt = UI.prompt; function menu(line, ops) { $('line').textContent = line; const o = $('ops'); o.textContent = ''; $('foot').textContent = ''; document.documentElement.classList.add('talking'); for (const [t, f, k] of ops) { const b = document.createElement('button'); b.textContent = t; if (k) b.className = ['', 'k', 'seen', 'q', 'pri'][k]; b.onclick = f; (k > 2 ? $('foot') : o).append(b); } $('talk').firstElementChild.scrollTop = 0; }
+const prompt = UI.prompt; function menu(line, ops) { $('line').textContent = line; const o = $('ops'); o.className = o.textContent = ''; $('foot').textContent = ''; document.documentElement.classList.add('talking'); for (const [t, f, k] of ops) { const b = document.createElement('button'); b.textContent = t; if (k) b.className = ['', 'k', 'seen', 'q', 'pri'][k]; b.onclick = f; (k > 2 ? $('foot') : o).append(b); } $('talk').firstElementChild.scrollTop = 0; }
 // Said once a night, when the panel that raised the question is put away.
 function hint(k, t) { if ((st.tip ??= {})[k]) return; st.tip[k] = 1; st.hint = t; }
 function talk(g) {
@@ -144,7 +144,9 @@ function ask(g, line) {
 }
 function accuse(g) {
   const cl = st.c.P[g.i].claim, others = suspects().filter(o => o != g && o.i != cl).sort(() => Math.random() - .5).slice(0, cl == null ? 3 : 2).map(o => o.i), L = [...others, ...(cl == null ? [] : [cl])].sort((a, b) => a - b);
-  menu(`가면 속 눈이 깜박이지 않는다. “${folk(g).deny}”`, [...L.map(i => [G[i].dead ? `죽은 ${nm(i)}의 말이 당신의 거짓말을 깨뜨린다.` : `${josa(nm(i), '이', '가')} 당신의 거짓말을 깨뜨린다.`, () => verdict(g, i), 1]), ['아직 모른다. 물러난다', closeAll, 3]]);
+  // The price of being quick is said before it is paid: stop him now, or let more die and learn the whole of that night.
+  if (st.docs.length < 4) $('see').textContent = `읽은 문서 ${st.docs.length}장. 지금 맞히면 더는 죽지 않지만, 네 장을 읽기 전에는 그날 밤의 진실이 묻힌다.`;
+  menu(`“${folk(g).deny}” 누구의 말이 그의 알리바이를 깨뜨리는가?`, [...L.map(i => [(G[i].dead ? '죽은 ' : '') + nm(i), () => verdict(g, i), 1]), ['아직 모른다. 물러난다', closeAll, 3]]); $('ops').className = 'two';
 }
 function verdict(g, w) {
   closeAll(); const right = g == st.killer; if (right && w == st.c.breaker) return execute(g, true);

@@ -62,7 +62,7 @@ button:active{transform:scale(.98)}button:focus{outline:0}button:focus-visible{o
 #see{font-size:.9375rem;line-height:1.5;color:var(--dim);margin:.2rem 0 .55rem}#line{font-size:1.125rem;line-height:1.6;margin-bottom:.85rem;text-wrap:pretty}
 #ops{display:grid;gap:7px}#ops button{text-align:left;font-weight:400;font-size:1.0625rem;line-height:1.35;padding:.62rem .95rem;background:#17131a;border-color:#3b3338;display:flex;justify-content:space-between;align-items:center;gap:10px;text-wrap:pretty}#ops .seen{color:var(--dim);background:#0e0c10}#ops .seen:after{content:"";flex:none;width:9px;height:5px;border:solid var(--brass);border-width:0 0 1.500px 1.500px;transform:rotate(-45deg) translateY(-1px)}#ops .k{background:linear-gradient(#7d0e16,#560810);border-color:#b77a4e;color:#fbf3e2;font-weight:700}#ops .q{background:none;border-color:transparent;color:var(--dim);justify-content:center}
 
-#foot{position:sticky;bottom:calc(-16px - var(--sb));display:flex;gap:8px;padding:9px 0 calc(12px + var(--sb));margin-bottom:calc(-16px - var(--sb));background:linear-gradient(transparent,#08070a 12px)}#foot:empty{display:none}#foot button{flex:1;padding-inline:.6rem;white-space:nowrap}#foot .q{flex:0 1 38%;font-weight:400;color:var(--dim)}
+#foot{position:sticky;bottom:calc(-16px - var(--sb));display:flex;gap:8px;padding:9px 0 calc(12px + var(--sb));margin-bottom:calc(-16px - var(--sb));background:linear-gradient(transparent,#08070a 12px)}#foot:empty{display:none}#foot button{flex:1;padding-inline:.6rem;white-space:nowrap}#foot .q{flex:0 0 auto;min-width:38%;font-weight:400;color:var(--dim)}
 .hold #cnt{opacity:0}#fin .b{white-space:pre-line}.talking #goal,.talking #tr,.talking #eye,.talking #card,.talking #big,.talking #low,.talking #tl{opacity:0;visibility:hidden}
 
 /* Cut scenes: the letter, and a name under each face */
@@ -121,3 +121,5 @@ details{background:#141015;border:1px solid #352c32;margin-bottom:7px}summary{li
 .talking #card,.talking #big{transition-duration:.12s}
 @media(orientation:landscape) and (max-height:460px) and (max-width:760px){#talk{width:57vw}#talk .in{padding-left:52px;padding-right:calc(14px + var(--sr))}#ops button{font-size:.9375rem;padding:.5rem .7rem;gap:6px}}
 @media(max-width:560px){#cnt{transition:opacity .3s}#hud:has(#eye.on) #cnt{opacity:0}}
+#ops.two{grid-template-columns:repeat(3,1fr)}#ops.two button{justify-content:center;text-align:center;text-wrap:balance;font-size:.9375rem;padding-inline:.25rem}
+@media(max-aspect-ratio:1/1){#talk:has(.two){max-height:82%}}@media(max-height:460px){#talk:has(.two) #line{font-size:1rem;line-height:1.42;margin-block:.35rem}#talk:has(.two) #see{line-height:1.35}}
