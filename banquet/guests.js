@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { paintMat, rr, pick, R } from './paint.js';
-import { head, wig, TONES } from './flesh.js';
+import { head, wig, shroud, TONES } from './flesh.js';
+import { FIST } from './fist.js';
 import { LORDS, LADIES } from './case.js';
 import { blobShadow, POOL } from './hall.js';
 import { Rig, waltz } from './motion.js';
@@ -12,6 +13,12 @@ export function setPeople(scene, cloth) { scene.traverse(o => { if (!o.isMesh) r
 // Average normals across texture seams, but not across layers of clothing.
 function smooth(g) { g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, q = g.attributes._part, M = {}, K = []; for (let i = 0; i < p.count; i++) { const k = K[i] = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 2000)).join() + ',' + q.getX(i), m = M[k] ??= [0, 0, 0]; m[0] += n.getX(i); m[1] += n.getY(i); m[2] += n.getZ(i); } for (let i = 0; i < p.count; i++) { const [x, y, z] = M[K[i]], l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } }
 
+// The body with one or both hands closed (1 right, 2 left), built the first time somebody holds something.
+function gripped(kind, m, sk, bones) {
+  const k = kind + m; if (!m) return GEO[kind]; if (GEO[k]) return GEO[k]; const src = GEO[kind], g = new T.BufferGeometry(), P = src.attributes.position.clone(), si = src.attributes.skinIndex, sw = src.attributes.skinWeight; for (const a in src.attributes) g.setAttribute(a, src.attributes[a]); g.setIndex(src.index);
+  for (const [h, bit] of [['rh', 1], ['lh', 2]]) if (m & bit) { const b = sk.bones.indexOf(bones[h]), e = sk.boneInverses[b].elements, F = FIST[kind][h]; let n = 0; for (let i = 0; i < P.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (si.getComponent(i, j) == b) w += sw.getComponent(i, j); if (w > .02) { P.setXYZ(i, F[n] / 2e4 - e[12], F[n + 1] / 2e4 - e[13], F[n + 2] / 2e4 - e[14]); n += 3; } } if (n != F.length) { console.warn('fist', kind, h, n, F.length); return GEO[k] = src; } }
+  g.setAttribute('position', P); g.setAttribute('normal', src.attributes.normal.clone()); smooth(g); return GEO[k] = g;
+}
 // Every suspect has a readable headdress, mask and coat; no two share all three.
 const COATC = [['#14265e', '#070c1e'], ['#5c0a12', '#1c0308'], ['#143a1e', '#07140c'], ['#36184f', '#100618'], ['#6a6762', '#2c2a28']];
 const CAST = [['tall', 0, 0], ['bowl', 1, 1], ['long', 2, 2], ['bare', 3, 3], ['tall', 1, 4], ['bowl', 0, 3], ['long', 3, 0], ['bare', 2, 1], ['tall', 2, 3], ['bowl', 3, 2], ['long', 0, 1], ['bare', 1, 0]];
@@ -22,13 +29,13 @@ const GOWN = [['#1b1a20', '#07060a'], ['#6a0c16', '#1c0307'], ['#8f887c', '#3a35
 const lathe = (P, n = 40) => { const g = new T.LatheGeometry(P.map(p => new T.Vector2(...p)), n); return g; };
 
 // Hats in head units: the skull is .80 wide and about 1 deep. The bare head has nothing, the long hair is its own hat.
-const felt = c => paintMat({ color: c, col2: '#2c2022', s: .5, streak: .4, fleck: .02, rough: .55, sheen: .5, side: T.DoubleSide }), band = c => paintMat({ color: c, s: 1, streak: .3, fleck: 0, rough: .3, side: T.DoubleSide });
+const felt = c => paintMat({ color: c, col2: '#2c2022', s: .5, streak: .4, fleck: .02, rough: .66, sheen: .4, relief: .03, side: T.DoubleSide }), band = c => paintMat({ color: c, s: 1, streak: .3, fleck: 0, rough: .36, relief: .03, side: T.DoubleSide });
 const brim = (g, up) => { const p = g.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), r = Math.hypot(x, z); if (r > .98) p.setY(k, p.getY(k) + up * (r - .98) * Math.pow(Math.sin(Math.atan2(x, z)), 2) * 2 - .1 * (r - .98)); } g.scale(.86, 1, 1.05).computeVertexNormals(); return g; };
 const hats = {
   tall() { const o = new T.Group(); o.add(new T.Mesh(brim(lathe([[.95, .02], [1.38, .02], [1.41, .05], [1.38, .08], [1.0, .09], [.96, .3], [.95, .8], [.99, 1.3], [1.03, 1.42], [1.0, 1.46], [.001, 1.48]]), .5), felt('#131217')), new T.Mesh(lathe([[1.0, .1], [.975, .34]]).scale(.86, 1, 1.05), band('#3a3338'))); return o; },
   bowl() { const o = new T.Group(); o.add(new T.Mesh(brim(lathe([[.95, .02], [1.30, .03], [1.35, .09], [1.30, .1], [1.0, .08], [1.0, .35], [.93, .62], [.76, .82], [.45, .94], [.001, .98]]), .55), felt('#1d1715')), new T.Mesh(lathe([[1.02, .09], [1.02, .27]]).scale(.86, 1, 1.05), band('#0c0a0c'))); return o; },
   bare() { return new T.Group(); },
-  long(c) { const o = new T.Group(), m = new T.Mesh(wig(190, 1.5), paintMat({ color: c, col2: '#0a0709', s: 2.6, streak: .8, fleck: .02, rough: .42, sheen: .4, side: T.DoubleSide })); o.add(m); return o; },
+  long(c) { const o = new T.Group(); o.hair = true; const m = new T.Mesh(wig(190, 1.5), paintMat({ color: c, col2: '#0a0709', s: 2.6, streak: .8, fleck: .02, rough: .42, sheen: .4, side: T.DoubleSide })); o.add(m); return o; },
 };
 const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.002,.006)*(.5+.8*b1.r),gz);oR=mix(oR,.15,gz);';
 const VB = 'uniform vec3 uSway;attribute float _part;varying float vP;varying vec2 vQ;', VV = 'vP=_part;vQ=uv;';
@@ -58,22 +65,38 @@ const SILK = `{float P=floor(vP+.5),y=vO.y,ax=abs(vO.x),n=b1.r;vec3 c;vec3 cl=mi
 // One skinned figure, man or woman, with a human head on top.
 class Guest extends Rig {
   constructor(kind) { super(kind); this.gore = { value: 0 }; this.cut = { value: 0 }; this.sway = { value: new T.Vector3() }; const b = this.b; this.face = new T.Group(); b.hd.add(this.face); this.hands = [b.rh, b.lh, b.hd]; this.sh = blobShadow(this.lord ? .5 : .62); this.o.add(this.sh); }
-  skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.o.add(m); return m; }
+  skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.o.add(m); this.kd = kind; this.fm = 0; return this.body = m; }
+  // Close or open a hand.
+  fist(right, on) { const b = right ? 1 : 2, m = on ? this.fm | b : this.fm & ~b; if (m != this.fm) { this.fm = m; this.body.geometry = gripped(this.kd, m, this.sk, this.b); } }
+  // Lay `o` in a closed hand, its own +y along the grip: toward the thumb, or out past the little finger when `under`.
+  put(o, right, under = false, at = 0) {
+    const { at: c, ax: a } = FIST[this.kd], s = right ? 1 : -1, y = new T.Vector3(a[0] * s, a[1], a[2]).multiplyScalar(under ? -1 : 1), x = new T.Vector3(0, -1, 0).addScaledVector(y, y.y).normalize(), z = new T.Vector3().crossVectors(x, y); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); o.position.set(c[0] * s, c[1], c[2]).addScaledVector(y, -at); this.b[right ? 'rh' : 'lh'].add(o);
+  }
+  arms(on) { if (this.blade) { this.blade.visible = on; if (on && this.cup) this.cup.visible = false; this.fist(true, on || !!(this.cup?.visible && this.hand)); } }
   // A coupe of something dark, held in whichever hand the case says they use.
-  glass() { const g = this.cup = new T.Group(), P = [[.001, 0], [.03, .002], [.004, .008], [.004, .075], [.03, .092], [.042, .115], [.044, .13], [.041, .13], [.028, .097], [.001, .088]]; g.add(new T.Mesh(lathe(P, 16), paintMat({ color: '#d8d4c8', s: 6, streak: .1, fleck: 0, rough: .08, metal: .6, relief: 0, side: T.DoubleSide })), new T.Mesh(new T.CircleGeometry(.039, 16).rotateX(-1.571).translate(0, .117, 0), paintMat({ color: '#2a0106', s: 6, streak: 0, fleck: 0, rough: .05, relief: 0 }))); g.rotation.x = 1.571; g.position.set(0, -.085, .0); this.grab(); }
-  grab() { if (!this.cup) return; const g = this.cup; g.rotation.set(1.571, 0, 0); g.position.set(0, -.085, 0); g.scale.setScalar(1); this.b[this.hand ? 'rh' : 'lh'].add(g); }
+  glass() { const g = this.cup = new T.Group(), P = [[.001, 0], [.03, .002], [.004, .008], [.004, .075], [.03, .092], [.042, .115], [.044, .13], [.041, .13], [.028, .097], [.001, .088]]; g.add(new T.Mesh(lathe(P, 16), paintMat({ color: '#d8d4c8', s: 6, streak: .1, fleck: 0, rough: .08, metal: .6, relief: 0, side: T.DoubleSide })), new T.Mesh(new T.CircleGeometry(.039, 16).rotateX(-1.571).translate(0, .117, 0), paintMat({ color: '#2a0106', s: 6, streak: 0, fleck: 0, rough: .05, relief: 0 }))); this.grab(); }
+  grab() { if (!this.cup) return; const g = this.cup; g.scale.setScalar(1); this.put(g, !!this.hand, false, .046); this.fist(true, !!this.hand); this.fist(false, !this.hand); }
 }
-// The killer in the dark: a tailcoat cut out of black.
-export function figure(mat) { const f = new Guest('man'); f.skin('man', mat).castShadow = false; f.sh.visible = false; f.face.position.set(0, .163, .022); f.face.scale.setScalar(.118); const h = new T.Mesh(new T.SphereGeometry(1, 18, 14).scale(.78, 1, .95), mat), n = new T.Mesh(new T.CylinderGeometry(.5, .6, .9, 12).translate(0, -1.1, -.15), mat); f.face.add(h, n); return f; }
 const neckwear = () => { if (neckwear.g) return neckwear.g; const L = [], put = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => c[i % 3]), 3)); L.push(g); }; put(lathe([[.079, 0], [.071, .035], [.070, .072]], 28).scale(.96, 1, 1.06).rotateX(.14).translate(0, 1.545, .012), [.56, .54, .48]); for (const s of [-1, 1]) put(new T.CylinderGeometry(.026, .008, .058, 10, 3).scale(1, 1, .5).rotateZ(-s * 1.57).translate(s * .034, 1.556, .094), [.012, .011, .015]); put(new T.SphereGeometry(.012, 8, 6).translate(0, 1.556, .098), [.02, .018, .024]); return neckwear.g = mergeGeometries(L).translate(0, -1.28, .02); };
+const tailcoat = (g, coat, sk, st) => paintMat({ normalMap: NM, s: 3.2, streak: .35, fleck: .02, rough: .8, sheen: .8, relief: .25, uni: { uGore: g.gore, uCut: g.cut, uSway: g.sway, uCo: { value: new T.Color(coat[0]) }, uCb: { value: new T.Color(coat[1]) }, uSk: { value: new T.Color(sk) }, uSt: { value: st } }, vhead: VB, vert: VV + TAILS, head: 'varying float vP;varying vec2 vQ;uniform vec3 uCo,uCb,uSk;uniform float uGore,uCut,uSt;', body: SUIT });
+const collar = () => new T.Mesh(neckwear(), neckwear.m ??= paintMat({ color: '#ffffff', vertexColors: true, s: 5, streak: .2, fleck: 0, rough: .5, side: T.DoubleSide }));
 export class Lord extends Guest {
   constructor(i) {
     super('man'); const [hatN, faceN, coatN] = this.id = CAST[i % 12], N = MEN[i % MEN.length], beast = i == 12 || i == 13, coat = beast ? ['#0d0c10', '#040406'] : COATC[coatN];
-    this.skin('man', paintMat({ normalMap: NM, s: 3.2, streak: .35, fleck: .02, rough: .8, sheen: .8, relief: .25, uni: { uGore: this.gore, uCut: this.cut, uSway: this.sway, uCo: { value: new T.Color(coat[0]) }, uCb: { value: new T.Color(coat[1]) }, uSk: { value: new T.Color(TONES[N[2]]) }, uSt: { value: i % 3 == 1 || beast ? 1 : .25 } }, vhead: VB, vert: VV + TAILS, head: 'varying float vP;varying vec2 vQ;uniform vec3 uCo,uCb,uSk;uniform float uGore,uCut,uSt;', body: SUIT }));
+    this.skin('man', tailcoat(this, coat, TONES[N[2]], i % 3 == 1 || beast ? 1 : .25));
     const f = this.mask = head({ kind: N[0], mix: N[1], tone: N[2], scalp: N[3], neck: -1.75, half: beast ? null : faceN, gore: this.gore, long: beast ? .22 : rr(.02, .12) }); this.face.position.set(0, .163, .022); this.face.scale.setScalar(.118); this.face.add(f); this.half = f.half;
     const hat = this.hat = hats[beast ? 'bare' : hatN](N[3]); if (hatN == 'tall' || hatN == 'bowl') { hat.position.set(0, .40, -.08); hat.rotation.x = -.10; } hat.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.face.add(hat);
-    this.b.sp.add(new T.Mesh(neckwear(), neckwear.m ??= paintMat({ color: '#ffffff', vertexColors: true, s: 5, streak: .2, fleck: 0, rough: .5, side: T.DoubleSide }))); 
+    this.b.sp.add(collar());
   }
+}
+// The killer at work: black evening dress, leather gloves, and grave linen corded tight over his mask, so that only the hat is his.
+export class Shade extends Guest {
+  constructor() {
+    super('man'); this.skin('man', tailcoat(this, ['#19181e', '#08080b'], '#1c1512', 1)); this.sh.visible = false; this.gore.value = .5; this.b.sp.add(collar());
+    const f = this.mask = head({ kind: 'plain', mix: [0, .8, .2], tone: 1, neck: -1.75, long: .08, gaunt: .9, iris: 0, gore: this.gore }); this.face.position.set(0, .163, .022); this.face.scale.setScalar(.118); this.face.add(f, this.cloth = shroud(f.geo, this.gore)); f.remove(f.fine[0]); f.fine = []; this.fist(true, true);
+  }
+  // Hat or hair as it is, except that hair tells no colour in the dark.
+  wear(h) { if (this.hat) this.face.remove(this.hat); this.hat = h.clone(); this.hat.traverse(o => { if (o.isMesh) { o.castShadow = true; if (h.hair) o.material = this.hm ??= paintMat({ color: '#2b211c', col2: '#0a0709', s: 2.6, streak: .8, fleck: .02, rough: .42, sheen: .4, side: T.DoubleSide }); } }); this.face.add(this.hat); }
 }
 export class Lady extends Guest {
   constructor(i) {

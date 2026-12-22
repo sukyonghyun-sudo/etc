@@ -62,7 +62,7 @@ export function update(C, dt) {
     else if (st.sus > 42 && k > .02) { o.gx = me.x; o.gz = me.z; o.wait = 0; }
     if (o.wait > 0) { o.wait -= dt; o.v = near(o.v, 0, dt * 6); o.h += Math.sin(o.t * 1.7) * dt * 1.1; if (o.wait <= 0) goal(C, o); } else if (walk(C, o, st.sus > 42 ? 2.1 : 1.35 + .2 * o.lv, dt) < .6) o.wait = rnd(.7, 1.7);
     if ((o.scrape -= dt) < 0 && d < 12) { o.scrape = rnd(2.6, 5); music.scrape(pan * .85, .30 / (1 + d * .28)); }
-    if ((o.word -= dt) < 0 && d < 9) { o.word = rnd(6, 9); st.hw = ((st.hw ?? -1) + 1) % HUNT.length; C.say(HUNT[st.hw], 2600); music.breath(1, .3 / (1 + d * .3), 2, pan); }
+    if ((o.word -= dt) < 0 && d < 9) { o.word = rnd(6, 9); const W = st.c.motive == 1 ? HUNT.filter((_, i) => i != 2) : HUNT; st.hw = ((st.hw ?? -1) + 1) % W.length; C.say(W[st.hw], 2600); music.breath(1, .3 / (1 + d * .3), 2, pan); }
   }
   place(C, o, dt); X.kn.position.y = near(X.kn.position.y, o.mode == 'chase' ? 1.75 : 1.12, dt * 5);
   if (o.t > o.dur + (o.mode == 'chase' ? 7 : 0)) stop(C);

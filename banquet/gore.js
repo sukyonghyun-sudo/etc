@@ -1,9 +1,17 @@
 // Murder staging: collapsing victims, displayed corpses, blood spray, and the cloaked killer who walks in the dark.
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
-import { figure } from './guests.js';
+import { Shade } from './guests.js';
 import { canvas, paintMat, rr, pick } from './paint.js';
 const ss = T.MathUtils.smoothstep;
+// A carving knife along +y, its handle centred on the origin, the edge toward +x: hollow-ground blade, bolster, oval grip with three rivets.
+function knife(L, w) {
+  const P = [], n = 18, y0 = .074, S = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = ss(t, .62, 1), e = .56 * w * (1 - .16 * t) * (1 - k * k) + .10 * w * k * (1 - t) * 3, b = -.44 * w + .30 * w * k * k, h = .0024 * (1 - .75 * t) + .0002; return [y0 + L * t, b, Math.max(b + .0004, e), h]; });
+  const tri = (a, b, c) => P.push(...a, ...b, ...c), quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); }; for (let i = 0; i < n; i++) { const [y, b, e, h] = S[i], [Y, B, E, H] = S[i + 1], m = b + (e - b) * .62, M = B + (E - B) * .62; for (const s of [1, -1]) { const q = (...v) => s > 0 ? quad(...v) : quad(...v.reverse()); q([b, y, h * s], [m, y, h * .8 * s], [M, Y, H * .8 * s], [B, Y, H * s]); q([m, y, h * .8 * s], [e, y, 0], [E, Y, 0], [M, Y, H * .8 * s]); } quad([b, y, -h], [b, y, h], [B, Y, H], [B, Y, -H]); }
+  const blade = new T.BufferGeometry(); blade.setAttribute('position', new T.Float32BufferAttribute(P, 3)); blade.computeVertexNormals();
+  const oval = (R, z) => new T.LatheGeometry(R.map(q => new T.Vector2(...q)), 18).scale(1, 1, z), metal = mergeGeometries([oval([[.001, .058], [.0135, .058], [.0145, .064], [.0125, .072], [.008, .080], [.001, .081]], .62), oval([[.001, -.078], [.0125, -.076], [.0165, -.070], [.0145, -.062], [.001, -.061]], .7), ...[-.036, 0, .036].map(y => new T.CylinderGeometry(.0032, .0032, .0212, 8).rotateX(1.5708).translate(0, y, 0))]);
+  return [blade, metal, oval([[.001, -.064], [.0135, -.063], [.0145, -.045], [.0125, -.02], [.0135, .01], [.0140, .035], [.0128, .060], [.001, .060]], .70)];
+}
 export const STYLE = { stab: '칼 다섯 자루가 꽂혀 있다', fork: '처형인의 대검이 몸을 꿰뚫고 바닥에 박혀 있다', head: '목이 잘려 은쟁반에 올려져 있다', hang: '발목이 사슬에 묶여 거꾸로 매달려 있다', puppet: '손목과 목을 꿴 붉은 실에 매달려 아직도 왈츠를 춘다' };
 
 export class Gore {
@@ -19,42 +27,39 @@ export class Gore {
     const steel = paintMat({ color: '#b4b8be', col2: '#5a0810', s: 3, streak: .4, fleck: .02, rough: .22, metal: 1 }), gold = paintMat({ color: '#8e7040', col2: '#2a1008', s: 1.6, streak: .5, fleck: .02, rough: .38, metal: .9 }), meat = paintMat({ color: '#5a0408', col2: '#a82a2a', s: 6, fleck: 0, rough: .15, relief: 2 });
     const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
     const forkG = mergeGeometries([box(.17, 1.75, .035, 0, .85, 0), box(.05, 1.6, .055, 0, .85, 0), box(.85, .09, .09, 0, 1.76, 0), box(.06, .5, .06, 0, 2.05, 0), box(.13, .13, .13, 0, 2.36, 0)]);
-    const kb = new T.BoxGeometry(.05, .012, .2).translate(0, 0, .08), kh = new T.CylinderGeometry(.022, .03, .17, 8).rotateX(1.57).translate(0, 0, .26);
+    const blood = '{float bl=smoothstep(.47,.55,b2.g+.55*(vO.y-.20)+.12*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.003,.008),bl);oM=mix(oM,0.,bl);oR=mix(oR,.14,bl);}', edge = e => paintMat({ color: '#c3cad4', col2: '#7c8490', s: 5, streak: .3, fleck: 0, rough: .2, metal: 1, relief: .05, side: T.DoubleSide, emissive: e, body: blood }), brass = paintMat({ color: '#a58448', col2: '#3a2410', s: 6, streak: .3, fleck: 0, rough: .3, metal: 1 }), wood = paintMat({ color: '#3a1f12', col2: '#120806', s: 9, streak: .8, fleck: 0, rough: .45 }), bright = edge('#04060a');
+    const KG = knife(.30, .038), whole = (G, m) => { const k = new T.Group(); [m, brass, wood].forEach((q, i) => { const o = new T.Mesh(G[i], q); o.castShadow = true; k.add(o); }); return k; };
     this.chain = mergeGeometries(Array.from({ length: 92 }, (_, i) => new T.TorusGeometry(.07, .02, 5, 8).rotateY(i % 2 * 1.57).translate(0, i * .13, 0)));
     for (const g of G) {
       const f = g.fx = {}; const add = (o, p = S) => { p.add(o); o.visible = false; return o; };
       f.pool = add(new T.Mesh(this.pg, this.pm)); f.pool.receiveShadow = true; f.pool.rotation.y = rr(0, 6);
-      f.knives = add(new T.Group(), g.o); for (let i = 0; i < 5; i++) { const k = new T.Group(); k.add(new T.Mesh(kb, steel), new T.Mesh(kh, gold)); k.position.set(rr(-.13, .13), rr(.85, 1.35), .13); k.rotation.set(rr(-.5, .4), rr(-.5, .5), 0); f.knives.add(k); }
+      f.knives = add(new T.Group(), g.o); for (let i = 0; i < 5; i++) { const k = new T.Group(); const w = whole(KG, bright); w.rotation.set(-Math.PI / 2, rr(0, 6), 0); w.position.z = rr(.05, .10); k.add(w); k.position.set(rr(-.13, .13), rr(.85, 1.35), .13); k.rotation.set(rr(-.5, .4), rr(-.5, .5), 0); f.knives.add(k); }
       f.fork = add(new T.Mesh(forkG, steel)); f.fork.castShadow = true;
       f.chain = add(new T.Mesh(this.chain, gold));
       f.strings = add(new T.Group()); for (let i = 0; i < 3; i++) f.strings.add(new T.Mesh(this.strG ??= new T.CylinderGeometry(.013, .013, 1, 5).translate(0, .5, 0), this.strM ??= new T.MeshBasicMaterial({ color: '#8a0510' })));
 f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], [.36, .08], [.3, .06], [.001, .03]].map(p => new T.Vector2(...p)), 26), gold)); f.plate.castShadow = true;
       f.stump = add(new T.Mesh(new T.SphereGeometry(.075, 12, 8).scale(1, .45, 1).translate(0, g.neckY - .015, .0), meat), g.o);
     }
-    // One carving knife per guest for the execution, held point-down.
-    const blade = new T.Shape([[0, 0], [.032, .02], [.034, .24], [0, .36], [-.018, .24], [-.018, 0]].map(p => new T.Vector2(...p))), bG = new T.ExtrudeGeometry(blade, { depth: .008, bevelEnabled: false }).translate(0, .06, -.004), hG = new T.CylinderGeometry(.02, .024, .15, 8);
-    for (const g of G) {
-      const k = g.blade = new T.Group(); k.scale.setScalar(1.45); k.add(new T.Mesh(bG, steel), new T.Mesh(hG, gold)); k.visible = false;
-      const h = g.b.rh; g.o.updateMatrixWorld(true); S.add(k); h.getWorldPosition(k.position); k.position.y -= .09 * g.o.scale.y; k.rotation.set(-Math.PI / 2, 0, 0); k.updateMatrixWorld(true); h.attach(k);
-    }
+    // One carving knife per guest for the execution, held point-down in a closed fist.
+    for (const g of G) { g.blade = whole(KG, bright); g.blade.visible = false; g.put(g.blade, true, true); }
     // Spray
     const N = this.N = 420; this.p = new Float32Array(N * 3).fill(-50); this.v = new Float32Array(N * 3); this.k = 0; const bg = new T.BufferGeometry(); bg.setAttribute('position', this.pa = new T.BufferAttribute(this.p, 3));
     this.pts = new T.Points(bg, new T.PointsMaterial({ color: '#c00812', size: .075, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .7, 0, 7); c.fill(); })) })); this.pts.frustumCulled = false; this.pts.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize,scale*.045);\n#include <logdepthbuf_vertex>'); }; S.add(this.pts);
-    // The shadow: only its hat gives it away.
-    const sh = this.shadow = new T.Group(); sh.visible = false; S.add(sh); const black = paintMat({ color: '#0c0c12', col2: '#040407', s: 2.2, streak: .4, fleck: 0, rough: .86, relief: 0, side: T.DoubleSide }), wound = paintMat({ color: '#0e0d11', col2: '#030304', s: 1.4, streak: .5, fleck: 0, rough: .95, relief: 0, side: T.DoubleSide, body: '{float w=vO.y*5.5+vO.x*1.1*sin(floor(vO.y*2.)*2.3)+.5*b1.r,k=fract(w);hgt=.05*smoothstep(0.,.16,k)*(1.-.5*k)+.010*b2.g;diffuseColor.rgb*=.35+.9*smoothstep(0.,.2,k);}' });
-    const fg = this.fig = figure(black), eye = new T.MeshBasicMaterial({ color: new T.Color(1.5, .02, .01) }); sh.add(fg.o); for (const s of [-1, 1]) fg.face.add(new T.Mesh(new T.SphereGeometry(.055, 10, 8).translate(s * .3, .0, .85), eye));
-    const k = new T.Mesh(new T.ExtrudeGeometry(new T.Shape([[0, 0], [.040, .02], [.044, .34], [.004, .52], [-.022, .36], [-.022, 0]].map(p => new T.Vector2(...p))), { depth: .008, bevelEnabled: true, bevelSize: .006, bevelThickness: .003, bevelSegments: 1 }).translate(0, .05, -.004), new T.MeshStandardMaterial({ color: '#c8d2e4', metalness: 1, roughness: .22, emissive: '#1b2638' })), h = fg.b.rh; sh.updateMatrixWorld(true); S.add(k); h.getWorldPosition(k.position); k.position.y -= .09; k.rotation.set(-Math.PI / 2, 0, 0); k.updateMatrixWorld(true); h.attach(k); this.kn = { position: { y: 1.2 } }; this.black = black;
+    // The killer: only the hat gives him away.
+    const sh = this.shadow = new T.Group(); sh.visible = false; S.add(sh); const fg = this.fig = new Shade(); sh.add(fg.o);
+    const glint = new T.MeshBasicMaterial({ color: new T.Color(1.5, .42, .12) }); for (const [x, z, r] of [[-.292, .790, .013], [.300, .812, .019]]) fg.face.add(new T.Mesh(new T.SphereGeometry(r, 8, 6).translate(x, .03, z), glint)); // candlelight in his eyes
+    fg.put(whole(knife(.40, .046), edge('#141d2a')), true, true); this.kn = { position: { y: 1.2 } };
   }
-  reset() { this.order = ['stab', 'fork', 'hang', 'head', 'puppet'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.blade.visible = false; } this.shadow.visible = false; this.p.fill(-50); }
-  cloak(killer) { const f = this.fig.face; if (this.hat) f.remove(this.hat); const h = this.hat = killer.hat.clone(); h.traverse(o => { if (o.isMesh) { o.material = this.black; o.castShadow = false; } }); f.add(h); }
+  reset() { this.order = ['stab', 'fork', 'hang', 'head', 'puppet'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.arms(false); } this.shadow.visible = false; this.fig.gore.value = .48; this.p.fill(-50); }
+  cloak(killer, right = 1) { this.fig.wear(killer.hat); this.fig.o.scale.x = right ? 1 : -1; } // a left-handed man is the same man in a mirror
   burst(x, y, z, n = 150, up = 3)  { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.p.set([x, y, z], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } }
   kill(g, style) {
     const p = g.o.position; let s = style || this.order.shift(); this.order.push(s); if (p.y < -.1 && s != 'hang' && s != 'puppet') s = 'stab';
-    g.dead = true; g.dt = 0; g.style = s; g.spot = { x: p.x, y: p.y < -.1 ? -.32 : p.y, z: p.z, r: g.o.rotation.y, side: pick([-1, 1]), water: p.y < -.1 }; g.sh.visible = false; this.burst(p.x, p.y + 1.4, p.z, 190, 3.6);
+    this.fig.gore.value = Math.min(.82, this.fig.gore.value + .045); g.dead = true; g.dt = 0; g.style = s; g.spot = { x: p.x, y: p.y < -.1 ? -.32 : p.y, z: p.z, r: g.o.rotation.y, side: pick([-1, 1]), water: p.y < -.1 }; g.sh.visible = false; this.burst(p.x, p.y + 1.4, p.z, 190, 3.6);
     if (s == 'head') { g.cut.value = 1; g.head.updateWorldMatrix(true, true); for (const q of [...g.mask.fine, g.mask.eyes]) if (q) q.visible = true; g.prop = g.head.clone(); g.head.matrixWorld.decompose(g.prop.position, g.prop.quaternion, g.prop.scale); g.from = g.prop.position.clone(); g.fq = g.prop.quaternion.clone(); g.head.visible = false; this.S.add(g.prop); g.fx.stump.visible = true; }
   }
   update(dt, look) {
-    if (this.shadow.visible) { this.fig.up = T.MathUtils.clamp((this.kn.position.y - 1.0) / .9, 0, 1); this.fig.pose(this.grab ? 'grab' : 'prowl', this.ft = (this.ft || 0) + dt, null, dt); }
+    if (this.shadow.visible) { this.fig.up = T.MathUtils.clamp((this.kn.position.y - 1.0) / .9, 0, 1); this.fig.pose(this.grab ? 'grab' : 'prowl', this.ft = (this.ft || 0) + dt, null, dt); const w = this.grab ? 5.2 : 2.1; this.fig.cloth.breath.value = .35 + .65 * Math.sin(this.ft * w); }
     for (const g of this.G) if (g.dead) {
       const f = g.fx, s = g.spot, o = g.o, t = g.dt += dt; g.gore.value = Math.min(1, t * .45); g.pose(g.style == 'puppet' && t > 1.6 ? 'puppet' : 'die', t, null, dt); if (g.mask) { g.mask.fx.grin.value += (-.5 - g.mask.fx.grin.value) * Math.min(1, dt * 2); g.mask.fx.open.value += ((t < 2.5 ? 1.5 : .8 + .2 * Math.sin(t * .7)) - g.mask.fx.open.value) * Math.min(1, dt * 8); g.mask.fx.sw.value += (1.0 * g.spot.side - g.mask.fx.sw.value) * Math.min(1, dt * .25); }
       const fall = ss(t, .25, 1.5), e = fall * fall, dx = -Math.sin(s.r), dz = -Math.cos(s.r); let px = s.x + dx * .9, pz = s.z + dz * .9, r = 1;

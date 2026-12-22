@@ -46,7 +46,7 @@ const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));dif
 export function head(o = {}) {
   o = { kind: 'plain', mix: [.2, .6, .2], tone: 0, half: null, ...o }; const g = new T.Group(), k = o.kind, geo = shape(o), fx = g.fx = { open: { value: 0 }, sw: { value: 0 }, grin: { value: 0 }, gaze: { value: new T.Vector2() } }, gore = o.gore || { value: 0 };
   const U = { uOpen: fx.open, uSw: fx.sw, uGrin: fx.grin, uGore: gore }, layer = { uni: U, vhead: VH, vert: DEF + JAW }; g.lim = k == 'sewn' ? .16 : 1; const KI = { plain: 0, smile: 1, sewn: 2, lidless: 3, twin: 4, hollow: 5 }[k];
-  const skin = g.skin = new T.Mesh(geo, paintMat({ map: F.skin, s: 2.4, streak: .16, fleck: .02, rough: .5, flesh: 1, relief: .35, ...layer, uni: { ...U, uTa: { value: new T.Color(TONES[o.tone % 6]) }, uTb: { value: new T.Color(TONES[(o.tone + (k == 'twin' ? 4 : 0)) % 6]) }, uKi: { value: KI }, uNk: { value: o.neck ?? -9 } }, head: 'uniform vec3 uTa,uTb;uniform float uKi,uGore,uNk;', body: `{if(vO.y<uNk+step(-5.,uNk)*max(.42*smoothstep(.15,-.35,vO.z),.75*smoothstep(.52,.62,abs(vO.x))))discard;
+  g.geo = geo; const skin = g.skin = new T.Mesh(geo, paintMat({ map: F.skin, s: 2.4, streak: .16, fleck: .02, rough: .5, flesh: 1, relief: .35, ...layer, uni: { ...U, uTa: { value: new T.Color(TONES[o.tone % 6]) }, uTb: { value: new T.Color(TONES[(o.tone + (k == 'twin' ? 4 : 0)) % 6]) }, uKi: { value: KI }, uNk: { value: o.neck ?? -9 } }, head: 'uniform vec3 uTa,uTb;uniform float uKi,uGore,uNk;', body: `{if(vO.y<uNk+step(-5.,uNk)*max(.42*smoothstep(.15,-.35,vO.z),.75*smoothstep(.52,.62,abs(vO.x))))discard;
     float inn=step(vMapUv.x,.03)*step(vMapUv.y,.03);vec3 t0=diffuseColor.rgb;float L=dot(t0,vec3(.4,.4,.2)),rd=(t0.r-t0.g)/max(t0.r,.02),ax=abs(vO.x),fz=smoothstep(.2,.55,vO.z);
     vec3 c=mix(uTa,uTb,uKi==4.?smoothstep(-.01,.01,vO.x):0.)*(.25+1.75*L);c=mix(c,vec3(.20,.022,.032),smoothstep(.47,.62,rd)*fz*.85*smoothstep(-.42,-.5,vO.y));
     vec2 e=vec2(ax-.287,vO.y+.03);float d=length(e*vec2(1.,1.15));c=mix(c,vec3(.085,.028,.045),smoothstep(.34,.12,d+.10*(b1.r-.5))*fz*(uKi==3.?.95:.78));
@@ -117,4 +117,34 @@ export function skullGeo(n = 40, h = 30) {
   for (const s of [-1, 1]) { put(new T.SphereGeometry(1, lo ? 7 : 12, lo ? 4 : 8).scale(.215, .2, .13).rotateZ(s * -.25).rotateY(s * .3).translate(s * .31, 0, .74), .012); put(new T.SphereGeometry(1, lo ? 4 : 6, lo ? 3 : 5).scale(.055, .13, .07).rotateZ(s * .35).translate(s * .06, -.32, .85), .012); }
   put(new T.SphereGeometry(1, lo ? 7 : 10, lo ? 4 : 6).scale(.31, .13, .16).translate(0, -.63, .7), .03); const nt = lo ? 5 : 7; for (let i = 0; i < nt; i++) { const a = (i - (nt - 1) / 2) * (lo ? .36 : .28); for (const u of lo ? [0] : [-1, 1]) put(lo ? new T.PlaneGeometry(.085, .17) : new T.BoxGeometry(.062, .1, .05).translate(Math.sin(a) * .33, -.63 + u * .058, (lo ? .6 : .56) + Math.cos(a) * .31), .85); }
   return mergeGeometries(L);
+}
+
+// Grave linen drawn over a whole head and corded at the throat. Taut over brow, nose and cheekbones, creased in the hollows,
+// and sucked into the mouth with every breath. Worn through over one eye.
+export function shroud(geo, gore) {
+  const NU = 112, UP = 20, LO = 58, NV = UP + LO, CY = .1, CZ = -.02, BOT = -1.62, H = new Float32Array(NU * NV).fill(-1), at = (i, j) => (i + NU) % NU + j * NU, p = geo.attributes.position, uv = geo.attributes.uv, id = geo.index;
+  // The head seen from inside: how far out the skin lies in each direction (above CY) or at each height (below).
+  const hit = (x, y, z) => { z -= CZ; const h = Math.hypot(x, z), up = y > CY, r = up ? Math.hypot(h, y - CY) : h, j = up ? (1 - Math.atan2(y - CY, h) / 1.5708) * UP : UP + (CY - y) / (CY - BOT) * LO, k = at(Math.round((Math.atan2(x, z) / 6.2832 + 1) * NU) % NU, Math.min(NV - 1, Math.max(0, Math.round(j)))); if (r > H[k]) H[k] = r; };
+  for (let t = 0; t < id.count; t += 3) { const q = [0, 1, 2].map(k => id.getX(t + k)); if (q.some(i => uv.getX(i) < .03 && uv.getY(i) < .03) || q.every(i => p.getY(i) < -1.45)) continue; for (let a = 0; a <= 6; a++) for (let b = 0; a + b <= 6; b++) { const w = [a / 6, b / 6, 1 - (a + b) / 6]; hit(...[0, 1, 2].map(c => q.reduce((v, i, n) => v + w[n] * p.array[i * 3 + c], 0))); } }
+  for (let n = 0; n < 40; n++) for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) if (H[at(i, j)] < 0) { let v = 0, c = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (j + b >= 0 && j + b < NV && H[at(i + a, j + b)] > 0) { v += H[at(i + a, j + b)]; c++; } if (c) H[at(i, j)] = v / c; }
+  // Skin under a taut sheet: relax toward the neighbours, never pass inside the head.
+  const yo = j => CY - (j - UP) / LO * (CY - BOT), TIE = -1.20; let r = H.map(v => v + .022), q = new Float32Array(r.length); for (let n = 0; n < 26; n++) { for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const k = at(i, j), u = r[at(i, Math.max(0, j - 1))], d = r[at(i, Math.min(NV - 1, j + 1))]; q[k] = Math.max(H[k] + .022, .25 * (r[at(i + 1, j)] + r[at(i - 1, j)] + u + d)); if (j > UP && yo(j) < TIE + .05) q[k] = Math.max(H[k] + .022, Math.min(q[k], .47)); } [r, q] = [q, r]; }
+  const P = [], C = [], M = [], I = []; for (let j = 0; j < NV; j++) for (let i = 0; i <= NU; i++) {
+    const k = at(i, j), a = i / NU * 6.2832, up = j < UP, ph = up ? (1 - j / UP) * 1.5708 : 0, y0 = up ? CY : yo(j), f = Math.max(0, Math.cos(a)); let R = r[k]; const drop = Math.max(0, TIE - y0), fold = Math.sin(a * 13 + 2 * Math.sin(a * 3)) * .6 + Math.sin(a * 29 + 1.3) * .4;
+    const x = Math.sin(a) * R, m = up || f < .3 ? 0 : Math.exp(-(x * x) / .032 - (y0 + .69) ** 2 / .012); R -= .13 * m; R += fold * (.034 * Math.exp(-((y0 - TIE) ** 2) / .05) * (up ? 0 : 1) + .10 * drop) + drop * .42 - .03 * Math.exp(-((y0 - TIE) ** 2) / .0012);
+    const c = Math.cos(ph), Y = y0 + Math.sin(ph) * R + (up ? 0 : -drop * .1 * Math.sin(a * 5)); P.push(Math.sin(a) * c * R, Y, Math.cos(a) * c * R + CZ); C.push(Math.min(1, Math.max(0, (r[k] - H[k] - .022) / .05))); M.push(m); if (j < NV - 1 && i < NU) { const n = i + j * (NU + 1); I.push(n, n + NU + 1, n + 1, n + 1, n + NU + 1, n + NU + 2); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(C, 1)); g.setAttribute('aM', new T.Float32BufferAttribute(M, 1)); g.setIndex(I); g.computeVertexNormals();
+  { const n = g.attributes.normal; for (let j = 0; j < NV; j++) { const a = j * (NU + 1), b = a + NU, v = [0, 1, 2].map(c => n.array[a * 3 + c] + n.array[b * 3 + c]), l = Math.hypot(...v) || 1; n.setXYZ(a, v[0] / l, v[1] / l, v[2] / l); n.setXYZ(b, v[0] / l, v[1] / l, v[2] / l); } } // no seam at the back
+  const uB = { value: 0 }, m = new T.Mesh(g, paintMat({ color: '#ffffff', s: 3, streak: .2, fleck: 0, rough: .9, sheen: .12, relief: .03, side: T.DoubleSide, uni: { uB, uGore: gore }, vhead: 'attribute float aC,aM;uniform float uB;varying float vC,vM;', vert: 'vC=aC;vM=aM;transformed.z-=aM*uB*.085;', head: 'varying float vC,vM;uniform float uB,uGore;', body: `{
+    vec2 e=vec2(vO.x-.292,vO.y+.006);float ho=length(e/vec2(.128,.078))-1.+.55*(b1.r-.5)+.25*(b2.g-.5);if(vO.z>.3&&ho<0.)discard;
+    float an=atan(vO.x,vO.z),fr=step(.0,vO.z);vec3 c=mix(vec3(.40,.365,.295),vec3(.225,.190,.140),smoothstep(.38,.72,b2.g+.25*(b1.r-.5)))*(.86+.28*b1.g);
+    float wx=sin(an*240.),wy=sin(vO.y*250.),wv=.5+.5*wx*wy,nr=smoothstep(.020,.005,fwidth(vO.y));c*=mix(1.,.66+.46*wv,nr);
+    float cr=pow(.5+.5*sin(an*9.+vO.y*15.+5.*b2.r),7.)+.8*pow(.5+.5*sin(an*17.-vO.y*11.+6.*b1.r),9.);cr*=.35+.65*vC;c*=1.-.40*cr*smoothstep(.9,.2,vO.y+.2);hgt=.0004*sin(an*37.+4.*b2.r)*smoothstep(-.75,-1.15,vO.y);
+    float tie=smoothstep(.036,.022,abs(vO.y+1.19+.014*sin(vO.x*9.)));c=mix(c,vec3(.10,.072,.045)*(.55+.6*pow(.5+.5*sin(vO.x*70.+vO.y*110.),2.)),tie);c*=1.-.45*smoothstep(.10,.03,abs(vO.y+1.19))*(1.-tie);
+    c*=1.-.35*smoothstep(.55,.0,ho)*step(.3,vO.z);c=mix(c,vec3(.10,.018,.014),smoothstep(.40,.02,ho+.3*(b1.r-.5))*step(.3,vO.z)*.85);
+    float w=smoothstep(.02,.45,vM);c=mix(c,vec3(.030,.010,.009),smoothstep(.12,.80,vM)*.96);oR=mix(.90,.42,w);
+    float dr=fr*smoothstep(.20,.05,abs(vO.x-.05+.05*sin(vO.y*7.))+.16*(b1.r-.5))*smoothstep(-1.28,-.80,vO.y)*step(vO.y,-.60);float bl=max(dr,smoothstep(.735,.765,b2.g+.20*(b1.r-.5)+.09*uGore)*smoothstep(.22,.40,length(vec2(vO.x,vO.y+.28))));c=mix(c,vec3(.125,.012,.010)*(.6+.7*b1.r),bl*.92);oR=mix(oR,.46,bl);diffuseColor.rgb=c;}` })); m.castShadow = true; m.breath = uB;
+  for (let i = 0; i < p.count; i++) if (p.getZ(i) > .2) p.setZ(i, p.getZ(i) - .24 * Math.exp(-((p.getX(i) / .30) ** 2) - ((p.getY(i) + .69) / .24) ** 2)); // the lips stay behind the cloth
+  return m;
 }
