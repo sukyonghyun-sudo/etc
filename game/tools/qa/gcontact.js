@@ -1,6 +1,7 @@
 // 12-23 audit C-4 (hit and hurt): for every weapon kind and every strike of its combo, one enemy 1.6 m in front. Logs where and when the blade first touches him
 // (SWP.log, the swept-blade hit), how far that is from the strike's designed impact frame, which way the blade was moving there (hero frame: x = his left, z = ahead)
 // and which way the blow shoves the body (e.kb) - the shove should go the way the blade travels. Also how long he is held (hit stop in the body, stagger state).
+// (a boss: the first one spawned plays its 3.8 s entrance cinematic, during which the hero cannot strike - its first result is NO CONTACT by design)
 // usage: node gcontact.js [outDir for contact photos] [enemy kind=templar] (env Q=extra query, WK=gs,mace,scythe,dual)
 const { open } = require('./lib'); const fs = require('fs'); const O = process.argv[2] && process.argv[2] !== '-' ? process.argv[2] : null, K = process.argv[3] || 'templar';
 const PIN = !!process.env.PIN; // PIN=1: hold the enemy at 1.6 m until the first contact (the apostate backs away from the hero, as designed)
