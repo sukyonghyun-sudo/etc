@@ -64,11 +64,17 @@ export async function extract(video, { quality = 'full', people = 1, fingers = t
     const W = video.videoWidth, H = video.videoHeight, k = Math.min(1, 1280 / Math.max(W, H)), n = Math.max(1, Math.floor((to - from) * fps + 1e-3));
     const cv = new OffscreenCanvas(Math.round(W * k), Math.round(H * k)), cx = cv.getContext('2d', { willReadFrequently: delegate === 'CPU' });
     const hc = new OffscreenCanvas(256, 256), hx = hc.getContext('2d'), meta = { fps, w: W, h: H, from }, tracks = [], t0 = performance.now();
+    const tc = new OffscreenCanvas(96, 96), tx = tc.getContext('2d', { willReadFrequently: true }), dup = new Uint8Array(n); let prev = null, r = null;
     for (let i = 0; i < n; i++) {
       if (signal.stop) return null;
       await seek(video, Math.min(video.duration - 1e-3, from + (i + .5) / fps));
       cx.drawImage(video, 0, 0, cv.width, cv.height);
-      const r = pose.detectForVideo(cv, Math.round((i + 1) * 1000 / fps)), dets = r.landmarks.map((lm, j) => ({ lm, wl: r.worldLandmarks[j], c: [(lm[23].x + lm[24].x + lm[11].x + lm[12].x) / 4, (lm[23].y + lm[24].y + lm[11].y + lm[12].y) / 4], s: Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2 * W, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2 * H) / H + .02 }));
+      // A repeated picture (frame rates that do not match) would freeze the pose for a frame and make it stutter.
+      tx.drawImage(cv, 0, 0, 96, 96); const px = new Uint32Array(tx.getImageData(0, 0, 96, 96).data.buffer); dup[i] = prev && r && px.every((v, j) => v === prev[j]) ? 1 : 0; prev = px;
+      // The tracker needs a few looks before it settles, so let it warm up on the first picture.
+      const WARM = 8, ts = f => Math.round((f + 1) * 1000 / fps); if (!i) for (let w = 0; w < WARM; w++) pose.detectForVideo(cv, ts(w));
+      if (!dup[i]) r = pose.detectForVideo(cv, ts(i + WARM));
+      const dets = r.landmarks.map((lm, j) => ({ lm, wl: r.worldLandmarks[j], c: [(lm[23].x + lm[24].x + lm[11].x + lm[12].x) / 4, (lm[23].y + lm[24].y + lm[11].y + lm[12].y) / 4], s: Math.hypot((lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2 * W, (lm[11].y + lm[12].y - lm[23].y - lm[24].y) / 2 * H) / H + .02 }));
       // greedy nearest-centre association keeps identities across frames
       const pairs = []; tracks.forEach((t, a) => dets.forEach((d, b) => pairs.push([Math.hypot((t.c[0] - d.c[0]) * W / H, t.c[1] - d.c[1]) / Math.max(t.s, d.s) / (1 + (i - t.last) * .15), a, b]))); pairs.sort((x, y) => x[0] - y[0]);
       const ua = new Set(), ub = new Set(); for (const [d, a, b] of pairs) if (d < 1.6 && !ua.has(a) && !ub.has(b)) { ua.add(a); ub.add(b); dets[b].t = tracks[a]; }
@@ -79,6 +85,12 @@ export async function extract(video, { quality = 'full', people = 1, fingers = t
       onFrame(i, tracks.map(t => t.data));
       const el = (performance.now() - t0) / 1000; onProgress({ stage: 'track', i: i + 1, n, p: (i + 1) / n, eta: el / (i + 1) * (n - i - 1), delegate });
       if (i % 2 === 0) await new Promise(r => setTimeout(r));
+    }
+    // Repeated pictures get the pose halfway between the real ones around them.
+    for (const { data: o } of tracks) for (let i = 1; i < n;) {
+      if (!dup[i]) { i++; continue; } let j = i; while (j < n && dup[j]) j++; const p = i - 1;
+      if (j < n && o.ok[p] && o.ok[j]) for (let f = i; f < j; f++) { const w = (f - p) / (j - p), mix = (a, d) => { for (let c = 0; c < d; c++) a[f * d + c] = a[p * d + c] * (1 - w) + a[j * d + c] * w; }; mix(o.world, 99); mix(o.image, 66); mix(o.vis, 33); for (const S of ['L', 'R']) if (o.handOk[S][p] && o.handOk[S][j]) mix(o.hands[S], 63); }
+      i = j;
     }
     const best = tracks.filter(t => t.hits > Math.min(n * .08, fps * .5)).sort((a, b) => b.hits * b.s - a.hits * a.s), out = (best.length ? best : tracks).map(t => t.data);
     // Throw away detections whose size jumps against their neighbours: they are misreads, not motion.
