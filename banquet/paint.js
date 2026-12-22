@@ -141,7 +141,7 @@ export class Painter {
       best=pr;bc=q*(.9+.24*bri)+.035*(k-.5);bh=.25+.75*bri*smoothstep(0.,.35,m);}
      col=bc;H=bh;}
     void main(){vec2 P=v/px;vec3 ref=tone(texture2D(a,v).rgb),c=ref;float H=.4;
-     lay(19.*sz,3.,.22,P,ref,c,H);lay(7.5*sz,11.,.20,P,ref,c,H);gl_FragColor=vec4(c,H);}`);
+     lay(19.*sz,3.,.22,P,ref,c,H);lay(6.2*sz,11.,.20,P,ref,c,H);gl_FragColor=vec4(c,H);}`);
     this.mF = M(`uniform sampler2D br;uniform float sz;
     void main(){vec2 uv=v;vec4 n=texture2D(br,vec2(v.x*1.3,.1));vec4 n2=texture2D(br,vec2(v.x*3.7,v.y*.2+.4));
      float dr=(n.g*.75+n2.g*.35);uv.y+=(melt*dr*dr*1.3+deca*.018*n2.g*sin(t*.7+v.x*30.))*(1.-.2*v.y);uv.x+=melt*.03*sin(v.y*18.+n.g*9.);

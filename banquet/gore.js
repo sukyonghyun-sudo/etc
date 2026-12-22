@@ -40,7 +40,7 @@ g.hands = null; if (g.lord) { const h = {}; g.o.traverse(o => { if (o.isBone && 
     }
     // Spray
     const N = this.N = 420; this.p = new Float32Array(N * 3).fill(-50); this.v = new Float32Array(N * 3); this.k = 0; const bg = new T.BufferGeometry(); bg.setAttribute('position', this.pa = new T.BufferAttribute(this.p, 3));
-    this.pts = new T.Points(bg, new T.PointsMaterial({ color: '#c00812', size: .075, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .7, 0, 7); c.fill(); })) })); this.pts.frustumCulled = false; S.add(this.pts);
+    this.pts = new T.Points(bg, new T.PointsMaterial({ color: '#c00812', size: .075, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .7, 0, 7); c.fill(); })) })); this.pts.frustumCulled = false; this.pts.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize,scale*.045);\n#include <logdepthbuf_vertex>'); }; S.add(this.pts);
     // The shadow: only its hat gives it away.
     const sh = this.shadow = new T.Group(); sh.visible = false; S.add(sh); const black = new T.MeshBasicMaterial({ color: '#010103' });
     const ck = new T.LatheGeometry([[.62, 0], [.5, .3], [.38, .8], [.36, 1.2], [.3, 1.42], [.1, 1.5]].map(p => new T.Vector2(...p)), 26), cp = ck.attributes.position; for (let i = 0; i < cp.count; i++) { const a = Math.atan2(cp.getZ(i), cp.getX(i)), q = 1 + .12 * Math.sin(a * 7) * (1 - cp.getY(i) / 1.6); cp.setX(i, cp.getX(i) * q); cp.setZ(i, cp.getZ(i) * q); }
@@ -53,11 +53,11 @@ g.hands = null; if (g.lord) { const h = {}; g.o.traverse(o => { if (o.isBone && 
   kill(g, style) {
     const p = g.o.position; let s = style || this.order.shift(); this.order.push(s); if (p.y < -.1 && s != 'hang' && s != 'puppet') s = 'stab';
     g.dead = true; g.dt = 0; g.style = s; g.spot = { x: p.x, y: p.y < -.1 ? -.32 : p.y, z: p.z, r: g.o.rotation.y, side: pick([-1, 1]), water: p.y < -.1 }; g.sh.visible = false; this.burst(p.x, p.y + 1.4, p.z, 190, 3.6);
-    if (s == 'head') { g.cut.value = 1; g.head.updateWorldMatrix(true, true); g.prop = g.head.clone(); g.head.matrixWorld.decompose(g.prop.position, g.prop.quaternion, g.prop.scale); g.from = g.prop.position.clone(); g.fq = g.prop.quaternion.clone(); g.head.visible = false; this.S.add(g.prop); g.fx.stump.visible = !g.lord; }
+    if (s == 'head') { g.cut.value = 1; g.head.updateWorldMatrix(true, true); for (const q of [...g.mask.fine, g.mask.eyes]) if (q) q.visible = true; g.prop = g.head.clone(); g.head.matrixWorld.decompose(g.prop.position, g.prop.quaternion, g.prop.scale); g.from = g.prop.position.clone(); g.fq = g.prop.quaternion.clone(); g.head.visible = false; this.S.add(g.prop); g.fx.stump.visible = true; }
   }
   update(dt, look) {
     for (const g of this.G) if (g.dead) {
-      const f = g.fx, s = g.spot, o = g.o, t = g.dt += dt; g.gore.value = Math.min(1, t * .45); g.pose(g.style == 'puppet' && t > 1.6 ? 'puppet' : 'die', t, null, dt); if (g.mask) { g.mask.fx.open.value += ((t < 2.5 ? 1 : .55 + .2 * Math.sin(t * .7)) - g.mask.fx.open.value) * Math.min(1, dt * 8); g.mask.fx.sw.value += (.9 * g.spot.side - g.mask.fx.sw.value) * Math.min(1, dt * .25); }
+      const f = g.fx, s = g.spot, o = g.o, t = g.dt += dt; g.gore.value = Math.min(1, t * .45); g.pose(g.style == 'puppet' && t > 1.6 ? 'puppet' : 'die', t, null, dt); if (g.mask) { g.mask.fx.grin.value += (-.5 - g.mask.fx.grin.value) * Math.min(1, dt * 2); g.mask.fx.open.value += ((t < 2.5 ? 1.5 : .8 + .2 * Math.sin(t * .7)) - g.mask.fx.open.value) * Math.min(1, dt * 8); g.mask.fx.sw.value += (1.0 * g.spot.side - g.mask.fx.sw.value) * Math.min(1, dt * .25); }
       const fall = ss(t, .25, 1.5), e = fall * fall, dx = -Math.sin(s.r), dz = -Math.cos(s.r); let px = s.x + dx * .9, pz = s.z + dz * .9, r = 1;
       if (g.style == 'hang') {
         const up = ss(t, 1.2, 4.2), h = 4.2 - (g.lord ? 0 : .3), sw = Math.sin(t * .9 + g.i) * .10 * up, flip = ss(t, .5, 2.4); o.position.set(s.x + sw, s.y * (1 - up) + (.25 + flip * 1.5) * (1 - up) * flip + h * up, s.z + Math.cos(t * .7) * .06 * up); o.rotation.set(0, s.r + .35 * Math.sin(t * .33), Math.PI * flip + sw, 'YXZ');

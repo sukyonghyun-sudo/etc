@@ -1,0 +1,113 @@
+// Human heads: three blended faces with a real jaw, teeth and eyes, then small, wrong alterations. Also hands, hair and skulls.
+import * as T from 'three';
+import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
+import { canvas, tex, stroke, scrub, paintMat, rr, pick, R } from './paint.js';
+const G = (x, s) => Math.exp(-(x * x) / (s * s)), ss = T.MathUtils.smoothstep;
+
+// Head units: origin between the eyes, crown +1, chin -1, face toward +z. `_jaw` is 1 on the lower jaw.
+const F = {}; export function setFlesh(scene, skin) { scene.traverse(o => { if (o.isMesh) (F[o.name] = o.geometry).computeVertexNormals(); }); skin.flipY = false; skin.colorSpace = T.SRGBColorSpace; skin.anisotropy = 4; F.skin = skin; }
+const EYE = [.287, -.012, .652], CX = .2, MY = -.655;
+export const TONES = ['#d0c0ae', '#c3bfb5', '#d8c8ae', '#b0aaa2', '#c0a58c', '#a1866f'];
+export const HALF = [['#d6d0c4', '#8c857c'], ['#121015', '#3a3440'], ['#b5832a', '#5c3a0e'], ['#8c0a14', '#2c0206']];
+
+// Every layer of the head shares one deformation: jaw, grin, and a slow slump of one side.
+const VH = 'attribute float _jaw;uniform float uOpen,uSw,uGrin;';
+const DEF = `{vec3 p=transformed;float fz=smoothstep(.45,.85,p.z),sd=sign(p.x),ax=abs(p.x);
+  float g=exp(-pow(ax-.23,2.)/.022-pow(p.y+.67,2.)/.018)*fz;p+=vec3(sd*.11,.17-.06*uOpen,-.08)*g*uGrin;p.y+=.05*uGrin*exp(-pow(ax-.42,2.)/.03-pow(p.y+.32,2.)/.03)*fz;
+  p.y-=abs(uSw)*.17*smoothstep(.02,.4,p.x*sign(uSw))*exp(-pow(p.y+.28,2.)*3.5)*smoothstep(.0,.5,p.z);
+  p.y+=(.075*(1.-_jaw)-.05*_jaw)*max(uGrin,0.)*exp(-p.x*p.x/.07-pow(p.y+.655,2.)/.02)*fz;transformed=p;}`,
+  JAW = `{vec3 p=transformed;float a=_jaw*uOpen*.46,c=cos(a),s=sin(a);vec2 q=p.yz-vec2(-.18,.02);p.yz=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+vec2(-.18,.02);transformed=p;}`;
+
+function shape(o) { // blend three people, then alter
+  const [a, b, c] = o.mix, W = F.woman.attributes.position, M = F.man.attributes.position, B = F.fat.attributes.position, g = new T.BufferGeometry(), n = W.count, P = new Float32Array(n * 3), k = o.kind;
+  const lg = o.long ?? rr(-.02, .12), ga = o.gaunt ?? rr(.3, 1), off = .045 * pick([-1, 1]);
+  for (let i = 0; i < n; i++) {
+    let w = a, m = b, f = c; if (k == 'twin') { const t = ss(W.getX(i), -.025, .025); w = 1 - t; m = t * .55; f = t * .45; }
+    let x = W.getX(i) * w + M.getX(i) * m + B.getX(i) * f, y = W.getY(i) * w + M.getY(i) * m + B.getY(i) * f, z = W.getZ(i) * w + M.getZ(i) * m + B.getZ(i) * f; const ax = Math.abs(x), sx = Math.sign(x), fr = ss(z, .2, .6);
+    if (k == 'twin' && x > 0) y += off * ss(z, -.1, .5) * (y > -1.2 ? 1 : 0);
+    const hc = G(ax - .5, .16) * G(y + .48, .2) * fr; x -= sx * .10 * ga * hc; z -= .10 * ga * hc; x -= sx * .05 * ga * G(y - .22, .16) * ss(ax, .5, .7); const eb = G(ax - .29, .2) * G(y - .13, .07) * fr; z += .03 * ga * eb; z -= .035 * ga * G(ax - .28, .16) * G(y + .15, .07) * fr;
+    if (k == 'lidless') { const dx = ax - EYE[0], dy = y - EYE[1], d = Math.hypot(dx, dy) || 1, q = .062 * G(d - .09, .10) * ss(z, .4, .7); x += sx * dx / d * q; y += dy / d * q * 1.15; }
+    if (y < -.25 && y > -1.3) y -= lg * ss(-y, .25, .7); else if (y <= -1.3) y -= lg;
+    P.set([x, y, z], i * 3);
+  }
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', F.woman.attributes.uv); g.setAttribute('_jaw', F.woman.attributes._jaw); g.setIndex(F.woman.index); g.computeVertexNormals(); return g;
+}
+const surf = (g, x, y) => { const p = g.attributes.position, j = g.attributes._jaw; let b = 9, r = [.9, 0]; for (let i = 0; i < p.count; i++) { if (p.getZ(i) < .25 || g.attributes.uv.getX(i) < .02) continue; const d = Math.hypot(p.getX(i) - x, p.getY(i) - y) - p.getZ(i) * .02; if (d < b) { b = d; r = [p.getZ(i), j.getX(i)]; } } return r; };
+// One stitch: a thread from a to b, each end moving with the skin it pierces.
+function stitch(g, ax, ay, bx, by, r = .011) {
+  const [az, aj] = surf(g, ax, ay), [bz, bj] = surf(g, bx, by), mz = surf(g, (ax + bx) / 2, (ay + by) / 2 + .03)[0], t = new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(ax, ay, az - .02), new T.Vector3((ax * 2 + bx) / 3, (ay * 2 + by) / 3, Math.max(az, bz, mz) + .035), new T.Vector3((ax + bx * 2) / 3, (ay + by * 2) / 3, Math.max(az, bz, mz) + .035), new T.Vector3(bx, by, bz - .02)]), 6, r, 4), n = t.attributes.position.count, J = new Float32Array(n), u = t.attributes.uv; for (let i = 0; i < n; i++) J[i] = aj + (bj - aj) * u.getX(i); t.setAttribute('_jaw', new T.BufferAttribute(J, 1)); return t;
+}
+const eyeTex = (iris, pr) => tex(canvas(512, 256, g => { scrub(g, 0, 0, 512, 256, ['#c9c0ac', '#d8d0be', '#b5a58e'], 90, 40, 9, 0, 3); g.lineWidth = 1.3; for (let i = 0; i < 70; i++) { const a = R() * 6.3; let q = 92, x = 128 + Math.cos(a) * q, y = 128 + Math.sin(a) * q; g.strokeStyle = pick(['#8a0a12', '#a3202a', '#6a0a10']); g.beginPath(); g.moveTo(x, y); while (q > 44) { q -= 9; x = 128 + Math.cos(a) * q + rr(-6, 6); y = 128 + Math.sin(a) * q + rr(-6, 6); g.lineTo(x, y); } g.stroke(); } for (const [r, c] of [[37, '#1a1614'], [33, iris]]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); } for (let i = 0; i < 50; i++) { const a = R() * 6.3; stroke(g, 128 + Math.cos(a) * 22, 128 + Math.sin(a) * 22, a, 15, 3, pick(['#e8e4d8', '#3a3a3e', iris]), .6); } g.fillStyle = '#020102'; g.beginPath(); g.arc(128, 128, pr, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(137, 117, 4.5, 0, 7); g.fill(); }));
+let ET; const eyeMat = (i, uni) => { ET ??= [eyeTex('#9fb4bd', 7), eyeTex('#8a7a4a', 17), eyeTex('#b9bcc0', 5)]; return paintMat({ map: ET[i], emissive: '#ffffff', emissiveMap: ET[i], emissiveIntensity: .13, s: 1, streak: .08, fleck: 0, ink: .5, uni, vhead: 'attribute vec3 aC;uniform vec2 uGaze;', vert: '{vec3 p=transformed-aC;float w=aC.x>0.?1.:.72;float a=uGaze.x*w,b=-uGaze.y*w;p.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*p.yz;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;transformed=p+aC;}' }); };
+
+const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.002,.012)*(.4+.9*b1.r),gz);';
+// kind: smile (cut to the ears and sewn back), sewn (lips), lidless, twin (two people, one seam), hollow (no eyes), plain.
+export function head(o = {}) {
+  o = { kind: 'plain', mix: [.2, .6, .2], tone: 0, half: null, ...o }; const g = new T.Group(), k = o.kind, geo = shape(o), fx = g.fx = { open: { value: 0 }, sw: { value: 0 }, grin: { value: 0 }, gaze: { value: new T.Vector2() } }, gore = o.gore || { value: 0 };
+  const U = { uOpen: fx.open, uSw: fx.sw, uGrin: fx.grin, uGore: gore }, layer = { uni: U, vhead: VH, vert: DEF + JAW }; g.lim = k == 'sewn' ? .16 : 1; const KI = { plain: 0, smile: 1, sewn: 2, lidless: 3, twin: 4, hollow: 5 }[k];
+  const skin = g.skin = new T.Mesh(geo, paintMat({ map: F.skin, s: 2.4, streak: .28, fleck: .12, ink: .75, ...layer, uni: { ...U, uTa: { value: new T.Color(TONES[o.tone % 6]) }, uTb: { value: new T.Color(TONES[(o.tone + (k == 'twin' ? 4 : 0)) % 6]) }, uKi: { value: KI } }, head: 'uniform vec3 uTa,uTb;uniform float uKi,uGore;', body: `{
+    float inn=step(vMapUv.x,.03)*step(vMapUv.y,.03);vec3 t0=diffuseColor.rgb;float L=dot(t0,vec3(.4,.4,.2)),rd=(t0.r-t0.g)/max(t0.r,.02),ax=abs(vO.x),fz=smoothstep(.2,.55,vO.z);
+    vec3 c=mix(uTa,uTb,uKi==4.?smoothstep(-.01,.01,vO.x):0.)*(.25+1.75*L);c=mix(c,vec3(.20,.022,.032),smoothstep(.47,.62,rd)*fz*.85*smoothstep(-.42,-.5,vO.y));
+    vec2 e=vec2(ax-.287,vO.y+.03);float d=length(e*vec2(1.,1.15));c=mix(c,vec3(.085,.028,.045),smoothstep(.34,.12,d+.10*(b1.r-.5))*fz*(uKi==3.?.95:.78));
+    c=mix(c,vec3(.10,.05,.06),.7*fz*exp(-pow(ax-.46,2.)/.02-pow(vO.y+.5,2.)/.05));
+    float vn=smoothstep(.035,.0,abs(b2.r-.52))*smoothstep(.25,.6,b2.g);c=mix(c,vec3(.055,.05,.10),vn*.6);
+    if(uKi==1.){float ln=vO.y+.655-.78*(ax-.2)-.5*(ax-.2)*(ax-.2),w=.05*smoothstep(.72,.3,ax)+.006;float gs=smoothstep(w,w*.55,abs(ln))*smoothstep(.17,.21,ax)*smoothstep(.72,.68,ax)*fz;c=mix(c,vec3(.16,.004,.012),smoothstep(w*2.6,w,abs(ln+.02))*smoothstep(.15,.21,ax)*smoothstep(.76,.68,ax)*fz*.8);c=mix(c,mix(vec3(.012,.0,.002),vec3(.42,.34,.20),smoothstep(.3,.42,abs(fract(ax*17.)-.5))*step(ax,.5)*smoothstep(w*.7,w*.3,abs(ln))),gs);}
+    if(uKi==5.||uKi==3.){float tr=0.;for(int i=0;i<3;i++){float x0=.20+.085*float(i);tr=max(tr,smoothstep(.026,.010,abs(ax-x0-.012*sin(vO.y*19.+float(i)*2.)))*smoothstep(-1.05+.22*float(i),-.7+.2*float(i),vO.y)*step(vO.y,-.05));}c=mix(c,vec3(.13,.002,.008),tr*fz);}
+    if(uKi==4.)c=mix(c,vec3(.10,.004,.012),smoothstep(.05,.0,abs(vO.x)-.004)*step(-1.4,vO.y)*step(.0,vO.z+.3));
+    if(uKi==2.)c=mix(c,vec3(.12,.004,.012),smoothstep(.16,.05,abs(vO.y+.66))*smoothstep(.30,.2,ax)*fz*.8);
+    c=mix(c,vec3(.09,.003,.008),smoothstep(-1.0,-1.45,vO.y+.4*(b1.r-.5))*.35);diffuseColor.rgb=mix(c,vec3(.045,.003,.006),inn);${GORE}}` })); skin.castShadow = true; g.add(skin);
+  const mouth = new T.Mesh(F.mouth, paintMat({ color: '#ffffff', vertexColors: true, s: 3, streak: .5, fleck: 0, ink: .3, ...layer, vert: JAW })); g.add(mouth); g.fine = [mouth];
+  if (k == 'hollow') { const L = [-1, 1].map(s => new T.SphereGeometry(.165, 12, 9).translate(s * EYE[0], EYE[1], EYE[2] - .045)); g.add(new T.Mesh(mergeGeometries(L), new T.MeshBasicMaterial({ color: '#050102' }))); }
+  else { const r = k == 'lidless' ? .182 : .162, L = [-1, 1].map(s => { const q = new T.SphereGeometry(r, 16, 12).translate(s * EYE[0], EYE[1], EYE[2]); q.setAttribute('aC', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 3).map((_, i) => [s * EYE[0], EYE[1], EYE[2]][i % 3]), 3)); return q; }); g.eyes = new T.Mesh(mergeGeometries(L), eyeMat(k == 'lidless' ? 0 : o.iris ?? pick([0, 1, 2]), { uGaze: fx.gaze })); g.add(g.eyes); }
+  const L = [];
+  if (k == 'sewn') for (let i = 0; i < 8; i++) { const x = -.21 + i * .06; L.push(stitch(geo, x + rr(-.012, .012), -.55 + rr(-.015, .015), x + rr(-.02, .02), -.77 + rr(-.015, .015), .012)); }
+  if (k == 'smile') for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = .29 + i * .085, y = MY + .78 * (x - .2) + .5 * (x - .2) ** 2; L.push(stitch(geo, s * (x - .035), y + .085, s * (x + .035), y - .085, .010)); }
+  if (k == 'twin') for (let i = 0; i < 15; i++) { const y = .78 - i * .125; if (Math.abs(y + .38) < .14) continue; L.push(stitch(geo, -.075, y + rr(-.02, .03), .075, y + rr(-.03, .02), .012)); }
+  if (L.length) { const m = new T.Mesh(mergeGeometries(L), paintMat({ color: '#0c0708', s: 4, streak: .6, fleck: .1, ...layer })); g.add(m); g.fine.push(m); }
+  if (o.half != null) { g.add(g.half = halfMask(geo, o.half, layer)); g.fine.push(g.half.children[1]); }
+  if (o.hair) { const h = g.hair = new T.Mesh(wig(o.hairN || 80, o.fall ?? 1), paintMat({ color: o.hair, col2: '#0a0709', s: 2.6, streak: 1, fleck: .1, side: T.DoubleSide })); h.castShadow = true; g.add(h); }
+  return g;
+}
+// A half mask moulded on the wearer's own face, open below the cheekbones, nailed on.
+function halfMask(geo, c, layer) {
+  const p = geo.attributes.position, N = geo.attributes.normal, u = geo.attributes.uv, id = geo.index, I = [], g = new T.BufferGeometry(), P = new Float32Array(p.count * 3), ok = i => p.getZ(i) > -.05 && p.getY(i) > -.72 && p.getY(i) < .98 && u.getX(i) > .03;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = .038 + .02 * ss(Math.abs(x), .4, .8); P.set([x + N.getX(i) * n, y + N.getY(i) * n, z + N.getZ(i) * n + .012], i * 3); }
+  for (let t = 0; t < id.count; t += 3) { const a = id.getX(t), b = id.getX(t + 1), d = id.getX(t + 2); if (ok(a) && ok(b) && ok(d)) I.push(a, b, d); }
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('_jaw', geo.attributes._jaw); g.setIndex(I); g.computeVertexNormals();
+  const o = new T.Group(), body = `{float ax=abs(vO.x),x=vO.x,y=vO.y;float top=uC==0.?.62-.2*ax*ax:uC==1.?.36+.42*exp(-pow(ax-.52,2.)/.02):uC==2.?.50+.20*abs(cos(x*13.))*(1.-ax):.58+.10*x;
+    float bot=uC==0.?-.44-.10*ax+.10*exp(-ax*ax/.012):uC==1.?-.16-.34*exp(-pow(ax-.40,2.)/.018)-.12*exp(-ax*ax/.02):uC==2.?-.26-.10*cos(ax*9.):x>0.?-.58+.2*x:-.10-.12*exp(-ax*ax/.02);
+    vec2 e=vec2(ax-.287,y+.01);e=mat2(.97,-.24,.24,.97)*e;float eye=(length(e/vec2(.172,.118))-1.)*.12;float ed=min(min(top-y,y-bot),min(eye,(.80-ax)*1.));if(ed<0.)discard;
+    vec3 c=mix(uCa,uCb,smoothstep(.45,.8,b2.g));if(uC==2.)c*=.65+.6*smoothstep(-.2,.5,sin(atan(y+.1,x)*26.));if(uC==0.){float k=smoothstep(.012,.0,abs(x*.8+y*.5-.16+.10*sin(y*11.)+.05*sin(x*23.+y*17.)))+smoothstep(.010,.0,abs(y*.9-x*.55-.22+.07*sin(x*13.)))*step(.05,x)+smoothstep(.008,.0,abs(x+.42+.06*sin(y*14.)));c=mix(c,vec3(.02),min(k,1.)*.9);}if(uC==1.)c+=vec3(.10,.09,.11)*smoothstep(.03,.0,abs(fract((ax+y*.6)*5.)-.5)-.02);
+    c=mix(uC==2.?vec3(.10,.05,.01):uC==1.?vec3(.30,.27,.22):vec3(.16,.09,.03),c,smoothstep(.012,.028,ed));c=mix(c,vec3(.15,.003,.008),smoothstep(.07,.0,eye)*step(y,.0)*.6);diffuseColor.rgb=c;${GORE}}`;
+  const m = new T.Mesh(g, paintMat({ color: '#ffffff', s: 2.6, streak: .45, fleck: .1, ink: .5, side: T.DoubleSide, ...layer, uni: { ...layer.uni, uC: { value: c }, uCa: { value: new T.Color(HALF[c][0]) }, uCb: { value: new T.Color(HALF[c][1]) } }, head: 'uniform float uC,uGore;uniform vec3 uCa,uCb;', body })); o.add(m);
+  const nails = [[-.6, .2], [.6, .2], [0, .4], [-.55, -.12], [.55, -.12]].map(([x, y]) => { const [z] = surf(geo, x, y), n = new T.SphereGeometry(.032, 7, 5); n.translate(x * 1.04, y, z + .055); n.setAttribute('_jaw', new T.BufferAttribute(new Float32Array(n.attributes.position.count), 1)); return n; }); o.add(new T.Mesh(mergeGeometries(nails), paintMat({ color: '#3a3438', col2: '#5a1408', s: 5, ...layer }))); return o;
+}
+// Lank hair: thin ribbons from the crown past the jaw.
+function wig(n, fall) {
+  const P = [], I = [], S = 7; for (let i = 0; i < n; i++) {
+    const a = (i / (n - 1) - .5) * 4.9 + Math.PI + rr(-.05, .05), r0 = rr(.0, .5), len = rr(1.5, 2.3) * fall, w = rr(.035, .085), ph = R() * 6, b = P.length / 3;
+    for (let k = 0; k <= S; k++) { const t = k / S, u = Math.min(1, t * 2.6), q = Math.sin(u * 1.57), rad = r0 * .3 + (1 - r0 * .3) * q, x = Math.sin(a) * (.80 * rad + .05 * t), z = Math.cos(a) * (.98 * rad + .04 * t) - .02, y = .98 - .55 * (1 - Math.cos(u * 1.57)) - Math.max(0, t - .3) * len, wv = .05 * Math.sin(t * 7 + ph) * t, ww = w * (1 - .75 * t * t); P.push(x + Math.cos(a) * (ww + wv), y, z - Math.sin(a) * (ww + wv), x + Math.cos(a) * (wv - ww), y, z - Math.sin(a) * (wv - ww)); if (k < S) { const c = b + k * 2; I.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); } } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+// Both forearms and hands, from elbow e to wrist direction d; the fingers are a little too long.
+export function hands(e, d, roll = .5) {
+  return mergeGeometries([1, -1].map(s => { const g = F.arm.clone(), z = new T.Vector3(...d).normalize(), y = new T.Vector3(roll, 1, 0).addScaledVector(z, -(new T.Vector3(roll, 1, 0).dot(z))).normalize(), x = new T.Vector3().crossVectors(y, z); g.applyMatrix4(new T.Matrix4().makeBasis(x, y, z).setPosition(...e)); if (s < 0) { g.scale(-1, 1, 1); const i = g.index.array; for (let t = 0; t < i.length; t += 3) [i[t], i[t + 1]] = [i[t + 1], i[t]]; } g.computeVertexNormals(); return g; }));
+}
+// A human skull with its hollows baked into vertex colours, cheap enough to stack by the hundred.
+export function skullGeo(n = 40, h = 30) {
+  let g = new T.SphereGeometry(1, n, h, -Math.PI / 2); const p = g.attributes.position, c = new Float32Array(p.count * 3), v = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const { x, y, z } = v.fromBufferAttribute(p, i), ax = Math.abs(x), f = ss(z, 0, .5); let X = x * .76, Y = y * (y > 0 ? .86 : .98), Z = z * .95;
+    if (y < -.1) { X *= 1 - .36 * ss(-y, .1, .75); if (z < 0) Z *= 1 - .6 * ss(-y, .15, .7); }
+    const sock = f * G(ax - .34, .17) * G(y - .0, .17), nose = f * G(x, .1) * G(y + .3, .12), tb = f * ss(.5 - ax, 0, .1) * ss(.17 - Math.abs(y + .62), 0, .05);
+    Z += -.26 * sock - .24 * nose + f * (.11 * G(ax - .5, .13) * G(y + .24, .1) + .1 * G(y - .25, .08) * G(ax - .3, .26) + .12 * G(y + .62, .2) * G(x, .34));
+    let k = 1 - .97 * Math.min(1, sock * 1.7 + nose * 1.6); k *= 1 - .5 * f * G(ax - .45, .1) * G(y + .48, .12); if (tb > .4) k *= (Math.cos(x * 44) > -.35 ? 1 : .2) * (Math.abs(y + .62) < .03 ? .1 : 1); k *= .75 + .25 * ss(y, -1, .4);
+    c.set([k, k * .94, k * .84], i * 3); p.setXYZ(i, X, Y, Z);
+  }
+  g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
+  // Hollows and teeth as real pieces, so the face reads from across the hall.
+  const lo = n < 20, L = [g], put = (q, k) => { q.setAttribute('color', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(k), 3)); L.push(q); };
+  for (const s of [-1, 1]) { put(new T.SphereGeometry(1, lo ? 7 : 12, lo ? 4 : 8).scale(.215, .2, .13).rotateZ(s * -.25).rotateY(s * .3).translate(s * .31, 0, .74), .012); put(new T.SphereGeometry(1, lo ? 4 : 6, lo ? 3 : 5).scale(.055, .13, .07).rotateZ(s * .35).translate(s * .06, -.32, .85), .012); }
+  put(new T.SphereGeometry(1, lo ? 7 : 10, lo ? 4 : 6).scale(.31, .13, .16).translate(0, -.63, .7), .03); const nt = lo ? 5 : 7; for (let i = 0; i < nt; i++) { const a = (i - (nt - 1) / 2) * (lo ? .36 : .28); for (const u of lo ? [0] : [-1, 1]) put(lo ? new T.PlaneGeometry(.085, .17) : new T.BoxGeometry(.062, .1, .05).translate(Math.sin(a) * .33, -.63 + u * .058, (lo ? .6 : .56) + Math.cos(a) * .31), .85); }
+  return mergeGeometries(L);
+}

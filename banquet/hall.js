@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { canvas, tex, stroke, scrub, splat, paintMat, rr, pick, R, U, WARP } from './paint.js';
-import { mask, faceCanvas, skullGeo } from './masks.js';
+import { head as human, skullGeo } from './flesh.js';
 
 export const HX = 12, HZ = 21, HY = 14.6, POOL = { x: 4.4, z0: -7, z1: 10 };
 export const columns = [], tables = [], flames = [];
@@ -129,12 +129,12 @@ export function buildHall(S, M) {
   };
   for (const s of [-1, 1]) { mourner(s * 9.7, -18.7, 5.2, 0); mourner(s * 5.0, 19.9, 3.9, Math.PI); }
   // Portraits of those who looked behind the king's mask.
-  const FT = ['widow', 'bone', 'flayed', 'porcelain'];
+  const FT = [['lidless', [1, 0, 0], '#1a1210'], ['smile', [0, 1, 0], '#5a5048'], ['sewn', [.9, .1, 0], '#4a2a1c'], ['hollow', [0, 0, 1], '#8a847a'], ['twin', [1, 0, 0], '#120d0c'], ['lidless', [0, .4, .6], '#2a221e'], ['smile', [1, 0, 0], '#8a847a'], ['sewn', [0, 1, 0], '#15100f']];
   for (let i = 0; i < 8; i++) {
-    const x = i < 4 ? -HX : HX, z = -10.5 + (i % 4) * 7, ty = FT[(i + (i >> 2)) % 4], t = tex(canvas(512, 700, g => { scrub(g, 0, 0, 512, 700, ['#120d10', '#1e1518', '#0a0709', '#261a14'], 260, 90, 24, .6, 1.2); g.save(); g.beginPath(); g.moveTo(170, 520); g.lineTo(342, 520); g.quadraticCurveTo(480, 560, 500, 700); g.lineTo(12, 700); g.quadraticCurveTo(32, 560, 170, 520); g.clip(); scrub(g, 0, 480, 512, 220, ['#1a0508', '#330810', '#0c0406'], 90, 80, 16, 1.4, .5); g.restore(); for (let q = 0; q < 26; q++) stroke(g, 256 + rr(-85, 85), 520, 1.57 + rr(-.9, .9), 60, 10, pick(['#b8ae9c', '#7a7268']), .8); g.save(); g.beginPath(); g.ellipse(256, 330, 140, 205, 0, 0, 7); g.clip(); g.drawImage(faceCanvas({ type: ty }), 70, 110, 372, 440); g.restore(); splat(g, 512, 700, 60); }));
+    const x = i < 4 ? -HX : HX, z = -10.5 + (i % 4) * 7, t = tex(canvas(512, 700, g => { scrub(g, 0, 0, 512, 700, ['#120d10', '#1e1518', '#0a0709', '#261a14'], 260, 90, 24, .6, 1.2); g.save(); g.beginPath(); g.moveTo(170, 520); g.lineTo(342, 520); g.quadraticCurveTo(480, 560, 500, 700); g.lineTo(12, 700); g.quadraticCurveTo(32, 560, 170, 520); g.clip(); scrub(g, 0, 480, 512, 220, ['#1a0508', '#330810', '#0c0406'], 90, 80, 16, 1.4, .5); g.restore(); for (let q = 0; q < 26; q++) stroke(g, 256 + rr(-85, 85), 520, 1.57 + rr(-.9, .9), 60, 10, pick(['#b8ae9c', '#7a7268']), .8); splat(g, 512, 700, 60); }));
     const gr = new T.Group(); gr.position.set(x + (i < 4 ? .14 : -.14), 5.0, z); gr.rotation.set(0, i < 4 ? Math.PI / 2 : -Math.PI / 2, 0); gr.rotateX(.05); gr.rotateZ(rr(-.03, .03));
     const pm = new T.Mesh(pane(2.0, 3.1).translate(0, -1.45, 0), paintMat({ map: t, s: .8, streak: .3, ink: 0, fleck: 0, emissive: '#100c0a' })); pm.position.z = .08; gr.add(pm);
-    { const D = { widow: '#8f8f98', bone: '#a08f72', flayed: '#6a0e14', porcelain: '#b5aea4' }[ty], h = new T.Group(), f = mask({ type: ty }), nk = new T.Mesh(new T.CylinderGeometry(.13, .3, 1, 14, 8, true).translate(0, .5, 0).rotateX(Math.PI / 2), paintMat({ color: D, col2: '#1a0a0c', s: 2, streak: 1 })); f.scale.set(.52, .74, .5); h.add(f); h.position.set(0, .17, .1); nk.position.set(0, .05, .1); gr.add(h, nk); portraits.push({ gr, h, f, nk, e: 0 }); }
+    { const h = new T.Group(), [k, mix, hair] = FT[i], f = human({ kind: k, mix, hair, tone: [5, 3, 4, 5][i % 4], hairN: 60, fall: .8 }); f.scale.set(.47, .47, .2); h.add(f); h.position.set(0, .3, .1); gr.add(h); portraits.push({ gr, h, f, e: 0 }); }
     const F = [frame(2.0, 3.1, .17, .2).translate(0, -1.45, 0), box(2.7, .16, .34, 0, -1.55, .12), spike(.12, .7, 0, 1.9, .12, 4)]; for (const s of [-1, 1]) F.push(box(.16, 3, .24, s * 1.24, -.1, .1), spike(.13, .8, s * 1.24, 1.4, .1, 4)); const fr = new T.Mesh(merge(F), mGold); gr.add(fr); S.add(gr);
   }
   // The west door, shut and nailed.
@@ -183,18 +183,13 @@ export function buildHall(S, M) {
   const kg = M.wash.clone(); kg.traverse(q => { if (q.isMesh) { q.castShadow = true; q.material = paintMat({ color: '#ffffff', s: .0011, streak: .8, fleck: .2, side: T.DoubleSide, body: `
     float hY=vO.y/3670.+.5;float fo=smoothstep(.47,.50,hY+.04*(b2.g-.5));vec3 kc=mix(mix(vec3(.10,.004,.010),vec3(.12,.006,.012),smoothstep(.5,.66,b2.g)),vec3(.012,.010,.016),fo);float br=smoothstep(.35,.7,sin(hY*230.+b2.r*2.))*fo*smoothstep(330.,270.,abs(vO.x));kc=mix(kc,vec3(.42,.36,.27),max(br,smoothstep(.76,.78,hY)*step(abs(vO.x),420.)*step(hY,.82)));kc=mix(kc,vec3(.36,.31,.26),step(520.,abs(vO.x))*fo*step(.5,b2.r));kc=mix(vec3(.02,.018,.02),kc,smoothstep(.13,.15,hY));diffuseColor.rgb=kc;` }); } });
   const KH = 6.6, body = norm(kg, KH); king.add(body);
-  const head = new T.Group(); head.position.set(-.02, KH * .90, .5); king.add(head);
-  const km = mask({ type: 'bone', s: 1.6 }); km.scale.set(.64, .9, .7); head.add(km);
-  const eyeT = tex(canvas(256, 256, g => { scrub(g, 0, 0, 256, 256, ['#8f8a80', '#b4ab9a', '#6a5f58'], 40, 40, 9, 0, 3); g.save(); g.translate(64, 128); for (const [r, c] of [[36, '#0a0304'], [30, '#8a0a10'], [22, '#e0301c'], [10, '#050203']]) { g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, r * .55, r, 0, 0, 7); g.fill(); } g.restore(); g.strokeStyle = '#7a0a14'; g.lineWidth = 1.4; for (let i = 0; i < 40; i++) { g.beginPath(); g.moveTo(pick([10, 118]), rr(60, 190)); g.lineTo(64 + pick([-30, 30]), 128 + rr(-26, 26)); g.stroke(); } }));
-  const eyes = [-1, 1].map(s => { const e = new T.Mesh(new T.SphereGeometry(.105, 20, 16).rotateY(Math.PI / 2), paintMat({ map: eyeT, s: 1, streak: .1, fleck: 0, ink: .8, emissive: '#2a0a06' })); e.position.set(s * .195, .145, .43); head.add(e); return e; });
-  const lids = [-1, 1].map(s => { const e = new T.Mesh(new T.SphereGeometry(.118, 18, 10, 0, 6.3, 0, 1.6), paintMat({ color: '#5a4c3e', col2: '#1a1010', s: 3, ink: .4 })); e.position.set(s * .195, .145, .425); head.add(e); return e; });
+  const head = new T.Group(); head.position.set(-.02, KH * .90, .42); king.add(head);
+  const km = human({ kind: 'smile', mix: [0, .25, .75], tone: 5, hair: '#8d877c', hairN: 110, fall: 1.1, gaunt: 1.3, long: .16, iris: 2 }); km.scale.setScalar(.80); head.add(km);
+  { const g = new T.RingGeometry(.34, 1.0, 132, 3).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z); p.setY(i, .10 * Math.sin(a * 33) * T.MathUtils.smoothstep(r, .34, .7) - .22 * (r - .34)); } g.computeVertexNormals(); const o = new T.Mesh(g, paintMat({ color: '#a89c86', col2: '#4a0a10', s: 2, streak: .8, fleck: .2, side: T.DoubleSide })); o.position.set(0, -1.24, -.02); o.rotation.x = .16; o.castShadow = true; head.add(o); }
   // Crown of iron spires and a black cowl.
   const cr = [new T.CylinderGeometry(.5, .47, .26, 24, 1, true).translate(0, .3, 0)]; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283, t = i % 2 ? .7 : 1.45; cr.push(new T.ConeGeometry(.075, t, 4).translate(0, .4 + t / 2, 0).rotateX(.12).translate(0, 0, .47).rotateY(a), new T.ConeGeometry(.03, .3, 4).rotateX(1.57).translate(0, .42, .6).rotateY(a)); }
   const crown = new T.Mesh(merge(cr), paintMat({ color: '#26242a', col2: '#6a3a18', s: 1.6, side: T.DoubleSide })); crown.position.set(0, .5, -.08); crown.rotation.x = -.1; crown.castShadow = true; head.add(crown);
   { const g = new T.LatheGeometry([[.2, .92], [.58, .7], [.72, .3], [.7, -.2], [.82, -.75], [1.05, -1.25]].map(p => new T.Vector2(...p)), 34, .78, 6.283 - 1.56), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), q = 1 + .07 * Math.sin(a * 11) * T.MathUtils.smoothstep(-p.getY(i), -.4, 1); p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q - .14); if (p.getY(i) < -1.2) p.setY(i, p.getY(i) - .25 * Math.abs(Math.sin(a * 6.5))); } g.computeVertexNormals(); const o = new T.Mesh(g, paintMat({ color: '#121015', col2: '#3a0a12', s: 1.4, streak: 1, fleck: .1, side: T.DoubleSide })); o.castShadow = true; head.add(o); }
-  // Vertebrae for the neck that should not be that long.
-  const vert = merge([new T.CylinderGeometry(.62, .7, .75, 10), new T.ConeGeometry(.2, 1.1, 5).rotateX(-1.9).translate(0, .1, -.95), new T.ConeGeometry(.17, .8, 5).rotateZ(1.75).translate(-.85, 0, -.1), new T.ConeGeometry(.17, .8, 5).rotateZ(-1.75).translate(.85, 0, -.1), new T.TorusGeometry(.62, .13, 6, 12).rotateX(1.57).translate(0, .36, 0)]).rotateX(1.2);
-  const beads = new T.InstancedMesh(vert, paintMat({ color: '#9c8f78', col2: '#4a0a10', s: .9, streak: 1, fleck: .3 }), 64); beads.castShadow = true; beads.frustumCulled = false; beads.count = 0; king.add(beads);
   const rays = new T.Group(); rays.position.set(0, 6.1, -1.55); king.add(rays); const sword = [], spire = [];
   for (let i = 0; i < 23; i++) {
     const a = (i / 22 - .5) * 4.3, L = i % 2 ? 2.6 : 3.7 - .5 * Math.abs(i - 11) / 11, parts = i % 2 ? [new T.CylinderGeometry(.03, .06, 1.6, 6).translate(0, 1.5, 0), new T.OctahedronGeometry(.17).translate(0, 2.3, 0), new T.ConeGeometry(.07, .9, 4).translate(0, 2.8, 0), new T.TorusGeometry(.16, .035, 5, 12).translate(0, 1.95, 0)] : [new T.ConeGeometry(.17, L, 4).scale(1, 1, .3).translate(0, 1.55 + L / 2, 0), new T.BoxGeometry(.75, .1, .12).translate(0, 1.5, 0), new T.CylinderGeometry(.05, .05, .6, 6).translate(0, 1.2, 0), new T.SphereGeometry(.1, 8, 6).translate(0, .88, 0)];
@@ -211,6 +206,6 @@ export function buildHall(S, M) {
     const y = z == -4.4 ? -.78 : 0, st = [lathe([[.34, 0], [.34, .08], [.2, .14], [.07, .3], [.05, .9], [.12, 1.0], [.24, 1.08], [.24, 1.14], [.001, 1.14]], 8)]; for (let i = 0; i < 8; i++) st.push(spike(.018, .1, Math.cos(i * .785) * .23, 1.12, Math.sin(i * .785) * .23, 4)); add(merge(st).translate(x, y, z), mIron);
     tables.push([x, z, .22, .22]); const o = new T.Group(), k2 = new T.Mesh(skullGeo(44, 34), mRel); k2.scale.set(.21, .25, .23); k2.castShadow = true; o.add(k2); for (const s of [-1, 1]) { const e = new T.Mesh(eyeG, eyeM); e.position.set(s * .072, .0, .215); o.add(e); } o.position.set(x, y + 1.44, z); S.add(o); return o;
   });
-  return { glass, statues, portraits, beads, relics, rest: head.position.clone(), king, head, km, eyes, lids, crown, rays, fs };
+  return { glass, statues, portraits, relics, rest: head.position.clone(), king, head, km, crown, rays, fs };
 }
 const eyeG = new T.SphereGeometry(.022, 8, 6), eyeM = new T.MeshBasicMaterial({ color: new T.Color(3, 1.5, .3) }), mRel = paintMat({ color: '#d8c49a', col2: '#8a6524', s: 3, streak: .7, fleck: .2, vertexColors: true, emissive: '#2a1804' });
