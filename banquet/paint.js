@@ -74,7 +74,7 @@ export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Pro
 export function paintMat(o = {}) {
   const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, ...rest } = o;
   const m = new T.MeshStandardMaterial({ roughness: rough, metalness: metal, ...rest }), c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
-  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft].join();
+  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft, metal > .6].join();
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector4(fleck, streak, relief, sheen) } }); if (P) Object.assign(sh.uniforms, { uPA: { value: P[0] }, uPN: { value: P[1] }, uPS: { value: new T.Vector4(ps, pn, pg, turn) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;uniform float uT;${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
@@ -106,7 +106,7 @@ export function paintMat(o = {}) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=emi;')
       .replace('#include <opaque_fragment>', `${sheen > 0 ? '{float rm=1.-abs(dot(normalize(vViewPosition),normal));outgoingLight+=reflectedLight.directDiffuse*uK.w*pow(rm,2.)*2.2+diffuseColor.rgb*uK.w*pow(rm,4.)*.10;}' : ''}
       ${flesh > 0 ? '{vec3 q=reflectedLight.directDiffuse;float l=dot(q,vec3(.33));outgoingLight+=vec3(.55,.12,.05)*q*exp(-l*9.)*1.2;}' : ''}
-      ${pbr ? 'outgoingLight-=max(reflectedLight.directSpecular-.9,vec3(0.));' : ''}
+      ${pbr ? 'outgoingLight-=max(reflectedLight.directSpecular-.9,vec3(0.));' : metal > .6 ? 'outgoingLight-=.9*max(reflectedLight.directSpecular-.7,vec3(0.));' : ''}
       outgoingLight=min(outgoingLight,vec3(40.));
       #include <opaque_fragment>`);
   };
