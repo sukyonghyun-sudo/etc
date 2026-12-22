@@ -800,6 +800,17 @@ const _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion(), _pq3 = new T
 const _ik = [V3(), V3(), V3(), V3(), V3(), V3(), V3(), V3()], _ikQ = new THREE.Quaternion(), _pm3 = new THREE.Matrix4(), _toeM = new THREE.Matrix4(), _gfV = V3(), _gfA = V3(), _gfD = V3(), _gfX = V3(), _t0 = new THREE.Matrix4(), _t1 = new THREE.Matrix4(), _t2 = new THREE.Matrix4(), _t3 = new THREE.Matrix4(), _t4 = new THREE.Matrix4(), _t5 = new THREE.Matrix4(),
   _tf = V3(), _tl = V3(), _td = V3(), _tj = V3(), _tx = V3(), _tz = V3(), _ts = V3(), _tp = V3(), _tc = V3(), _tw = V3(), _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _gq = new THREE.Quaternion(), _gv = V3(), _gu = V3(), _gm = new THREE.Matrix4();
 const _sh = V3(), _sm = V3();
+/* ?stance=d: a bone's turn in the pose the meshes were bound in (from its bone inverse; attached bind mode, so in the mesh's own frame: x left, y up, z forward) */
+const _tdQ = new THREE.Quaternion(), _tdB = new THREE.Quaternion(), _tdR = new THREE.Quaternion(), _tdC = new THREE.Quaternion(), _tdD = new THREE.Quaternion(), _tdH = new THREE.Quaternion(), _tdT = new THREE.Quaternion(), _tdE = new THREE.Euler(), _tdV = V3(), _tdW = V3(), _tdM = new THREE.Matrix4(), _swdV = V3();
+/* ?stance=d: the guard's blade turned from where the strike has it toward the guard's by t, along whichever way round stays nearest last frame's (the plain shortest
+   way flips when the two are half a turn apart, as the first wind-up passes the low guard: the hands jumped 17 cm in a frame) */
+const _tsA = new THREE.Quaternion(), _tsB = new THREE.Quaternion();
+function stSlerp(P, a, b, t) { swSlerpRaw(a, b, t, _tsA); _tsB.set(-b.x, -b.y, -b.z, -b.w); swSlerpRaw(a, _tsB, t, _tsB); const q = P._stQ || (P._stQ = new THREE.Quaternion());
+  const pick = now - (P._stQt ?? -9) < 0.1 ? (Math.abs(_tsA.dot(q)) >= Math.abs(_tsB.dot(q)) ? _tsA : _tsB) : (a.dot(b) >= 0 ? _tsA : _tsB); a.copy(pick); q.copy(pick); P._stQt = now; }
+function bindQ(P, b) { const m = P._bq || (P._bq = new Map()); if (m.has(b)) return m.get(b); let q = null;
+  P.model.traverse(o => { if (q || !o.isSkinnedMesh) return; const i = o.skeleton.bones.indexOf(b); if (i < 0) return; q = new THREE.Quaternion(); _tdM.copy(o.skeleton.boneInverses[i]).invert().decompose(_tdV, q, _tdW); });
+  m.set(b, q); return q; }
+function bindI(P, b) { const m = P._bi || (P._bi = new Map()); if (m.has(b)) return m.get(b); let M = null; P.model.traverse(o => { if (M || !o.isSkinnedMesh) return; const i = o.skeleton.bones.indexOf(b); if (i >= 0) M = o.skeleton.boneInverses[i]; }); m.set(b, M); return M; }   /* the bone inverse itself */
 // The thrust (third strike). ch / ex: where the right hand holds the hilt, from the right shoulder, in the hero's own frame (left, up, forward), then the blade's lean (left, up) off straight ahead,
 // drawn back beside the head and at full reach. tw / pit: the chest's turn (right is negative) and lean (forward is positive). Tuned by eye in close-up (tools/qa/gthrust.js).
 // W2 stances (see poseStance). mace: a top-heavy maul rested back over the right shoulder, both hands low on the haft in front of the belly, chest a little forward
@@ -812,7 +823,14 @@ const STANCE = { mace: { idle: { p: [0.04, -0.42, 0.26], d: [-0.72, 1, -0.55], r
    clav: the clavicles' elevation (degrees, along the trunk) the shoulders are brought to, so the clip's raised left shoulder and dropped right one sit level under the pauldrons. */
 const HERO_ST = { a: { p: [0.1, -0.5, 0.28], d: [-0.12, -0.62, 1], roll: 1.57, tw: -0.1, pit: -0.2, poleR: [-0.7, -0.7, -0.2], poleL: [0.7, -0.7, -0.2], clav: 2 },
   b: { p: [0.12, -0.24, 0.32], d: [-0.5, 1, -0.3], roll: 1.57, tw: -0.2, pit: -0.18, poleR: [-0.4, -1, -0.1], poleL: [0.5, -1, 0.2], clav: 2 },
-  c: { p: [-0.05, -0.6, 0.08], d: [-0.25, -0.7, -1], roll: 1.57, tw: -0.5, pit: -0.12, poleR: [-0.8, -0.4, -0.3], poleL: [0.3, -0.8, 0.6], clav: 2 } }[Q.get('stance')] || null;
+  c: { p: [-0.05, -0.6, 0.08], d: [-0.25, -0.7, -1], roll: 1.57, tw: -0.5, pit: -0.12, poleR: [-0.8, -0.4, -0.3], poleL: [0.3, -0.8, 0.6], clav: 2 },
+  /* d (12-22 user DM 15:52: an idle in which the armour is not bent out of shape, and dynamic strikes; research _qa/motion/research/report.md 5-1): plough guard (Pflug) -
+     hilt low by the right hip, point forward and up toward the face; the chest set against the hips to trunk (twist, forward lean, side lean; radians, bind-pose axes)
+     instead of the clip's 20-30 degree hunch; the hips (not the waist) lean forward by hinge; the clavicles brought clavK of the way back to the pose the armour was
+     fitted in (the clip rolls the shoulders 30 degrees forward under the pauldrons); the left foot forward (feet: left, right foot from the clip's feet' middle, left / forward,
+     metres); breathing over breath seconds (chest and hands on their own phases) */
+  d: { p: [0.1, -0.44, 0.38], p0: [0.1, -0.44, 0.38], d: [0.25, 0.42, 1], roll: 1.57, tw: 0, pit: 0, poleR: [-0.75, -0.6, -0.25], poleL: [0.85, -0.55, 0.05], trunk: [-0.06, 0.1, 0], hinge: 0.1, clavK: 0.85,
+    feet: [[0.19, 0.18], [-0.19, -0.18]], sink: 0.05, breath: 3.8 } }[Q.get('stance')] || null;
 if (HERO_ST) STANCE.gs = { idle: HERO_ST };
 const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.56, 0.02, -0.05], tw: [-0.5, 0.2], pit: [-0.08, 0.16], poleR: [-0.75, -0.5, -0.35], poleL: [0.55, -0.8, 0.05], force: null,
   // the wrists in the sword's own frame, as the idle stance holds it (measured from 'Unsheathed Idle'; the blade runs along +Y from 0.28, its edges along X)
@@ -940,7 +958,7 @@ function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + 
 // Which way round is chosen once, when the blend starts or the fade back to the guard begins: the shorter way, unless the two are more than about two-thirds of a turn
 // apart; then the way that carries the blade past the front of the body (a man lifts his sword back up in front of him, he does not swing it round behind his legs).
 const _swm = new THREE.Quaternion(), _swy = new THREE.Vector3();
-function swBones(P, r) { if (P._swB) return P._swB; const t = r.tk, L = [t.legL, t.leg2L, t.footL, t.legR, t.leg2R, t.footR, t.coreIK, r.chest, r.neck, r.sword, t.palmR, t.palmL, t.upperarmR, t.armR, t.armR && t.armR.children[0], t.upperarmL, t.armL, t.armL && t.armL.children[0]];
+function swBones(P, r) { if (P._swB) return P._swB; const t = r.tk, L = [t.legL, t.leg2L, t.footL, t.legR, t.leg2R, t.footR, t.coreIK, r.chest, r.neck, r.sword, t.palmR, t.palmL, t.upperarmR, t.armR, t.armR && t.armR.children[0], t.upperarmL, t.armL, t.armL && t.armL.children[0]]; if (HERO_ST && HERO_ST.trunk && t.coreIK) L.push(t.coreIK.parent, t.spine_2, t.upperarmR.parent, t.upperarmL.parent);   /* ?stance=d also turns these */
   return P._swB = [...new Set(L.filter(Boolean))].map(o => [o, new THREE.Quaternion(), new THREE.Vector3()]); }
 function swLo(P, r, k, f, key, dt) { let w = sm(0, 0.25, k); if (!SW_POP && key) { w = P[key] = Math.min(w, (P[key] || 0) + dt * 6); }   // 12-13 07:00: and takes hold no faster than in a sixth of a second (a strike's weight rises 0 → 0.37 in its first frame: the scythe's Judgement threw the left hand 31 m/s)
   const B = !SW_POP && w < 0.999 ? swBones(P, r) : null; if (B) for (const [o, q, p] of B) { q.copy(o.quaternion); p.copy(o.position); } f(k);
@@ -1006,6 +1024,31 @@ class Actor {
     b.quaternion.premultiply(_pq3.copy(_pq1).invert().multiply(_pq2).multiply(_pq1)); }
   _rotQ(b, q) { if (!this._px.includes(b)) this._save(b); b.parent.updateWorldMatrix(true, false); b.parent.matrixWorld.decompose(_pv1, _pq1, _pv2); b.quaternion.premultiply(_pq3.copy(_pq1).invert().multiply(q).multiply(_pq1)); }   // turn a bone by a rotation given in world space
   _setWorld(n, M) { if (!this._px.includes(n)) this._save(n); n.parent.updateWorldMatrix(true, false); _pm3.copy(n.parent.matrixWorld).invert().multiply(M).decompose(n.position, n.quaternion, n.scale); }
+  /* ?stance=d. trunkD: the chest (spine_3) set against the hips (spine_1, the bone the faulds and the legs hang from) to a small turn in the bind pose's axes: tw about
+     up (left +), pit forward, sd toward the right (radians). It replaces the clip's own trunk bend instead of adding to it; the waist control (coreIK) takes half, the chest the rest. */
+  trunkD(r, k, tw, pit, sd) { const t = r.tk, h = t.legL.parent.parent, c = r.chest, ci = t.coreIK; if (!ci || k < 1e-3) return; const Bh = bindQ(this, h), Bc = bindQ(this, c); if (!Bh || !Bc) return;
+    h.updateWorldMatrix(true, false); h.matrixWorld.decompose(_tdV, _tdQ, _tdW); _tdR.setFromEuler(_tdE.set(pit, tw, sd, 'YXZ')); _tdQ.multiply(_tdB.copy(Bh).invert()).multiply(_tdR).multiply(Bc);
+    c.updateWorldMatrix(true, false); c.matrixWorld.decompose(_tdV, _tdC, _tdW); _tdT.copy(_tdC).slerp(_tdQ, k); _tdD.copy(_tdC).invert().premultiply(_tdT); _tdH.identity().slerp(_tdD, 0.5); this._rotQ(ci, _tdH);
+    c.updateWorldMatrix(true, false); c.matrixWorld.decompose(_tdV, _tdC, _tdW); _tdD.copy(_tdC).invert().premultiply(_tdT); this._rotQ(c, _tdD);
+    { const Ih = bindI(this, h), Ic = bindI(this, c); if (Ih && Ic) { if (!this._px.includes(c)) this._save(c);   /* and where it sits on them: the clip carries the chest 12 cm forward of the hips (against the bind pose), which sheared the plate's waist */
+      _tdM.copy(Ic).invert(); _tdV.setFromMatrixPosition(_tdM); _tdM.multiplyMatrices(h.matrixWorld, Ih); _tdV.applyMatrix4(_tdM); c.updateWorldMatrix(true, false); _tdW.setFromMatrixPosition(c.matrixWorld).lerp(_tdV, k);
+      c.parent.updateWorldMatrix(true, false); c.position.copy(_tdW.applyMatrix4(_tdM.copy(c.parent.matrixWorld).invert())); c.updateWorldMatrix(false, false); } }
+    const b2 = t.spine_2, B2 = b2 && bindQ(this, b2); if (!B2 || b2.parent !== h) return;   /* the belly bone (on the hips, 2-4 % of the plate's weight) halfway between the two */
+    h.matrixWorld.decompose(_tdV, _tdQ, _tdW); _tdQ.multiply(_tdB.copy(Bh).invert()); c.updateWorldMatrix(true, false); c.matrixWorld.decompose(_tdV, _tdC, _tdW); _tdC.multiply(_tdB.copy(Bc).invert()); _tdQ.slerp(_tdC, 0.5).multiply(B2);
+    b2.updateWorldMatrix(true, false); b2.matrixWorld.decompose(_tdV, _tdC, _tdW); _tdD.copy(_tdC).invert().premultiply(_tdQ); _tdH.identity().slerp(_tdD, k); this._rotQ(b2, _tdH); }
+  /* each clavicle turned k of the way back to where it sits on the chest in the bind pose */
+  clavD(r, k) { const t = r.tk, c = r.chest, Bc = bindQ(this, c); if (!Bc || k < 1e-3) return; c.updateWorldMatrix(true, false); c.matrixWorld.decompose(_tdV, _tdQ, _tdW); _tdQ.multiply(_tdB.copy(Bc).invert());
+    for (const ua of [t.upperarmR, t.upperarmL]) { const cl = ua.parent, Bl = bindQ(this, cl); if (!Bl) continue; _tdT.copy(_tdQ).multiply(Bl); cl.updateWorldMatrix(true, false); cl.matrixWorld.decompose(_tdV, _tdC, _tdW);
+      _tdD.copy(_tdC).invert().premultiply(_tdT); _tdH.identity().slerp(_tdD, k); this._rotQ(cl, _tdH); } }
+  /* the pelvis (spine0, above both the legs and the waist) leaned forward by a about the hips' own left axis ax: the lean comes from the hip joints, not the belly */
+  hingeD(r, ax, a) { const pe = r.tk.coreIK && r.tk.coreIK.parent; if (pe && Math.abs(a) > 1e-4) this._rot(pe, ax, a); }
+  /* each ankle onto its target (world), the sole kept as it was; the knee in the hips' fore-and-aft plane (as poseSwing does). side: the hips' left axis */
+  legsD(r, k, TL, TR, side) { const t = r.tk;
+    for (const [a, b, e, T, sg] of [[t.legL, t.leg2L, t.footL, TL, 1], [t.legR, t.leg2R, t.footR, TR, -1]]) {
+      e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq); _tw.setFromMatrixPosition(e.matrixWorld).lerp(T, k);
+      _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25).normalize();
+      _td.copy(_tw).sub(_tx).normalize(); _tz.crossVectors(_td, side).addScaledVector(side, 0.2 * sg); _tp.lerp(_tz, k);
+      this._reach(a, b, e, _tw, _tp); e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq2); this._rotQ(e, _tq2.invert().premultiply(_tq)); } }
   // Two-bone reach: the upper bone a and the lower bone b (whose far end is the node e) are turned so the end lands on W, bending toward the pole. Returns how far short it falls.
   _reach(a, b, e, W, pole, mx = 0.985) { const [S, E, H, N, P, K, T] = _ik; e.updateWorldMatrix(true, false); S.setFromMatrixPosition(a.matrixWorld); E.setFromMatrixPosition(b.matrixWorld); H.setFromMatrixPosition(e.matrixWorld);
     const l1 = S.distanceTo(E), l2 = E.distanceTo(H); N.copy(W).sub(S); const D = N.length(), d = clamp(D, Math.abs(l1 - l2) + 0.01, (l1 + l2) * mx); N.multiplyScalar(1 / Math.max(D, 1e-5));
@@ -1019,6 +1062,11 @@ class Actor {
   // tw / pit the chest's turn and lean, poleR / poleL the elbows. Both hands are solved onto the weapon's own grip (W1), as in the thrust.
   poseStance(r, k, S) { const t = r.tk, sw = r.sword, ry = this.root.rotation.y; this.root.updateMatrixWorld(true);
     _tf.set(Math.sin(ry), 0, Math.cos(ry)); _tl.set(Math.cos(ry), 0, -Math.sin(ry)); _t0.copy(sw.matrixWorld); _t2.fromArray(THR.gR); _t3.fromArray(gripL(WPN.kind));
+    if (S.trunk) { const bt = Math.sin(now * 2 * Math.PI / S.breath), bh = Math.sin(now * 2 * Math.PI / S.breath + 1.1), bs = Math.sin(now * 2 * Math.PI / (S.breath * 1.37) + 0.4);   /* ?stance=d: hips, legs, trunk and shoulders first */
+      r.tk.footL.updateWorldMatrix(true, false); r.tk.footR.updateWorldMatrix(true, false); _tdV.setFromMatrixPosition(r.tk.footL.matrixWorld); _tdW.setFromMatrixPosition(r.tk.footR.matrixWorld);
+      const mx = (_tdV.x + _tdW.x) / 2, mz = (_tdV.z + _tdW.z) / 2, F = S.feet, sk = this._tdS || 0; _tdV.set(mx + _tl.x * F[0][0] + _tf.x * F[0][1], _tdV.y + sk, mz + _tl.z * F[0][0] + _tf.z * F[0][1]); _tdW.set(mx + _tl.x * F[1][0] + _tf.x * F[1][1], _tdW.y + sk, mz + _tl.z * F[1][0] + _tf.z * F[1][1]);
+      this.hingeD(r, _tl, k * S.hinge); _sm.copy(_tdV); _sh.copy(_tdW); this.legsD(r, k, _sm, _sh, _tl); this.trunkD(r, k, S.trunk[0] + 0.012 * bs, S.trunk[1] + 0.022 * bt, S.trunk[2]); this.clavD(r, k * S.clavK);
+      S.p[0] = S.p0[0] + 0.004 * bs; S.p[1] = S.p0[1] + 0.009 * bh; S.p[2] = S.p0[2] + 0.006 * bt; }
     this._rot(r.chest, UPV, k * S.tw); this._rot(r.chest, _tl, k * S.pit); this._rot(r.neck, UPV, -0.6 * k * S.tw); this._rot(r.neck, _tl, -0.5 * k * S.pit);
     if (S.clav !== undefined && t.coreIK) { r.neck.updateWorldMatrix(true, false); _tz.setFromMatrixPosition(r.neck.matrixWorld).sub(_tx.setFromMatrixPosition(t.coreIK.parent.matrixWorld)).normalize();   /* ?stance: each shoulder brought to clav degrees along the trunk (the clip's left one rides 22 degrees above the right) */
       for (const ua of [t.upperarmR, t.upperarmL]) { const cl = ua.parent; cl.updateWorldMatrix(true, false); ua.updateWorldMatrix(true, false); _td.setFromMatrixPosition(ua.matrixWorld).sub(_tx.setFromMatrixPosition(cl.matrixWorld)); const ln = _td.length() || 1e-4;
@@ -1031,7 +1079,7 @@ class Actor {
     _t0.decompose(_pv1, _tq, _pv2); _tx.crossVectors(_td, UPV).normalize(); _tz.crossVectors(_tx, _td).normalize(); const cr = Math.cos(S.roll), sr = Math.sin(S.roll);
     _tp.copy(_tx).multiplyScalar(cr).addScaledVector(_tz, -sr); _tw.copy(_tx).multiplyScalar(sr).addScaledVector(_tz, cr); _tq2.setFromRotationMatrix(_t4.makeBasis(_tp, _td, _tw));
     _tj.addScaledVector(_td, -_tp.setFromMatrixPosition(_t2).y * _pv2.y);
-    _tj.lerp(_pv1, 1 - k); _tq2.slerp(_tq, 1 - k); _t4.compose(_tj, _tq2, _pv2);
+    _tj.lerp(_pv1, 1 - k); if (S.trunk) stSlerp(this, _tq2, _tq, 1 - k); else _tq2.slerp(_tq, 1 - k); _t4.compose(_tj, _tq2, _pv2);
     for (const [rel, sh, rr] of [[_t2, _ts, rR], [_t3, _tc, rL]]) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }
     this._setWorld(sw, _t4);
     _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(S.poleR[0]).addScaledVector(UPV, S.poleR[1]).addScaledVector(_tf, S.poleR[2]));
@@ -1061,12 +1109,13 @@ class Actor {
     // legs: each ankle onto its target, the sole kept as it was. The knee is a hinge: it bends in the hips' fore-and-aft plane (up and forward for a leg stepped far out in front,
     // down and forward for one trailing behind) and a little outward. Taken from the clip's knee instead, a deep lunge folded the front knee inward under the body (legs crossed).
     { const hy = ry + (S.yaw || 0) * k; _sm.set(Math.cos(hy), 0, -Math.sin(hy)); }
+    if (S.dz) { this.hingeD(r, _sm, (S.hp || 0) * k); const hk = ry + (S.yaw || 0) * k * 0.45; _sm.set(Math.cos(hk), 0, -Math.sin(hk)); }   /* ?stance=d: the lean into the cut from the hip joints; the knees bend between where the hips and the planted feet face (with the hips' whole 45 degree turn they buckled inward) */
     for (const [a, b, e, T, sg] of [[t.legL, t.leg2L, t.footL, S.fL, 1], [t.legR, t.leg2R, t.footR, S.fR, -1]]) {
       e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq); _tw.setFromMatrixPosition(e.matrixWorld).lerp(T, k);
       _tp.setFromMatrixPosition(b.matrixWorld).sub(_tx.setFromMatrixPosition(a.matrixWorld)).addScaledVector(_tf, 0.25).normalize();
       _td.copy(_tw).sub(_tx).normalize(); _tz.crossVectors(_td, _sm).addScaledVector(_sm, 0.2 * sg); _tp.lerp(_tz, k);
       this._reach(a, b, e, _tw, _tp); e.updateWorldMatrix(true, false); e.getWorldQuaternion(_tq2); this._rotQ(e, _tq2.invert().premultiply(_tq)); }
-    const tw = S.tw * k, pt = S.pit * k; if (t.coreIK) { this._rot(t.coreIK, UPV, tw * 0.4); this._rot(t.coreIK, _tl, pt * 0.45); } this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, pt * (t.coreIK ? 0.65 : 1)); this._rot(r.neck, UPV, -tw * 0.45); this._rot(r.neck, _tl, -pt * 0.45);   // the body leans into the cut from the waist (it stood upright, even leaning back, over a deep lunge); the head stays on the target
+    const tw = S.tw * k, pt = S.pit * k; if (S.dz) { this.trunkD(r, k, S.tw, S.pit, S.sd || 0); this.clavD(r, k * (HERO_ST && HERO_ST.clavK || 0)); this._rot(r.neck, UPV, -tw * 0.3); } else { if (t.coreIK) { this._rot(t.coreIK, UPV, tw * 0.4); this._rot(t.coreIK, _tl, pt * 0.45); } this._rot(r.chest, UPV, tw * 0.6); this._rot(r.chest, _tl, pt * (t.coreIK ? 0.65 : 1)); this._rot(r.neck, UPV, -tw * 0.45); this._rot(r.neck, _tl, -pt * 0.45); }   /* ?stance=d: the chest set against the hips (the turn is in the hips: S.yaw) */   // the body leans into the cut from the waist (it stood upright, even leaning back, over a deep lunge); the head stays on the target
     sw.updateWorldMatrix(true, false); sw.matrixWorld.decompose(_pv1, _tq, _pv2);   // where the clip has the sword (blended from at the start and the end)
     _td.copy(S.d); _tx.copy(S.x).addScaledVector(_td, -S.x.dot(_td)).normalize(); _tz.crossVectors(_tx, _td).normalize(); _tq2.setFromRotationMatrix(_t4.makeBasis(_tx, _td, _tz));
     t.upperarmR.updateWorldMatrix(true, false); t.upperarmL.updateWorldMatrix(true, false); const eR = t.armR.children[0], eL = t.armL.children[0]; eR.updateWorldMatrix(true, false); eL.updateWorldMatrix(true, false);
@@ -1327,12 +1376,17 @@ class Actor {
     if (rk > 0.003 && r.tk) { const ry = this.root.rotation.y, t = r.tk; _pax.set(Math.cos(ry), 0, -Math.sin(ry));   // the roll: spine curls, knees come to the chest
       if (t.coreIK) { _piv.setFromMatrixPosition(t.coreIK.parent.matrixWorld); this._rot(t.coreIK, _pax, 0.75 * rk, _piv); } this._rot(t.spine_2, _pax, 0.4 * rk); this._rot(r.chest, _pax, 0.4 * rk); this._rot(r.neck, _pax, 0.3 * rk); this._rot(r.head, _pax, 0.25 * rk);
       this._rot(t.legL, _pax, -2.3 * rk); this._rot(t.legR, _pax, -2.45 * rk); this._rot(t.leg2L, _pax, 2.7 * rk); this._rot(t.leg2R, _pax, 2.85 * rk); }
+    /* ?stance=d: the upright trunk and level shoulders are held under the strikes and the guard alike (eased over a quarter second, off while running, rolling or hit).
+       The guard used to come back only 0.8 s after a strike (when the strike's weight has run out), and in between the clip's hunch showed through. */
+    if (HERO_ST && HERO_ST.trunk && this === player && WPN.kind === 'gs' && r.tk && r.tk.coreIK) { const on2 = /^MG (Idle|Stop)/.test(this.curName) && !th; this.tdK = clamp((this.tdK || 0) + (on2 ? dt : -dt) * 4, 0, 1);
+      this._tdS = 0; if (this.tdK > 0.003) { const k = sm(0, 1, this.tdK), S = HERO_ST; this._tdS = k * S.sink; this.myD = (this.myD || 0) + this._tdS; this.model.position.y -= this._tdS; this.trunkD(r, k, S.trunk[0], S.trunk[1], S.trunk[2]); this.clavD(r, k * S.clavK); } } else { this.tdK = 0; this._tdS = 0; }   /* (and sunk a little onto bent knees: the feet are put back on the ground by the guard's leg solve) */
     if (on) { this._rot(r.chest, fl.ax, a * 0.5); this._rot(r.chest, UPV, a * 0.3 * fl.side); this._rot(r.neck, fl.ax, a * 0.3); this._rot(r.head, fl.ax, a * 0.35); }
     if (r.sword) { r.chest.updateWorldMatrix(true, false); _pm2.multiplyMatrices(r.chest.matrixWorld, _pm1); _pm1.copy(r.sword.parent.matrixWorld).invert(); _pm2.premultiply(_pm1); this._save(r.sword); _pm2.decompose(r.sword.position, r.sword.quaternion, r.sword.scale); }   // the sword follows the hands
     if (th) this.poseThrust(r, sm(0, 1, tk), fk ? fk[1] : this.thrE);
     if (sv) swLo(this, r, sm(0, 1, this.swK), k => this.poseSwing(r, this.swS, k), '_lwS', dt);   // 12-13 06:45: the last quarter of a strike's weight lets go of every joint it moved (the arm solve and the fixed grip still held the arms fully at a weight of 0.003, and the scythe's hands jumped 22 cm the frame it let go)
     else { this._swQok = false; this._lwS = 0; }
-    const stW = stc ? sm(0, 1, this.stK) * (sv && !SW_POP ? 1 - sm(0, 1, this.swK) : 1) : 0; if (stc) swLo(this, r, stW, k => this.poseStance(r, k, stS), '_lwT', dt); else this._lwT = 0;   // (the guard stance likewise set the hands on its grip in full at any weight: scythe 14 m/s the frame it came on)   // 12-13 06:30 (mace / scythe audit): the guard stance was shut off outright while a posed strike had any weight at all, so it vanished the frame a strike began and came back whole the frame the strike's weight ran out (hands 14-20 cm in a frame); now it gives way as the strike takes over
+    let stW = stc ? sm(0, 1, this.stK) * (sv && !SW_POP ? 1 - sm(0, 1, this.swK) : 1) : 0; if (HERO_ST && HERO_ST.trunk && this === player) stW = this._stWd = stc ? Math.max(stW, (this._stWd || 0) - dt * 6) : 0;   /* ?stance=d: the guard lets go over a sixth of a second at least, as fast as a strike takes hold (its low hands were dropped in 2 frames: 17 m/s) */
+    if (stc) swLo(this, r, stW, k => this.poseStance(r, k, stS), '_lwT', dt); else this._lwT = 0;   // (the guard stance likewise set the hands on its grip in full at any weight: scythe 14 m/s the frame it came on)   // 12-13 06:30 (mace / scythe audit): the guard stance was shut off outright while a posed strike had any weight at all, so it vanished the frame a strike began and came back whole the frame the strike's weight ran out (hands 14-20 cm in a frame); now it gives way as the strike takes over
     if (gp) this.poseGripL(r, SW_POP ? 1 : (sv ? 1 - sm(0, 1, this.swK) : 1) * (1 - stW), dt); else this._gpW = 0; if (this === player) { if (rk < 0.003 && this.st !== 'dead') this.aimHead(r, !(sv || th)); this.wrapHands(r); } this.toesFollow(r.tk); }
   // 12-12 20:55 (user DM 20:54: in the gallery the head turns away in the scythe swings): the clips turn the chest with the cut and the poses add more (the scythe's
   // turning reap up to 124 degrees), the neck only partly undoing it, so the head looked 92 degrees off where he faces. The eyes stay on the target: past HEAD_YAW
@@ -1563,6 +1617,10 @@ if (SWING2) [[0.36, 0.62, 0.19, 0.32, 0.43, 0.21, 0.26], [0.38, 0.64, 0.2, 0.32,
     b: [null, { a: [0, 0.05, 1], b: [0.7, -0.6, 0], aw: 130, af: -120 }, null],
     c: [{ a: [0, -0.12, 1], b: [-1, 0.1, 0], aw: 140, af: -120 }, { a: [0, 0.05, 1], b: [0.7, -0.6, 0], aw: 130, af: -120 }, null] }[HERO_ST ? Q.get('stance') : ''];
   if (SC) SC.forEach((o, i) => { if (o) ATK_GS[i].sw = { ...ATK_GS[i].sw, ...o }; }); }
+/* ?stance=d: the same blade paths, impact, end, chain and move times (user DM 13:19: keep the attack speed); the body under them is moved by the hips (swingPose W.dz) */
+if (HERO_ST && HERO_ST.trunk) [{ hy: 0.6, tl: 0.3, tw: 0.15, tlc: 0.06, hl: 0.05, cl: 0.025, tmax: 0.26, cp: [-0.04, 0.12], hp: [-0.05, 0.3], yw: 0, yf: 0 },
+  { hy: 0.6, tl: 0.2, tw: 0.15, tlc: 0.05, hl: 0.05, cl: 0.025, tmax: 0.26, cp: [-0.03, 0.05], hp: [-0.04, 0.3], yw: 0, yf: 0 },
+  { hy: 0.6, tl: 0.2, tw: 0.15, tlc: 0.05, hl: 0.06, cl: 0.03, tmax: 0.26, cp: [-0.08, 0.1], hp: [-0.1, 0.34], yw: -0.4, yf: 0.12 }].forEach((z, i) => { ATK_GS[i].sw = { ...ATK_GS[i].sw, dz: z }; });
 // W3 (12-12, WEAPON MASTERY): each weapon's weight as the numbers the fight uses, on top of its own strike timings above. kb: how far a body is thrown; fk: how hard
 // the blow lands (the stagger tier: flinch / stagger / hurled; the warden's shield still breaks on the strike's own force); hold: the hit stop on the weapon and in
 // the bodies; shake: the camera kick and screen punch; turn: how fast the hero can still turn into a wind-up (a heavy head will not come round quickly); pitch: the
@@ -1633,7 +1691,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   const drop = W.drop * (ph < 1 ? 0.25 * wA : ph < 2 ? 0.25 + 0.75 * (ph - 1) : 1 - 0.5 * sm(hit + W.tC, hit + W.tC + 0.4, at)), yaw = W.hy * az * (ph < 1 ? wA : 1);
   SW_H.fromArray(W.pv).addScaledVector(SW_HD, ext); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
   if (wA < 1 && F) { if (SW_POP) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); } else swFrameMix(F, wA); SW_H.lerp(F.h, 1 - wA); }
-  const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() });
+  const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); S.dz = !!W.dz;
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   // the arms: cocked through the wind-up, thrown out in the first half of the cut so they are straight well before the contact, held out through it, eased a little after.
   // the chest: it turns with the blade, and W.tl more (the right shoulder, the upper hand's, driven forward) from the end of the wind-up to just after the contact
@@ -1641,6 +1699,19 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   const tg = ph < 1 ? 0.5 * sm(0.7, 1, ph) : ph < 2 ? 0.5 + 0.5 * sm(0, 0.4, ph - 1) : 1 - sm(0.2, 1, ph - 2);
   S.tw = clamp(W.tw * az * (ph < 1 ? wA : 1) + (W.tl || 0) * tg, -1.1, 1.1); S.yaw = yaw; S.drop = drop; S.pit = ph < 1 ? W.pit[0] * wA : ph < 2 ? W.pit[0] + (W.pit[1] - W.pit[0]) * (ph - 1) : W.pit[1] * (1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at));
   if (wA < 1 && F && F.f) { const u = 1 - wA; S.tw += (F.tw - S.tw) * u; S.yaw += (F.yaw - S.yaw) * u; S.drop += (F.drop - S.drop) * u; S.pit += (F.pit - S.pit) * u; }
+  /* ?stance=d (user DM 15:52): the hips carry the turn and lead it. The blade and the hands keep their path (above); the hips (S.yaw) turn Z.hy of the hands' heading
+     plus Z.tl of the shoulder drive, Z.hl seconds ahead of the hands; the chest Z.tw / Z.tlc more, Z.cl ahead (so in the cut the chest is still wound back while the
+     hips have gone on, and in the carry-through it runs past them), its turn against the hips held to Z.tmax. Z.cp / Z.hp: the chest's lean against the hips and the
+     hips' own lean forward (wind-up top, impact); the body sets off from rest (smoothstep; the hands' quick lift threw the hips 35 degrees in 4 frames); Z.yw / Z.yf: an extra turn of the hips at the top / after the impact (the slam, whose blade turns in one plane). */
+  if (W.dz) { const Z = W.dz, phAt = tt => tt < tB0 ? Math.max(0, tt) / tB0 : tt < hit ? 1 + (tt - tB0) / W.tB : 2 + Math.min(1, (tt - hit) / W.tC);
+    const azAt = tt => { const q = phAt(tt), a2 = q < 1 ? W.aw * D : q < 2 ? W.aw * D * (1 - Math.pow(q - 1, 1.8)) : W.af * D * (1 - Math.pow(3 - q, W.pC || 2.5)); pl(a2 * W.cock, _swdV); return Math.atan2(_swdV.x, _swdV.z); };
+    const wAt = tt => sm(0, 1, phAt(tt)), tgAt = tt => { const q = phAt(tt); return q < 1 ? 0.5 * sm(0.7, 1, q) : q < 2 ? 0.5 + 0.5 * sm(0, 0.4, q - 1) : 1 - sm(0.2, 1, q - 2); };
+    const rec = 1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at), ex = q => q < 1 ? Z.yw * q : q < 2 ? Z.yw * (1 - sm(0, 1, q - 1)) + Z.yf * sm(0.3, 1, q - 1) : Z.yf * rec;
+    const two = (A, q) => q < 1 ? A[0] * (1 - Math.pow(1 - q, 2.6)) : q < 2 ? A[0] + (A[1] - A[0]) * sm(0, 1, q - 1) : A[1] * rec;
+    const tH = at + Z.hl * sm(0, 0.15, at), tC = at + Z.cl * sm(0, 0.15, at), qH = phAt(tH), qC = phAt(tC), wH = wAt(tH), wC = wAt(tC), f = F && F.f ? 1 : 0;
+    const fy = f * F.yaw, ftw = f * F.tw, fp = f * F.pit, fh = f * (F.hp || 0);
+    const yH = fy + (Z.hy * azAt(tH) + Z.tl * tgAt(tH) + ex(qH) - fy) * wH, yC = fy + ftw + ((Z.hy + Z.tw) * azAt(tC) + (Z.tl + Z.tlc) * tgAt(tC) + ex(qC) - fy - ftw) * wC;
+    S.yaw = yH; S.tw = clamp(yC - yH, -Z.tmax, Z.tmax); S.pit = fp + (two(Z.cp, qC) - fp) * wC; S.hp = fh + (two(Z.hp, qH) - fh) * wH; S.sd = 0; }
   // feet: the front one steps in during the wind-up and the cut, landing just before the impact (the stamp is the weight of the blow); the rear one comes up after it
   const ld = W.lead, rr = ld === 'L' ? 'R' : 'L', pf = Pl.swFeet, ft = (k, x, z, out) => toWorld(ry, x, 0, z, out).add(Pl.pos).setY(Pl.st === 's3' ? pf[k].y : Math.min(pf[k].y, ANK_Y));   // a foot caught in the air (on its toes in a clip, mid-step in the last cut) comes down onto the ground
   const s1 = sm(tB0 * 0.25, hit - 0.03, at), s2 = sm(hit - 0.05, hit + 0.17, at), oL = ld === 'L' ? S.fL : S.fR, oR = ld === 'L' ? S.fR : S.fL;
@@ -2269,6 +2340,7 @@ function swBegin(Pl) { const r = Pl.rig; if (Pl.curName !== IDLE_CLIP) Pl.play(I
   const ry = Pl.root.rotation.y, m = r.sword.matrixWorld.elements, F = Pl.swFrom || (Pl.swFrom = { d: V3(), x: V3(), h: V3() });
   toHero(ry, SW_V.set(m[4], m[5], m[6]).normalize(), F.d); toHero(ry, SW_V.set(m[0], m[1], m[2]).normalize(), F.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmR.matrixWorld).sub(Pl.pos), F.h);
   const chained = Pl.swK > 0.5 && Pl.swS; { const S = Pl.swS, f = !S || SW_POP ? 0 : chained ? 1 : sm(0, 1, Pl.swK || 0); F.yaw = f * (S ? S.yaw || 0 : 0); F.tw = f * (S ? S.tw || 0 : 0); F.drop = f * (S ? S.drop || 0 : 0); F.pit = f * (S ? S.pit || 0 : 0); F.f = f; }   // the hips, waist, chest and the sink of the last strike, carried into this one's wind-up (they snapped back in one frame: pelvis 14 cm, hips 15 degrees)
+  if (HERO_ST && HERO_ST.trunk) F.hp = F.f * (Pl.swS ? Pl.swS.hp || 0 : 0);   /* ?stance=d: the hips' lean carried into the next wind-up too */
   Pl.swFeet = { L: (chained ? Pl.swS.fL : V3().setFromMatrixPosition(r.tk.footL.matrixWorld)).clone(), R: (chained ? Pl.swS.fR : V3().setFromMatrixPosition(r.tk.footR.matrixWorld)).clone() }; }
 // Whirlwind (2026-12-11 overhaul): posed like the strikes. The body coils the other way first (chest and blade wound back to the left), unwinds into the first cut as the
 // spin starts, turns a little over two turns a second with the blade held level at full reach in front of the right shoulder and the chest a little ahead of the hips,
