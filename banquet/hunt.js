@@ -53,7 +53,7 @@ export function update(C, dt) {
 
   if (o.mode == 'chase') {
     if (o.seen || !still && d < 5) { o.gx = me.x + (me.vx || 0) * .18; o.gz = me.z + (me.vz || 0) * .18; o.lost = 0; } else o.lost += dt; st.sus = Math.max(st.sus, 60);
-    o.wind = Math.max(0, (o.wind || 0) - dt); const D = o.wind ? (o.v = near(o.v, 0, dt * 9), o.h += wrap(to - o.h) * Math.min(1, dt * 7), 9) : walk(C, o, (3.65 + .28 * o.lv + (d > 6 ? .5 : 0)) * (o.y < -.3 ? .52 : 1), dt); st.shake = Math.max(st.shake || 0, .22 * Math.max(0, 1 - d / 5));
+    o.wind = Math.max(0, (o.wind || 0) - dt); const D = o.wind ? (o.v = near(o.v, 0, dt * 9), o.h += wrap(to - o.h) * Math.min(1, dt * 7), 9) : walk(C, o, (3.25 + .28 * o.lv + (d > 6 ? .45 : 0)) * (o.y < -.3 ? .52 : 1), dt); st.shake = Math.max(st.shake || 0, .22 * Math.max(0, 1 - d / 5));
     if (o.lost > 2.3 || D < .5 && !o.seen) { o.mode = 'seek'; o.wait = 1.6; st.sus = 48; music.tense = 1; C.say('그가 당신을 놓쳤다. 움직이지 마라.', 2600); }
     if (d < 1.02 && los && !o.wind) grab(C, o);
   } else if (o.stun > 0) { o.stun -= dt; o.v = near(o.v, 0, dt * 6); o.x -= Math.sin(o.h) * dt * 2.6 * Math.max(0, o.stun - 1.9); o.z -= Math.cos(o.h) * dt * 2.6 * Math.max(0, o.stun - 1.9); }

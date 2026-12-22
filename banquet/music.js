@@ -5,21 +5,37 @@ const A = (n, k) => Array.from({ length: k }, (_, i) => n + (i + 1)), rnd = (a, 
 const NOTE = { C: 0, Cs: 1, D: 2, Ds: 3, E: 4, F: 5, Fs: 6, G: 7, Gs: 8, A: 9, As: 10, B: 11 };
 const STEP = A('step', 6), WET = A('wet', 3), WADE = A('wade', 4), SHARD = A('shard', 3), AIR = A('air', 3), SCRAPE = A('scrape', 5), RIP = A('rip', 4), CRACK = A('crack', 3), SPLAT = A('splat', 3), FALL = A('fall', 3), PAGE = A('page', 3), EFFORT = A('effort', 4), HIT = A('hit', 3);
 
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+
 export class Music {
   constructor() {
     this.tense = 0; this.fire = 0; this.on = false; this.decay = 0; this.i = 0; this.B = {}; this.O = {}; this.inst = {}; this.last = {};
     this.pack = fetch('./sounds/all.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound', e.message); return null; });
   }
   start() {
-    if (this.ac) { this.ac.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    if (this.ac) { this.touch(); this.m.gain.value = .5; return; } if (!this.build()) return; this.unpack(); setInterval(() => this.tick(), 40);
+    // Put away or locked, a phone takes the sound device from the page, and may hand back one that says it runs and stays silent.
+    // So: ask for it again on return, and on the first touch after that build a new one wherever the old cannot be trusted.
+    const back = () => { if (!document.hidden && this.away) this.ac.resume().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.away = true; this.ac.suspend().catch(() => {}); } else back(); }); addEventListener('pagehide', () => { this.away = true; }); for (const e of ['pageshow', 'focus']) addEventListener(e, back);
+    for (const e of ['touchend', 'mousedown', 'keydown', 'click']) addEventListener(e, () => this.touch(), true);
+  }
+  // Called from inside a tap or key press, the only moment a phone lets sound begin.
+  touch() {
+    if (document.hidden) return; const now = performance.now(), dead = now - this.moved > 700, st = this.ac.state;
+    if (this.ready && (st == 'closed' || this.away && (IOS || dead) || dead && now - (this.asked ?? now) > 700)) { const old = this.ac, v = this.m.gain.value; this.build(); this.m.gain.value = v; if (old.state != 'closed') old.close().catch(() => {}); this.asked = null; }
+    else if (dead) this.asked ??= now; else this.asked = null;
+    this.away = false; if (this.ac.state != 'running') this.ac.resume().catch(() => {});
+  }
+  // The whole chain from instruments to ear. The recordings are kept, so it can be built again at any time.
+  build() {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
     const ac = this.ac = new C(), m = this.m = ac.createGain(), cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .22; m.gain.value = .5;
     const sat = ac.createWaveShaper(), W = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i / 512 - 1) * 1.6, a = Math.abs(x); W[i] = Math.sign(x) * (a < .6 ? a : .6 + .33 * Math.tanh((a - .6) / .33)); } sat.curve = W; const pre = ac.createGain(); pre.gain.value = 1 / 1.6; m.connect(cp).connect(pre).connect(sat).connect(ac.destination); // nothing ever clips
-    const cv = this.rv = ac.createConvolver(), w = ac.createGain(); cv.buffer = this.nave(); w.gain.value = .5; cv.connect(w).connect(m);
+    const cv = this.rv = ac.createConvolver(), w = ac.createGain(); if (this.ir?.sampleRate != ac.sampleRate) this.ir = this.nave(); cv.buffer = this.ir; w.gain.value = .5; cv.connect(w).connect(m);
     // The orchestra plays at the far end of the hall, so it is softer and duller than what happens beside you.
     const o = this.orch = ac.createBiquadFilter(), od = ac.createGain(), ow = ac.createGain(); o.type = 'lowpass'; o.frequency.value = 5200; od.gain.value = 1.9; ow.gain.value = 1.25; o.connect(od).connect(m); o.connect(ow).connect(cv);
-    this.next = ac.currentTime + .1; this.unpack(); setInterval(() => this.tick(), 40);
-    // A phone that slept or took a call leaves the sound suspended until it is asked for again.
-    const wake = () => { if (!document.hidden && ac.state != 'running') ac.resume().catch(() => {}); }; for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wake); document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : wake());
+    this.next = this.tn = ac.currentTime + .1; this.mur = this.fb = null; this.nf = []; this.ct = -1; this.moved = performance.now(); return true;
   }
   async unpack() {
     const b = await this.pack; if (!b) return; const n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
@@ -50,6 +66,7 @@ export class Music {
     return this.play(b[1], { t: Math.max(this.ac.currentTime, t - .012), v, rate, off: Math.max(0, o - .02), len: d, rel: Math.min(rel, d * .6), att: att || (p == 'h' ? .001 : .014), wet, to, hi, vary: 0, bend });
   }
   tick() {
+    if (this.ac.currentTime != this.ct) { this.ct = this.ac.currentTime; this.moved = performance.now(); }
     if (!this.live) { this.next = this.ac.currentTime + .08; return; } if (!this.mur) this.room(); const now = this.ac.currentTime;
     this.mur?.gain.setTargetAtTime(this.on ? .17 : 0, now, this.on ? 1.2 : .10); this.fb?.gain.setTargetAtTime(this.fire * .75, now, .8); this.dread();
     if (!this.on) { this.next = now + .08; return; }

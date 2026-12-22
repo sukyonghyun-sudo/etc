@@ -45,7 +45,7 @@ let H, G, X, SET, shards = [], st, READY = false;
 const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
 function reset() {
-  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 40, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
+  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 48, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
   Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); $('got').innerHTML = '<svg viewBox="0 0 32 38"><path d="M16 2C6 2 2 9 3 17c.4 4 3 5 4 8l1 6q8 5 16 0l1-6c1-3 3.600-4 4-8C30 9 26 2 16 2Z"/><path d="M7 15q5-4 7 1-1 5-5 4-3-1-2-5ZM25 15q-5-4-7 1 1 5 5 4 3-1 2-5ZM16 21l-2 4h4ZM12 28v5M16 29v5M20 28v5" stroke-width="1.4"/></svg>'.repeat(5);
   for (const k of ['fade', 'lid', 'dof', 'rush', 'fear', 'burn', 'gore']) P.u[k].value = 0; S.fog.color.set('#0b0c14'); if (SET) { SET.fire.set(0); SET.lustre.reset(); SET.dawn.set(0); HD.bl.value = 0; } for (const i of ['act', 'talk', 'book', 'doc', 'air']) $(i).classList.add('off'); $('dead').textContent = ''; if (!X) return;
   X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); if (music.m) music.m.gain.value = .5; const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
@@ -57,20 +57,34 @@ const say = (s, ms = 6500) => { $('say').textContent = s; $('say').classList.rem
 // Input
 const K = {}; addEventListener('keydown', e => { K[e.code] = 1; if (e.repeat) return; if (e.code == 'KeyE' || e.code == 'Space' && (st?.fight || /intro|recall|mob|slain/.test(st?.mode))) act(); if (e.code == 'KeyQ') book(); if (e.code == 'Escape') closeAll(); if (/Arrow|Space/.test(e.code) && st?.mode == 'play') e.preventDefault(); }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
 const cv = r.domElement, mv = { x: 0, y: 0 }, ptr = {}; const turn = (dx, dy, k) => { if (st.fight) return; me.yaw -= dx * k; me.pitch = T.MathUtils.clamp(me.pitch - dy * k, -1.1, 1.25); };
-cv.addEventListener('pointerdown', e => { if (st.fight) return act(); if (st.mode != 'play' || st.talk || st.book || st.doc) return; if (e.pointerType == 'mouse') { try { cv.requestPointerLock()?.catch?.(() => { }); } catch { } } const L = e.pointerType != 'mouse' && e.clientX < innerWidth * .45; ptr[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, L }; try { cv.setPointerCapture(e.pointerId); } catch { } if (L) { $('stick').style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; } });
-cv.addEventListener('pointermove', e => { if (document.pointerLockElement == cv) return turn(e.movementX, e.movementY, .0022); const p = ptr[e.pointerId]; if (!p) return; if (p.L) { let x = (e.clientX - p.sx) / 50, y = (e.clientY - p.sy) / 50, n = Math.max(1, Math.hypot(x, y)); mv.x = x / n; mv.y = y / n; $('stick').firstChild.style.transform = `translate(${mv.x * 40}px,${mv.y * 40}px)`; } else turn(e.clientX - p.x, e.clientY - p.y, e.pointerType == 'mouse' ? .0035 : .006); p.x = e.clientX; p.y = e.clientY; });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (ptr[e.pointerId]?.L) { mv.x = mv.y = 0; $('stick').style.display = 'none'; $('stick').firstChild.style.transform = ''; } delete ptr[e.pointerId]; });
+// One place where a finger or the mouse goes down, moves and lets go.
+const down = (id, x, y, mouse) => { if (st.fight) return act(); if (st.mode != 'play' || st.talk || st.book || st.doc) return; const L = !mouse && x < innerWidth * .45 && !Object.values(ptr).some(p => p.L); ptr[id] = { x, y, sx: x, sy: y, L, mouse, at: performance.now() }; if (L) $('stick').style.cssText = `display:block;left:${x}px;top:${y}px`; };
+const drag = (id, X, Y) => { const p = ptr[id]; if (!p) return; if (p.L) { const x = X - p.sx, y = Y - p.sy, d = Math.hypot(x, y) || 1, m = T.MathUtils.clamp((d - 7) / 49, 0, 1); mv.x = x / d * m; mv.y = y / d * m; $('stick').firstChild.style.transform = `translate(${mv.x * 40}px,${mv.y * 40}px)`; } else turn(X - p.x, Y - p.y, p.mouse ? .0035 : .006); p.x = X; p.y = Y; p.at = performance.now(); };
+const lift = id => { if (ptr[id]?.L) { mv.x = mv.y = 0; $('stick').style.display = 'none'; $('stick').firstChild.style.transform = ''; } delete ptr[id]; }, liftAll = () => { for (const id in ptr) lift(id); mv.x = mv.y = 0; };
+// Fingers are read from the list of touches really on the glass, so one whose release never arrived is dropped at the next touch;
+// losing the page lets go as well, and a thumb that has not stirred for three seconds stops the feet. Otherwise the player walks on alone.
+const TE = 'ontouchstart' in window, fingers = e => { const on = new Set([...e.touches].map(t => 't' + t.identifier)); for (const id in ptr) if (id[0] == 't' && !on.has(id)) lift(id); };
+if (TE) {
+  cv.addEventListener('touchstart', e => { e.preventDefault(); fingers(e); for (const t of e.changedTouches) down('t' + t.identifier, t.clientX, t.clientY, false); }, { passive: false });
+  cv.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) drag('t' + t.identifier, t.clientX, t.clientY); }, { passive: false });
+  for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, fingers, { capture: true, passive: true });
+}
+cv.addEventListener('pointerdown', e => { const mouse = e.pointerType == 'mouse'; if (!mouse && TE) return; if (mouse && !st.fight && st.mode == 'play' && !st.talk && !st.book && !st.doc) { try { cv.requestPointerLock()?.catch?.(() => { }); } catch { } } down(e.pointerId, e.clientX, e.clientY, mouse); try { cv.setPointerCapture(e.pointerId); } catch { } });
+cv.addEventListener('pointermove', e => { if (document.pointerLockElement == cv) return turn(e.movementX, e.movementY, .0022); drag(e.pointerId, e.clientX, e.clientY); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => lift(e.pointerId));
+cv.addEventListener('contextmenu', e => e.preventDefault()); for (const n of ['blur', 'pagehide', 'orientationchange']) addEventListener(n, liftAll); document.addEventListener('visibilitychange', liftAll);
 
 const ground = (x, z) => { const d = Math.min(POOL.x - Math.abs(x), z - POOL.z0, POOL.z1 - z); if (d > 0) return -Math.min(.78, d * 1.1); let y = 0; for (let i = 0; i < 4; i++) if (Math.abs(x) < 6.5 - i * .45 && z < -HZ + 6.6 - i * .75) y = .25 * (i + 1); return y; };
 function move(dt) {
+  for (const id in ptr) if (ptr[id].L && performance.now() - ptr[id].at > 3000) mv.x = mv.y = 0; // walks on as soon as the thumb stirs
   if (st.fight) { me.vx = me.vz = me.sp = 0; me.want = false; return; }
   let x = mv.x + ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0), z = mv.y + ((K.KeyS || K.ArrowDown) ? 1 : 0) - ((K.KeyW || K.ArrowUp) ? 1 : 0); const n = Math.hypot(x, z); if (n > 1) { x /= n; z /= n; }
-  const sp = (me.y < -.3 ? 2.1 : K.ShiftLeft || touch ? 4.6 : 3.1) * (st.holding ? .55 : 1) * (1 - .06 * Math.min(3, st.wounds)), s = Math.sin(me.yaw), c = Math.cos(me.yaw), tx = (x * c + z * s) * sp, tz = (z * c - x * s) * sp, k = 1 - Math.exp(-dt * 14);
+  const run = K.ShiftLeft || touch && st.hunt?.mode == 'chase', sp = (run ? 4.1 : 2.1) * (me.y < -.3 ? .55 : 1) * (st.holding ? .6 : 1) * (1 - .06 * Math.min(3, st.wounds)), s = Math.sin(me.yaw), c = Math.cos(me.yaw), tx = (x * c + z * s) * sp, tz = (z * c - x * s) * sp, k = 1 - Math.exp(-dt * 9);
   me.vx = (me.vx || 0) + (tx - (me.vx || 0)) * k; me.vz = (me.vz || 0) + (tz - (me.vz || 0)) * k; me.x += me.vx * dt; me.z += me.vz * dt; me.sp = Math.hypot(me.vx, me.vz); me.want = n > .15;
   const circ = (a, b, q) => { const dx = me.x - a, dz = me.z - b, d = Math.hypot(dx, dz); if (d < q && d > .001) { me.x = a + dx / d * q; me.z = b + dz / d * q; } };
   for (const [a, b, q] of columns) circ(a, b, q + .3); circ(0, -HZ + 2.6, 2.5); for (const g of G) if (!g.beast && !g.dead) circ(g.o.position.x, g.o.position.z, .7);
   for (const [a, b, w, h] of tables) { const dx = me.x - a, dz = me.z - b, ox = w + .3 - Math.abs(dx), oz = h + .3 - Math.abs(dz); if (ox > 0 && oz > 0) ox < oz ? me.x += Math.sign(dx) * ox : me.z += Math.sign(dz) * oz; }
-  me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); const b0 = Math.floor((me.bob || 0) / Math.PI); me.bob = (me.bob || 0) + Math.PI * me.sp * dt / (.52 + .10 * me.sp); const b1 = Math.floor(me.bob / Math.PI); if (b1 != b0 && me.want) { const s = b1 & 1 ? -.09 : .09, a = Math.atan2(me.vx, me.vz); land.call(me, b1 & 1, me.x + Math.cos(a) * s, me.y, me.z - Math.sin(a) * s, a, me.sp); }
+  me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); const b0 = Math.floor((me.bob || 0) / Math.PI); me.bob = (me.bob || 0) + Math.PI * me.sp * dt / (.58 + .16 * me.sp); const b1 = Math.floor(me.bob / Math.PI); if (b1 != b0 && me.want) { const s = b1 & 1 ? -.09 : .09, a = Math.atan2(me.vx, me.vz); land.call(me, b1 & 1, me.x + Math.cos(a) * s, me.y, me.z - Math.sin(a) * s, a, me.sp); }
 }
 const MAXD = 8, DARK = 6.2;
 const alive = () => G.filter(g => !g.dead && !g.beast), suspects = () => alive().filter(g => g.lord);
@@ -210,7 +224,7 @@ let taught = false; // the controls are explained once, in the words of the devi
 function rules(dt) {
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])]; let n = null, nd = 9; for (const [g, R] of near) { const d = Math.hypot(me.x - (g.dead ? g.fx.pool : g.o).position.x, me.z - (g.dead ? g.fx.pool : g.o).position.z); if (d < R && d - (g.dead ? 1.5 : 0) < nd) { nd = d - (g.dead ? 1.5 : 0); n = g; } }
   st.near = n; $('act').classList.toggle('off', !n || st.phase != 'dance'); if (n) $('act').textContent = n.dead ? '시신을 살핀다' : `${n.name}에게 말을 건다`;
-  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!taught && st.time > 9 && st.phase == 'dance' && st.dead == 1) { taught = true; say(touch ? '화면 왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러본다. 말을 걸거나 살필 때는 붉은 버튼을 누른다.' : 'WASD로 걷고 마우스로 둘러본다. 말을 걸거나 살필 때는 E, 수첩은 Q.', 7000); }
+  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!taught && st.time > 12.5 && st.phase == 'dance' && st.dead == 1) { taught = true; say(touch ? '화면 왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러본다. 말을 걸거나 살필 때는 붉은 버튼을 누른다.' : 'WASD로 걷고 마우스로 둘러본다. 말을 걸거나 살필 때는 E, 수첩은 Q.', 7000); }
   if (st.phase == 'dance' && st.left <= 0) { st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
@@ -221,7 +235,7 @@ function rules(dt) {
     // From the third victim on he does not go back to his place. Neither does he if you gave yourself away.
     if (st.done && !st.hunted && st.dead < MAXD && T0 > 3.6 && (st.dead >= 3 || st.sus >= 100)) { st.hunted = true; startHunt(C, st.sus >= 100); $('air').classList.remove('off'); }
     if (st.sus > 100) st.sus = 100;
-    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; $('air').classList.add('off'); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(42, 50) - 4 * actNo(); music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
+    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; $('air').classList.add('off'); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
   }
   if (st.phase == 'dance') { // strange interludes
     st.sus = Math.max(0, st.sus - dt * 1.2); if (!st.evt && (st.nextE -= dt) < 0 && st.left > 10 && !st.card) { if (!st.deck.length) st.deck = ['gather', 'king', 'unison', 'laugh'].sort(() => Math.random() - .5); st.evt = { k: st.deck.pop(), t: 0 }; music.hit('swell'); }
@@ -334,9 +348,12 @@ function tickWorld(dt, first) {
 // What the metal, blood and eyes reflect: the hall itself, photographed once without its guests.
 function probe() { const all = [...G, G.you], v0 = all.map(g => g.o.visible); all.forEach(g => g.o.visible = false); HD.L.visible = HD.R.visible = HD.pv.visible = false; flecks.visible = false; S.environment = null; const t = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), c = new T.CubeCamera(.1, 80, t); c.position.set(0, 2.4, 6.4); S.add(c); r.shadowMap.needsUpdate = true; c.update(r, S); S.remove(c); const pm = new T.PMREMGenerator(r); S.environment = pm.fromCubemap(t.texture).texture; pm.dispose(); t.dispose(); all.forEach((g, i) => g.o.visible = v0[i]); flecks.visible = true; }
 const red = new T.Color('#e01a20'), amber = new T.Color('#ff9c58');
-let last = performance.now(), slow = 0, nf = 0;
+let last = performance.now(), slow = 0, nf = 0, lost = 0;
+// Put away, a phone may also take the graphics from the page. When they come back everything drawn once must be drawn again.
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = setTimeout(() => say('화면이 끊겼습니다. 새로고침해 주세요.', 0), 6000); });
+cv.addEventListener('webglcontextrestored', () => { clearTimeout(lost); lost = 0; if (READY) probe(); r.shadowMap.needsUpdate = true; });
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (document.hidden) return;
+  requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (document.hidden || lost) return;
   if (++nf > 40 && raw < .5) { slow += (raw - slow) * .04; if (nf % 90 == 0) { if (slow > .030 && q > .46) { q -= .12; size(); } else if (slow < .0145 && q < 1 && !touch) { q += .06; size(); } } }
   step(dt);
 }
