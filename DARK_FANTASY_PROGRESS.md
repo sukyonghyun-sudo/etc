@@ -1198,4 +1198,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-23 04:1x 쌍검 소리 확인(gatksnd).
 - 12-23 06:5x 적 발 튐 고침(장부 C-5): 걷기 고리 이음매(seamClip, `?seamold`) + 다리 보정 경계 띠·풀림 0.1 s(`?legold`). 도구 gfootslide.js·gfootcam.js.
 - 12-23 07:0x 쌍검 칼날 1.4배·맞는 거리 +0.25 m(DM 05:56, `?dualblade=1` 예전).
-- 12-23 07:2x 장부 C-4: 칼 닿는 순간 = 판정 확인, 쌍검 밀림 방향 고침(D-016).
+- 12-23 07:1x 장부 C-4: 칼 닿는 순간 = 판정 확인, 쌍검 밀림 방향 고침(D-016).
