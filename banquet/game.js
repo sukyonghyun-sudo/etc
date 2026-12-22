@@ -259,7 +259,7 @@ function rules(dt) {
   }
   if (st.hint && st.phase == 'dance' && !st.card) { say(st.hint, 7500); st.hint = null; }
   if (st.phase == 'dance') { // strange interludes
-    st.sus = Math.max(0, st.sus - dt * 1.2); if (!st.evt && (st.nextE -= dt) < 0 && st.left > 10 && !st.card) { if (!st.deck.length) st.deck = ['gather', 'king', 'unison', 'laugh'].sort(() => Math.random() - .5); st.evt = { k: st.deck.pop(), t: 0 }; music.hit('swell'); }
+    st.sus = Math.max(0, st.sus - dt * 1.2); if (!st.evt && (st.nextE -= dt) < 0 && st.left > 10 && !st.card) { if (!st.deck.length) st.deck = ['gather', 'king', 'unison', 'laugh'].sort(() => Math.random() - .5); st.evt = { k: st.deck.pop(), t: 0 }; music.hit(st.evt.k == 'king' ? 'bell' : 'swell'); }
   }
   $('bar').firstChild.style.width = Math.min(100, st.sus) + '%';
   if (st.phase == 'freeze' && !st.hunt) prompt(''); else if (st.hunt) { const f = st.fight; f ? prompt(touch ? '연타해라' : '연타해라', '', touch ? '' : 'E', 'fight', Math.min(1, f.n / f.need)) : prompt(st.holding ? '참는 중' : st.gasp ? '숨이 차다' : '숨 참기', st.holding || st.gasp ? '' : touch ? '꾹 누르기' : '스페이스', '', st.gasp ? 'bad' : st.holding ? 'in' : 'idle', st.air); }
@@ -318,6 +318,7 @@ const near = (a, b, k) => a + (b - a) * Math.min(1, k);
 // Everything uncanny that is not a guest: events, lightning, warping, portraits, statues, the king's neck, the lens.
 function director(dt) {
   const sm = T.MathUtils.smootherstep, fz = st.phase == 'freeze' && st.mode == 'play' && !st.hunt, T0 = DARK - st.left, E = st.evt; if (E) { if (!st.talk && !st.book) E.t += dt; if (st.phase != 'dance' || st.mode != 'play') E.t = Math.max(E.t, 7); st.evk = sm(E.t, 0, 1.8) * (1 - sm(E.t, 7, 8.8)); if (E.t > 8.8) st.evt = null; if (!st.evt) { st.evk = 0; st.nextE = rr(9, 14); } }
+  { const k = st.mode == 'play' && st.evt?.k, e = st.evk; music.sag = k ? e * { laugh: 1, king: .7, gather: .45, unison: 0 }[k] : 0; music.bare = k == 'unison' && e > .3; music.hush = k && k != 'gather' && e > .15; } // laughter without a sound; a bow under a bell; a count kept by the bass alone
   // Lightning in the dark, and a step closer each time.
   st.flash *= Math.exp(-dt * 7); if (!fz) { st.fi = st.phase == 'freeze' ? st.fi : 0; st.creep = 0; } else if (st.fi < FL.length && T0 > FL[st.fi] && !st.hunted) { st.fi++; st.flash = 1; st.creep = st.dead >= 2 && !st.done || st.dead >= 3 ? 0 : [.3, .52, .7][st.fi - 1]; music.hit('thunder'); if (st.fi == 3 && st.dead > 2) music.hit('shriek'); } if (fz && T0 > 5.5) st.creep = 0;
   const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .04 : .02 + .10 * Math.min(1, st.dead / 7) + (st.evt ? .06 * st.evk : 0) + (warn ? .14 : 0) + (slain ? .10 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; }
@@ -470,7 +471,7 @@ const st0 = location.search.includes('skip');
     shards = H.relics.map((o, i) => ({ i, o, on: true }));
     X = new Gore(S, [...G, G.you]); SET = { fire: new Fire(S), lustre: new Lustre(H), dawn: new Dawn(S), shut: new Shut(S) }; PR = new Prints(S); for (const g of G) g.land = land; X.fig.land = land;
     HD = new Hands(S, cam, M, touch); HD.give(X.mine); X.dry = (x, z) => ground(x, z) > -.1; if (SET?.dawn) base(SET.dawn.s.material); size(); reset(); X.cloak(G[0], 1); tickWorld(0, 1); lamps(.01); probe(); UI.portraits(r, S, G, pts[0]);
-    r.compile(S, cam); READY = true; $('go').disabled = false; $('go').firstElementChild.textContent = '초대에 응한다'; $('cont').hidden = !UI.store.get('night'); UI.init(C); window.GAME = { save, begin, title, UI, cur: curtain, lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall }; window.READY = true;
+    r.compile(S, cam); READY = true; $('go').disabled = false; $('go').firstElementChild.textContent = '초대에 응한다'; $('cont').hidden = !UI.store.get('night'); UI.init(C); window.GAME = { save, begin, title, UI, cur: curtain, lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall, music }; window.READY = true;
     last = performance.now(); if (!location.search.includes('hold')) requestAnimationFrame(frame); else step(.01);
   } catch (e) { console.error(e); $('go').firstElementChild.textContent = '열지 못했습니다'; document.querySelector('#logo .tag').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }
 })();

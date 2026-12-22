@@ -10,7 +10,7 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.p
 
 export class Music {
   constructor() {
-    this.tense = 0; this.fire = 0; this.on = false; this.decay = 0; this.i = 0; this.B = {}; this.O = {}; this.inst = {}; this.last = {};
+    this.tense = 0; this.fire = 0; this.on = false; this.decay = 0; this.sag = 0; this.bare = 0; this.hush = 0; this.i = 0; this.B = {}; this.O = {}; this.inst = {}; this.last = {};
     this.pack = fetch('./sounds/all.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound', e.message); return null; });
   }
   start() {
@@ -72,16 +72,16 @@ export class Music {
   tick() {
     if (this.ac.currentTime != this.ct) { this.ct = this.ac.currentTime; this.moved = performance.now(); }
     if (!this.live) { this.next = this.ac.currentTime + .08; return; } if (!this.mur) this.room(); const now = this.ac.currentTime;
-    this.mur?.gain.setTargetAtTime(this.on ? .17 : 0, now, this.on ? 1.2 : .10); this.fb?.gain.setTargetAtTime(this.fire * .75, now, .8); this.dread();
+    this.mur?.gain.setTargetAtTime(this.on && !this.hush ? .17 : 0, now, this.on && !this.hush ? 1.2 : .10); this.fb?.gain.setTargetAtTime(this.fire * .75, now, .8); this.dread();
     if (!this.on) { this.next = now + .08; return; }
     const CH = [[38, 57, 62, 65], [38, 57, 62, 65], [43, 58, 62, 67], [45, 57, 61, 64], [38, 57, 62, 65], [34, 58, 62, 65], [43, 58, 62, 67], [45, 57, 61, 67]];
     const ME = [[74, 77, 81], [82, 81, 77], [79, 82, 86], [85, 0, 81], [86, 81, 77], [74, 77, 82], [81, 79, 76], [73, 76, 79], [77, 76, 74], [81, 0, 86], [87, 86, 82], [81, 85, 88], [89, 86, 81], [82, 77, 74], [76, 79, 76], [74, 0, 0]];
     while (this.next < now + .15) {
-      const b = this.i / 3 | 0, k = this.i % 3, c = CH[b % 8], t = this.next, m = ME[b % 16][k], q = BEAT * (this.rate || 1), D = this.decay, sour = () => (Math.random() - .5) * 60 * D - 38 * D, hum = () => rnd(-.007, .009);
+      const b = this.i / 3 | 0, k = this.i % 3, c = CH[b % 8], t = this.next, m = ME[b % 16][k], q = BEAT * this.beat(), D = this.decay, sour = () => (Math.random() - .5) * 60 * D - 38 * D - 170 * this.sag, hum = () => rnd(-.007, .009);
       if (!k) { this.note('b', c[0], t, q * 1.9, .50, { det: sour() * .5 }); this.note('h', c[0] + 12, t, q * 2.4, .16, { det: sour() }); if (b % 2 == 0) this.note('c', c[2] - 12, t, q * 2.9, .13, { att: .12, rel: .4, det: sour() }); }
-      else for (const n of c.slice(1)) this.note('h', n, t + hum(), q * 1.1, k == 1 ? .20 : .16, { det: sour() * .6 });
-      if (m) { const hold = ME[b % 16][k + 1] === 0 ? 1.9 : 1.02; this.note('v', m, t + hum(), q * hold, (k ? .20 : .25) * rnd(.9, 1.1), { det: sour(), rel: .16 }); if ((b >> 4) % 2) this.note('c', m - 12, t + hum(), q * hold, .17, { det: sour(), rel: .18 }); }
-      this.next += (BEAT + (k == 1 ? .012 : -.006)) * (1 + D * .3 * (Math.random() - .3)) * (this.rate || 1); this.i++;
+      else if (!this.bare) for (const n of c.slice(1)) this.note('h', n, t + hum(), q * 1.1, k == 1 ? .20 : .16, { det: sour() * .6 });
+      if (m && !this.bare) { const hold = ME[b % 16][k + 1] === 0 ? 1.9 : 1.02; this.note('v', m, t + hum(), q * hold, (k ? .20 : .25) * rnd(.9, 1.1), { det: sour(), rel: .16 }); if ((b >> 4) % 2) this.note('c', m - 12, t + hum(), q * hold, .17, { det: sour(), rel: .18 }); }
+      this.next += (BEAT + (k == 1 ? .012 : -.006)) * (1 + D * .3 * (Math.random() - .3)) * this.beat(); this.i++;
     }
   }
   // Under the dark: 1 is low strings that never resolve, 2 is running. Three knocks of the old door keep time in both.
@@ -108,8 +108,10 @@ export class Music {
   }
   // A knife dragged along stone somewhere to one side.
   scrape(pan, v) { this.play(SCRAPE, { v: Math.min(1, v * 2), rate: rnd(.82, 1.04), pan, len: rnd(1.4, 2.8), rel: .6, wet: .75, hi: 7000 }); }
+  // How long a beat lasts just now: the rate set by the scene, and slower while the ball misbehaves.
+  beat() { return (this.rate || 1) * (1 + .5 * this.sag); }
   // Beats played so far, so the dancers' feet land with the music.
-  pos() { return this.on && this.live && this.next ? this.i - (this.next - this.ac.currentTime) / (BEAT * (this.rate || 1)) : null; }
+  pos() { return this.on && this.live && this.next ? this.i - (this.next - this.ac.currentTime) / (BEAT * this.beat()) : null; }
   // Soles on stone, heels for the ladies; water and blood answer differently.
   foot(k, v, pan = 0, lady = false) {
     if (!this.live || v < .02) return; const t = this.ac.currentTime; if ((this.nf = (this.nf || []).filter(q => q > t - .25)).length > 7) return; this.nf.push(t); const o = { pan, wet: .3 };

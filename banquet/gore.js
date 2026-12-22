@@ -44,7 +44,7 @@ export class Gore {
       f.fork = add(new T.Mesh(forkG, steel)); f.fork.castShadow = true;
       f.chain = add(new T.Mesh(this.chain, gold));
       f.strings = add(new T.Group()); for (let i = 0; i < 3; i++) f.strings.add(new T.Mesh(this.strG ??= new T.CylinderGeometry(.013, .013, 1, 5).translate(0, .5, 0), this.strM ??= new T.MeshBasicMaterial({ color: '#8a0510' })));
-f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], [.36, .08], [.3, .06], [.001, .03]].map(p => new T.Vector2(...p)), 26), gold)); f.plate.castShadow = true;
+      f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, .012], [.20, .012], [.215, .018], [.27, .034], [.30, .046], [.312, .052], [.318, .046], [.30, .036], [.21, .004], [.001, 0]].reverse().map(p => new T.Vector2(...p)), 40), bright)); f.plate.castShadow = true;
       f.stump = add(new T.Mesh(new T.SphereGeometry(.075, 12, 8).scale(1, .45, 1).translate(0, g.neckY - .015, .0), meat), g.o);
     }
     // One carving knife per guest for the execution, held point-down in a closed fist.
@@ -84,7 +84,7 @@ f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], 
         o.position.set(s.x, s.y + .15 * e + (s.water ? .03 * Math.sin(t * 1.4) : 0), s.z); o.rotation.set(-1.52 * e, s.r + .3 * e * s.side, .12 * s.side * e, 'YXZ');
         if (g.style == 'stab') f.knives.visible = true;
         if (g.style == 'fork') { const k = ss(t, 1.3, 1.75), q = s.r + .3 * s.side; f.fork.visible = t > 1.25; f.fork.position.set(s.x - Math.sin(q) * 1.12, s.y + 5 * (1 - k) + .02, s.z - Math.cos(q) * 1.12); f.fork.rotation.set(.13 * s.side, q, .16 + .05 * Math.exp(-(t - 1.75) * 2) * Math.sin(t * 38) * (k >= 1 ? 1 : 0)); if (k >= 1 && !g.hit) { g.hit = 1; this.burst(f.fork.position.x, s.y + .4, f.fork.position.z, 120, 3); } }
-        if (g.style == 'head') { const k = ss(t, .1, 2.0), q = s.r + .3 * s.side + .35, X = s.x - Math.sin(q) * 2.25, Z = s.z - Math.cos(q) * 2.25, y = s.y + .3; g.prop.position.set(T.MathUtils.lerp(g.from.x, X, k), T.MathUtils.lerp(g.from.y, y, k) + Math.sin(k * Math.PI) * .7, T.MathUtils.lerp(g.from.z, Z, k)); g.prop.rotation.set((1 - k) * 9 - .6, look ? Math.atan2(look.x - X, look.z - Z) + (1 - k) * 4 : 0, .1 * s.side, 'YXZ'); f.plate.visible = t > .6; f.plate.position.set(X, s.y + .02, Z); px = s.x - Math.sin(q) * 1.6; pz = s.z - Math.cos(q) * 1.6; r = 1.25; }
+        if (g.style == 'head') { const k = ss(t, .1, 2.0), q = s.r + .3 * s.side + .35, X = s.x - Math.sin(q) * 2.25, Z = s.z - Math.cos(q) * 2.25, y = s.y + .3; g.prop.position.set(T.MathUtils.lerp(g.from.x, X, k), T.MathUtils.lerp(g.from.y, y, k) + Math.sin(k * Math.PI) * .7, T.MathUtils.lerp(g.from.z, Z, k)); g.prop.rotation.set((1 - k) * 9 - .6, look ? Math.atan2(look.x - X, look.z - Z) + (1 - k) * 4 : 0, .1 * s.side, 'YXZ'); f.plate.visible = t > .6; f.plate.position.set(X, s.y + .056 + g.i * .0012, Z); px = s.x - Math.sin(q) * 1.6; pz = s.z - Math.cos(q) * 1.6; r = 1.25; }
       }
       f.pool.visible = t > .9; const gr = 1 - Math.exp(-Math.max(0, t - .9) * .28); f.pool.scale.setScalar((.18 + .95 * gr) * r); f.pool.position.set(px, (s.water ? -.08 : Math.max(0, s.y)) + .034 + g.i * .0012, pz);
     } else g.hit = 0;

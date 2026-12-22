@@ -51,13 +51,13 @@ export function buildHall(S, M) {
   const add = (g, m, sh = 1) => { const o = new T.Mesh(g, m); o.receiveShadow = true; o.castShadow = !!sh; S.add(o); return o; };
   const mWall = paintMat({ pbr: 'wall', ps: .36, pn: 1.1, pg: 1.5, color: '#a9a6ab', s: .13, streak: .35, fleck: .05, rough: .95, body: GRIME }), mStone = paintMat({ pbr: 'stone', ps: .55, pn: .8, pg: 1.35, color: '#8d8883', s: .3, streak: .3, fleck: .05, rough: .9, body: GRIME }), mPale = paintMat({ pbr: 'stone', ps: .8, pn: .55, pg: 1.9, color: '#b0a99c', s: .4, streak: .35, fleck: .05, rough: .78, body: GRIME }),
     mIron = paintMat({ color: '#3a3836', col2: '#3a1c0e', s: 1.2, streak: .8, fleck: .1, rough: .55, metal: .85, relief: 1 }), mGold = paintMat({ color: '#b08a45', col2: '#2a1a0c', s: 1.1, streak: .7, fleck: .1, rough: .38, metal: 1, relief: .8 }), mBlack = paintMat({ pbr: 'stone', ps: .5, pn: .25, pg: .28, color: '#a8a0a8', s: .5, streak: .5, fleck: .02, rough: .36 }),
-    mSkull = paintMat({ color: '#b9ab90', col2: '#4a3a26', s: 1.4, streak: .6, fleck: .05, vertexColors: true, rough: .62, relief: .8 }), mWood = paintMat({ pbr: 'wood', ps: .6, pn: .8, pg: 1.6, color: '#8a6a5a', s: .8, streak: .4, fleck: .02, rough: .7 });
+    mSkull = paintMat({ soft: 2, color: '#b9ab90', col2: '#4a3a26', s: 1.4, streak: .6, fleck: .05, vertexColors: true, rough: .62, relief: .8 }), mWood = paintMat({ pbr: 'wood', ps: .6, pn: .8, pg: 1.6, color: '#8a6a5a', s: .8, streak: .4, fleck: .02, rough: .7 });
   // Floor with the pool cut out.
   const sh = new T.Shape([[-HX, -HZ], [HX, -HZ], [HX, HZ], [-HX, HZ]].map(p => new T.Vector2(...p))), P = POOL;
   sh.holes.push(new T.Path([[-P.x, P.z0], [-P.x, P.z1], [P.x, P.z1], [P.x, P.z0]].map(p => new T.Vector2(p[0], -p[1]))));
   const mu = { g0: { value: null }, g1: { value: null }, g2: { value: null }, g3: { value: null }, gr: { value: null }, uMir: { value: 1.1 } }, floor = add(new T.ShapeGeometry(sh).rotateX(-Math.PI / 2), paintMat({ pbr: 'floor', ps: .34, pn: 1.2, pg: 1, turn: Math.PI / 4, color: '#ffffff', s: .3, streak: .45, fleck: .05, relief: .15, uni: mu, head: MIRROR.head, body: `{float L=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb*=mix(.10,.95,smoothstep(.10,.34,L));float w=smoothstep(.72,.35,b2.g)*(.4+.6*smoothstep(.2,.75,b1.r));oR=mix(.52,.13,w);}` + MIRROR.body }), 0);
   const zl = P.z1 - P.z0, zc = (P.z0 + P.z1) / 2;
-  add(merge([box(P.x * 2, .2, zl, 0, -1.6, zc), box(.1, 1.6, zl, -P.x, -.8, zc), box(.1, 1.6, zl, P.x, -.8, zc), box(P.x * 2, 1.6, .1, 0, -.8, P.z0), box(P.x * 2, 1.6, .1, 0, -.8, P.z1)]), mBlack, 0);
+  add(merge([box(P.x * 2, .2, zl, 0, -1.6, zc), box(.1, 1.6, zl, -P.x, -.8, zc), box(.1, 1.6, zl, P.x, -.8, zc), box(P.x * 2, 1.6, .1, 0, -.8, P.z0), box(P.x * 2, 1.6, .1, 0, -.8, P.z1)]), paintMat({ pbr: 'stone', ps: .5, pn: .25, pg: .2, color: '#8a7a7c', s: .5, streak: .5, fleck: 0, rough: .95 }), 0);
   add(merge([box(.55, .18, zl + 1.1, -P.x - .22, .05, zc), box(.55, .18, zl + 1.1, P.x + .22, .05, zc), box(P.x * 2 + .2, .18, .55, 0, .05, P.z0 - .22), box(P.x * 2 + .2, .18, .55, 0, .05, P.z1 + .22)]), mStone, 0);
   // Walls of black ashlar.
   for (const [w, x, z, r] of [[HZ * 2, -HX, 0, Math.PI / 2], [HZ * 2, HX, 0, -Math.PI / 2], [HX * 2, 0, -HZ, 0], [HX * 2, 0, HZ, Math.PI]]) { const g = new T.PlaneGeometry(w, HY, Math.ceil(w), 18), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * Math.round(w / 6), u.getY(i) * 2.4); const o = add(g, mWall, 0); o.position.set(x, HY / 2, z); o.rotation.y = r; }
@@ -191,4 +191,4 @@ export function buildHall(S, M) {
   });
   return { skulls, lustres, mir: mu.uMir, floor, glass, statues, portraits, relics, rest: head.position.clone(), king, head, km, crown, rays, fs };
 }
-const eyeG = new T.SphereGeometry(.022, 8, 6), eyeM = new T.MeshBasicMaterial({ color: new T.Color(3, 1.5, .3) }), mRel = paintMat({ color: '#d8c49a', col2: '#8a6524', s: 3, streak: .5, fleck: .03, vertexColors: true, rough: .4, emissive: '#1a0e02' });
+const eyeG = new T.SphereGeometry(.022, 8, 6), eyeM = new T.MeshBasicMaterial({ color: new T.Color(3, 1.5, .3) }), mRel = paintMat({ soft: 2, color: '#d8c49a', col2: '#8a6524', s: 3, streak: .5, fleck: .03, vertexColors: true, rough: .4, emissive: '#1a0e02' });

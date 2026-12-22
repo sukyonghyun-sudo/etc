@@ -69,11 +69,12 @@ export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Pro
 
 // Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height) and emi (emission).
 // `pbr` names a photoscanned surface projected along the object's own axes: `ps` tiles per unit, `pn` normal strength, `turn` rotates it on floors.
+// `soft` blends the pattern where cloth turns from front to side, instead of cutting it.
 // Older options: `s` scale of the wear pattern, `streak` its strength, `col2` a second colour in blotches, `fleck` dust.
 export function paintMat(o = {}) {
-  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, ...rest } = o;
+  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, ...rest } = o;
   const m = new T.MeshStandardMaterial({ roughness: rough, metalness: metal, ...rest }), c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
-  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0].join();
+  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft].join();
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector4(fleck, streak, relief, sheen) } }); if (P) Object.assign(sh.uniforms, { uPA: { value: P[0] }, uPN: { value: P[1] }, uPS: { value: new T.Vector4(ps, pn, pg, turn) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;uniform float uT;${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
@@ -85,7 +86,7 @@ export function paintMat(o = {}) {
       vW=(modelMatrix*wq).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform float uBlood,uT,uS; uniform vec3 uC2; uniform vec4 uK; ${pbr ? 'uniform sampler2D uPA,uPN; uniform vec4 uPS; uniform mat3 normalMatrix;' : ''}
-      vec4 tri(vec3 p,vec3 n){vec3 a=abs(n),dx=dFdx(p),dy=dFdy(p);return a.y>a.x&&a.y>a.z?textureGrad(uBr,p.xz,dx.xz,dy.xz):a.x>a.z?textureGrad(uBr,p.zy,dx.zy,dy.zy):textureGrad(uBr,p.xy,dx.xy,dy.xy);}
+      vec4 tri(vec3 p,vec3 n){vec3 a=abs(n),dx=dFdx(p),dy=dFdy(p);${soft == 2 ? 'a=a*a*a;a/=a.x+a.y+a.z;return textureGrad(uBr,p.xy,dx.xy,dy.xy)*a.z+textureGrad(uBr,p.zy+.23,dx.zy,dy.zy)*a.x+textureGrad(uBr,p.xz+.57,dx.xz,dy.xz)*a.y;' : soft ? 'float k=smoothstep(.32,.68,a.x/(a.x+a.z+1e-4));return mix(textureGrad(uBr,p.xy,dx.xy,dy.xy),textureGrad(uBr,p.zy+.23,dx.zy,dy.zy),k);' : ''}return a.y>a.x&&a.y>a.z?textureGrad(uBr,p.xz,dx.xz,dy.xz):a.x>a.z?textureGrad(uBr,p.zy,dx.zy,dy.zy):textureGrad(uBr,p.xy,dx.xy,dy.xy);}
       ${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec4 b1=tri(vO*uS,vON), b2=tri(vO*uS*.31+.37,vON); float oR=-1.,oM=-1.,hgt=0.; vec3 emi=vec3(0.),pOff=vec3(0.); float dust=1.;
@@ -105,6 +106,7 @@ export function paintMat(o = {}) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=emi;')
       .replace('#include <opaque_fragment>', `${sheen > 0 ? '{float rm=1.-abs(dot(normalize(vViewPosition),normal));outgoingLight+=reflectedLight.directDiffuse*uK.w*pow(rm,2.)*2.2+diffuseColor.rgb*uK.w*pow(rm,4.)*.10;}' : ''}
       ${flesh > 0 ? '{vec3 q=reflectedLight.directDiffuse;float l=dot(q,vec3(.33));outgoingLight+=vec3(.55,.12,.05)*q*exp(-l*9.)*1.2;}' : ''}
+      ${pbr ? 'outgoingLight-=max(reflectedLight.directSpecular-.9,vec3(0.));' : ''}
       outgoingLight=min(outgoingLight,vec3(40.));
       #include <opaque_fragment>`);
   };
