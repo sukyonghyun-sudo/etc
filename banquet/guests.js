@@ -1,4 +1,5 @@
 // Guests: gentlemen in tailcoats, ladies in evening gowns, all eight heads tall, two uninvited men, and the never-ending waltz.
+import { thin } from './lod.js';
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { paintMat, rr, pick, R } from './paint.js';
@@ -37,7 +38,7 @@ const hats = {
   bare() { return new T.Group(); },
   long(c) { const o = new T.Group(); o.hair = true; const m = new T.Mesh(wig(190, 1.5), paintMat({ color: c, col2: '#0a0709', s: 2.6, streak: .8, fleck: .02, rough: .42, sheen: .4, side: T.DoubleSide })); o.add(m); return o; },
 };
-const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.002,.006)*(.5+.8*b1.r),gz);oR=mix(oR,.15,gz);';
+const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));float gd=smoothstep(.0,.35,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.62,.30,.28),smoothstep(-.05,.0,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5))),mix(vec3(.105,.004,.005),vec3(.040,.0012,.002),gd)*(.55+.8*b1.r),gz);oR=mix(oR,mix(.34,.10,gd),gz);';
 const VB = 'uniform vec3 uSway;attribute float _part;varying float vP;varying vec2 vQ;', VV = 'vP=_part;vQ=uv;';
 const swing = k => `{float k=${k};float a=uSway.z*k;transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*transformed.xz+uSway.xy*k;}`, TAILS = swing('step(_part,.5)*step(position.z,-.01)*step(abs(position.x),.19)*pow(clamp((1.0-position.y)/.42,0.,1.),1.4)'), HEM = swing('step(5.5,_part)*pow(clamp((.92-position.y)/.92,0.,1.),1.7)');
 // Tailcoat: velvet in the wearer's colour, black satin lapels, white shirt front, black trousers with a satin stripe.
@@ -65,7 +66,7 @@ const SILK = `{float P=floor(vP+.5),y=vO.y,ax=abs(vO.x),n=b1.r;vec3 c;vec3 cl=mi
 // One skinned figure, man or woman, with a human head on top.
 class Guest extends Rig {
   constructor(kind) { super(kind); this.gore = { value: 0 }; this.cut = { value: 0 }; this.sway = { value: new T.Vector3() }; const b = this.b; this.face = new T.Group(); b.hd.add(this.face); this.hands = [b.rh, b.lh, b.hd]; this.sh = blobShadow(this.lord ? .5 : .62); this.o.add(this.sh); }
-  skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.o.add(m); this.kd = kind; this.fm = 0; return this.body = m; }
+  skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4); thin(m, kind); this.o.add(m); this.kd = kind; this.fm = 0; return this.body = m; }
   // Close or open a hand.
   fist(right, on) { const b = right ? 1 : 2, m = on ? this.fm | b : this.fm & ~b; if (m != this.fm) { this.fm = m; this.body.geometry = gripped(this.kd, m, this.sk, this.b); } }
   // Lay `o` in a closed hand, its own +y along the grip: toward the thumb, or out past the little finger when `under`.

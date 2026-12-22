@@ -17,12 +17,19 @@ export const STYLE = { stab: '칼 다섯 자루가 꽂혀 있다', fork: '처형
 export class Gore {
   constructor(S, G) {
     this.S = S; this.G = G; this.order = [];
-    const cols = ['#5a020a', '#8a0610', '#b00c16', '#3a0106'], bt = new T.CanvasTexture(canvas(512, 512, c => {
-      for (let i = 0; i < 620; i++) { const a = rr(0, 6.283), d = Math.pow(rr(0, 1), .65) * 165 * (1 + .28 * Math.sin(a * 5 + 1) + .15 * Math.sin(a * 11)); c.fillStyle = pick(cols); c.globalAlpha = .9; c.beginPath(); c.ellipse(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, rr(10, 44), rr(6, 20), a + rr(-.6, .6), 0, 7); c.fill(); }
-      for (let i = 0; i < 26; i++) { const a = rr(0, 6.283), n = rr(5, 14); for (let k = 0; k < n; k++) { const d = 170 + k * rr(5, 8); c.beginPath(); c.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, rr(1, 8) * (1 - k / n) + 1, 0, 7); c.fill(); } }
-      c.globalAlpha = .5; for (let i = 0; i < 30; i++) { c.fillStyle = '#ff5a50'; c.beginPath(); c.ellipse(256 + rr(-110, 110), 256 + rr(-110, 110), rr(3, 18), rr(1, 4), rr(0, 3), 0, 7); c.fill(); }
-    })); bt.colorSpace = T.SRGBColorSpace;
-    this.pm = new T.MeshStandardMaterial({ map: bt, color: '#7a5a5a', roughness: .09, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    // A pool as it really spreads: one thick body with a thinner rim, fingers where the floor dips, and drops thrown past the edge.
+    const bt = new T.CanvasTexture(canvas(512, 512, c => {
+      const I = c.createImageData(512, 512), D = I.data, S0 = rr(1, 6), ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      const drops = Array.from({ length: 70 }, () => { const a = rr(0, 6.283), d = rr(.60, .97); return [Math.cos(a) * d, Math.sin(a) * d, rr(.004, .05) * (1.25 - d), Math.cos(a), Math.sin(a), 1 + rr(0, 4) * (d - .5)]; });
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        const u = x / 256 - 1, v = y / 256 - 1, a = Math.atan2(v, u), n = .5 * Math.sin(u * 9 + S0 + 2 * Math.sin(v * 5)) * Math.sin(v * 8 - S0) + .25 * Math.sin(u * 21 + 3 * v) * Math.sin(v * 19 + S0 * 2);
+        let f = .56 + .11 * Math.sin(a * 2 + S0) + .09 * Math.sin(a * 3 - 1) + .06 * Math.sin(a * 5 + 2) + .035 * Math.sin(a * 9 + S0) + .05 * n - Math.hypot(u, v);
+        if (f < 0) for (const [p, q, z, ca, sa, e] of drops) { const X = u - p, Y = v - q; if (Math.abs(X) < .12 && Math.abs(Y) < .12) f = Math.max(f, z - Math.hypot((X * ca + Y * sa) / e, Y * ca - X * sa)); }
+        const th = ss(0, .16, f + .03 * n), k = (y * 512 + x) * 4; D[k] = 150 - 88 * th; D[k + 1] = 9 - 7 * th; D[k + 2] = 13 - 8 * th; D[k + 3] = 255 * ss(-.004, .010, f) * (.86 + .14 * th);
+      }
+      c.putImageData(I, 0, 0);
+    })); bt.colorSpace = T.SRGBColorSpace; bt.anisotropy = 4;
+    this.pm = new T.MeshStandardMaterial({ map: bt, color: '#8a7070', roughness: .06, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.pg = new T.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2);
     const steel = paintMat({ color: '#b4b8be', col2: '#5a0810', s: 3, streak: .4, fleck: .02, rough: .22, metal: 1 }), gold = paintMat({ color: '#8e7040', col2: '#2a1008', s: 1.6, streak: .5, fleck: .02, rough: .38, metal: .9 }), meat = paintMat({ color: '#5a0408', col2: '#a82a2a', s: 6, fleck: 0, rough: .15, relief: 2 });
     const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
@@ -43,8 +50,11 @@ f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], 
     // One carving knife per guest for the execution, held point-down in a closed fist.
     for (const g of G) { g.blade = whole(KG, bright); g.blade.visible = false; g.put(g.blade, true, true); }
     // Spray
-    const N = this.N = 420; this.p = new Float32Array(N * 3).fill(-50); this.v = new Float32Array(N * 3); this.k = 0; const bg = new T.BufferGeometry(); bg.setAttribute('position', this.pa = new T.BufferAttribute(this.p, 3));
-    this.pts = new T.Points(bg, new T.PointsMaterial({ color: '#c00812', size: .075, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .7, 0, 7); c.fill(); })) })); this.pts.frustumCulled = false; this.pts.material.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize=min(gl_PointSize,scale*.045);\n#include <logdepthbuf_vertex>'); }; S.add(this.pts);
+    const N = this.N = 900; this.p = new Float32Array(N * 3).fill(-50); this.v = new Float32Array(N * 3); this.k = 0; const bg = new T.InstancedBufferGeometry(), at = (a, n) => new T.InstancedBufferAttribute(a, n); bg.instanceCount = N;
+    // Drops drawn out along the way they fly: a wet bead at the front, a thin tail behind.
+    bg.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); bg.setIndex([0, 1, 2, 0, 2, 3]); bg.setAttribute('aP', this.pa = at(this.p, 3)); bg.setAttribute('aV', this.va = at(this.v, 3)); bg.setAttribute('aS', at(this.sz = Float32Array.from({ length: N }, () => .005 + .016 * Math.pow(Math.random(), 3)), 1)); bg.setAttribute('aK', this.ka = at(this.kd = new Float32Array(N), 1));
+    this.pts = new T.Mesh(bg, new T.ShaderMaterial({ vertexShader: `attribute vec3 aP,aV;attribute float aS,aK;varying vec2 q;varying float vK,vL;void main(){q=position.xy;vK=aK;vec4 c=viewMatrix*vec4(aP,1.);vec2 d=(viewMatrix*vec4(aV,0.)).xy;float l=length(d);d=l<.01?vec2(0.,1.):d/l;float w=aS*(1.+.12*max(0.,-c.z-2.)),L=w*(1.+min(l,6.)*(aK>.5?.35:.95));vL=L/w;c.xy+=d*(position.y*L-L*.6)+vec2(d.y,-d.x)*position.x*w;gl_Position=aP.y<-1.?vec4(2.,2.,2.,1.):projectionMatrix*c;}`,
+      fragmentShader: `varying vec2 q;varying float vK,vL;void main(){float y=q.y*vL,h=vL-1.,r=y>h?length(vec2(q.x,y-h)):abs(q.x)/max(.12,(y+vL)/(h+vL));if(r>1.)discard;float s=smoothstep(.45,.0,length(vec2(q.x+.3,(y-h)-.25)));gl_FragColor=vec4(vK>.5?mix(vec3(.55,.34,.12),vec3(2.4,1.6,.7),s):mix(vec3(.13,.002,.004),vec3(.05,.0008,.002),r*r)+vec3(.55,.30,.26)*s,1.);}` })); this.pts.frustumCulled = false; S.add(this.pts);
     // The killer: only the hat gives him away.
     const sh = this.shadow = new T.Group(); sh.visible = false; S.add(sh); const fg = this.fig = new Shade(); sh.add(fg.o);
     const glint = new T.MeshBasicMaterial({ color: new T.Color(1.5, .42, .12) }); for (const [x, z, r] of [[-.292, .790, .013], [.300, .812, .019]]) fg.face.add(new T.Mesh(new T.SphereGeometry(r, 8, 6).translate(x, .03, z), glint)); // candlelight in his eyes
@@ -53,7 +63,7 @@ f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], 
   }
   reset() { this.order = ['stab', 'fork', 'hang', 'head', 'puppet'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.arms(false); } this.shadow.visible = false; this.fig.gore.value = .48; this.p.fill(-50); }
   cloak(killer, right = 1) { this.fig.wear(killer.hat); this.fig.o.scale.x = right ? 1 : -1; } // a left-handed man is the same man in a mirror
-  burst(x, y, z, n = 150, up = 3)  { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.p.set([x, y, z], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } }
+  burst(x, y, z, n = 150, up = 3, kind = 0) { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.kd[j] = kind; this.p.set([x + rr(-.05, .05), y + rr(-.05, .05), z + rr(-.05, .05)], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } this.ka.needsUpdate = true; }
   kill(g, style) {
     const p = g.o.position; let s = style || this.order.shift(); this.order.push(s); if (p.y < -.1 && s != 'hang' && s != 'puppet') s = 'stab';
     this.fig.gore.value = Math.min(.82, this.fig.gore.value + .045); g.dead = true; g.dt = 0; g.style = s; g.spot = { x: p.x, y: p.y < -.1 ? -.32 : p.y, z: p.z, r: g.o.rotation.y, side: pick([-1, 1]), water: p.y < -.1 }; g.sh.visible = false; this.burst(p.x, p.y + 1.4, p.z, 190, 3.6);
@@ -78,6 +88,6 @@ f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], 
       }
       f.pool.visible = t > .9; const gr = 1 - Math.exp(-Math.max(0, t - .9) * .28); f.pool.scale.setScalar((.18 + .95 * gr) * r); f.pool.position.set(px, (s.water ? -.08 : Math.max(0, s.y)) + .034 + g.i * .0012, pz);
     } else g.hit = 0;
-    const p = this.p, v = this.v; for (let i = 0; i < this.N; i++) { const j = i * 3; if (p[j + 1] < 0) continue; v[j + 1] -= 7.5 * dt; p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; if (p[j + 1] < .02) p[j + 1] = -50; } this.pa.needsUpdate = true;
+    const p = this.p, v = this.v; for (let i = 0; i < this.N; i++) { const j = i * 3; if (p[j + 1] < -1) continue; v[j + 1] -= 9.4 * dt; p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; if (p[j + 1] < .02 && (p[j + 1] < -.32 || this.dry(p[j], p[j + 2]))) p[j + 1] = -50; } this.pa.needsUpdate = this.va.needsUpdate = true;
   }
 }

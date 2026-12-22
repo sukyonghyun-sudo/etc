@@ -96,7 +96,7 @@ export function paintMat(o = {}) {
       ${col2 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,uC2*(.4+diffuseColor.g+.4*diffuseColor.r),smoothstep(.45,.9,b2.g)*.75);' : ''}
       diffuseColor.rgb*=mix(1.,.62+.76*b1.r,uK.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.23),b1.b*uK.x*step(.45,b2.r));
-      {vec4 bd=textureLod(uBr,(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41,1.6);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.002,.004)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}`)
+      {vec4 bd=textureLod(uBr,(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41,1.6);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.002,.003)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(oR,.05,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(oM>=0.)metalnessFactor=oM;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

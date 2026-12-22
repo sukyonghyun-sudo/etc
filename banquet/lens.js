@@ -13,7 +13,7 @@ export class Lens {
     this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc = new T.Scene().add(this.q);
     const f = v => ({ value: v });
     this.u = { a: f(null), b: f(null), c0: f(null), dp: f(null), br: U.uBr, t: U.uT, px: f(new T.Vector2()), iP: f(new T.Matrix4()), Pm: f(new T.Matrix4()), cW: f(new T.Matrix4()), cP: f(new T.Vector3()), lp: f(Array.from({ length: NL }, () => new T.Vector3())), lc: f(Array.from({ length: NL }, () => new T.Vector3())),
-      dark: f(0), gore: f(0), lid: f(0), fade: f(0), dof: f(0), foc: f(2), rush: f(0), fear: f(0), burn: f(0), expo: f(1), up: f(0), hi: f(1) };
+      dark: f(0), gore: f(0), lid: f(0), fade: f(0), dof: f(0), foc: f(2), rush: f(0), fear: f(0), burn: f(0), expo: f(1), up: f(0), hi: f(1), sz: f(new T.Vector2()) };
     const M = (f, d = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: HEAD + f, uniforms: this.u, depthTest: false, depthWrite: false, defines: d });
     // Half resolution: rgb is what a polished floor reflects, a is how much open air touches this point.
     this.mG = M(`uniform float hi;void main(){vec3 p=vp(v);float d=-p.z;if(d>70.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
@@ -58,16 +58,32 @@ export class Lens {
         c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.28);
         c*=1.-(.62+.3*fear)*smoothstep(.12,.62,rr);
         if(gore>.01){float th=smoothstep(.03,-.35,gh-.62*gore+.05),sp=pow(max(0.,texture2D(br,v*vec2(.8,.35)+vec2(.006,.05*gore+.01)).g-bg.g+.02)*9.,2.);c=mix(c,mix(c*vec3(.62,.03,.03),vec3(.085,.0,.003),.35+.6*th)+vec3(.5,.22,.2)*clamp(sp,0.,.5)*(1.-th),gm);}
-        c+=(h1(gl_FragCoord.xy+fract(t*7.)*97.)-.5)*(.030+.03*dark)*(1.-.6*l);
         {float y=abs(v.y-.5-.05*cos(e.x*3.))*2.,k=1.-lid*1.25+.10*cos(e.x*2.4)*step(.001,lid);c*=lid<.001?1.:smoothstep(k+.10,k-.16,y);}
         c*=1.-fade;gl_FragColor=vec4(c,1.);}`);
+    // Smooth the stair-steps along edges, working on the finished picture.
+    this.mA = M(`float L(vec2 o){return dot(texture2D(a,v+o*px).rgb,vec3(.3,.59,.11));}void main(){vec3 m=texture2D(a,v).rgb;float M=dot(m,vec3(.3,.59,.11)),A=L(vec2(-1.,-1.)),B=L(vec2(1.,-1.)),C=L(vec2(-1.,1.)),D=L(vec2(1.,1.)),lo=min(M,min(min(A,B),min(C,D))),hi=max(M,max(max(A,B),max(C,D)));if(hi-lo<max(.035,hi*.12)){gl_FragColor=vec4(m,1.);return;}
+      vec2 d=vec2((C+D)-(A+B),(A+C)-(B+D));d=clamp(d/(min(abs(d.x),abs(d.y))+max((A+B+C+D)*.03,.008)),-6.,6.)*px;vec3 p=.5*(texture2D(a,v-d*.1667).rgb+texture2D(a,v+d*.1667).rgb),q=p*.5+.25*(texture2D(a,v-d*.5).rgb+texture2D(a,v+d*.5).rgb);float l=dot(q,vec3(.3,.59,.11));gl_FragColor=vec4(l<lo||l>hi?p:q,1.);}`);
+    // Enlarge to the screen along the edges instead of across them, then lay the film grain at full sharpness.
+    this.mX = M(`uniform float dark;uniform vec2 sz;
+      void S(inout vec2 d,inout float n,float w,float A,float B,float C,float D,float E){float dx=D-B,lx=max(abs(D-C),abs(C-B));d.x+=dx*w;lx=clamp(abs(dx)/max(lx,1e-4),0.,1.);n+=lx*lx*w;float dy=E-A,ly=max(abs(E-C),abs(C-A));d.y+=dy*w;ly=clamp(abs(dy)/max(ly,1e-4),0.,1.);n+=ly*ly*w;}
+      void K(inout vec3 c,inout float W,vec2 o,vec2 d,vec2 n,float lob,float clp,vec3 x){vec2 q=vec2(dot(o,d),dot(o,vec2(-d.y,d.x)))*n;float r=min(dot(q,q),clp),b=.4*r-1.,a0=lob*r-1.;b*=b;a0*=a0;b=1.5625*b-.5625;b*=a0;c+=x*b;W+=b;}
+      void main(){vec2 p=v*sz-.5,f=floor(p);p-=f;ivec2 i=ivec2(f),m=ivec2(sz)-1;
+        #define X(x,y) texelFetch(a,clamp(i+ivec2(x,y),ivec2(0),m),0).rgb
+        #define Y(c) (c.g+.5*(c.r+c.b))
+        vec3 b0=X(0,-1),c1=X(1,-1),e=X(-1,0),g=X(0,0),h=X(1,0),j=X(2,0),k=X(-1,1),l=X(0,1),n=X(1,1),o=X(2,1),q=X(0,2),r=X(1,2);float lb=Y(b0),lc=Y(c1),le=Y(e),lg=Y(g),lh=Y(h),lj=Y(j),lk=Y(k),ll=Y(l),ln=Y(n),lo=Y(o),lq=Y(q),lr=Y(r);
+        vec2 d=vec2(0.);float N=0.;S(d,N,(1.-p.x)*(1.-p.y),lb,le,lg,lh,ll);S(d,N,p.x*(1.-p.y),lc,lg,lh,lj,ln);S(d,N,(1.-p.x)*p.y,lg,lk,ll,ln,lq);S(d,N,p.x*p.y,lh,ll,ln,lo,lr);
+        float R=dot(d,d);d=R<3e-5?vec2(1.,0.):d*inversesqrt(R);N*=.5;N*=N;float st=1./max(abs(d.x),abs(d.y));vec2 n2=vec2(1.+(st-1.)*N,1.-.5*N);float lob=.5-.29*N,clp=1./lob;vec3 c=vec3(0.);float W=0.;
+        K(c,W,vec2(0.,-1.)-p,d,n2,lob,clp,b0);K(c,W,vec2(1.,-1.)-p,d,n2,lob,clp,c1);K(c,W,vec2(-1.,0.)-p,d,n2,lob,clp,e);K(c,W,-p,d,n2,lob,clp,g);K(c,W,vec2(1.,0.)-p,d,n2,lob,clp,h);K(c,W,vec2(2.,0.)-p,d,n2,lob,clp,j);K(c,W,vec2(-1.,1.)-p,d,n2,lob,clp,k);K(c,W,vec2(0.,1.)-p,d,n2,lob,clp,l);K(c,W,vec2(1.,1.)-p,d,n2,lob,clp,n);K(c,W,vec2(2.,1.)-p,d,n2,lob,clp,o);K(c,W,vec2(0.,2.)-p,d,n2,lob,clp,q);K(c,W,vec2(1.,2.)-p,d,n2,lob,clp,r);
+        c=clamp(c/W,min(min(g,h),min(l,n)),max(max(g,h),max(l,n)));float y=dot(c,vec3(.25,.6,.15));c+=(h1(gl_FragCoord.xy+fract(t*7.)*97.)-.5)*(.032+.03*dark)*(1.-.6*y)*smoothstep(0.,.02,y);gl_FragColor=vec4(c,1.);}`);
     this.u.gl = f(null); this.mF.uniforms = this.u;
   }
-  size(w, h, ms = 4) {
+  // `w`,`h`: what is drawn. `W`,`H`: what the screen gets.
+  size(w, h, ms = 4, W = w, H0 = h) {
+    this.W = W; this.H = H0; this.u.sz.value.set(w, h); this.lo?.forEach(t => t.dispose()); this.lo = [0, 1].map(() => new T.WebGLRenderTarget(w, h, { depthBuffer: false }));
     this.rt?.forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); this.gl?.forEach(p => p.forEach(t => t.dispose())); const H = { type: T.HalfFloatType, depthBuffer: false }, R = (w, h, o = H) => new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), o);
     const A = R(w, h, { type: T.HalfFloatType, samples: ms }); A.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); this.rt = [A, R(w / 2, h / 2), R(w / 2, h / 2)]; this.gl = [2, 4, 8, 16, 32].map(k => [R(w / k, h / k), R(w / k, h / k)]); this.u.dp.value = A.depthTexture; this.w = w; this.h = h;
   }
-  pass(m, a, b, out) { const u = this.u, t = out ?? { width: this.w, height: this.h }; this.q.material = m; u.a.value = a; u.b.value = b; u.px.value.set(1 / t.width, 1 / t.height); this.r.setRenderTarget(out); this.r.render(this.sc, this.cam); }
+  pass(m, a, b, out) { const u = this.u, t = out ?? { width: this.W, height: this.H }; this.q.material = m; u.a.value = a; u.b.value = b; u.px.value.set(1 / t.width, 1 / t.height); this.r.setRenderTarget(out); this.r.render(this.sc, this.cam); }
   // `lamps`: up to seven {position, color, haze} whose light hangs in the air.
   render(scene, cam, lamps = []) {
     const [A, G, B] = this.rt, u = this.u, g = this.gl; this.r.setRenderTarget(A); this.r.render(scene, cam);
@@ -75,6 +91,6 @@ export class Lens {
     for (let i = 0; i < NL; i++) { const l = lamps[i]; if (l) { u.lp.value[i].copy(l.p); u.lc.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k); } else u.lc.value[i].set(0, 0, 0); }
     this.pass(this.mG, A.texture, null, G); this.pass(this.mB, G.texture, null, B);
     this.pass(this.mP, A.texture, null, g[0][0]); for (let i = 1; i < 5; i++) this.pass(this.mD, g[i - 1][0].texture, null, g[i][0]); let up = g[4][0]; for (let i = 3; i >= 0; i--) { this.pass(this.mU, up.texture, g[i][0].texture, g[i][1]); up = g[i][1]; } u.gl.value = up.texture;
-    this.pass(this.mF, A.texture, B.texture, null); u.gl.value = null;
+    this.pass(this.mF, A.texture, B.texture, this.lo[0]); u.gl.value = null; this.pass(this.mA, this.lo[0].texture, null, this.lo[1]); this.pass(this.mX, this.lo[1].texture, null, null);
   }
 }

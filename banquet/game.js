@@ -5,6 +5,7 @@ import { Lens } from './lens.js';
 import { Hands } from './hand.js';
 import { buildHall, HX, HZ, HY, POOL, columns, tables } from './hall.js';
 import { buildGuests, setPeople } from './guests.js';
+import { setLod } from './lod.js';
 import { BEAT } from './motion.js';
 import { Prints } from './detail.js';
 import { setFlesh } from './flesh.js';
@@ -25,7 +26,9 @@ const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-perform
 r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
 const S = new T.Scene(); S.background = new T.Color('#030306'); S.fog = new T.FogExp2('#0b0c14', .017);
 const cam = new T.PerspectiveCamera(70, 1, .08, 90), P = new Lens(r), music = new Music();
-let q = touch ? .8 : 1, redraw = 0; const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, touch ? 1.6 : 1.25) * q; redraw = 2; r.setPixelRatio(d); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 82 : 62; cam.updateProjectionMatrix(); P.size(w * d | 0, h * d | 0, touch || q < .8 ? 2 : 4); P.u.hi.value = q < .62 ? 0 : 1; }; addEventListener('resize', size); size();
+// `q` is how much of full sharpness is drawn; it follows what the machine can keep up with, never past `top`.
+const grain = [], base = m => (grain.push([m, m.size]), m);
+let q = touch ? .66 : .8, top = 1, redraw = 0; const size = () => { const w = innerWidth, h = innerHeight, R = Math.min(devicePixelRatio, 2), d = Math.min(devicePixelRatio, touch ? 2 : 1.5) * q; redraw = 2; r.setPixelRatio(R); r.setSize(w, h, false); for (const [m, s] of grain) m.size = s * d / R; cam.aspect = w / h; cam.fov = w < h ? 82 : 62; cam.updateProjectionMatrix(); P.size(w * d | 0, h * d | 0, touch || q < .7 ? 2 : 4, Math.floor(w * R), Math.floor(h * R)); P.u.hi.value = q < .5 ? 0 : 1; }; addEventListener('resize', size);
 
 const sky = new T.HemisphereLight('#6f7fae', '#2a1a14', .2); S.add(sky);
 const sun = new T.SpotLight('#9fb4e8', 520, 60, 1.0, .8, 1.6); sun.position.set(5, 24, 13); sun.target.position.set(-1, 0, -2); sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); sun.shadow.camera.near = 8; sun.shadow.camera.far = 50; sun.shadow.bias = -.0008; sun.shadow.normalBias = .04; S.add(sun, sun.target);
@@ -41,7 +44,7 @@ function lamps(dt) {
 }
 // Paint flecks drifting through the air.
 const NF = 700, fg = new T.BufferGeometry(), fpos = new Float32Array(NF * 3), fcol = new Float32Array(NF * 3); for (let i = 0; i < NF; i++) { fpos.set([rr(-HX, HX), rr(0, 10), rr(-HZ, HZ)], i * 3); const c = new T.Color(['#8a867e', '#6a6660', '#8a6a4a', '#55525a', '#a09a8e'][i % 5]); fcol.set([c.r, c.g, c.b], i * 3); }
-fg.setAttribute('position', new T.BufferAttribute(fpos, 3)); fg.setAttribute('color', new T.BufferAttribute(fcol, 3)); const flecks = new T.Points(fg, new T.PointsMaterial({ size: .011, vertexColors: true, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .6, 0, 7); c.fill(); })) })); flecks.frustumCulled = false; S.add(flecks);
+fg.setAttribute('position', new T.BufferAttribute(fpos, 3)); fg.setAttribute('color', new T.BufferAttribute(fcol, 3)); const flecks = new T.Points(fg, new T.PointsMaterial({ size: .011, vertexColors: true, alphaTest: .5, map: new T.CanvasTexture(canvas(32, 32, c => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(16, 16, 14, 9, .6, 0, 7); c.fill(); })) })); flecks.frustumCulled = false; S.add(flecks); base(flecks.material); size();
 
 let H, G, X, SET, shards = [], st, READY = false;
 const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
@@ -303,7 +306,7 @@ function director(dt) {
   const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .04 : .02 + .10 * Math.min(1, st.dead / 7) + (st.evt ? .06 * st.evk : 0) + (warn ? .14 : 0) + (slain ? .10 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; }
   { const L = 1.0 + 5 * st.flash - .35 * st.dark; H.glass.forEach((m, i) => m.emissiveIntensity = L * (.92 + .08 * Math.sin(st.t * .7 + i))); S.beam.uniforms.k.value = 1 + 5 * st.flash; }
   // Lens
-  const run = Math.min(1, (me.sp || 0) / 4.6), base = st.film?.fov ? st.film.fov : st.mode == 'title' ? cam.aspect < 1 ? 52 : 36 : cam.aspect < 1 ? 82 : 62, fv = base + (warn ? 16 : fz ? -7 : 0) + (st.fight ? -16 : st.hunt?.mode == 'chase' ? 13 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + (st.talk ? -20 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
+  const run = Math.min(1, (me.sp || 0) / 4.6), base = st.film?.fov ? st.film.fov : st.mode == 'title' ? cam.aspect < 1 ? 52 : 36 : cam.aspect < 1 ? 82 : 62, tk = st.talk && st.talk.head.getWorldPosition(w1).distanceTo(cam.position), fv = tk ? T.MathUtils.clamp(2 * Math.atan((cam.aspect < 1 ? .92 : .5) / tk) * 57.3, 14, cam.aspect < 1 ? 68 : 50) : base + (warn ? 16 : fz ? -7 : 0) + (st.fight ? -16 : st.hunt?.mode == 'chase' ? 13 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
   if (st.mode == 'play') { me.lean = near(me.lean || 0, -((me.vx || 0) * Math.cos(me.yaw) - (me.vz || 0) * Math.sin(me.yaw)) * .022, dt * 6); cam.rotation.z += me.lean + st.mad * .05 * Math.sin(st.t * .43) + (warn ? .05 * Math.sin(st.t * 3) : 0); }
   // Portraits lean out of their frames.
   for (const p of H.portraits) { p.gr.getWorldPosition(w1); const d = Math.hypot(w1.x - me.x, w1.z - me.z), t = fz ? 1 : st.mode == 'play' || slain ? (1 - sm(d, 3.2, 7.5)) * .8 + (st.evt ? .25 * st.evk : 0) : .12; p.e = near(p.e, t, dt * (fz ? 5 : 2)); const e = p.e; p.h.position.set(.05 * Math.sin(st.t * .8 + w1.z) * e, .3 - .05 * e, .06 + .26 * e); p.f.scale.z = .16 + .30 * e; nq.copy(p.h.quaternion); p.h.lookAt(cam.position.x, w1.y + (cam.position.y - w1.y) * .2, cam.position.z); p.h.quaternion.slerp(nq, 1 - Math.min(1, dt * 4)); p.h.quaternion.slerp(nq.identity(), Math.min(1, dt * (8 - 6 * e))); gaze(p.f, 1); p.f.fx.open.value = near(p.f.fx.open.value, p.f.lim * e * (.45 + .45 * Math.sin(st.t * 1.1 + w1.z)), dt * 4); p.f.fx.grin.value = .9 * e; }
@@ -382,7 +385,7 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = setTim
 cv.addEventListener('webglcontextrestored', () => { clearTimeout(lost); lost = 0; if (READY) probe(); r.shadowMap.needsUpdate = true; });
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (document.hidden || lost) return; if (UI.paused() && st.mode != 'title') { if (redraw && redraw--) P.render(S, cam, LAMP); return; }
-  if (++nf > 40 && raw < .5) { slow += (raw - slow) * .04; if (nf % 90 == 0 && !OPT.q) { if (slow > .030 && q > .46) { q -= .12; size(); } else if (slow < .0145 && q < 1 && !touch) { q += .06; size(); } } }
+  if (++nf > 40 && raw < .5) { slow += (raw - slow) * .04; if (nf % 90 == 0 && !OPT.q) { if (slow > (q > .56 ? .0225 : .030) && q > .38) { top = q - .03; q = Math.max(.38, q - .1); size(); slow = .018; nf = 1; } else if (slow < .0178 && q + .08 <= top && st.phase == 'dance' && !st.film) { q += .08; size(); } } }
   step(dt);
 }
 function step(dt) {
@@ -405,12 +408,12 @@ function step(dt) {
   if (st.mode == 'recall' && SET.recall.update(dt)) { st.mode = 'play'; $('hud').classList.remove('cine'); prompt(''); say('이제 안다. 당신은 손님이 아니라 증인으로 불려 왔다.', 6500); }
   if (st.film && st.film.update(dt)) rolled(); if (st.cap) speak(dt);
   if (st.open) { st.open = Math.max(0, st.open - dt * .7); P.u.lid.value = T.MathUtils.smoothstep(st.open, 0, 1); }
-  if (st.mode == 'play') UI.hud(dt, st, G, me, FULL); director(dt); if (st.mode == 'slain') P.u.lid.value = st.melt * 1.05; mood(dt); lamps(dt); P.render(S, cam, LAMP);
+  if (st.mode == 'play') UI.hud(dt, st, G, me, FULL); director(dt); if (st.mode == 'slain') P.u.lid.value = st.melt * 1.05; mood(dt); lamps(dt); H.skulls.update(cam); P.render(S, cam, LAMP);
 }
 // The first picture: he stands in the nave with the dance going on behind him, and looks at whoever is looking.
 function tableau(dt) {
   const t = st.t, tall = cam.aspect < 1, sh = X.shadow, z = 11.2, a = Math.sin(t * .11) * .22; sh.visible = true; sh.position.set(0, 0, z); sh.rotation.set(0, .10 * Math.sin(t * .23), 0); X.kn.position.y = 1.74 + .03 * Math.sin(t * .9); X.fig.gore.value = .5;
-  const D = tall ? 1.62 : 1.75, x = Math.sin(a) * D, zz = z + Math.cos(a) * D, h = 1.6 + .025 * Math.sin(t * .31); cam.position.set(x, h, zz); cam.rotation.set(tall ? -.19 : .05, a + (tall ? 0 : Math.atan(.42 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect)), 0, 'YXZ');
+  const D = tall ? 1.62 + 1.2 * Math.max(0, cam.aspect - .5) : 1.75, x = Math.sin(a) * D, zz = z + Math.cos(a) * D, h = 1.6 + .025 * Math.sin(t * .31); cam.position.set(x, h, zz); cam.rotation.set(tall ? -.19 - .55 * Math.max(0, cam.aspect - .5) : .05, a + (tall ? 0 : Math.atan(.42 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect)), 0, 'YXZ');
   const L = pts[0]; L.position.set(-1.35, 1.25, z + 1.05); L.i0 = near(L.i0, 5.2 + 1.2 * Math.sin(t * 7.3) * Math.sin(t * 3.1), .2); st.tf = D - .12;
 }
 const smoke = new T.Color().setRGB(.062, .025, .012);
@@ -419,10 +422,10 @@ function mood(dt) {
   const u = P.u, o = st.hunt, ch = o?.mode == 'chase', d = o ? Math.hypot(o.x - me.x, o.z - me.z) : 9; st.beat = Math.max(0, (st.beat || 0) - dt * 4); u.fear.value = near(u.fear.value, st.mode != 'play' ? 0 : Math.min(1, .16 * st.wounds + (o ? .25 + .5 * st.sus / 100 + .25 * Math.max(0, 1 - d / 5) : 0) + .22 * st.beat), dt * 6);
   u.rush.value = near(u.rush.value, ch && !st.fight ? Math.min(1, me.sp / 4) * .9 : 0, dt * 4); if (st.mode == 'play' || st.mode == 'mob' || st.mode == 'title') { const g = st.talk, f = st.fight; u.dof.value = near(u.dof.value, g || f || st.doc ? 1 : st.mode == 'title' ? .7 : 0, dt * 5); if (g) { u.foc.value = cam.position.distanceTo(g.head.getWorldPosition(w1)); const x = w1.x - me.x, z = w1.z - me.z, tv = Math.tan(cam.fov * Math.PI / 360), wide = cam.aspect > 1, a = Math.atan2(-x, -z) - (wide ? Math.atan(.46 * tv * cam.aspect) : 0) - me.yaw; me.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4.5); me.pitch = near(me.pitch, Math.atan2(w1.y - cam.position.y, Math.hypot(x, z)) - Math.atan((wide ? .06 : .52) * tv), dt * 4.5); } else if (st.doc) u.foc.value = .45; else u.foc.value = st.mode == 'title' ? st.tf ?? 1.5 : .85; }
   st.shake = (st.shake || 0) * Math.exp(-dt * 4.2); const q = (CALM ? .4 : 1) * st.shake * OPT.shake; if (q > .002) { cam.rotation.x += (Math.random() - .5) * .05 * q; cam.rotation.y += (Math.random() - .5) * .05 * q; cam.rotation.z += (Math.random() - .5) * .06 * q; }
-  if (!st.film && st.mode != 'title') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.9, m.z); L.i0 = near(L.i0, 58, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
+  if (!st.film && st.mode != 'title') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.9, m.z); L.i0 = near(L.i0, 32, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
   if (st.act == 2 && /play|mob/.test(st.mode)) st.fire = Math.min(1, st.fire + dt / 55); SET.fire.set(st.fire); music.fire = /over|title/.test(st.mode) ? 0 : st.fire; if (st.mode != 'leave') u.burn.value = .75 * st.fire; S.fog.color.set('#0b0c14').lerp(smoke, st.fire); SET.lustre.update(dt, C);
 }
-const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .6 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3) };
+const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .48 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3, 1) };
 function begin(S0) {
   reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
   if (S0) { st.mode = 'play'; FULL = 48; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
@@ -440,13 +443,13 @@ const st0 = location.search.includes('skip');
 (async () => {
   const load = (k, t) => { $('go').style.setProperty('--k', k * 100 + '%'); $('go').firstElementChild.textContent = t; };
   try {
-    const L = new GLTFLoader(), M = {}, N = ['people', 'wash', 'seated', 'androm', 'candle', 'bust', 'flesh', 'hand', 'lantern']; let n = 0; const TL = new T.TextureLoader(), sk = TL.loadAsync('./models/skin.jpg'), cl = TL.loadAsync('./models/cloth.jpg');
+    const L = new GLTFLoader(), M = {}, N = ['people', 'wash', 'seated', 'androm', 'candle', 'bust', 'flesh', 'hand', 'lantern']; let n = 0; const TL = new T.TextureLoader(), sk = TL.loadAsync('./models/skin.jpg'), cl = TL.loadAsync('./models/cloth.jpg'), lo = fetch('./models/lod.bin').then(r => { if (!r.ok) throw new Error('lod'); return r.arrayBuffer(); });
     await Promise.all([loadSurf(TL, touch ? 4 : 8), ...N.map(async k => { M[k] = (await L.loadAsync('./models/' + k + '.glb')).scene; load(++n / N.length * .8, '촛불을 켜는 중'); })]);
-    setFlesh(M.flesh, await sk); setPeople(M.people, await cl); load(.86, '무덤을 여는 중'); await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
+    setFlesh(M.flesh, await sk); setPeople(M.people, await cl); setLod(await lo); load(.86, '무덤을 여는 중'); await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
     load(.94, '손님을 부르는 중'); await new Promise(f => setTimeout(f, 30)); G = buildGuests(S, M);
     shards = H.relics.map((o, i) => ({ i, o, on: true }));
     X = new Gore(S, [...G, G.you]); SET = { fire: new Fire(S), lustre: new Lustre(H), dawn: new Dawn(S) }; PR = new Prints(S); for (const g of G) g.land = land; X.fig.land = land;
-    HD = new Hands(S, cam, M, touch); HD.give(X.mine); reset(); X.cloak(G[0], 1); tickWorld(0, 1); lamps(.01); probe(); UI.portraits(r, S, G, pts[0]);
+    HD = new Hands(S, cam, M, touch); HD.give(X.mine); X.dry = (x, z) => ground(x, z) > -.1; if (SET?.dawn) base(SET.dawn.s.material); size(); reset(); X.cloak(G[0], 1); tickWorld(0, 1); lamps(.01); probe(); UI.portraits(r, S, G, pts[0]);
     r.compile(S, cam); READY = true; $('go').disabled = false; $('go').firstElementChild.textContent = '초대에 응한다'; $('cont').hidden = !UI.store.get('night'); UI.init(C); window.GAME = { save, begin, title, UI, cur: curtain, lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall }; window.READY = true;
     last = performance.now(); if (!location.search.includes('hold')) requestAnimationFrame(frame); else step(.01);
   } catch (e) { console.error(e); $('go').firstElementChild.textContent = '열지 못했습니다'; document.querySelector('#logo .tag').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }

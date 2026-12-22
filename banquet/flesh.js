@@ -1,5 +1,6 @@
 // Human heads: three blended faces with a real jaw, teeth and eyes, then small, wrong alterations. Also hands, hair and skulls.
 import * as T from 'three';
+import { thin } from './lod.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { canvas, tex, stroke, scrub, paintMat, rr, pick, R } from './paint.js';
 const G = (x, s) => Math.exp(-(x * x) / (s * s)), ss = T.MathUtils.smoothstep;
@@ -41,7 +42,7 @@ function stitch(g, ax, ay, bx, by, r = .011) {
 const eyeTex = (iris, pr) => tex(canvas(512, 256, g => { scrub(g, 0, 0, 512, 256, ['#c9c0ac', '#d8d0be', '#b5a58e'], 90, 40, 9, 0, 3); g.lineWidth = 1.3; for (let i = 0; i < 70; i++) { const a = R() * 6.3; let q = 92, x = 128 + Math.cos(a) * q, y = 128 + Math.sin(a) * q; g.strokeStyle = pick(['#8a0a12', '#a3202a', '#6a0a10']); g.beginPath(); g.moveTo(x, y); while (q > 44) { q -= 9; x = 128 + Math.cos(a) * q + rr(-6, 6); y = 128 + Math.sin(a) * q + rr(-6, 6); g.lineTo(x, y); } g.stroke(); } for (const [r, c] of [[37, '#1a1614'], [33, iris]]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); } for (let i = 0; i < 50; i++) { const a = R() * 6.3; stroke(g, 128 + Math.cos(a) * 22, 128 + Math.sin(a) * 22, a, 15, 3, pick(['#e8e4d8', '#3a3a3e', iris]), .6); } g.fillStyle = '#020102'; g.beginPath(); g.arc(128, 128, pr, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(137, 117, 4.5, 0, 7); g.fill(); }));
 let ET; const eyeMat = (i, uni) => { ET ??= [eyeTex('#9fb4bd', 7), eyeTex('#8a7a4a', 17), eyeTex('#b9bcc0', 5)]; return paintMat({ map: ET[i], emissive: '#ffffff', emissiveMap: ET[i], emissiveIntensity: .035, s: 1, streak: 0, fleck: 0, rough: .06, relief: 0, uni, vhead: 'attribute vec3 aC;uniform vec2 uGaze;', vert: '{vec3 p=transformed-aC;float w=aC.x>0.?1.:.72;float a=uGaze.x*w,b=-uGaze.y*w;p.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*p.yz;p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;transformed=p+aC;}' }); };
 
-const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.002,.006)*(.5+.8*b1.r),gz);oR=mix(oR,.15,gz);';
+const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));float gd=smoothstep(.0,.35,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.62,.30,.28),smoothstep(-.05,.0,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5))),mix(vec3(.105,.004,.005),vec3(.040,.0012,.002),gd)*(.55+.8*b1.r),gz);oR=mix(oR,mix(.34,.10,gd),gz);';
 // kind: smile (cut to the ears and sewn back), sewn (lips), lidless, twin (two people, one seam), hollow (no eyes), plain.
 export function head(o = {}) {
   o = { kind: 'plain', mix: [.2, .6, .2], tone: 0, half: null, ...o }; const g = new T.Group(), k = o.kind, geo = shape(o), fx = g.fx = { open: { value: 0 }, sw: { value: 0 }, grin: { value: 0 }, gaze: { value: new T.Vector2() } }, gore = o.gore || { value: 0 };
@@ -56,7 +57,7 @@ export function head(o = {}) {
     if(uKi==5.||uKi==3.){float tr=0.;for(int i=0;i<3;i++){float x0=.20+.085*float(i);tr=max(tr,smoothstep(.026,.010,abs(ax-x0-.012*sin(vO.y*19.+float(i)*2.)))*smoothstep(-1.05+.22*float(i),-.7+.2*float(i),vO.y)*step(vO.y,-.05));}c=mix(c,vec3(.13,.002,.008),tr*fz);}
     if(uKi==4.)c=mix(c,vec3(.10,.004,.012),smoothstep(.05,.0,abs(vO.x)-.004)*step(-1.4,vO.y)*step(.0,vO.z+.3));
     if(uKi==2.)c=mix(c,vec3(.12,.004,.012),smoothstep(.16,.05,abs(vO.y+.66))*smoothstep(.30,.2,ax)*fz*.8);
-    c=mix(c,vec3(.09,.003,.008),smoothstep(-1.0,-1.45,vO.y+.4*(b1.r-.5))*.35);diffuseColor.rgb=mix(c,vec3(.045,.003,.006),inn);oR=mix(.36,.60,b1.r)-.10*smoothstep(.25,.0,ax)*step(-.4,vO.y);${GORE}}` })); skin.castShadow = true; g.add(skin);
+    c=mix(c,vec3(.09,.003,.008),smoothstep(-1.0,-1.45,vO.y+.4*(b1.r-.5))*.35);diffuseColor.rgb=mix(c,vec3(.045,.003,.006),inn);oR=mix(.36,.60,b1.r)-.10*smoothstep(.25,.0,ax)*step(-.4,vO.y);${GORE}}` })); skin.castShadow = true; if (!o.fine) thin(skin, 'head'); g.add(skin);
   const mouth = new T.Mesh(F.mouth, paintMat({ color: '#ffffff', vertexColors: true, s: 3, streak: .3, fleck: 0, rough: .18, relief: 0, ...layer, vert: JAW })); g.add(mouth); g.fine = [mouth];
   if (k == 'hollow') { const L = [-1, 1].map(s => new T.SphereGeometry(.165, 12, 9).translate(s * EYE[0], EYE[1], EYE[2] - .045)); g.add(new T.Mesh(mergeGeometries(L), new T.MeshBasicMaterial({ color: '#050102' }))); }
   else { const r = k == 'lidless' ? .182 : .162, L = [-1, 1].map(s => { const q = new T.SphereGeometry(r, 16, 12).translate(s * EYE[0], EYE[1], EYE[2]); q.setAttribute('aC', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 3).map((_, i) => [s * EYE[0], EYE[1], EYE[2]][i % 3]), 3)); return q; }); g.eyes = new T.Mesh(mergeGeometries(L), eyeMat(k == 'lidless' ? 0 : o.iris ?? pick([0, 1, 2]), { uGaze: fx.gaze })); g.add(g.eyes);
@@ -113,9 +114,9 @@ export function skullGeo(n = 40, h = 30) {
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals();
   // Hollows and teeth as real pieces, so the face reads from across the hall.
-  const lo = n < 20, L = [g], put = (q, k) => { q.setAttribute('color', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(k), 3)); L.push(q); };
-  for (const s of [-1, 1]) { put(new T.SphereGeometry(1, lo ? 7 : 12, lo ? 4 : 8).scale(.215, .2, .13).rotateZ(s * -.25).rotateY(s * .3).translate(s * .31, 0, .74), .012); put(new T.SphereGeometry(1, lo ? 4 : 6, lo ? 3 : 5).scale(.055, .13, .07).rotateZ(s * .35).translate(s * .06, -.32, .85), .012); }
-  put(new T.SphereGeometry(1, lo ? 7 : 10, lo ? 4 : 6).scale(.31, .13, .16).translate(0, -.63, .7), .03); const nt = lo ? 5 : 7; for (let i = 0; i < nt; i++) { const a = (i - (nt - 1) / 2) * (lo ? .36 : .28); for (const u of lo ? [0] : [-1, 1]) put(lo ? new T.PlaneGeometry(.085, .17) : new T.BoxGeometry(.062, .1, .05).translate(Math.sin(a) * .33, -.63 + u * .058, (lo ? .6 : .56) + Math.cos(a) * .31), .85); }
+  const far = n < 10, lo = n < 20, L = [g], put = (q, k) => { q.setAttribute('color', new T.BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(k), 3)); L.push(q); };
+  for (const s of [-1, 1]) { put(new T.SphereGeometry(1, far ? 5 : lo ? 7 : 12, far ? 3 : lo ? 4 : 8).scale(.215, .2, .13).rotateZ(s * -.25).rotateY(s * .3).translate(s * .31, 0, .74), .012); if (!far) put(new T.SphereGeometry(1, lo ? 4 : 6, lo ? 3 : 5).scale(.055, .13, .07).rotateZ(s * .35).translate(s * .06, -.32, .85), .012); }
+  put(new T.SphereGeometry(1, far ? 5 : lo ? 7 : 10, far ? 3 : lo ? 4 : 6).scale(.31, .13, .16).translate(0, -.63, .7), .03); const nt = far ? 0 : lo ? 5 : 7; for (let i = 0; i < nt; i++) { const a = (i - (nt - 1) / 2) * (lo ? .36 : .28); for (const u of lo ? [0] : [-1, 1]) put(lo ? new T.PlaneGeometry(.085, .17) : new T.BoxGeometry(.062, .1, .05).translate(Math.sin(a) * .33, -.63 + u * .058, (lo ? .6 : .56) + Math.cos(a) * .31), .85); }
   return mergeGeometries(L);
 }
 
@@ -143,6 +144,13 @@ export function shroud(geo, gore) {
     float cr=pow(.5+.5*sin(an*9.+vO.y*15.+5.*b2.r),7.)+.8*pow(.5+.5*sin(an*17.-vO.y*11.+6.*b1.r),9.);cr*=.35+.65*vC;c*=1.-.40*cr*smoothstep(.9,.2,vO.y+.2);hgt=.0004*sin(an*37.+4.*b2.r)*smoothstep(-.75,-1.15,vO.y);
     float tie=smoothstep(.036,.022,abs(vO.y+1.19+.014*sin(vO.x*9.)));c=mix(c,vec3(.10,.072,.045)*(.55+.6*pow(.5+.5*sin(vO.x*70.+vO.y*110.),2.)),tie);c*=1.-.45*smoothstep(.10,.03,abs(vO.y+1.19))*(1.-tie);
     c*=1.-.35*smoothstep(.55,.0,ho)*step(.3,vO.z);c=mix(c,vec3(.10,.018,.014),smoothstep(.40,.02,ho+.3*(b1.r-.5))*step(.3,vO.z)*.85);
+    // Coarse thread standing out of the weave, a crooked seam sewn by hand, and the eye he sewed shut.
+    float s1=sin(vO.y*92.+3.*b1.r)*sin(an*31.+6.*b2.r),s2=sin(an*84.+3.*b1.g)*sin(vO.y*23.+6.*b2.g);c*=1.+.22*smoothstep(.45,.95,s1)+.20*smoothstep(.45,.95,s2)-.20*smoothstep(-.4,-.95,s1)-.16*smoothstep(-.4,-.95,s2);
+    if(vO.z>.05){float px=-.105+.035*sin(vO.y*5.+1.)+.012*sin(vO.y*17.),d=vO.x-px,ad=abs(d),on=smoothstep(-1.12,-1.04,vO.y),k=floor(vO.y/.105),q=vO.y/.105-k-.5+d*(3.4+1.6*sin(k*7.3))+.16*sin(k*3.1),L=.052+.014*sin(k*5.7);
+      c*=1.-on*(.62*smoothstep(.022,.002,ad)+.30*smoothstep(.10,.02,ad));hgt-=.0016*on*smoothstep(.03,.0,ad);
+      float th=on*smoothstep(.20,.10,abs(q))*smoothstep(L+.006,L-.004,ad);vec2 x=vec2(vO.x+.300,vO.y+.02);float X=min(abs(x.x*.8+x.y+.01*sin(x.x*40.)),abs(x.x*.9-x.y))*.74,R=max(abs(x.x),abs(x.y));
+      c*=1.-.55*smoothstep(.19,.02,length(x*vec2(.8,1.3)));float ex=smoothstep(.0145,.0085,X)*smoothstep(.118,.108,R);ex=max(ex,smoothstep(.0145,.0085,abs(x.x-.02))*smoothstep(.085,.075,abs(x.y+.01)));th=max(th,ex);
+      c=mix(c,vec3(.022,.016,.013)*(1.+1.4*pow(.5+.5*sin((vO.x+vO.y)*330.),2.)),th);hgt+=.0022*th;}
     float w=smoothstep(.02,.45,vM);c=mix(c,vec3(.030,.010,.009),smoothstep(.12,.80,vM)*.96);oR=mix(.90,.42,w);
     float dr=fr*smoothstep(.20,.05,abs(vO.x-.05+.05*sin(vO.y*7.))+.16*(b1.r-.5))*smoothstep(-1.28,-.80,vO.y)*step(vO.y,-.60);float bl=max(dr,smoothstep(.735,.765,b2.g+.20*(b1.r-.5)+.09*uGore)*smoothstep(.22,.40,length(vec2(vO.x,vO.y+.28))));c=mix(c,vec3(.125,.012,.010)*(.6+.7*b1.r),bl*.92);oR=mix(oR,.46,bl);diffuseColor.rgb=c;}` })); m.castShadow = true; m.breath = uB;
   for (let i = 0; i < p.count; i++) if (p.getZ(i) > .2) p.setZ(i, p.getZ(i) - .24 * Math.exp(-((p.getX(i) / .30) ** 2) - ((p.getY(i) + .69) / .24) ** 2)); // the lips stay behind the cloth

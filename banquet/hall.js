@@ -1,5 +1,6 @@
 // The cathedral: clustered piers, ribbed vaults, stained glass, a wall of skulls, the blood fountain and the king.
 import { MIRROR } from './mirror.js';
+import { Flock } from './lod.js';
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { canvas, tex, stroke, scrub, splat, paintMat, rr, pick, R, U } from './paint.js';
@@ -68,7 +69,7 @@ export function buildHall(S, M) {
   for (let k = 0; k < 6; k++) { const z0 = -21 + k * 7, z1 = z0 + 7; for (const x of [-7.6, 7.6]) rib([x, z0], [x, z1], .2); for (const [a, b] of spans) { rib([a, z0], [b, z1], .13); rib([b, z0], [a, z1], .13); boss.push([(a + b) / 2, SPR + RISE - .35, z0 + 3.5, b - a > 9 ? .55 : .3]); } }
   add(merge(ribs), mStone, 0);
   // Clustered piers.
-  const colG = [], capG = [], sk = [];
+  const colG = [], capG = [], sk = []; let skulls;
   for (const x of [-7.6, 7.6]) for (let z = -14; z <= 14; z += 7) {
     columns.push([x, z, .78]); colG.push(new T.CylinderGeometry(.42, .44, SPR, 12, 9, true).translate(x, SPR / 2, z));
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39, r = i % 2 ? .13 : .1; colG.push(new T.CylinderGeometry(r, r, SPR, 7, 9, true).translate(x + Math.cos(a) * .5, SPR / 2, z + Math.sin(a) * .5)); }
@@ -78,7 +79,8 @@ export function buildHall(S, M) {
   add(merge(colG), mStone); add(merge(capG), mPale);
   // Ossuary: courses of skulls along both aisles, under a blind arcade.
   for (const s of [-1, 1]) for (let r = 0; r < 3; r++) for (let z = -20.6 + (r % 2) * .19; z < 20.7; z += .385) sk.push([s * (HX - .16 - rr(0, .05)), .3 + r * .39, z, -s * 1.57 + rr(-.35, .35), rr(.185, .205)]);
-  { const g = skullGeo(10, 8), o = new T.InstancedMesh(g, mSkull, sk.length + boss.length), d = new T.Object3D(); [...sk, ...boss.map(b => [b[0], b[1], b[2], 0, b[3], 1.4])].forEach((l, i) => { d.position.set(l[0], l[1], l[2]); d.rotation.set(l[5] ?? rr(-.2, .1), l[3], rr(-.16, .16), 'YXZ'); d.scale.setScalar(l[4]); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.frustumCulled = false; S.add(o); }
+  { const d = new T.Object3D(), M = [...sk, ...boss.map(b => [b[0], b[1], b[2], 0, b[3], 1.4])].map(l => { d.position.set(l[0], l[1], l[2]); d.rotation.set(l[5] ?? rr(-.2, .1), l[3], rr(-.16, .16), 'YXZ'); d.scale.setScalar(l[4]); d.updateMatrix(); return d.matrix.clone(); });
+    skulls = new Flock(S, [skullGeo(20, 16), skullGeo(10, 8), skullGeo(9, 7)], [2.6, 9, 99], mSkull, M, m => { const [x, y, z] = [12, 13, 14].map(i => m.elements[i]); return y < 1.6 ? `${x < 0}${Math.floor(z / 3.5)}` : `c${Math.floor(x / 9)},${Math.floor(z / 11)}`; }); }
   const trim = [], arc = []; for (const s of [-1, 1]) { trim.push(box(.34, .14, HZ * 2, s * (HX - .14), 1.5, 0), box(.3, .12, HZ * 2, s * (HX - .12), .06, 0), box(.36, .16, HZ * 2, s * (HX - .16), 6.95, 0)); for (let i = 0; i < 36; i++) arc.push(frame(.82, 1.55, .13, .1).rotateY(-s * Math.PI / 2).translate(s * (HX - .02), 1.62, -20.4 + i * 1.166)); }
   add(merge(trim), mStone, 0); add(merge(arc), mPale, 0);
   // Stained glass, lit from outside.
@@ -187,6 +189,6 @@ export function buildHall(S, M) {
     const y = z == -4.4 ? -.78 : 0, st = [lathe([[.34, 0], [.34, .08], [.2, .14], [.07, .3], [.05, .9], [.12, 1.0], [.24, 1.08], [.24, 1.14], [.001, 1.14]], 8)]; for (let i = 0; i < 8; i++) st.push(spike(.018, .1, Math.cos(i * .785) * .23, 1.12, Math.sin(i * .785) * .23, 4)); add(merge(st).translate(x, y, z), mIron);
     tables.push([x, z, .22, .22]); const o = new T.Group(), k2 = new T.Mesh(skullGeo(44, 34), mRel); k2.scale.set(.21, .25, .23); k2.castShadow = true; o.add(k2); for (const s of [-1, 1]) { const e = new T.Mesh(eyeG, eyeM); e.position.set(s * .072, .0, .215); o.add(e); } o.position.set(x, y + 1.44, z); S.add(o); return o;
   });
-  return { lustres, mir: mu.uMir, floor, glass, statues, portraits, relics, rest: head.position.clone(), king, head, km, crown, rays, fs };
+  return { skulls, lustres, mir: mu.uMir, floor, glass, statues, portraits, relics, rest: head.position.clone(), king, head, km, crown, rays, fs };
 }
 const eyeG = new T.SphereGeometry(.022, 8, 6), eyeM = new T.MeshBasicMaterial({ color: new T.Color(3, 1.5, .3) }), mRel = paintMat({ color: '#d8c49a', col2: '#8a6524', s: 3, streak: .5, fleck: .03, vertexColors: true, rough: .4, emissive: '#1a0e02' });
