@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { U, rr, canvas } from './paint.js';
 import { HX, HZ, tables } from './hall.js';
-import { INTRO, RECALL } from './story.js';
+import { RECALL } from './story.js';
+import { look, readT } from './film.js';
 
 const ss = T.MathUtils.smootherstep, near = (a, b, k) => a + (b - a) * Math.min(1, k), v = new T.Vector3(), w = new T.Vector3(), m4 = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
 
@@ -22,11 +23,13 @@ export class Fire {
 export class Lustre {
   constructor(H) { this.H = H; this.L = H.lustres[1]; this.reset(); }
   reset() { this.t = -1; const o = this.L.o; o.visible = true; o.position.y = 6.9; o.rotation.set(0, 0, 0); this.L.rope.position.y = 0; this.L.rope.visible = true; this.vy = 0; this.down = false; const i = tables.indexOf(this.box); if (i >= 0) tables.splice(i, 1); this.H.fs.forEach((f, i) => { if (i >= this.L.f0 && i < this.L.f1) f.out = false; }); }
+  // As it lies when a kept night is taken up again.
+  fell(C) { this.t = this.t0 = 0; this.down = true; this.L.rope.visible = false; this.H.fs.slice(this.L.f0, this.L.f1).forEach(f => f.out = true); tables.push(this.box = [0, this.L.z, 1.75, 1.75]); this.update(3, C); }
   drop(C) { if (this.t < 0) { this.t = 0; C.music.hit('creak'); } }
   update(dt, C) {
     if (this.t < 0) return; const t = this.t += dt, o = this.L.o, st = C.st(), { me } = C, fl = this.H.fs.slice(this.L.f0, this.L.f1);
     if (t < 1.5) { o.rotation.z = .05 * Math.sin(t * 17) * t; o.rotation.x = .04 * Math.sin(t * 13) * t; st.shake = Math.max(st.shake || 0, .05 * t); }
-    else if (!this.down) { this.vy -= 9.8 * dt; o.position.y += this.vy * dt; o.rotation.z += dt * .28; this.L.rope.visible = false; if (o.position.y < .55) { o.position.y = .55; this.down = true; this.t0 = t; fl.forEach(f => f.out = true); C.music.hit('crash'); C.music.hit('thunder'); st.flash = .8; const d = Math.hypot(me.x, me.z - this.L.z); st.shake = Math.max(st.shake || 0, 1.6 / (1 + d * .16)); for (let i = 0; i < 6; i++) C.sparks(rr(-1.6, 1.6), .5, this.L.z + rr(-1.6, 1.6), 26); tables.push(this.box = [0, this.L.z, 1.75, 1.75]); if (d < 2.3) { st.wounds = (st.wounds || 0) + 1; st.gore = .8; C.music.hit('gore'); me.x += (me.x < 0 ? -1 : 1) * 1.6; C.say('쇳덩이가 어깨를 스치고 떨어졌다.', 4000); } else C.say('샹들리에를 묶은 사슬이 잘려 있었다. 누군가 톱으로 썰어 둔 것이다.', 5500); } }
+    else if (!this.down) { this.vy -= 9.8 * dt; o.position.y += this.vy * dt; o.rotation.z += dt * .28; this.L.rope.visible = false; if (o.position.y < .55) { o.position.y = .55; this.down = true; this.t0 = t; fl.forEach(f => f.out = true); C.music.hit('crash'); C.music.hit('thunder'); st.flash = .8; const d = Math.hypot(me.x, me.z - this.L.z); st.shake = Math.max(st.shake || 0, 1.6 / (1 + d * .16)); for (let i = 0; i < 6; i++) C.sparks(rr(-1.6, 1.6), .5, this.L.z + rr(-1.6, 1.6), 26); tables.push(this.box = [0, this.L.z, 1.75, 1.75]); if (d < 2.3 && !st.safe) { st.wounds = (st.wounds || 0) + 1; st.gore = .8; C.music.hit('gore'); me.x += (me.x < 0 ? -1 : 1) * 1.6; C.say('쇳덩이가 어깨를 스치고 떨어졌다.', 4000); } else C.say('샹들리에를 묶은 사슬이 잘려 있었다. 누군가 톱으로 썰어 둔 것이다.', 5500); } }
     else { const u = t - this.t0, e = Math.exp(-u * 3.4); o.position.y = .34 + .30 * Math.abs(Math.cos(u * 9)) * e; o.rotation.z = .34 * (1 - e) + .1 * Math.sin(u * 17) * e; o.rotation.x = -.10 * (1 - e) + .08 * Math.sin(u * 13) * e; }
     if (!this.down) fl.forEach((f, i) => { f.position.y = (f.y0 ??= f.position.y) + o.position.y - 6.9; });
   }
@@ -51,35 +54,8 @@ export class Dawn {
   set(k, dt = 0) { this.m.visible = this.s.visible = k > .001; const o = Math.min(1, Math.max(.004, k)), b = 1.15 + 1.6 * Math.max(0, k - 1); this.m.scale.x = o; this.tx.repeat.x = o; this.tx.offset.x = .5 - o / 2; this.m.material.color.setRGB(b, b, b * 1.06); this.l.intensity = 230 * k; if (k > 0) { for (let i = 0; i < this.N; i++) { this.p[i * 3 + 2] -= dt * (1.1 + (i % 5) * .3); this.p[i * 3 + 1] -= dt * (.35 + (i % 3) * .15); this.p[i * 3] += Math.sin(i + this.p[i * 3 + 2]) * dt * .3; if (this.p[i * 3 + 1] < 0 || this.p[i * 3 + 2] < HZ - 10) { this.p[i * 3 + 2] = HZ - .5; this.p[i * 3 + 1] = rr(.5, 5); this.p[i * 3] = rr(-1.8, 1.8); } } this.s.geometry.attributes.position.needsUpdate = true; } }
 }
 
-const look = (cam, px, py, pz, x, y, z, roll = 0) => { cam.position.set(px, py, pz); m4.lookAt(v.set(px, py, pz), w.set(x, y, z), up); cam.quaternion.setFromRotationMatrix(m4); if (roll) cam.rotateZ(roll); };
-const AX = -3.0; // where she stands, clear of what will fall later
-const CUT = [0, 5.2, 11, 17], KILL = 25.4, OPEN = 28.2; export const INTRO_END = 31.5;
-// Four shots, then the reason you are here dies in front of you.
-export class Intro {
-  constructor(C) { this.C = C; const st = C.st(), g = this.g = st.first; this.t = 0; this.n = -1; this.fl = 0; g.f0 ??= g.f; g.f = () => [AX, 0, 13.4, 0]; g.o.position.set(AX, 0, 13.4); g.o.rotation.set(0, 0, 0); g.ft = null; }
-  // Returns true when the player may open their eyes.
-  update(dt) {
-    const { C, g } = this, { cam, P, X, music } = C, st = C.st(), t = this.t += dt, u = P.u, n = t < CUT[1] ? 0 : t < CUT[2] ? 1 : t < CUT[3] ? 2 : 3, k = t - CUT[n], L = (CUT[n + 1] ?? KILL) - CUT[n], q = ss(k / L, 0, 1);
-    const L0 = C.pts[0]; if (n != this.n) { this.n = n; C.say(INTRO[n], 0); L0.position.set(...[[0, 6.6, 13.8], [0, 6.6, 13.8], [-2.6, 2.5, 16.2], [AX + 1.5, 2.7, 15.3]][n]); L0.i0 = [60, 60, 34, 17][n]; } u.fade.value = n < 3 ? Math.max(1 - k * 1.4, ss(k, L - .5, L)) : t > 27.4 ? 1 : Math.max(0, 1 - k * 1.4); u.dof.value = this.back ? Math.max(0, 1 - Math.max(0, t - OPEN - .8) / 1.6) : 1;
-    if (n == 0) { look(cam, -3.4 + 1.2 * q, 3.6 + 1.5 * q, -10.6 - 1.6 * q, 0, 6.5, -17.4, -.05); u.foc.value = 8.4 - 1.8 * q; }
-    if (n == 1) { const a = C.G()[4].o.position, b = C.G()[5].o.position, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, l = Math.hypot(x, z - 2) || 1, dx = -x / l, dz = (2 - z) / l; look(cam, x + dx * 2.5 + dz * (1.1 - 2.0 * q), Math.max(1.35, C.ground(x, z) + 1.35), z + dz * 2.5 - dx * (1.1 - 2.0 * q), x, 1.45, z, .03); u.foc.value = 2.5; }
-    if (n == 2) { look(cam, -2.2 + 2.0 * q, 1.0 + .7 * q, 15.4 + 1.5 * q, .1, 2.4 - .3 * q, HZ, .04 * (1 - q)); u.foc.value = 4.6 - 1.2 * q; if (k > 2.2 && !this.kn) { this.kn = 1; music.hit('knock'); st.shake = .15; } }
-    if (n == 3) {
-      const e = ss(t, 17, 22.5); look(cam, AX + .35 - .3 * e, 1.62, 16.6 - 1.15 * e, AX, 1.60, 13.4); u.foc.value = 3.1 - 1.15 * e; st.speak = t < 21.6 ? g : null;
-      if (t > 21.8 && !this.stop) { this.stop = 1; music.on = false; music.hit('stop'); music.hit('knock'); st.black = 1; C.say('', 1); X.shadow.visible = true; X.shadow.position.set(AX + .1, 0, 11.4); X.shadow.rotation.set(0, 0, 0); X.fig.ft = null; X.kn.position.y = 1.2; }
-      if (this.stop) { const s = ss(t, 23.0, 24.6); X.shadow.position.z = 11.4 + 1.25 * s; X.kn.position.y = 1.2 + .75 * ss(t, 24.3, 24.9) - 1.0 * ss(t, KILL - .12, KILL); const F = [22.9, 24.2, KILL, 26.4]; if (this.fl < 4 && t > F[this.fl]) { this.fl++; st.flash = 1.1; music.hit('thunder'); if (this.fl == 2) music.hit('shriek'); } }
-      if (t > KILL && !this.kill) { this.kill = 1; this.done(); st.gore = .9; st.shake = 1.1; }
-    }
-    if (t > 27.6 && !this.back) this.wake(); if (t > OPEN) { u.fade.value = 0; u.lid.value = 1 - ss(t, OPEN, OPEN + 1.1) * .7 + .55 * ss(t, OPEN + 1.1, OPEN + 1.4) * (1 - ss(t, OPEN + 1.4, OPEN + 1.8)) - .3 * ss(t, OPEN + 1.6, OPEN + 2.4); if (u.lid.value < .02) u.lid.value = 0; }
-    return t > INTRO_END;
-  }
-  done() { const { C, g } = this; if (g.dead) return; g.f = g.f0; C.die(g, 'head'); }
-  wake() { const { C } = this, st = C.st(); this.back = 1; C.say('', 1); C.X.shadow.visible = false; st.black = 0; st.gore = 0; st.speak = null; C.P.u.dof.value = 0; C.music.on = true; C.pts[0].position.set(0, 6.6, 13.8); C.pts[0].i0 = 60; C.music.hit('match'); this.eye = 1; }
-  skip() { if (this.t < 27.5) { const { C } = this; this.stop = this.kill = 1; this.fl = 4; this.done(); C.X.update(1.2); for (let i = 0; i < 30; i++) C.X.update(.2); C.X.p.fill(-50); C.st().flash = 0; C.P.u.fade.value = 1; this.t = OPEN - .05; if (!this.back) this.wake(); } }
-}
-
 // What the papers bring back: the door from the inside, at a child's height, and the waltz going on behind the wall.
-const RC = [0, 5.4, 10.6, 15.8, 20.4];
+const RC = [0]; for (const [i, l] of RECALL.entries()) RC.push(RC[i] + Math.max(4.8, readT(l) + .9));
 export class Recall {
   constructor(C) { this.C = C; const st = C.st(); this.t = 0; this.n = -1; this.k = 0; this.f0 = st.fire; this.hand = 0; this.me = false; this.B = C.G().filter(g => g.beast).map(g => ({ g, p: g.o.position.clone(), r: g.o.rotation.y })); C.music.rate = .72; C.music.hit('knock'); }
   update(dt) {
@@ -92,6 +68,7 @@ export class Recall {
     if (n == 3) { me.pitch = near(me.pitch, -.16, dt * 3); u.foc.value = .55 + 3 * ss(k, 2.2, 4.2); }
     if (t > RC[4]) { u.fade.value = u.dof.value = 0; return true; } return false;
   }
+  next() { if (this.t - RC[this.n] > .8) this.t = Math.max(this.t, RC[this.n + 1] - .4); }
   home() { if (this.me) return; const { C } = this; this.me = true; this.hand = 0; C.st().fire = this.f0; C.st().mash = 0; C.music.rate = 1; this.B.forEach(({ g, p, r }) => { g.o.visible = true; g.o.position.copy(p); g.o.rotation.set(0, r, 0); g.ft = null; }); }
   skip() { this.home(); this.n = 3; this.t = RC[4]; this.C.say(RECALL[3], 5000); }
 }

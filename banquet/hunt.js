@@ -16,7 +16,7 @@ export const LEVEL = n => n >= 6 ? 2 : n >= 3 ? 1 : 0;
 export function start(C, chase = false) {
   const st = C.st(), lv = LEVEL(st.dead), p = C.X.shadow.position; st.air = 1; st.gasp = 0; C.X.shadow.visible = true;
   st.hunt = { t: 0, lv, dur: [9, 15, 20][lv], x: p.x, z: p.z, y: p.y, h: C.X.shadow.rotation.y, v: 0, mode: 'seek', gx: p.x, gz: p.z, wait: .6, lost: 0, flash: rnd(1.5, 3), word: rnd(2, 4), scrape: .5, stun: 0, seen: 0 };
-  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!st.taught) { st.taught = 1; C.say('그가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 ' + (C.touch ? '아래 붉은 버튼을 꾹 눌러 숨을 참아라.' : '숨을 참아라.'), 7500); }
+  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!(st.tip ??= {}).hunt) { st.tip.hunt = 1; C.say('그가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 ' + (C.touch ? '둥근 버튼을 꾹 눌러 숨을 참아라.' : '스페이스를 눌러 숨을 참아라.'), 7500); }
 }
 function goal(C, o) { // somewhere to search: often near the player, never exactly right
   const { me } = C, e = o.lv == 2 ? 3 : 4.4; if (Math.random() < .62) { o.gx = me.x + rnd(-e, e); o.gz = me.z + rnd(-e, e); } else { const c = columns[Math.random() * columns.length | 0]; o.gx = c[0] + rnd(-1.6, 1.6); o.gz = c[1] + rnd(-1.6, 1.6); }
@@ -76,7 +76,7 @@ function fight(C, dt) {
   const a = Math.atan2(o.x - me.x, o.z - me.z), D = 1.0 - .10 * M.clamp(press0(f), 0, 1) + .03 * Math.sin(f.t * 13), u = M.clamp(f.n / f.need, 0, 1), press = f.t / f.dur; o.x = near(o.x, me.x + Math.sin(a) * D, dt * 10); o.z = near(o.z, me.z + Math.cos(a) * D, dt * 10); o.h = a + Math.PI; o.v = 0; place(C, o, dt);
   me.yaw += wrap(a + Math.PI - me.yaw) * Math.min(1, dt * 11); me.pitch = near(me.pitch, .10 + .05 * Math.sin(f.t * 9), dt * 8); X.kn.position.y = near(X.kn.position.y, 1 + .9 * M.clamp(.35 + press * .75 - u * .8 + .05 * Math.sin(f.t * 21), 0, 1), dt * 8); st.shake = Math.max(st.shake || 0, .16 + .22 * f.k); if (Math.random() < dt * 1.6) st.flash = Math.max(st.flash, .7);
   if (f.n >= f.need) {
-    st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.wounds = (st.wounds || 0) + 1; st.gore = Math.max(st.gore, .62); C.HD.bl.value = Math.min(1, C.HD.bl.value + .4); o.mode = 'seek'; o.stun = 3.6; o.wait = 1.4; st.sus = 20; o.dur = Math.min(o.dur, o.t + 7 + 3 * o.lv); o.numb = 6; music.tense = 1; music.hit('gore'); music.hit('shove');
+    st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.wounds = (st.wounds || 0) + 1; st.gore = Math.max(st.gore, .62); C.HD.bl.value = Math.min(1, C.HD.bl.value + .4); o.mode = 'seek'; o.stun = 4.4; o.wait = 1.8; st.sus = 10; o.dur = Math.min(o.dur, o.t + 7 + 2.5 * o.lv); o.numb = 8; music.tense = 1; music.hit('gore'); music.hit('shove');
     const E = st.c.evidence.slice(2).filter(e => !st.ev.includes(e[1])), e = E[Math.random() * E.length | 0], [hat] = X.killerId; if (e) { C.learn('ev', e[1]); const m = /가면/.test(e[1]) ? TORN.face : /연미복/.test(e[1]) ? TORN.coat : TORN.hat[hat]; C.say(`뿌리쳤다. ${m}. 살인자의 흔적: ${e[1]}. 달아나라.`, 5200); } else C.say('뿌리쳤다. 달아나라.', 3000);
   } else if (f.t > f.dur && st.c.motive == 1 && !st.spared) { st.spared = 1; st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.sus = 0; o.mode = 'seek'; o.stun = 5; o.wait = 9; o.numb = 9; o.dur = o.t + 4.4; music.tense = 0; music.hit('stop'); C.learn('past', SPARE[1]); C.say(SPARE[0], 7000);
   } else if (f.t > f.dur) { st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); C.lose('hunted'); }

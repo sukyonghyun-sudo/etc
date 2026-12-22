@@ -1,4 +1,5 @@
 import { BEAT } from './motion.js';
+import { OPT } from './ui.js';
 // Every sound is a recording (sounds/all.bin, see CREDITS.md): real strings for the waltz, real stone, cloth, breath and glass for the rest.
 // Only the bell and the echo of the nave are computed.
 const A = (n, k) => Array.from({ length: k }, (_, i) => n + (i + 1)), rnd = (a, b) => a + Math.random() * (b - a), st2 = n => Math.pow(2, n / 12), cl = v => Math.max(-1, Math.min(1, v || 0));
@@ -13,17 +14,20 @@ export class Music {
     this.pack = fetch('./sounds/all.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound', e.message); return null; });
   }
   start() {
-    if (this.ac) { this.touch(); this.m.gain.value = .5; return; } if (!this.build()) return; this.unpack(); setInterval(() => this.tick(), 40);
+    if (this.ac) { this.touch(); this.level(); return; } if (!this.build()) return; this.unpack(); setInterval(() => this.tick(), 40);
     // Put away or locked, a phone takes the sound device from the page, and may hand back one that says it runs and stays silent.
     // So: ask for it again on return, and on the first touch after that build a new one wherever the old cannot be trusted.
     const back = () => { if (!document.hidden && this.away) this.ac.resume().catch(() => {}); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { this.away = true; this.ac.suspend().catch(() => {}); } else back(); }); addEventListener('pagehide', () => { this.away = true; }); for (const e of ['pageshow', 'focus']) addEventListener(e, back);
     for (const e of ['touchend', 'mousedown', 'keydown', 'click']) addEventListener(e, () => this.touch(), true);
   }
+  // Loudness: `k` is the scene's own wish, the rest is the player's.
+  level(k = 1) { this.k = k; if (!this.m) return; this.m.gain.value = .62 * k * (this.dk ?? 1) * OPT.vol; this.od.gain.value = 2.35 * OPT.mus; this.ow.gain.value = 1.55 * OPT.mus; }
+  duck(k) { this.dk = k; this.level(this.k); }
   // Called from inside a tap or key press, the only moment a phone lets sound begin.
   touch() {
     if (document.hidden) return; const now = performance.now(), dead = now - this.moved > 700, st = this.ac.state;
-    if (this.ready && (st == 'closed' || this.away && (IOS || dead) || dead && now - (this.asked ?? now) > 700)) { const old = this.ac, v = this.m.gain.value; this.build(); this.m.gain.value = v; if (old.state != 'closed') old.close().catch(() => {}); this.asked = null; }
+    if (this.ready && (st == 'closed' || this.away && (IOS || dead) || dead && now - (this.asked ?? now) > 700)) { const old = this.ac; this.build(); if (old.state != 'closed') old.close().catch(() => {}); this.asked = null; }
     else if (dead) this.asked ??= now; else this.asked = null;
     this.away = false; if (this.ac.state != 'running') this.ac.resume().catch(() => {});
   }
@@ -34,7 +38,7 @@ export class Music {
     const sat = ac.createWaveShaper(), W = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i / 512 - 1) * 1.6, a = Math.abs(x); W[i] = Math.sign(x) * (a < .6 ? a : .6 + .33 * Math.tanh((a - .6) / .33)); } sat.curve = W; const pre = ac.createGain(); pre.gain.value = 1 / 1.6; m.connect(cp).connect(pre).connect(sat).connect(ac.destination); // nothing ever clips
     const cv = this.rv = ac.createConvolver(), w = ac.createGain(); if (this.ir?.sampleRate != ac.sampleRate) this.ir = this.nave(); cv.buffer = this.ir; w.gain.value = .5; cv.connect(w).connect(m);
     // The orchestra plays at the far end of the hall, so it is softer and duller than what happens beside you.
-    const o = this.orch = ac.createBiquadFilter(), od = ac.createGain(), ow = ac.createGain(); o.type = 'lowpass'; o.frequency.value = 5200; od.gain.value = 1.9; ow.gain.value = 1.25; o.connect(od).connect(m); o.connect(ow).connect(cv);
+    const o = this.orch = ac.createBiquadFilter(), od = ac.createGain(), ow = ac.createGain(); o.type = 'lowpass'; o.frequency.value = 5200; this.od = od; this.ow = ow; this.level(this.k); o.connect(od).connect(m); o.connect(ow).connect(cv);
     this.next = this.tn = ac.currentTime + .1; this.mur = this.fb = null; this.nf = []; this.ct = -1; this.moved = performance.now(); return true;
   }
   async unpack() {
@@ -82,7 +86,7 @@ export class Music {
   }
   // Under the dark: 1 is low strings that never resolve, 2 is running. Three knocks of the old door keep time in both.
   dread() {
-    const now = this.ac.currentTime; if (!this.tense) { this.tn = now + .05; this.ti = 0; return; } const room = { to: this.m, wet: .5 };
+    const now = this.ac.currentTime; if (!this.tense || !(this.ti >= 0)) { this.tn = now + .05; this.ti = 0; if (!this.tense) return; } if (this.tn < now - .5) this.tn = now; const room = { to: this.m, wet: .5 };
     while (this.tn < now + .15) {
       const t = this.tn, i = this.ti++;
       if (this.tense == 1) {
@@ -122,6 +126,8 @@ export class Music {
     if (!this.live) return; const a = this.ac, t = a.currentTime + .02, P = (k, o) => this.play(k, { t, ...o });
     if (kind == 'get') [74, 81, 86, 93].forEach((n, i) => this.note('h', n, t + i * .085, 1.6, .5 - i * .08, { to: this.m, wet: .7 }));
     if (kind == 'warn' || kind == 'knock') for (let i = 0; i < 3; i++) { const q = t + .05 + i * .46 + rnd(-.012, .012); this.play('door', { t: q, v: .95, rate: .74, hi: 2600, wet: .9, vary: .02 }); this.play('hit1', { t: q, v: .55, rate: .62, hi: 420, wet: .6, vary: .02 }); } // three knocks on the old door
+    if (kind == 'tick') { P('hit1', { v: .34, rate: .62, hi: 900, wet: .7 }); }
+    if (kind == 'door') P('door', { v: .9, rate: .8, hi: 2200, wet: .5, vary: .04 });
     if (kind == 'grunt') { P(EFFORT, { v: .5, rate: 1.02, wet: .15 }); P('meat1', { v: .28, rate: .8, hi: 1600, wet: .1 }); }
     if (kind == 'grab') { P('hit2', { v: .9, wet: .3 }); P('meat2', { v: .5, rate: .8 }); P('groan2', { v: .30, rate: .72, hi: 1500, wet: .3 }); }
     if (kind == 'shove') { P('hit3', { v: .8 }); P('fall1', { t: t + .10, v: .5 }); P(STEP, { t: t + .22, v: .5 }); P(STEP, { t: t + .40, v: .4 }); }

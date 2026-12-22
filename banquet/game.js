@@ -8,22 +8,24 @@ import { buildGuests, setPeople } from './guests.js';
 import { BEAT } from './motion.js';
 import { Prints } from './detail.js';
 import { setFlesh } from './flesh.js';
-import { FOLK, BELL, MOTIVES, ACTS, END, TITLE } from './story.js';
+import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, FRAMED } from './story.js';
+import { opening, hunted, burning, framed, showLetter, readT } from './film.js';
+import * as UI from './ui.js';
 import { start as startHunt, update as hunt, mash, LEVEL } from './hunt.js';
-import { Fire, Lustre, Dawn, Intro, Recall } from './stage.js';
-import { makeCase, josa, HAT, FACE, COAT, HAND, SCENT } from './case.js';
+import { Fire, Lustre, Dawn, Recall } from './stage.js';
+import { makeCase, josa, HAND, SCENT } from './case.js';
 import { Gore, STYLE } from './gore.js';
 import { Music } from './music.js';
 
 self.createImageBitmap = undefined; // makes GLTFLoader decode textures through <img>, which strict page policies allow
-const $ = i => document.getElementById(i), TAU = Math.PI * 2;
+const { $, OPT } = UI, TAU = Math.PI * 2;
 // A phone with a pen calls itself a fine pointer, so the first finger on the screen settles it.
 let touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/.test(navigator.userAgent); document.documentElement.classList.toggle('touch', touch); addEventListener('pointerdown', e => { if (e.pointerType != 'mouse' && !touch) { touch = true; document.documentElement.classList.add('touch'); } }, true);
 const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); document.body.prepend(r.domElement);
 r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
 const S = new T.Scene(); S.background = new T.Color('#030306'); S.fog = new T.FogExp2('#0b0c14', .017);
 const cam = new T.PerspectiveCamera(70, 1, .08, 90), P = new Lens(r), music = new Music();
-let q = touch ? .8 : 1; const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, touch ? 1.6 : 1.25) * q; r.setPixelRatio(d); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 82 : 68; cam.updateProjectionMatrix(); P.size(w * d | 0, h * d | 0, touch || q < .8 ? 2 : 4); P.u.hi.value = q < .62 ? 0 : 1; }; addEventListener('resize', size); size();
+let q = touch ? .8 : 1, redraw = 0; const size = () => { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, touch ? 1.6 : 1.25) * q; redraw = 2; r.setPixelRatio(d); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 82 : 62; cam.updateProjectionMatrix(); P.size(w * d | 0, h * d | 0, touch || q < .8 ? 2 : 4); P.u.hi.value = q < .62 ? 0 : 1; }; addEventListener('resize', size); size();
 
 const sky = new T.HemisphereLight('#6f7fae', '#2a1a14', .2); S.add(sky);
 const sun = new T.SpotLight('#9fb4e8', 520, 60, 1.0, .8, 1.6); sun.position.set(5, 24, 13); sun.target.position.set(-1, 0, -2); sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048); sun.shadow.camera.near = 8; sun.shadow.camera.far = 50; sun.shadow.bias = -.0008; sun.shadow.normalBias = .04; S.add(sun, sun.target);
@@ -31,8 +33,8 @@ const pts = [['#ff9a52', 60, 0, 6.6, 13.8, 18], ['#ff9a52', 68, 0, 6.6, -3.5, 18
 let HD; const LAMP = [[0, 7, 13.8, .026], [0, 7, -3.5, .026], [-11, 4.5, 0, .010], [11, 4.5, 0, .010], [-11, 4.5, 7, .008], [11, 4.5, -7, .008], [0, 0, 0, .0016]].map(l => ({ p: new T.Vector3(l[0], l[1], l[2]), k: l[3], k0: l[3], c: new T.Color('#ffa050') }));
 // Candles live and die together; the lantern is the player's own.
 function lamps(dt) {
-  const D = st.dark, fz = st.phase == 'freeze' && st.mode == 'play' || !!st.black; const rc = st.mode == 'recall' ? SET.recall : null; HD.show = (st.mode == 'play' || rc || st.mode == 'intro' && SET.intro?.eye) && !st.noHand ? 1 : 0; HD.update(dt, { t: st.t, speed: me.sp || 0, bob: me.bob || 0, talk: st.talk || st.book, dark: fz, hide: fz && !st.fight || st.doc || rc && !rc.me, fight: st.fight || rc && rc.hand > .2, mash: st.mash });
-  { let d = 9; for (const g of G) if (!g.dead && g.o.visible) { const p = g.o.position, x = p.x - me.x, z = p.z - me.z, l = Math.hypot(x, z); if (l < d && -Math.sin(me.yaw) * x - Math.cos(me.yaw) * z > .3 * l) d = l; } st.prox = near(st.prox ?? 1, T.MathUtils.clamp((d - .3) / 2.6, .30, 1), dt * 5); HD.spot.intensity *= st.prox; HD.fill.intensity *= .4 + .6 * st.prox; }
+  const D = st.dark, fz = st.phase == 'freeze' && st.mode == 'play' || !!st.black; const rc = st.mode == 'recall' ? SET.recall : null; HD.show = (st.mode == 'play' || rc || st.film?.pov || st.held) && !st.noHand ? 1 : 0; HD.update(dt, { t: st.t, speed: me.sp || 0, bob: me.bob || 0, talk: st.talk || st.book, dark: fz, hide: fz && !st.fight || st.doc || rc && !rc.me, fight: st.fight || rc && rc.hand > .2, held: st.held, mash: st.mash });
+  { let d = 9; for (const g of G) if (!g.dead && g.o.visible) { const p = g.o.position, x = p.x - me.x, z = p.z - me.z, l = Math.hypot(x, z); if (l < d && -Math.sin(me.yaw) * x - Math.cos(me.yaw) * z > .3 * l) d = l; } st.prox = near(st.prox ?? 1, T.MathUtils.clamp((d / 2.9) ** 1.7, .10, 1), dt * 5); HD.spot.intensity *= st.prox; HD.fill.intensity *= .4 + .6 * st.prox; }
   st.lit = near(st.lit ?? 1, fz ? .0 : 1, dt * (fz ? 7 : 1.6)); const L = st.lit; const Q = st.fire, fk = .82 + .18 * Math.sin(st.t * 9.1) * Math.sin(st.t * 5.3); pts.forEach((p, i) => { p.intensity = p.i0 * L * (.94 + .06 * Math.sin(st.t * 5 + i * 2) * Math.sin(st.t * 2.3 + i)) * (i == 0 && SET?.lustre.down && !st.mob ? .12 : 1); if (i > 1) { p.intensity += 46 * Q * fk * (.55 + .45 * L); p.position.y = 4.6 - 2.4 * Q; p.color.set('#ff8c44').lerp(red, Q * .12); } }); LAMP.forEach((l, i) => { l.k = i < 6 ? l.k0 * L * (i == 0 && SET?.lustre.down ? 0 : 1) + (i > 1 ? .03 * Q * fk : 0) : HD.k * l.k0; }); LAMP[6].p.copy(HD.p);
   H.fs.forEach((f, i) => { const u = f.out ? 0 : Math.max(0, L * 1.35 - .35 * ((i * 37 % 17) / 17)); f.visible = u > .03; f.scale.set(f.w0 ??= f.scale.x, f.w0 * u * (1.9 + .35 * Math.sin(st.t * 7 + i * 2.1) * Math.sin(st.t * 3.1 + i)), 1); });
   S.environmentIntensity = (.42 * L + .05) + .5 * st.flash; H.mir.value = .25 + .9 * L + 2 * st.flash; sky.intensity = .20 + .5 * D + 1.5 * st.flash; sun.intensity = 520 * (1 + .9 * D + 4.6 * st.flash); P.u.expo.value = near(P.u.expo.value, 1 + 1.1 * D, dt * 2);
@@ -44,21 +46,31 @@ fg.setAttribute('position', new T.BufferAttribute(fpos, 3)); fg.setAttribute('co
 let H, G, X, SET, shards = [], st, READY = false;
 const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
-function reset() {
+// `S0`: a night kept from before, or nothing for a new one.
+function reset(S0) {
   st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 48, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
-  Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); $('got').innerHTML = '<svg viewBox="0 0 32 38"><path d="M16 2C6 2 2 9 3 17c.4 4 3 5 4 8l1 6q8 5 16 0l1-6c1-3 3.600-4 4-8C30 9 26 2 16 2Z"/><path d="M7 15q5-4 7 1-1 5-5 4-3-1-2-5ZM25 15q-5-4-7 1 1 5 5 4 3-1 2-5ZM16 21l-2 4h4ZM12 28v5M16 29v5M20 28v5" stroke-width="1.4"/></svg>'.repeat(5);
-  for (const k of ['fade', 'lid', 'dof', 'rush', 'fear', 'burn', 'gore']) P.u[k].value = 0; S.fog.color.set('#0b0c14'); if (SET) { SET.fire.set(0); SET.lustre.reset(); SET.dawn.set(0); HD.bl.value = 0; } for (const i of ['act', 'talk', 'book', 'doc', 'air']) $(i).classList.add('off'); $('dead').textContent = ''; if (!X) return;
-  X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); if (music.m) music.m.gain.value = .5; const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
-  const first = D.pop(); const g0 = G[first.id]; if (g0.f0) g0.f = g0.f0; st.c = makeCase(L, D); st.c.P[first.id] = {}; st.killer = G[st.c.killer]; X.cloak(st.killer, st.c.P[st.c.killer].hand); X.killerId = st.killer.id; st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
+  Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); UI.skulls(0); UI.refresh(); $('nb').classList.remove('new');
+  for (const k of ['fade', 'lid', 'dof', 'rush', 'fear', 'burn', 'gore']) P.u[k].value = 0; S.fog.color.set('#0b0c14'); if (SET) { SET.fire.set(0); SET.lustre.reset(); SET.dawn.set(0); HD.bl.value = 0; } for (const i of ['talk', 'book', 'doc', 'say', 'big', 'card', 'fin']) $(i).classList.add('off'); prompt(''); $('eye').classList.remove('on'); $('dead').textContent = ''; if (!X) return;
+  X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); music.level(); const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
+  const first = D.pop(); const g0 = G[first.id]; if (g0.f0) g0.f = g0.f0; st.c = S0?.c ?? makeCase(L, D); st.c.P[first.id] ??= {}; st.killer = G[st.c.killer]; X.cloak(st.killer, st.c.P[st.c.killer].hand); X.killerId = st.killer.id; st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
+  if (S0) restore(S0);
+}
+// The night as it stood when the candles were last lit.
+const KEEP = ['got', 'left', 'dead', 'wrong', 'mark', 'know', 'hear', 'past', 'ev', 'ws', 'claims', 'bodies', 'docs', 'fire', 'act', 'wounds', 'time', 'recalled', 'spared', 'sus', 'asked', 'read', 'hw', 'taught', 'framed', 'tip'];
+function save() { if (st.mode != 'play' || st.phase != 'dance' || st.hunt || st.fight || st.dead >= MAXD) return; const o = { v: 1, c: { ...st.c, name: undefined }, me: [me.x, me.z, me.yaw], on: shards.map(s => s.on), down: SET.lustre.down, B: G.filter(g => g.dead).map(g => [g.i, g.style, g.spot.x, g.spot.z, g.spot.r, g.seen ? 1 : 0, g.ev, g.spot.y0 ?? null]) }; for (const k of KEEP) o[k] = st[k]; UI.store.set('night', o); }
+const forget = () => UI.store.set('night', null);
+function restore(o) {
+  for (const k of KEEP) if (o[k] !== undefined) st[k] = o[k]; st.left = Math.max(st.left, 26); [me.x, me.z, me.yaw] = o.me; o.on.forEach((v, i) => { shards[i].on = v; shards[i].o.visible = v; }); UI.skulls(st.got); tickWorld(0, 1);
+  for (const [i, style, x, z, r, seen, ev] of o.B) { const g = G[i]; g.o.position.set(x, Math.max(-.72, ground(x, z)), z); g.o.rotation.set(0, r, 0); X.kill(g, style); g.seen = !!seen; g.ev = ev; if (g.cup) g.cup.visible = false; } for (let i = 0; i < 40; i++) X.update(.2); X.p.fill(-50); $('dead').textContent = `희생자 ${st.dead}명`; music.decay = Math.min(1, st.dead * .13); if (o.down || st.dead >= 3) SET.lustre.fell(C); st.act = Math.max(st.act, actNo()); UI.unread(st);
 }
 let bigT, sayT; const big = (s, ms = 1800) => { $('big').textContent = s; $('big').classList.remove('off'); clearTimeout(bigT); if (ms) bigT = setTimeout(() => $('big').classList.add('off'), ms); };
 const say = (s, ms = 6500) => { $('say').textContent = s; $('say').classList.remove('off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => $('say').classList.add('off'), ms); };
 
 // Input
-const K = {}; addEventListener('keydown', e => { K[e.code] = 1; if (e.repeat) return; if (e.code == 'KeyE' || e.code == 'Space' && (st?.fight || /intro|recall|mob|slain/.test(st?.mode))) act(); if (e.code == 'KeyQ') book(); if (e.code == 'Escape') closeAll(); if (/Arrow|Space/.test(e.code) && st?.mode == 'play') e.preventDefault(); }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
-const cv = r.domElement, mv = { x: 0, y: 0 }, ptr = {}; const turn = (dx, dy, k) => { if (st.fight) return; me.yaw -= dx * k; me.pitch = T.MathUtils.clamp(me.pitch - dy * k, -1.1, 1.25); };
+const K = {}; addEventListener('keydown', e => { K[e.code] = 1; if (e.repeat) return; if (UI.paused()) { if (/Escape|KeyP/.test(e.code)) UI.resume(); return; } if (e.code == 'KeyP') return UI.pause(); if (e.code == 'KeyE' || e.code == 'Space' && (st?.fight || /recall|mob|slain/.test(st?.mode))) act(); if (e.code == 'Space' && (st?.film || st?.cap)) tapped(); if (e.code == 'KeyQ') st?.book ? closeAll() : book(); if (e.code == 'Escape') st?.doc ? $('dx').onclick() : st?.talk || st?.book ? closeAll() : UI.pause(); if (/Arrow|Space/.test(e.code) && st?.mode == 'play') e.preventDefault(); }); addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; });
+const cv = r.domElement, mv = { x: 0, y: 0 }, ptr = {}; const turn = (dx, dy, k) => { if (st.fight) return; k *= OPT.sens; me.yaw -= dx * k; me.pitch = T.MathUtils.clamp(me.pitch - dy * k, -1.1, 1.25); };
 // One place where a finger or the mouse goes down, moves and lets go.
-const down = (id, x, y, mouse) => { if (st.fight) return act(); if (st.mode != 'play' || st.talk || st.book || st.doc) return; const L = !mouse && x < innerWidth * .45 && !Object.values(ptr).some(p => p.L); ptr[id] = { x, y, sx: x, sy: y, L, mouse, at: performance.now() }; if (L) $('stick').style.cssText = `display:block;left:${x}px;top:${y}px`; };
+const down = (id, x, y, mouse) => { if (UI.paused()) return; if (st.fight) return act(); if (st.film || st.cap || st.mode == 'recall') return tapped(); if (st.mode != 'play' || st.talk || st.book || st.doc) return; const L = !mouse && (OPT.left ? x > innerWidth * .55 : x < innerWidth * .45) && !Object.values(ptr).some(p => p.L); ptr[id] = { x, y, sx: x, sy: y, L, mouse, at: performance.now() }; if (L) $('stick').style.cssText = `display:block;left:${x}px;top:${y}px`; };
 const drag = (id, X, Y) => { const p = ptr[id]; if (!p) return; if (p.L) { const x = X - p.sx, y = Y - p.sy, d = Math.hypot(x, y) || 1, m = T.MathUtils.clamp((d - 7) / 49, 0, 1); mv.x = x / d * m; mv.y = y / d * m; $('stick').firstChild.style.transform = `translate(${mv.x * 40}px,${mv.y * 40}px)`; } else turn(X - p.x, Y - p.y, p.mouse ? .0035 : .006); p.x = X; p.y = Y; p.at = performance.now(); };
 const lift = id => { if (ptr[id]?.L) { mv.x = mv.y = 0; $('stick').style.display = 'none'; $('stick').firstChild.style.transform = ''; } delete ptr[id]; }, liftAll = () => { for (const id in ptr) lift(id); mv.x = mv.y = 0; };
 // Fingers are read from the list of touches really on the glass, so one whose release never arrived is dropped at the next touch;
@@ -86,7 +98,7 @@ function move(dt) {
   for (const [a, b, w, h] of tables) { const dx = me.x - a, dz = me.z - b, ox = w + .3 - Math.abs(dx), oz = h + .3 - Math.abs(dz); if (ox > 0 && oz > 0) ox < oz ? me.x += Math.sign(dx) * ox : me.z += Math.sign(dz) * oz; }
   me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); const b0 = Math.floor((me.bob || 0) / Math.PI); me.bob = (me.bob || 0) + Math.PI * me.sp * dt / (.58 + .16 * me.sp); const b1 = Math.floor(me.bob / Math.PI); if (b1 != b0 && me.want) { const s = b1 & 1 ? -.09 : .09, a = Math.atan2(me.vx, me.vz); land.call(me, b1 & 1, me.x + Math.cos(a) * s, me.y, me.z - Math.sin(a) * s, a, me.sp); }
 }
-const MAXD = 8, DARK = 6.2;
+const MAXD = 8, DARK = 6.2; let FULL = 48;
 const alive = () => G.filter(g => !g.dead && !g.beast), suspects = () => alive().filter(g => g.lord);
 const learn = (k, s) => { if (!st[k].includes(s)) st[k].push(s); };
 // A foot has come down: a heel click for whoever is close, and whatever the sole was carrying.
@@ -96,29 +108,39 @@ function choose() { // someone near the player, sparing the key witnesses: the o
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : [st.c.breaker]; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
 function murder() { const v = st.victim || choose(); if (v && !v.dead) die(v); st.victim = null; }
-function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; $('air').classList.add('off'); st.over = kind; big({ hunted: '마흔여덟', mob: '저 자다', late: '마지막 왈츠' }[kind], 2800); slay(); }
+function lose(kind) { closeAll(); st.phase = 'dance'; st.walk = null; st.hunt = null; st.fight = null; st.holding = false; st.black = 0; music.tense = 0; prompt(''); st.over = kind; forget(); big({ hunted: '마흔여덟', mob: '저 자다', late: '마지막 왈츠' }[kind], 2800); slay(); }
+
+// Cut scenes run on their own clock; the game goes on from `then` when they are over.
+function roll(film, then) { closeAll(); st.near = null; st.evt = null; st.film = film; st.then = then; st.mode = 'film'; liftAll(); $('hud').classList.add('cine'); prompt('건너뛰기'); }
+function rolled() { const f = st.then; st.mode = 'play'; st.film = st.then = null; $('hud').classList.remove('cine'); prompt(''); f?.(); }
+// Lines said one after another over a scene that has its own business; a tap brings the next.
+const lines = (L, t = .2) => { st.cap = { L, i: -1, t }; };
+function speak(dt) { const c = st.cap; if (!c || (c.t -= dt) > 0) return; if (++c.i >= c.L.length) { st.cap = null; return; } c.t = readT(c.L[c.i]); say(c.L[c.i], 0); }
+const tapped = () => { if (st.film) st.film.next(); else if (st.mode == 'recall') SET.recall.next(); else if (st.cap && st.cap.i >= 0 && st.cap.i < st.cap.L.length - 1) st.cap.t = 0; };
 
 // Interrogation
 const folk = g => FOLK[g.name], actNo = () => st.dead >= 6 ? 2 : st.dead >= 3 ? 1 : 0;
-function closeAll() { if (st.doc) return; st.talk = null; $('talk').classList.add('off'); $('book').classList.add('off'); st.book = false; for (const k in K) K[k] = 0; }
-function menu(line, ops) { $('line').textContent = line; const o = $('ops'); o.textContent = ''; for (const [t, f, k] of ops) { const b = document.createElement('button'); b.textContent = t; if (k) b.className = 'k'; b.onclick = f; o.append(b); } }
+function closeAll() { if (st.doc) return; document.documentElement.classList.remove('talking'); st.talk = null; $('talk').classList.add('off'); $('book').classList.add('off'); st.book = false; for (const k in K) K[k] = 0; }
+const prompt = UI.prompt; function menu(line, ops) { $('line').textContent = line; const o = $('ops'); o.textContent = ''; $('foot').textContent = ''; document.documentElement.classList.add('talking'); for (const [t, f, k] of ops) { const b = document.createElement('button'); b.textContent = t; if (k) b.className = ['', 'k', 'seen', 'q', 'pri'][k]; b.onclick = f; (k > 2 ? $('foot') : o).append(b); } $('talk').firstElementChild.scrollTop = 0; }
+// Said once a night, when the panel that raised the question is put away.
+function hint(k, t) { if ((st.tip ??= {})[k]) return; st.tip[k] = 1; st.hint = t; }
 function talk(g) {
-  document.exitPointerLock?.(); st.talk = g; mv.x = mv.y = 0; $('act').classList.add('off'); $('say').classList.add('off'); $('who').textContent = g.name; const q = st.c.P[g.i];
-  if (g.lord) { st.know[g.i] = 1; $('see').textContent = `${g.cup ? HAND[q.hand] + '으로 잔을 든다' : HAND[q.hand] + '을 먼저 내민다'}. 장갑에서 ${SCENT[q.scent]} 냄새가 난다.`; } else $('see').textContent = ['치맛자락이 젖어 무겁다. 웃고 있지만 손을 떤다.', '숨이 가쁘다. 문 쪽을 자꾸 본다.', '더는 울지 않는다. 불빛이 눈에 비친다.'][actNo()];
+  document.exitPointerLock?.(); st.talk = g; mv.x = mv.y = 0; prompt(''); $('say').classList.add('off'); $('who').textContent = g.name; const q = st.c.P[g.i];
+  if (g.lord) { st.know[g.i] = 1; $('see').textContent = `${folk(g).role}. ${g.cup ? HAND[q.hand] + '으로 잔을 든다' : HAND[q.hand] + '을 먼저 내민다'}. 장갑에서 ${SCENT[q.scent]} 냄새가 난다.`; } else $('see').textContent = `${folk(g).role}. ` + ['치맛자락이 젖어 무겁다. 웃고 있지만 손을 떤다.', '숨이 가쁘다. 문 쪽을 자꾸 본다.', '더는 울지 않는다. 불빛이 눈에 비친다.'][actNo()];
   $('talk').classList.remove('off'); ask(g, `“${folk(g).hi[actNo()]}”`);
 }
 function ask(g, line) {
-  const q = st.c.P[g.i], ops = [[`${st.first.name}이 죽을 때 어디 있었습니까?`, () => {
-    if (!g.lord) { learn('hear', `${g.name}: ${q.note}`); return ask(g, `“${q.say}”`); }
-    st.claims[g.i] = 1; ask(g, q.claim == null ? '“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”' : `“${josa(nm(q.claim), '과', '와')} 함께 있었소. 한순간도 떨어지지 않았지.”`);
-  }], ['다른 손님에 대해 아는 것이 있습니까?', () => { learn('hear', `${g.name}의 말. ${q.gossip.note}`); ask(g, `“${q.gossip.say}”`); }]];
-  ops.push(['스무 해 전 그 밤, 이곳에서 무엇을 했습니까?', () => { learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }]);
-  for (const i in st.claims) if (g.lord && st.c.P[i].claim == g.i) ops.push([`${josa(nm(i), '은', '는')} 당신과 있었다던데요.`, () => { const ok = q.claim == i; learn('hear', ok ? `${g.name}: ${josa(nm(i), '과', '와')} 함께 있었다고 확인` : `${g.name}: ${josa(nm(i), '을', '를')} 본 적 없다고 부인`); if (q.claim != null) st.claims[g.i] = 1; ask(g, ok ? '“그렇소. 내 바로 곁에 있었소.”' : `“${josa(nm(i), '이', '가')}? 금시초문이오. 그 시간에 나는 ${q.claim == null ? '혼자였소' : josa(nm(q.claim), '과', '와') + ' 있었소'}.”`); }]);
-  if (g.lord) ops.push(['당신이 살인자다.', () => accuse(g), 1]); ops.push(['물러난다.', closeAll]); menu(line, ops);
+  const q = st.c.P[g.i], A = (st.asked ??= {})[g.i] ??= {}, was = k => A[k] ? 2 : 0, ops = [[`${josa(st.first.name, '이', '가')} 죽을 때 어디 있었습니까?`, () => {
+    A.a = 1;    if (!g.lord) { learn('hear', `${g.name}: ${q.note}`); return ask(g, `“${q.say}”`); }
+    st.claims[g.i] = 1; hint('word', '함께 있었다는 말은 상대에게도 물어보아야 한다. 두 사람의 말이 어긋나면 한쪽이 거짓말하는 것이다.'); ask(g, q.claim == null ? '“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”' : `“${josa(nm(q.claim), '과', '와')} 함께 있었소. 한순간도 떨어지지 않았지.”`);
+  }, was('a')], ['다른 손님에 대해 아는 것이 있습니까?', () => { A.b = 1; learn('hear', `${g.name}의 말. ${q.gossip.note}`); ask(g, `“${q.gossip.say}”`); }, was('b')]];
+  ops.push(['스무 해 전 그 밤, 이곳에서 무엇을 했습니까?', () => { A.c = 1; learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }, was('c')]);
+  for (const i in st.claims) if (g.lord && st.c.P[i].claim == g.i) ops.push([`${josa(nm(i), '은', '는')} 당신과 있었다던데요.`, () => { A['d' + i] = 1; const ok = q.claim == i; learn('hear', ok ? `${g.name}: ${josa(nm(i), '과', '와')} 함께 있었다고 확인` : `${g.name}: ${josa(nm(i), '을', '를')} 본 적 없다고 부인`); if (q.claim != null) st.claims[g.i] = 1; ask(g, ok ? '“그렇소. 내 바로 곁에 있었소.”' : `“${josa(nm(i), '이', '가')}? 금시초문이오. 그 시간에 나는 ${q.claim == null ? '혼자였소' : josa(nm(q.claim), '과', '와') + ' 있었소'}.”`); }, was('d' + i)]);
+  if (g.lord) ops.push(['당신이 살인자다', () => accuse(g), 4]); ops.push(['물러난다', closeAll, 3]); menu(line, ops); UI.unread(st);
 }
 function accuse(g) {
   const cl = st.c.P[g.i].claim, others = suspects().filter(o => o != g && o.i != cl).sort(() => Math.random() - .5).slice(0, cl == null ? 3 : 2).map(o => o.i), L = [...others, ...(cl == null ? [] : [cl])].sort((a, b) => a - b);
-  menu(`가면 속 눈이 깜박이지 않는다. “${folk(g).deny}”`, [...L.map(i => [G[i].dead ? `죽은 ${nm(i)}의 말이 당신의 거짓말을 깨뜨린다.` : `${josa(nm(i), '이', '가')} 당신의 거짓말을 깨뜨린다.`, () => verdict(g, i), 1]), ['아직 모른다. 물러난다.', closeAll]]);
+  menu(`가면 속 눈이 깜박이지 않는다. “${folk(g).deny}”`, [...L.map(i => [G[i].dead ? `죽은 ${nm(i)}의 말이 당신의 거짓말을 깨뜨린다.` : `${josa(nm(i), '이', '가')} 당신의 거짓말을 깨뜨린다.`, () => verdict(g, i), 1]), ['아직 모른다. 물러난다', closeAll, 3]]);
 }
 function verdict(g, w) {
   closeAll(); const right = g == st.killer; if (right && w == st.c.breaker) return execute(g, true);
@@ -134,18 +156,20 @@ function ring(g, right, p, E) {
   const L = alive().filter(o => o != g).map(o => { const x = o.o.position.x - p.x, z = o.o.position.z - p.z; let a = Math.atan2(x, z) - ca; a = (a % TAU + TAU) % TAU; return { g: o, a, d: Math.hypot(x, z) }; }).sort((x, y) => x.a - y.a);
   const gap = E == SL ? 1.2 : .92; L.forEach((m, i) => { m.a = ca + gap + (i + .5) / L.length * (TAU - gap * 2); m.i = i; m.k = 0; m.in = .2 + Math.min(1, m.d / 16) * .9 + rr(0, .4); m.ph = rr(0, 1); m.sp = rr(.95, 1.35); m.n = 0; });
   st.phase = 'dance'; st.mob = { t: 0, g, right, L, ca, E, x: p.x, z: p.z, y: Math.max(-.72, ground(p.x, p.z)), r: g.o.rotation.y, k: 0, hits: 0 }; g.jolt = 0; $('hud').classList.add('cine');
-  document.exitPointerLock?.(); $('act').classList.add('off'); $('say').classList.add('off'); music.on = true; music.rate = .8; st.near = null; return st.mob;
+  document.exitPointerLock?.(); prompt(''); $('say').classList.add('off'); music.on = true; music.rate = .8; st.near = null; return st.mob;
 }
+// A long speech in pieces short enough to read under a picture, each keeping its quotation marks.
+const split = s => { const q = s.replace(/[“”]/g, '').match(/[^.?!]+[.?!]+/g).map(x => x.trim()), L = []; for (const x of q) { const n = L.length - 1; if (n >= 0 && (L[n] + x).length < 44) L[n] += ' ' + x; else L.push(x); } return L.map(x => `“${x}”`); };
 function execute(g, right) { ring(g, right, g.o.position, EX); st.mode = 'mob'; big(right ? '저 자를 죽여라' : '죽여라', 2600); }
 const cp = new T.Vector3(), cq = new T.Quaternion(), cm = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
 function mobRules(dt) {
-  const m = st.mob, t = m.t += dt, g = m.g; if (t > 2.2 && t < EX.stop && !m.btn) { m.btn = 1; $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); }
+  const m = st.mob, t = m.t += dt, g = m.g; if (t > 2.2 && t < EX.stop && !m.btn) { m.btn = 1; prompt('건너뛰기'); }
   if (t > EX.stab) music.rate = Math.max(.52, music.rate - dt * .06); g.jolt = Math.max(0, (g.jolt || 0) - dt * 3.2);
   if (m.right) unmask(dt);
   if (t > EX.fall && !g.dead) { if (m.right) X.kill(g, 'stab'); else die(g, 'stab'); if (m.right) music.hit('kill'); g.fx.pool.scale.setScalar(.6); }
   if (t > EX.stab - 1.4 && !m.word) { m.word = 1; if (!m.right) say(`“${folk(g).last}”`, 5200); }
-  if (t > EX.stop && !m.quiet) { m.quiet = 1; music.on = false; music.rate = 1; $('act').classList.add('off'); say(m.right ? `그가 피거품 사이로 말했다. ${MOTIVES[st.c.motive][1]}` : `${josa(g.name, '은', '는')} 살인자가 아니었다.`, m.right ? 12000 : 5200); }
-  if (m.right && t > EX.stare + 9) { st.mode = 'end'; st.end = 2; }
+  if (t > EX.stop && !m.quiet) { m.quiet = 1; music.on = false; music.rate = 1; prompt(''); if (m.right) lines(['그가 피거품 사이로 말했다.', ...split(MOTIVES[st.c.motive][1])], .3); else say(`${josa(g.name, '은', '는')} 살인자가 아니었다.`, 5200); }
+  if (m.right && t > EX.stare && !st.cap) { st.mode = 'end'; st.end = 2; }
   if (!m.right && t > EX.back) { m.L.forEach(o => { o.g.arms(false); o.g.up = 1; o.g.low = 0; }); st.mob = null; $('hud').classList.remove('cine'); if (st.wrong > 2) return lose('mob'); st.mode = 'play'; st.left = Math.max(st.left, 14); music.on = true; big('무고한 자였다', 2600); say(st.dead >= MAXD - 1 ? '무고한 피가 너무 많이 흘렀다. 다음에 음악이 멈추면 끝이다.' : '살인자는 아직 저들 사이에 있다. 세 번 틀리면 칼은 당신에게 향한다.', 7000); }
 }
 function unmask(dt) {
@@ -158,7 +182,7 @@ function mobGuest(m, o, dt) {
   const f = m.g.dead ? sm(m.g.dt, .3, 1.6) : 0, cx = m.x - Math.sin(m.r) * .85 * f, cz = m.z - Math.cos(m.r) * .85 * f, act = t > m.E.stab && t < m.E.stop && k > .97;
   if (act) { // raise slowly, strike fast
     const q = (o.ph += dt * o.sp) % 1, u = q < .62 ? sm(q, 0, .62) : 1 - sm(q, .62, .76); const n = Math.floor(o.ph + .26); g.up = u; if (n != o.n) { o.n = n; if (o.r < 1.5 && (!m.you || t < m.E.fall || m.g.dead)) { m.hits++; m.g.jolt = 1; m.kick = [rr(-1, 1), rr(-1, 1)]; st.blood = Math.min(1, st.blood + .012); g.gore.value = Math.min(1, g.gore.value + .13); X.burst(cx + rr(-.2, .2), (m.g.dead ? .35 : rr(1, 1.5)) + m.y, cz + rr(-.2, .2), 26, m.g.dead ? 2.6 : 2); if (t - (m.snd || 0) > .16) { m.snd = t; music.hit('gore'); if (!m.you && !m.g.dead && t - (m.gr || 0) > 1.7) { m.gr = t; music.hit('groan'); } } if (m.hits % 7 == 3) st.gore = Math.min(m.you ? .78 : .5, st.gore + (m.you ? .3 : .2)); } }
-  } else g.up += ((t > m.E.stop ? .6 : 1) - (g.up ??= 1)) * Math.min(1, dt * 3);
+  } else g.up += ((t > m.E.stop ? .1 : 1) - (g.up ??= 1)) * Math.min(1, dt * 3);
   g.low = f * (t > m.E.stop ? 1 - sm(t, m.E.stop + .3, m.E.stop + 1.6) : 1);
   const n = m.L.length, base = n < 9 ? 1.12 : 1.42 + .42 * Math.sin(t * .9 + o.i * Math.PI), r = o.r = base + .3 * f + (act ? .16 * g.up - .14 : .1), wob = .05 * Math.sin(t * 1.3 + o.i), p = g.o.position;
   const X1 = cx + Math.sin(o.a + wob) * r, Z1 = cz + Math.cos(o.a + wob) * r, fc = Math.atan2(cx - p.x, cz - p.z); g.att = 0; g.arms(true);
@@ -174,18 +198,18 @@ function slay() {
 }
 function slainRules(dt) {
   const m = st.mob, t = m.t += dt, E = SL, y = m.g, sm = T.MathUtils.smootherstep, h = X.shadow; st.gore = Math.max(st.gore, t > E.stab ? .16 : 0); if (t > E.cut + 1.2) st.gore = Math.min(st.gore, .34);
-  if (t > 1.6 && !m.btn) { m.btn = 1; $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); }
+  if (t > 1.6 && !m.btn) { m.btn = 1; prompt('건너뛰기'); }
   if ((m.hb = (m.hb || 0) + dt) > (t < E.stab ? .8 : t < E.cut ? .5 : 1.5)) { m.hb = 0; music.hit('heart'); }
   // The killer leads, straight at the eyes.
   const fr = m.yaw0, dn = sm(t, E.fall, E.fall + 1), wd = t < E.cut + 1.2 ? 1 : 1; h.visible = true; const d = (4.8 - 3.95 * sm(t, .4, 2.9)) * wd, a = fr + Math.PI; h.position.set(me.x + Math.sin(a) * d * (1 - dn) + Math.sin(m.ca + 2.5) * 1.0 * dn, m.y, me.z + Math.cos(a) * d * (1 - dn) + Math.cos(m.ca + 2.5) * 1.0 * dn);
   const bx = m.x + Math.sin(m.ca) * .9 * dn, bz = m.z + Math.cos(m.ca) * .9 * dn; h.rotation.set(.3 * dn, Math.atan2(bx - h.position.x, bz - h.position.z), 0); const ph = (t * 1.25) % 1; X.kn.position.y = t < 2.4 ? 1.2 : t < E.stop ? 1.05 + .85 * (ph < .6 ? sm(ph, 0, .6) : 1 - sm(ph, .6, .74)) : 1.1;
   if (t > 2.95 && !m.first) { m.first = 1; st.gore = .8; m.jp = 1.6; m.kick = [.6, 1]; music.hit('kill'); music.hit('chop'); }
   if (t > E.fall && !y.dead) { X.kill(y, 'stab'); music.hit('kill'); st.blood = Math.max(st.blood, .7); }
-  y.o.visible = t > E.cut + .12; if (t > E.cut && !m.cut) { m.cut = 1; music.hit('chop'); if (music.m) music.m.gain.value = .2; st.gore = 1; y.cut.value = 1; y.head.visible = false; y.gore.value = 1; X.burst(m.x + Math.sin(m.ca) * 1.45, m.yB + .3, m.z + Math.cos(m.ca) * 1.45, 260, 3.4); say('목이 떨어졌다. 눈은 아직 감기지 않았다.', 5000); }
+  y.o.visible = t > E.cut + .12; if (t > E.cut && !m.cut) { m.cut = 1; music.hit('chop'); music.level(.4); st.gore = 1; y.cut.value = 1; y.head.visible = false; y.gore.value = 1; X.burst(m.x + Math.sin(m.ca) * 1.45, m.yB + .3, m.z + Math.cos(m.ca) * 1.45, 260, 3.4); say('목이 떨어졌다. 눈은 아직 감기지 않았다.', 5000); }
   if (t > E.cut) y.fx.stump.visible = false;
-  if (t > E.stop && !m.quiet) { m.quiet = 1; music.on = false; $('act').classList.add('off'); }
+  if (t > E.stop && !m.quiet) { m.quiet = 1; music.on = false; prompt(''); }
   if (t > E.end - 2.4) st.melt = Math.min(1, st.melt + dt * .42);
-  if (t > E.end) { h.visible = false; const [a, b] = END[st.over || 'hunted']; finish(a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}\n\n살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '과', '와')} 함께 있었다던 말이 거짓이었습니다.`, '다시 초대받기'); }
+  if (t > E.end) { h.visible = false; const [a, b] = END[st.over || 'hunted']; finish(st.over || 'hunted', a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}`, `살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '과', '와')} 함께 있었다던 말이 거짓이었습니다.`); }
 }
 let PR; const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
 function slainCam(dt) {
@@ -202,29 +226,21 @@ function mobCam(dt) {
   const a = m.ca + .5 * Math.sin(t * .62), d = 3.5 - .7 * sm(t, 3, 7) + .3 * f, h = 1.75 + .85 * sm(t, 2.4, 5) + .35 * f, sh = m.g.jolt * .025; cp.set(cx + Math.sin(a) * d + rr(-sh, sh), m.y + h + rr(-sh, sh), cz + Math.cos(a) * d); v.set(cx, m.y + 1.25 - .8 * f + .55 * sm(t, EX.stop, EX.stop + 2), cz); cm.lookAt(cp, v, up); cq.setFromRotationMatrix(cm); cq.multiply(q3.setFromEuler(e2.set(0, 0, .22 * Math.sin(t * .9) * (1 - sm(t, EX.stop, EX.stop + 1))))); cam.position.lerp(cp, b); cam.quaternion.slerp(cq, b);
 }
 function examine(g) {
-  g.seen = true; st.bodies++; const e = g.ev, [t, d] = folk(g).doc; if (e) learn('ev', e[1]); music.hit('gore'); if (!st.docs.some(q => q[0] == t)) st.docs.push([t, d]);
+  g.seen = true; st.bodies++; const e = g.ev, [t, d] = folk(g).doc; if (e) learn('ev', e[1]); hint('body', '시신은 살인자의 모습을 하나씩 알려 준다. 수첩을 펴면 그 특징에 맞는 신사가 표시된다.'); music.hit('gore'); if (!st.docs.some(q => q[0] == t)) st.docs.push([t, d]);
   paper(t, d, `${g.name}. ${STYLE[g.style]}. ${e ? e[0] : '시신에 새로운 흔적은 없다.'}`);
 }
 // A paper held up to the lantern. The world waits.
-function paper(t, d, foot = '') { document.exitPointerLock?.(); mv.x = mv.y = 0; for (const k in K) K[k] = 0; st.doc = 1; $('dt').textContent = t; $('dd').textContent = d; $('df').textContent = foot; $('doc').classList.remove('off'); $('act').classList.add('off'); $('say').classList.add('off'); music.hit('paper'); }
-$('dx').onclick = () => { st.doc = 0; $('doc').classList.add('off'); if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) recall(); };
-function recall() { st.recalled = 1; closeAll(); st.mode = 'recall'; st.evt = null; st.near = null; SET.recall = new Recall(C); $('hud').classList.add('cine'); $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); }
-function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.mode == 'intro') return SET.intro.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n || st.phase == 'freeze' || st.talk || st.book) return; n.dead ? examine(n) : talk(n); }
-function book() {
-  if (st.mode != 'play' || st.phase == 'freeze' || st.talk || st.doc) return; if (st.book) return closeAll(); st.book = true; document.exitPointerLock?.(); const fill = (id, a, no) => { $(id).textContent = ''; for (const t of a.length ? a : [no]) { const li = document.createElement('li'); li.textContent = t; $(id).append(li); } };
-  fill('ev', st.ev, '아직 살핀 시신이 없다'); fill('ws', st.ws, '아직 찾은 해골이 없다'); fill('hs', st.hear, '아직 심문한 사람이 없다'); fill('ps', [...st.docs.map(([t, d]) => `${t}. ${d}`), ...st.past], '아직 아는 것이 없다'); const S = $('sus'); S.textContent = '';
-  for (const g of G.filter(g => g.lord && !g.beast)) { const b = document.createElement('button'), [h, f, c] = g.id, q = st.c.P[g.i], n = document.createElement('b'); n.textContent = g.name + (g.dead ? ' (사망)' : st.mark[g.i] == 1 ? ' (의심)' : ''); b.append(n); const line = (t, col) => { const d = document.createElement('div'); if (col) { const i = document.createElement('i'); i.style.background = col; d.append(i); } d.append(t); b.append(d); };
-    line(HAT[h] + ', ' + (g.dancing ? '춤춘다' : '춤추지 않는다')); line(FACE[f] + ' 가면', ['#e6dfd3', '#3a3440', '#c8963a', '#a01820'][f]); line(COAT[c] + ' 연미복', ['#2c50c8', '#b01420', '#3a8a46', '#7630b8', '#98948e'][c]); line(st.know[g.i] ? `${HAND[q.hand]}잡이, ${SCENT[q.scent]} 냄새` : '손과 냄새: 모름'); line('알리바이: ' + (st.claims[g.i] ? (q.claim == null ? '혼자 있었다' : josa(nm(q.claim), '과', '와') + ' 함께') : '모름'));
-    b.className = g.dead ? 'rip' : ['', 'hot', 'out'][st.mark[g.i] || 0]; if (!g.dead) b.onclick = () => { st.mark[g.i] = ((st.mark[g.i] || 0) + 1) % 3; st.book = false; book(); }; S.append(b); }
-  $('book').classList.remove('off');
-}
-$('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else st.hold = v && !!st.hunt; }); $('nb').onclick = book; $('shut').onclick = closeAll;
+function paper(t, d, foot = '') { document.exitPointerLock?.(); mv.x = mv.y = 0; for (const k in K) K[k] = 0; st.doc = 1; $('dt').textContent = t; $('dd').textContent = ''; for (const l of d.split('\n')) { const p = document.createElement('p'), m = /^(하나|둘|셋|넷)\. (.+)$/.exec(l); if (m) { const b = document.createElement('b'); b.textContent = m[1]; p.append(b, m[2]); p.className = 'i'; } else p.textContent = l; $('dd').append(p); } $('df').textContent = foot; document.documentElement.classList.add('talking'); $('doc').classList.remove('off'); $('doc').firstElementChild.scrollTop = 0; prompt(''); $('say').classList.add('off'); music.hit('paper'); }
+$('dx').onclick = () => { st.doc = 0; document.documentElement.classList.remove('talking'); $('doc').classList.add('off'); UI.unread(st); save(); if (st.after) { const f = st.after; st.after = null; return f(); } if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) recall(); };
+function recall() { st.recalled = 1; closeAll(); st.mode = 'recall'; st.evt = null; st.near = null; SET.recall = new Recall(C); $('hud').classList.add('cine'); prompt('건너뛰기'); }
+function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.film) return st.film.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n || st.phase == 'freeze' || st.talk || st.book) return; n.dead ? examine(n) : talk(n); }
+function book() { if (st.mode != 'play' || st.phase == 'freeze' || st.talk || st.doc) return; if (st.book) return closeAll(); st.book = true; liftAll(); prompt(''); document.exitPointerLock?.(); music.hit('paper'); UI.book(st, G); }
+$('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else st.hold = v && !!st.hunt; });
 
-let taught = false; // the controls are explained once, in the words of the device in hand
 function rules(dt) {
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])]; let n = null, nd = 9; for (const [g, R] of near) { const d = Math.hypot(me.x - (g.dead ? g.fx.pool : g.o).position.x, me.z - (g.dead ? g.fx.pool : g.o).position.z); if (d < R && d - (g.dead ? 1.5 : 0) < nd) { nd = d - (g.dead ? 1.5 : 0); n = g; } }
-  st.near = n; $('act').classList.toggle('off', !n || st.phase != 'dance'); if (n) $('act').textContent = n.dead ? '시신을 살핀다' : `${n.name}에게 말을 건다`;
-  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!taught && st.time > 12.5 && st.phase == 'dance' && st.dead == 1) { taught = true; say(touch ? '화면 왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러본다. 말을 걸거나 살필 때는 붉은 버튼을 누른다.' : 'WASD로 걷고 마우스로 둘러본다. 말을 걸거나 살필 때는 E, 수첩은 Q.', 7000); }
+  st.near = n; if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
+  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
   if (st.phase == 'dance' && st.left <= 0) { st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
@@ -233,36 +249,47 @@ function rules(dt) {
     if (st.walk && !st.hunt) { const { a, b, w } = st.walk, go = T.MathUtils.smoothstep(T0, .7, 2.8), back = T.MathUtils.smoothstep(T0, 3.9, 6), h = X.shadow; h.position.lerpVectors(a, b, go - back); h.position.y = T.MathUtils.lerp(st.walk.y ?? Math.max(-.72, ground(a.x, a.z)), Math.max(-.72, ground(h.position.x, h.position.z)), Math.min(1, dt * 7)); st.walk.y = h.position.y; h.rotation.set(0, w + Math.PI + (st.walk.turned ? 1 : T.MathUtils.smoothstep(T0, 3.5, 4.3)) * Math.PI, 0); if (!st.hunted) X.kn.position.y = 1.2 + .75 * T.MathUtils.smoothstep(T0, 2.2, 2.75) - 1.0 * T.MathUtils.smoothstep(T0, 2.85, 3.0); if ((st.stepT = (st.stepT || 0) + dt) > .42) { st.stepT = 0; music.hit('step'); } }
     if (!st.done && T0 > 2.95) { st.done = true; murder(); X.fig.wet = [1, 1]; }
     // From the third victim on he does not go back to his place. Neither does he if you gave yourself away.
-    if (st.done && !st.hunted && st.dead < MAXD && T0 > 3.6 && (st.dead >= 3 || st.sus >= 100)) { st.hunted = true; startHunt(C, st.sus >= 100); $('air').classList.remove('off'); }
+    if (st.done && !st.hunted && st.dead < MAXD && T0 > 3.6 && (st.dead >= 3 || st.sus >= 100)) { st.hunted = true; startHunt(C, st.sus >= 100); }
     if (st.sus > 100) st.sus = 100;
-    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; $('air').classList.add('off'); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
+    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; prompt(''); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); FULL = st.left; music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); save(); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
   }
+  if (st.hint && st.phase == 'dance' && !st.card) { say(st.hint, 7500); st.hint = null; }
   if (st.phase == 'dance') { // strange interludes
     st.sus = Math.max(0, st.sus - dt * 1.2); if (!st.evt && (st.nextE -= dt) < 0 && st.left > 10 && !st.card) { if (!st.deck.length) st.deck = ['gather', 'king', 'unison', 'laugh'].sort(() => Math.random() - .5); st.evt = { k: st.deck.pop(), t: 0 }; music.hit('swell'); }
   }
-  $('bar').firstChild.style.width = Math.min(100, st.sus) + '%'; if (st.phase == 'freeze') { const b = $('act'); b.classList.toggle('off', !st.hunt); if (st.hunt) b.textContent = st.fight ? (touch ? '화면을 연타해라' : 'E를 연타해라') : st.holding ? '숨을 참는 중' : st.gasp ? '숨이 차다' : touch ? '꾹 눌러 숨 참기' : '스페이스를 누르고 숨 참기'; $('air').firstChild.style.width = (st.fight ? Math.min(1, st.fight.n / st.fight.need) : st.air) * 100 + '%'; $('air').classList.toggle('out', !!st.gasp); }
-  for (const s of shards) if (s.on && Math.hypot(me.x - s.o.position.x, me.z - s.o.position.z) < 1.35) { s.on = false; s.o.visible = false; $('got').children[st.got].classList.add('y'); const [l, w] = st.c.words[st.got++]; learn('ws', w); music.hit('get'); if (st.got == 5) { st.docs.push(BELL.sign); paper(BELL.sign[0], BELL.sign[1], `쪽지 뒷면: “${l}.”`); } else say(`${BELL.lead} “${l}.”`, 8000); }
+  $('bar').firstChild.style.width = Math.min(100, st.sus) + '%';
+  if (st.phase == 'freeze' && !st.hunt) prompt(''); else if (st.hunt) { const f = st.fight; f ? prompt(touch ? '연타해라' : '연타해라', '', touch ? '' : 'E', 'fight', Math.min(1, f.n / f.need)) : prompt(st.holding ? '참는 중' : st.gasp ? '숨이 차다' : '숨 참기', st.holding || st.gasp ? '' : touch ? '꾹 누르기' : '스페이스', '', st.gasp ? 'bad' : st.holding ? 'in' : 'idle', st.air); }
+  for (const s of shards) if (s.on && Math.hypot(me.x - s.o.position.x, me.z - s.o.position.z) < 1.35) { s.on = false; s.o.visible = false; const [l, w] = st.c.words[st.got++]; UI.skulls(st.got); UI.buzz(30); learn('ws', w); music.hit('get'); if (st.got == 5) { st.docs.push(BELL.sign); paper(BELL.sign[0], BELL.sign[1], `쪽지 뒷면: “${l}.”`); } else say(`${BELL.lead} “${l}.”`, 8000); UI.unread(st); }
 }
-function finish(title, story, btn) {
-  document.exitPointerLock?.(); $('top').querySelector('h1').textContent = title; const m = Math.floor(st.time / 60), n = Math.floor(st.time % 60); $('story').textContent = `${story}\n\n희생자 ${st.dead}명, 읽은 문서 ${st.docs.length}장, 몸싸움 ${st.wounds}번, ${m}분 ${n}초`; $('go').textContent = btn; $('help').hidden = true; $('cred').hidden = true;
-  $('top').classList.remove('off'); $('hud').classList.add('off'); $('talk').classList.add('off'); st.mode = 'over'; music.on = false; music.tense = 0; P.u.dof.value = 0; P.u.gore.value = 0; st.gore = 0;
+function finish(k, title, story, truth, won) {
+  document.exitPointerLock?.(); const m = Math.floor(st.time / 60), n = Math.floor(st.time % 60); forget(); UI.finish(k, title, story, truth, [['희생자', st.dead + '명'], ['문서', st.docs.length + '장'], ['몸싸움', st.wounds + '번'], ['시간', `${m}:${String(n).padStart(2, '0')}`]], won);
+  for (const i of ['hud', 'talk', 'say']) $(i).classList.add('off'); st.mode = 'over'; music.on = false; music.tense = 0; P.u.dof.value = 0; P.u.gore.value = 0; st.gore = 0;
 }
 // An act begins: three knocks and a title.
-function card(name, sub, text) { $('card').innerHTML = ''; for (const [t, x] of [['small', name], ['b', sub]]) { const e = document.createElement(t); e.textContent = x; $('card').append(e); } $('card').classList.remove('off'); st.card = 5.5; music.hit('knock'); setTimeout(() => $('card').classList.add('off'), 4200); if (text) setTimeout(() => { if (st.mode == 'play') say(text, 8500); }, 3600); }
+function card(name, sub, text) { $('card').innerHTML = ''; for (const [t, x] of [['small', name], ['b', sub]]) { const e = document.createElement(t); e.textContent = x; $('card').append(e); } $('card').classList.remove('off'); st.card = 5.5; st.cardSay = text; music.hit('knock'); }
 function curtain() {
-  const a = ACTS.find(a => a.at == st.dead); if (!a) return big(`${st.dead}번째 시신`, 2400); card(a.name, a.sub, a.say); st.act = ACTS.indexOf(a); if (st.act == 1) setTimeout(() => { if (st.mode == 'play' || st.mode == 'mob') SET.lustre.drop(C); }, 9000);
+  const n = actNo(), a = ACTS[n]; if (n > st.act) { st.act = n; const open = () => card(a.name, a.sub, a.say); return n == 1 && !SET.lustre.down ? roll(hunted(C), open) : n == 2 ? roll(burning(C), open) : open(); }
+  if (st.dead == 5 && !st.framed) { st.framed = 1; return roll(framed(C), blame); } big(`${st.dead}번째 시신`, 2400);
+}
+// Everybody saw the knife in your hand. Let it go, or read it first and pay for that.
+function blame() {
+  st.mode = 'choose'; $('who').textContent = FRAMED.who; $('see').textContent = FRAMED.see; $('talk').classList.remove('off');
+  const done = (t, f) => { closeAll(); st.held = st.stare = 0; st.mode = 'play'; music.foot('glass', .5, 0, 1); music.hit('chop'); big(t, 2400); f(); save(); };
+  menu(FRAMED.line, [[FRAMED.drop, () => done('칼을 버렸다', () => say(FRAMED.dropped, 6000))], [FRAMED.read, () => {
+    const e = st.c.evidence.find(e => !st.ev.includes(e[1])), w = st.c.words.find(w => !st.ws.includes(w[1])); done('칼자루의 흔적', () => { if (st.wrong < 2) st.wrong++; if (e) learn('ev', e[1]); else if (w) learn('ws', w[1]); UI.unread(st); say(`${e ? `칼자루에 살인자의 흔적이 남아 있다: ${e[1]}.` : w ? `칼날에 글씨가 긁혀 있다. “${w[0]}.”` : '칼자루는 깨끗이 닦여 있다.'} 하지만 사람들은 이제 당신 말을 덜 믿는다. ${3 - st.wrong}번 더 틀리면 당신 차례다.`, 10000); });
+  }, 1]]);
 }
 // How it ends once he is dead: with enough papers in hand, the player decides about the door.
 function reckon() {
-  if (st.docs.length >= 4) { st.mode = 'choose'; $('who').textContent = '못 박힌 문'; $('see').textContent = `${st.killer.name}. ${MOTIVES[st.c.motive][0]} ${MOTIVES[st.c.motive][2]}`; $('talk').classList.remove('off'); menu(END.choice[0], [[END.choice[1], () => part('dawn')], [END.choice[2], () => part('ash'), 1]]); } else part('half');
+  if (st.docs.length >= 4) { st.mode = 'choose'; forget(); $('who').textContent = '못 박힌 문'; $('see').textContent = `${st.killer.name}. ${MOTIVES[st.c.motive][0]} ${MOTIVES[st.c.motive][2]}`; $('talk').classList.remove('off'); menu((st.act == 2 ? LAST.fire : '') + END.choice[0], [[END.choice[1], () => part('dawn')], [END.choice[2], () => part('ash'), 1]]); } else part('half');
 }
-function part(k) { $('talk').classList.add('off'); $('say').classList.add('off'); st.mode = 'leave'; st.how = k; st.end = 0; if (k != 'ash') SET.lustre.L.o.visible = false; st.noHand = 1; for (const o of st.mob?.L || []) { o.g.arms(false); o.g.up = 1; o.g.low = 0; } st.mob = null; st.tolls = 0; if (st.fallen) S.remove(st.fallen); }
+function part(k) { document.documentElement.classList.remove('talking'); $('talk').classList.add('off'); $('say').classList.add('off'); st.mode = 'leave'; st.how = k; st.end = 0; $('hud').classList.add('cine'); prompt(''); lines(LAST[k], 1); if (k != 'ash') SET.lustre.L.o.visible = false; st.noHand = 1; for (const o of st.mob?.L || []) { o.g.arms(false); o.g.up = 1; o.g.low = 0; } st.mob = null; st.tolls = 0; if (st.fallen) S.remove(st.fallen); }
 function leave(dt) {
-  const t = st.end += dt, sm = T.MathUtils.smootherstep, u = P.u, k = st.how, ash = k == 'ash'; if (st.gone0) st.gone = 0;
+  const t = st.end += dt, sm = T.MathUtils.smootherstep, u = P.u, k = st.how, ash = k == 'ash', c = st.cap, at = i => c && c.i >= i || !c && t > 1.5; st.g1 ??= 0;
   if (ash) { // from the doorway, looking in, while it closes
-    st.fire = Math.max(st.fire, Math.min(1, t * .30)); cam.position.set(0, 1.62, 16.2 + 2.9 * sm(t, 0, 9)); cam.rotation.set(-.02, 0, .01 * Math.sin(t), 'YXZ'); u.burn.value = Math.min(1.5, t * .16); if (t > 7 && st.tolls < 4 && t > 7 + st.tolls * 1.7) { st.tolls++; music.hit('knock'); st.shake = .12; } u.fade.value = sm(t, 8.5, 10.5);
-  } else { const q = sm(t, 1.5, 6); SET.dawn.set(q * (1 + 1.6 * sm(t, 8.6, 11)), dt); cam.position.set(.2 - .2 * sm(t, 0, 9), 1.62 + .012 * Math.sin(t * 5), 12.6 + 5.0 * sm(t, 1, 10.5)); cam.rotation.set(.04, Math.PI, 0, 'YXZ'); u.expo.value = 1 + 3 * sm(t, 8.8, 11); st.fire = Math.max(0, st.fire - dt * .25); if (t > 1.2 && st.tolls < (k == 'dawn' ? 5 : 1) && t > 1.2 + st.tolls * 2.1) { st.tolls++; music.hit('bell'); } }
-  if (t > 11) { const [a, b] = END[k]; if (!ash) u.fade.value = .55; finish(a, `${b}\n\n살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '이', '가')} 그의 알리바이를 무너뜨렸고, ${josa(nm(st.c.lover), '은', '는')} 사랑 때문에 거짓말했습니다.`, '다른 밤으로'); }
+    st.fire = Math.max(st.fire, Math.min(1, t * .14)); const q = st.g1 = near(st.g1, at(1) ? 1 : .35, dt * .5); cam.position.set(0, 1.62, 16.2 + 2.9 * q); cam.rotation.set(-.02, 0, .01 * Math.sin(t), 'YXZ'); u.burn.value = Math.min(1.5, t * .12); if (at(2)) { st.kn = (st.kn ?? 0) - dt; if (st.kn < 0 && st.tolls < 9) { st.kn = st.tolls % 3 == 2 ? 1.5 : .62; st.tolls++; music.hit('door'); music.thud(music.ac.currentTime, 1, 320); st.shake = .12; } } u.fade.value = near(u.fade.value, at(3) ? 1 : 0, dt * .9);
+  } else { const q = st.g1 = near(st.g1, at(1) ? 1 : 0, dt * .55), e = st.g2 = near(st.g2 || 0, c ? 0 : 1, dt * .9); SET.dawn.set(q * (1 + 1.6 * e), dt); st.gl = (st.gl || 0) + dt * at(1); cam.position.set(.2 - .2 * q, 1.62 + .012 * Math.sin(t * 5), 12.6 + 5.0 * sm(st.gl, 0, 10)); cam.rotation.set(.04, Math.PI, 0, 'YXZ'); u.expo.value = 1 + 3 * e; st.fire = Math.max(0, st.fire - dt * .3); if (!at(1)) { st.kn = (st.kn ?? .6) - dt; if (st.kn < 0) { st.kn = 1.3; music.foot('glass', .4, 0, 1); music.thud(music.ac.currentTime, .5, 900); } } if (at(k == 'dawn' ? 2 : 1) && (st.bl = (st.bl ?? 0) - dt) < 0 && st.tolls < (k == 'dawn' ? 6 : 1)) { st.bl = 2.1; st.tolls++; music.hit('bell'); } }
+  st.out = c ? 0 : (st.out || 0) + dt; if (st.out > 2.2) { const [a, b] = END[k]; if (!ash) u.fade.value = .55; finish(k, a, b, `살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '이', '가')} 그의 알리바이를 무너뜨렸고, ${josa(nm(st.c.lover), '은', '는')} 사랑 때문에 거짓말했습니다.`, true); }
 }
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // softer warping and lightning
@@ -276,7 +303,7 @@ function director(dt) {
   const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .04 : .02 + .10 * Math.min(1, st.dead / 7) + (st.evt ? .06 * st.evk : 0) + (warn ? .14 : 0) + (slain ? .10 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; }
   { const L = 1.0 + 5 * st.flash - .35 * st.dark; H.glass.forEach((m, i) => m.emissiveIntensity = L * (.92 + .08 * Math.sin(st.t * .7 + i))); S.beam.uniforms.k.value = 1 + 5 * st.flash; }
   // Lens
-  const run = Math.min(1, (me.sp || 0) / 4.6), base = cam.aspect < 1 ? 82 : 68, fv = base + (warn ? 16 : fz ? -7 : 0) + (st.fight ? -16 : st.hunt?.mode == 'chase' ? 13 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + (st.talk ? -20 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
+  const run = Math.min(1, (me.sp || 0) / 4.6), base = st.film?.fov ? st.film.fov : st.mode == 'title' ? cam.aspect < 1 ? 52 : 36 : cam.aspect < 1 ? 82 : 62, fv = base + (warn ? 16 : fz ? -7 : 0) + (st.fight ? -16 : st.hunt?.mode == 'chase' ? 13 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + (st.talk ? -20 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
   if (st.mode == 'play') { me.lean = near(me.lean || 0, -((me.vx || 0) * Math.cos(me.yaw) - (me.vz || 0) * Math.sin(me.yaw)) * .022, dt * 6); cam.rotation.z += me.lean + st.mad * .05 * Math.sin(st.t * .43) + (warn ? .05 * Math.sin(st.t * 3) : 0); }
   // Portraits lean out of their frames.
   for (const p of H.portraits) { p.gr.getWorldPosition(w1); const d = Math.hypot(w1.x - me.x, w1.z - me.z), t = fz ? 1 : st.mode == 'play' || slain ? (1 - sm(d, 3.2, 7.5)) * .8 + (st.evt ? .25 * st.evk : 0) : .12; p.e = near(p.e, t, dt * (fz ? 5 : 2)); const e = p.e; p.h.position.set(.05 * Math.sin(st.t * .8 + w1.z) * e, .3 - .05 * e, .06 + .26 * e); p.f.scale.z = .16 + .30 * e; nq.copy(p.h.quaternion); p.h.lookAt(cam.position.x, w1.y + (cam.position.y - w1.y) * .2, cam.position.z); p.h.quaternion.slerp(nq, 1 - Math.min(1, dt * 4)); p.h.quaternion.slerp(nq.identity(), Math.min(1, dt * (8 - 6 * e))); gaze(p.f, 1); p.f.fx.open.value = near(p.f.fx.open.value, p.f.lim * e * (.45 + .45 * Math.sin(st.t * 1.1 + w1.z)), dt * 4); p.f.fx.grin.value = .9 * e; }
@@ -328,6 +355,7 @@ function tickWorld(dt, first) {
     if (q == g) { to = still(toMe); kd = idle; }
     else if (g.mate && q == g.mate) { const m = g.mate.o.position; if (!g.aside) { const a = Math.atan2(m.x - me.x, m.z - me.z), sd = Math.sign((p.x - m.x) * Math.cos(a) - (p.z - m.z) * Math.sin(a)) || 1; g.aside = [m.x + Math.cos(a) * sd * 1.15 + Math.sin(a) * .3, m.z - Math.sin(a) * sd * 1.15 + Math.cos(a) * .3]; } to = [...g.aside, Math.atan2(m.x - p.x, m.z - p.z), 1.6]; kd = idle; }
     else if (st.phase == 'freeze') { if (st.creep && g != st.victim && g != st.killer) { const D = 1.45 + (g.i % 4) * .34; let A = Math.atan2(p.x - me.x, p.z - me.z); if (X.shadow.visible) { const sA = Math.atan2(X.shadow.position.x - me.x, X.shadow.position.z - me.z), o = Math.atan2(Math.sin(A - sA), Math.cos(A - sA)); if (Math.abs(o) < .5) A = sA + (o < 0 ? -.5 : .5); } to = near2 < D ? still(toMe) : [me.x + Math.sin(A) * D, me.z + Math.cos(A) * D, toMe, 1.5 + st.creep]; kd = 'reach'; } else if (g.att < 1) { to = still(toMe); kd = 'reach'; } }
+    else if (st.stare) { const D = 2.7 + (g.i % 4) * .55; to = [me.x - Math.sin(toMe) * D, me.z - Math.cos(toMe) * D, toMe, 1.5]; kd = near2 > D + .4 ? 'stalk' : idle; }
     else if (E && ek > .25) {
       if (E.k == 'gather') { const D = 2.2 + (g.i % 4) * .6; if (p.y > -.1) { to = near2 < D ? still(toMe) : [me.x - Math.sin(toMe) * D, me.z - Math.cos(toMe) * D, toMe, 1.15 + (g.i % 3) * .12]; kd = 'stalk'; } }
       else if (E.k == 'king') { to = still(Math.atan2(-p.x, -HZ + 3 - p.z)); kd = 'bow'; }
@@ -339,7 +367,7 @@ function tickWorld(dt, first) {
       if (g.att < 1) { const d = Math.hypot(x - p.x, z - p.z); if (g.att > 0 || d < .5) { g.att = Math.min(1, g.att + dt / .8); const k = Math.min(1, dt * 5 / (1.02 - g.att)); p.x += (x - p.x) * k; p.z += (z - p.z) * k; p.y = near(p.y, y, k); R.y = lerpA(R.y, a, k); } else { go(g, x, z, d > 4 ? 2.1 : 1.6, a, dt); kd = idle; } }
       if (g.att >= 1) { p.set(x, y, z); R.set(0, a, 0, 'YXZ'); } }
     g.sh.visible = p.y >= 0; if (g.mate) g.hold = first ? 1 : near(g.hold, !to && g.att >= 1 && g.mate.att >= 1 && !g.mate.dead ? 1 : 0, dt * 4); if (kd == 'waltz' && g.att < .4) kd = idle; if (g.cup) g.cup.visible = kd == 'toast' || kd == 'laugh';
-    let look = null; if (st.phase == 'freeze' || q == g || near2 < 4.5 && st.mode == 'play') look = lookAt(me.x, me.z); if (E && ek > .3 && q != g) look = E.k == 'king' && E.t < 4.2 ? null : lookAt(me.x, me.z);
+    let look = null; if (st.phase == 'freeze' || q == g || st.stare || near2 < 4.5 && st.mode == 'play') look = lookAt(me.x, me.z); if (E && ek > .3 && q != g) look = E.k == 'king' && E.t < 4.2 ? null : lookAt(me.x, me.z);
     g.pose(kd, kd == 'waltz' ? t : st.t, look, first ? 1 : dt); face(g, dt, look);
   }
   X.update(dt, me); 
@@ -353,15 +381,14 @@ let last = performance.now(), slow = 0, nf = 0, lost = 0;
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = setTimeout(() => say('화면이 끊겼습니다. 새로고침해 주세요.', 0), 6000); });
 cv.addEventListener('webglcontextrestored', () => { clearTimeout(lost); lost = 0; if (READY) probe(); r.shadowMap.needsUpdate = true; });
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (document.hidden || lost) return;
-  if (++nf > 40 && raw < .5) { slow += (raw - slow) * .04; if (nf % 90 == 0) { if (slow > .030 && q > .46) { q -= .12; size(); } else if (slow < .0145 && q < 1 && !touch) { q += .06; size(); } } }
+  requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; if (document.hidden || lost) return; if (UI.paused() && st.mode != 'title') { if (redraw && redraw--) P.render(S, cam, LAMP); return; }
+  if (++nf > 40 && raw < .5) { slow += (raw - slow) * .04; if (nf % 90 == 0 && !OPT.q) { if (slow > .030 && q > .46) { q -= .12; size(); } else if (slow < .0145 && q < 1 && !touch) { q += .06; size(); } } }
   step(dt);
 }
 function step(dt) {
   st.t += dt; U.uT.value = st.t; const fz = st.phase == 'freeze' || st.black; st.ts += ((fz ? 0 : st.book || st.doc ? 0 : st.mob ? .06 : 1) - st.ts) * (1 - Math.exp(-dt * 4)); st.dt += dt * st.ts; { const b = st.phase == 'dance' && !st.mob ? music.pos() : null; if (b != null) { const e = ((b - st.dt / BEAT) % 3 + 4.5) % 3 - 1.5; st.dt += T.MathUtils.clamp(e * .8, -.12, .12) * dt; } } st.tv += (.070 * st.ts * (st.talk ? .1 : st.evt && st.evk > .25 ? 0 : 1) - st.tv) * Math.min(1, dt * 3); st.tr += st.tv * dt;
-  if (st.mode == 'play' && !st.talk && !st.book && !st.doc) { move(dt); if (!st.fight || st.hunt) rules(dt); } if (st.card) st.card = Math.max(0, st.card - dt);
+  if (st.mode == 'play' && !st.talk && !st.book && !st.doc) { move(dt); if (!st.fight || st.hunt) rules(dt); } if (st.card && !st.doc) { const c = st.card; st.card = Math.max(0, c - dt); if (c > 1.9 && st.card <= 1.9 && st.cardSay) { if (st.mode == 'play') say(st.cardSay, 8500); st.cardSay = ''; } if (st.card < 1.3) $('card').classList.add('off'); }
   if (st.mode == 'mob') mobRules(dt); if (st.mode == 'slain') slainRules(dt);
-  if (st.talk) { v.setFromMatrixPosition(st.talk.head.matrixWorld); const dx = v.x - me.x, dz = v.z - me.z, k = 1 - Math.exp(-dt * 5); me.yaw = lerpA(me.yaw, Math.atan2(-dx, -dz), k); me.pitch += (Math.atan2(v.y - cam.position.y - .47, Math.hypot(dx, dz)) - me.pitch) * k; }
   st.gore = Math.max(0, st.gore - dt * .16); st.blood += (Math.min(1, st.dead / 7) - st.blood) * Math.min(1, dt * .35); U.uBlood.value = st.blood; P.u.gore.value = Math.min(1, st.gore);
   tickWorld(dt);
   for (let i = 0; i < NF; i++) { if (fz) break; fpos[i * 3 + 1] -= dt * (.12 + (i % 7) * .05); fpos[i * 3] += Math.sin(st.t + i) * dt * .12; if (fpos[i * 3 + 1] < 0 || Math.hypot(fpos[i * 3] - cam.position.x, fpos[i * 3 + 1] - cam.position.y, fpos[i * 3 + 2] - cam.position.z) < 1.4) { fpos[i * 3] = rr(-HX, HX); fpos[i * 3 + 1] = rr(5, 10); fpos[i * 3 + 2] = rr(-HZ, HZ); } } fg.attributes.position.needsUpdate = true;
@@ -371,40 +398,56 @@ function step(dt) {
   const open = st.phase != 'dance' || st.mode == 'over' ? 1 : 0; H.head.getWorldPosition(v); v2.set(cam.position.x - v.x, cam.position.y - v.y, cam.position.z - v.z); const ay = Math.atan2(v2.x, v2.z), ax = -Math.atan2(v2.y, Math.hypot(v2.x, v2.z)), k = 1 - Math.exp(-dt * 7);
   hy += ((open ? T.MathUtils.clamp(ay, -1.1, 1.1) : .35 * Math.sin(st.dt * .8)) - hy) * k; hx += ((open ? T.MathUtils.clamp(ax, -.2, .6) : -.22 + .09 * Math.sin(st.dt * 5)) - hx) * k; H.head.rotation.set(hx, hy, open ? 0 : .12 * Math.sin(st.dt * 1.1));
   H.rays.rotation.z = .06 * Math.sin(st.dt * .5);
-  if (st.mode == 'title') { const a = st.t * .05; cam.position.set(-3.4 + Math.sin(a) * 1.2, 2.1, 12.4); cam.rotation.set(.12, -.2 + .1 * Math.sin(a * 1.7), .07 + .03 * Math.sin(st.t * .4), 'YXZ'); }
-  else if (!/over|choose|leave|intro|recall/.test(st.mode) || st.mode == 'recall' && SET.recall.me) { const am = Math.min(1, me.sp / 3), bo = Math.abs(Math.sin(me.bob)) * .030 * am, sd = Math.cos(me.bob) * .010 * am; cam.position.set(me.x + Math.cos(me.yaw) * sd, me.y + 1.645 + bo, me.z - Math.sin(me.yaw) * sd); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+  if (st.mode == 'title') tableau(dt);
+  else if (!/over|choose|leave|film|recall/.test(st.mode) || st.mode == 'recall' && SET.recall.me) { const am = Math.min(1, me.sp / 3), bo = Math.abs(Math.sin(me.bob)) * .030 * am, sd = Math.cos(me.bob) * .010 * am; cam.position.set(me.x + Math.cos(me.yaw) * sd, me.y + 1.645 + bo, me.z - Math.sin(me.yaw) * sd); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
   if (st.mob) st.mob.you ? st.mode == 'slain' && slainCam(dt) : mobCam(dt);
   if (st.mode == 'end') { st.mob.t += dt; st.end += dt; if (st.end > 3.4) reckon(); } else if (st.mode == 'leave') leave(dt);
-  if (st.mode == 'recall' && SET.recall.update(dt)) { st.mode = 'play'; $('hud').classList.remove('cine'); $('act').classList.add('off'); say('이제 안다. 당신은 손님이 아니라 증인으로 불려 왔다.', 6500); }
-  if (st.mode == 'intro' && SET.intro.update(dt)) { P.u.lid.value = P.u.fade.value = 0; st.mode = 'play'; $('hud').classList.remove('cine'); $('act').classList.add('off'); me.pitch = -.12; card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); }
-  if (st.mode == 'intro' && SET.intro.eye) { cam.position.set(me.x, me.y + 1.2 + .445 * T.MathUtils.smoothstep(SET.intro.t, 28.4, 30.6), me.z); cam.rotation.set(-.5 + .38 * T.MathUtils.smoothstep(SET.intro.t, 28.6, 31), 0, .12 * (1 - T.MathUtils.smoothstep(SET.intro.t, 28.6, 31)), 'YXZ'); }
-  director(dt); if (st.mode == 'slain') P.u.lid.value = st.melt * 1.05; mood(dt); lamps(dt); P.render(S, cam, LAMP);
+  if (st.mode == 'recall' && SET.recall.update(dt)) { st.mode = 'play'; $('hud').classList.remove('cine'); prompt(''); say('이제 안다. 당신은 손님이 아니라 증인으로 불려 왔다.', 6500); }
+  if (st.film && st.film.update(dt)) rolled(); if (st.cap) speak(dt);
+  if (st.open) { st.open = Math.max(0, st.open - dt * .7); P.u.lid.value = T.MathUtils.smoothstep(st.open, 0, 1); }
+  if (st.mode == 'play') UI.hud(dt, st, G, me, FULL); director(dt); if (st.mode == 'slain') P.u.lid.value = st.melt * 1.05; mood(dt); lamps(dt); P.render(S, cam, LAMP);
+}
+// The first picture: he stands in the nave with the dance going on behind him, and looks at whoever is looking.
+function tableau(dt) {
+  const t = st.t, tall = cam.aspect < 1, sh = X.shadow, z = 11.2, a = Math.sin(t * .11) * .22; sh.visible = true; sh.position.set(0, 0, z); sh.rotation.set(0, .10 * Math.sin(t * .23), 0); X.kn.position.y = 1.74 + .03 * Math.sin(t * .9); X.fig.gore.value = .5;
+  const D = tall ? 1.62 : 1.75, x = Math.sin(a) * D, zz = z + Math.cos(a) * D, h = 1.6 + .025 * Math.sin(t * .31); cam.position.set(x, h, zz); cam.rotation.set(tall ? -.19 : .05, a + (tall ? 0 : Math.atan(.42 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect)), 0, 'YXZ');
+  const L = pts[0]; L.position.set(-1.35, 1.25, z + 1.05); L.i0 = near(L.i0, 5.2 + 1.2 * Math.sin(t * 7.3) * Math.sin(t * 3.1), .2); st.tf = D - .12;
 }
 const smoke = new T.Color().setRGB(.062, .025, .012);
 // Fear, focus, shake and fire: everything the lens should feel this frame.
 function mood(dt) {
   const u = P.u, o = st.hunt, ch = o?.mode == 'chase', d = o ? Math.hypot(o.x - me.x, o.z - me.z) : 9; st.beat = Math.max(0, (st.beat || 0) - dt * 4); u.fear.value = near(u.fear.value, st.mode != 'play' ? 0 : Math.min(1, .16 * st.wounds + (o ? .25 + .5 * st.sus / 100 + .25 * Math.max(0, 1 - d / 5) : 0) + .22 * st.beat), dt * 6);
-  u.rush.value = near(u.rush.value, ch && !st.fight ? Math.min(1, me.sp / 4) * .9 : 0, dt * 4); if (st.mode == 'play' || st.mode == 'mob' || st.mode == 'title') { const g = st.talk, f = st.fight; u.dof.value = near(u.dof.value, g || f || st.doc ? 1 : st.mode == 'title' ? .55 : 0, dt * 5); if (g) { u.foc.value = cam.position.distanceTo(g.head.getWorldPosition(w1)); const x = w1.x - me.x, z = w1.z - me.z, a = Math.atan2(-x, -z) - me.yaw; me.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 3.5); me.pitch = near(me.pitch, Math.atan2(w1.y - cam.position.y, Math.hypot(x, z)) - .17, dt * 3.5); } else if (st.doc) u.foc.value = .45; else u.foc.value = st.mode == 'title' ? 5.5 : .85; }
-  st.shake = (st.shake || 0) * Math.exp(-dt * 4.2); const q = (CALM ? .4 : 1) * st.shake; if (q > .002) { cam.rotation.x += (Math.random() - .5) * .05 * q; cam.rotation.y += (Math.random() - .5) * .05 * q; cam.rotation.z += (Math.random() - .5) * .06 * q; }
-  if (st.mode != 'intro') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.4, m.z); L.i0 = near(L.i0, 95, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
+  u.rush.value = near(u.rush.value, ch && !st.fight ? Math.min(1, me.sp / 4) * .9 : 0, dt * 4); if (st.mode == 'play' || st.mode == 'mob' || st.mode == 'title') { const g = st.talk, f = st.fight; u.dof.value = near(u.dof.value, g || f || st.doc ? 1 : st.mode == 'title' ? .7 : 0, dt * 5); if (g) { u.foc.value = cam.position.distanceTo(g.head.getWorldPosition(w1)); const x = w1.x - me.x, z = w1.z - me.z, tv = Math.tan(cam.fov * Math.PI / 360), wide = cam.aspect > 1, a = Math.atan2(-x, -z) - (wide ? Math.atan(.46 * tv * cam.aspect) : 0) - me.yaw; me.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4.5); me.pitch = near(me.pitch, Math.atan2(w1.y - cam.position.y, Math.hypot(x, z)) - Math.atan((wide ? .06 : .52) * tv), dt * 4.5); } else if (st.doc) u.foc.value = .45; else u.foc.value = st.mode == 'title' ? st.tf ?? 1.5 : .85; }
+  st.shake = (st.shake || 0) * Math.exp(-dt * 4.2); const q = (CALM ? .4 : 1) * st.shake * OPT.shake; if (q > .002) { cam.rotation.x += (Math.random() - .5) * .05 * q; cam.rotation.y += (Math.random() - .5) * .05 * q; cam.rotation.z += (Math.random() - .5) * .06 * q; }
+  if (!st.film && st.mode != 'title') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.9, m.z); L.i0 = near(L.i0, 58, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
   if (st.act == 2 && /play|mob/.test(st.mode)) st.fire = Math.min(1, st.fire + dt / 55); SET.fire.set(st.fire); music.fire = /over|title/.test(st.mode) ? 0 : st.fire; if (st.mode != 'leave') u.burn.value = .75 * st.fire; S.fog.color.set('#0b0c14').lerp(smoke, st.fire); SET.lustre.update(dt, C);
 }
-const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get touch() { return touch; }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3) };
-$('go').onclick = () => {
-  reset(); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); tickWorld(0, 1); st.noHand = 0; music.start(); music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('hud').classList.add('cine'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; $('go').blur();
-  st.mode = 'intro'; SET.intro = new Intro(C); $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); if (st0) { SET.intro.skip(); SET.intro.t = 99; } };
+const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .6 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3) };
+function begin(S0) {
+  reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
+  if (S0) { st.mode = 'play'; FULL = 48; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
+  $('hud').classList.add('cine'); showLetter(); roll(opening(C), () => { me.pitch = -.12; say('', 1); const go = () => card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); if (st0) return go(); paper(...TASK); st.after = go; }); if (st0) { st.film.skip(); st.film.k = 99; }
+}
+function title() { reset(); X.cloak(G[0], 1); tickWorld(0, 1); st.mode = 'title'; st.noHand = 0; $('hud').classList.add('off'); $('top').classList.remove('off'); pts[0].color.copy(amber); G.forEach(g => { if (g.half) g.half.visible = true; }); music.on = false; music.tense = 0; music.fire = 0; $('cont').hidden = !UI.store.get('night'); }
+// The whole screen on a phone, kept awake, and a back gesture that pauses instead of leaving.
+let lock; async function awake() { try { lock = await navigator.wakeLock?.request('screen'); } catch { lock = null; } }
+function shell() { if (touch && OPT.full && !document.fullscreenElement) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { }); } catch { } } awake(); if (history.state?.k != 'in') { try { history.pushState({ k: 'in' }, ''); } catch { } } }
+addEventListener('popstate', () => { if (!st || /title|over/.test(st.mode) || UI.paused()) return; if (st.doc) $('dx').onclick(); else if (st.talk || st.book) closeAll(); else UI.pause(); try { history.pushState({ k: 'in' }, ''); } catch { } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (READY && C.canPause()) UI.pause(); } else if (lock) awake(); });
+$('go').onclick = $('again').onclick = () => { forget(); begin(); }; $('home').onclick = title; $('cont').onclick = () => { const o = UI.store.get('night'); if (o?.v == 1) begin(o); else begin(); };
 const st0 = location.search.includes('skip');
 
 (async () => {
+  const load = (k, t) => { $('go').style.setProperty('--k', k * 100 + '%'); $('go').firstElementChild.textContent = t; };
   try {
     const L = new GLTFLoader(), M = {}, N = ['people', 'wash', 'seated', 'androm', 'candle', 'bust', 'flesh', 'hand', 'lantern']; let n = 0; const TL = new T.TextureLoader(), sk = TL.loadAsync('./models/skin.jpg'), cl = TL.loadAsync('./models/cloth.jpg');
-    await Promise.all([loadSurf(TL, touch ? 4 : 8), ...N.map(async k => { M[k] = (await L.loadAsync('./models/' + k + '.glb')).scene; $('go').textContent = `촛불을 켜는 중 ${++n}/${N.length}`; })]);
-    setFlesh(M.flesh, await sk); setPeople(M.people, await cl); $('go').textContent = '무덤을 여는 중'; await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
-    $('go').textContent = '손님을 부르는 중'; await new Promise(f => setTimeout(f, 30)); G = buildGuests(S, M);
+    await Promise.all([loadSurf(TL, touch ? 4 : 8), ...N.map(async k => { M[k] = (await L.loadAsync('./models/' + k + '.glb')).scene; load(++n / N.length * .8, '촛불을 켜는 중'); })]);
+    setFlesh(M.flesh, await sk); setPeople(M.people, await cl); load(.86, '무덤을 여는 중'); await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
+    load(.94, '손님을 부르는 중'); await new Promise(f => setTimeout(f, 30)); G = buildGuests(S, M);
     shards = H.relics.map((o, i) => ({ i, o, on: true }));
     X = new Gore(S, [...G, G.you]); SET = { fire: new Fire(S), lustre: new Lustre(H), dawn: new Dawn(S) }; PR = new Prints(S); for (const g of G) g.land = land; X.fig.land = land;
-    HD = new Hands(S, cam, M, touch); reset(); tickWorld(0, 1); lamps(.01); probe();
-    r.compile(S, cam); READY = true; $('go').disabled = false; $('go').textContent = '성당 안으로 들어간다'; window.GAME = { lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall }; window.READY = true;
+    HD = new Hands(S, cam, M, touch); HD.give(X.mine); reset(); X.cloak(G[0], 1); tickWorld(0, 1); lamps(.01); probe(); UI.portraits(r, S, G, pts[0]);
+    r.compile(S, cam); READY = true; $('go').disabled = false; $('go').firstElementChild.textContent = '초대에 응한다'; $('cont').hidden = !UI.store.get('night'); UI.init(C); window.GAME = { save, begin, title, UI, cur: curtain, lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall }; window.READY = true;
     last = performance.now(); if (!location.search.includes('hold')) requestAnimationFrame(frame); else step(.01);
-  } catch (e) { console.error(e); $('go').textContent = '불러오지 못했습니다'; $('story').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }
+  } catch (e) { console.error(e); $('go').firstElementChild.textContent = '열지 못했습니다'; document.querySelector('#logo .tag').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }
 })();

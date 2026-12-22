@@ -48,6 +48,7 @@ f.plate = add(new T.Mesh(new T.LatheGeometry([[.001, 0], [.2, .01], [.34, .06], 
     // The killer: only the hat gives him away.
     const sh = this.shadow = new T.Group(); sh.visible = false; S.add(sh); const fg = this.fig = new Shade(); sh.add(fg.o);
     const glint = new T.MeshBasicMaterial({ color: new T.Color(1.5, .42, .12) }); for (const [x, z, r] of [[-.292, .790, .013], [.300, .812, .019]]) fg.face.add(new T.Mesh(new T.SphereGeometry(r, 8, 6).translate(x, .03, z), glint)); // candlelight in his eyes
+    this.mine = whole(knife(.34, .042), paintMat({ color: '#2c3036', col2: '#14161a', s: 5, streak: .3, fleck: 0, rough: .5, metal: .35, relief: .05, side: T.DoubleSide, body: blood }));
     fg.put(whole(knife(.40, .046), edge('#141d2a')), true, true); this.kn = { position: { y: 1.2 } };
   }
   reset() { this.order = ['stab', 'fork', 'hang', 'head', 'puppet'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.cut.value = 0; g.head.visible = true; for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.arms(false); } this.shadow.visible = false; this.fig.gore.value = .48; this.p.fill(-50); }
