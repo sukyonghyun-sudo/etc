@@ -1,6 +1,7 @@
 // Set pieces: the opening shots, the chandelier that comes down, the fire of the last act, and what is behind the door.
 import * as T from 'three';
-import { U, rr, canvas } from './paint.js';
+import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
+import { U, rr, canvas, paintMat } from './paint.js';
 import { HX, HZ, tables } from './hall.js';
 import { RECALL } from './story.js';
 import { look, readT } from './film.js';
@@ -51,7 +52,20 @@ export class Dawn {
     const g = new T.PlaneGeometry(3.7, 5.3).rotateY(Math.PI).translate(0, 2.68, HZ - .42); this.m = new T.Mesh(g, new T.MeshBasicMaterial({ map: this.tx = outside(), fog: false })); this.m.visible = false; S.add(this.m); this.l = new T.SpotLight('#dfe9ff', 0, 60, .62, .8, .9); this.l.position.set(0, 4.2, HZ - .8); this.l.target.position.set(0, 0, -4); S.add(this.l, this.l.target);
     const N = this.N = 500, p = this.p = new Float32Array(N * 3), b = new T.BufferGeometry(); for (let i = 0; i < N; i++) p.set([rr(-1.8, 1.8), rr(0, 5), HZ - rr(0, 9)], i * 3); b.setAttribute('position', new T.BufferAttribute(p, 3)); this.s = new T.Points(b, new T.PointsMaterial({ color: new T.Color(2, 2.1, 2.4), size: .05, map: new T.CanvasTexture(canvas(32, 32, c => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); })), transparent: true, opacity: .8, depthWrite: false })); this.s.visible = false; this.s.frustumCulled = false; S.add(this.s);
   }
-  set(k, dt = 0) { this.m.visible = this.s.visible = k > .001; const o = Math.min(1, Math.max(.004, k)), b = 1.15 + 1.6 * Math.max(0, k - 1); this.m.scale.x = o; this.tx.repeat.x = o; this.tx.offset.x = .5 - o / 2; this.m.material.color.setRGB(b, b, b * 1.06); this.l.intensity = 230 * k; if (k > 0) { for (let i = 0; i < this.N; i++) { this.p[i * 3 + 2] -= dt * (1.1 + (i % 5) * .3); this.p[i * 3 + 1] -= dt * (.35 + (i % 3) * .15); this.p[i * 3] += Math.sin(i + this.p[i * 3 + 2]) * dt * .3; if (this.p[i * 3 + 1] < 0 || this.p[i * 3 + 2] < HZ - 10) { this.p[i * 3 + 2] = HZ - .5; this.p[i * 3 + 1] = rr(.5, 5); this.p[i * 3] = rr(-1.8, 1.8); } } this.s.geometry.attributes.position.needsUpdate = true; } }
+  moon(z, i) { const l = this.l; l.intensity = i; l.position.set(2.2, 5.2, HZ + 4); l.target.position.set(0, 1.4, z); }
+  set(k, dt = 0) { this.l.position.set(0, 4.2, HZ - .8); this.l.target.position.set(0, 0, -4); this.m.visible = this.s.visible = k > .001; const o = Math.min(1, Math.max(.004, k)), b = 1.15 + 1.6 * Math.max(0, k - 1); this.m.scale.x = o; this.tx.repeat.x = o; this.tx.offset.x = .5 - o / 2; this.m.material.color.setRGB(b, b, b * 1.06); this.l.intensity = 230 * k; if (k > 0) { for (let i = 0; i < this.N; i++) { this.p[i * 3 + 2] -= dt * (1.1 + (i % 5) * .3); this.p[i * 3 + 1] -= dt * (.35 + (i % 3) * .15); this.p[i * 3] += Math.sin(i + this.p[i * 3 + 2]) * dt * .3; if (this.p[i * 3 + 1] < 0 || this.p[i * 3 + 2] < HZ - 10) { this.p[i * 3 + 2] = HZ - .5; this.p[i * 3 + 1] = rr(.5, 5); this.p[i * 3] = rr(-1.8, 1.8); } } this.s.geometry.attributes.position.needsUpdate = true; } }
+}
+
+// The same door from the other side: two leaves that close on the burning hall, a board across them, and what comes after.
+export class Shut {
+  constructor(S) {
+    this.o = new T.Group(); this.o.position.z = this.z = HZ - 3.1; this.o.visible = false; S.add(this.o); const box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z), wood = paintMat({ pbr: 'wood', ps: .5, pn: 1.2, pg: 1.5, color: '#6a5346', s: .8, streak: .7, fleck: .03, rough: .8 }), iron = paintMat({ color: '#2a2a30', col2: '#0c0c10', s: 2, streak: .4, fleck: .1, rough: .45, metal: .7 });
+    this.L = [-1, 1].map(q => { const g = new T.Group(), P = [], I = []; g.position.x = q * 1.98; for (let i = 0; i < 6; i++) P.push(box(.302, 5.6, .09, -q * (.17 + i * .328), 2.8, .012 * (i % 2))); for (const y of [.8, 2.7, 4.5]) { I.push(box(1.8, .13, .04, -q * .98, y, .07)); for (let i = 0; i < 6; i++) I.push(new T.SphereGeometry(.034, 8, 6).translate(-q * (.2 + i * .31), y, .1)); } I.push(new T.TorusGeometry(.12, .02, 7, 22).translate(-q * 1.72, 1.35, .1)); g.add(new T.Mesh(mergeGeometries(P), wood), new T.Mesh(mergeGeometries(I), iron)); this.o.add(g); return g; });
+    this.B = new T.Mesh(box(2.7, .26, .06, 0, 0, 0), wood); this.N = [-1, 0, 1].map(q => { const n = new T.Mesh(new T.CylinderGeometry(.026, .026, .1, 8).rotateX(Math.PI / 2), iron); n.position.set(q * 1.02, .02 * q, .06); this.B.add(n); return n; }); this.o.add(this.B);
+    this.o.add(new T.Mesh(mergeGeometries([box(4, 9, .5, -4, 4.5, 0), box(4, 9, .5, 4, 4.5, 0), box(4, 4, .5, 0, 7.6, 0)]), paintMat({ pbr: 'wall', ps: .3, color: '#77726c', s: 1, streak: .5, fleck: .04, rough: .9 })));
+  }
+  // k: how far closed. b: nails driven home (0 to 3). j: how hard they are beating on the other side.
+  set(k, b, j) { this.o.visible = true; this.L.forEach((g, i) => { const q = i ? 1 : -1; g.rotation.y = q * (1 - k) * 1.62 + q * j * .028; }); this.B.visible = b > 0; this.B.position.set(0, 1.62, .15 + .02 * j + .5 * Math.max(0, 1 - b * 5)); this.B.rotation.z = .07; this.N.forEach((n, i) => { const p = Math.min(1, Math.max(0, b - i)); n.visible = p > 0; n.position.z = .13 - .085 * p; }); }
 }
 
 // What the papers bring back: the door from the inside, at a child's height, and the waltz going on behind the wall.

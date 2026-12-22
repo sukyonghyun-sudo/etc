@@ -109,7 +109,7 @@ export class Rig {
     this.set('pe', this.px * 1.2, 0, 0); this.set('wa', ...wa); this.set('sp', ...sp); const e = this.ease; this.ease = e * (dt >= 1 ? 1 : .75); this.set('hd', cl(hd[0], -.4, .4), cl(hd[1], -1, 1), hd[2]); this.ease = e;
     this.feet(dt >= 1 ? 0 : dt, leg);
     if (held) this.grip(0, held, 1 - Math.exp(-dt * 14));
-    if (dance) { const g = GRIP[this.kindOf], w = ss(this.hold, 0, 1); this.grip(1, g.l, w); this.grip(0, g.r, w); }
+    if (dance) { const g = GRIP[this.led ? 'lady' : this.kindOf], w = ss(this.hold, 0, 1); this.grip(1, g.l, w); this.grip(0, g.r, w); }
   }
 }
 // Where a couple is, `t` seconds into the dance and `tr` metres of travel along the floor: one natural turn every two bars.
