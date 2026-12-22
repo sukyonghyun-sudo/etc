@@ -120,7 +120,11 @@ function fights(raw, vis, P, F, im, shW, busy, striking, out, S, hilt) {
       let go = 0; for (let k = a; k < b; k++) go += r[k].distanceTo(r[k + 1]) / S;
       let at = a; for (let k = a; k <= min(n - 1, b + 1); k++) if (ext[k] > ext[at]) at = k; const gain = ext[at] - min(...ext.slice(a, at + 1));
       const c0 = mid(F[a]), A = F[a][s + 'Hand'].clone().sub(c0), Bv = F[b][s + 'Hand'].clone().sub(mid(F[b])), turn = A.angleTo(Bv) * DEG, face = F[at][s + 'Hand'].clone().sub(F[at][s + 'Arm']), level = abs(face.y) / (face.length() || 1);
-      if (gain > .2 && ext[at] > .8 && level < .6 && at - a <= fps * .45 && turn < 75) out.push({ type: 'punch', a, b: max(b, at), at, side: s, v: v[i] });
+      // In a spin the hand comes back to where it started, so ask how far the arm swung as seen from the turning body.
+      const spin = out.find(x => x.type === 'spin' && i >= x.a - fps * .1 && i <= x.b + fps * .1); let whip = 0;
+      if (spin) { const h = []; for (let k = a; k <= b; k++) { const x = F[k].LeftArm.clone().sub(F[k].RightArm), l = hypot(x.x, x.z) || 1, d = F[k][s + 'Hand'].clone().sub(F[k][s + 'Arm']), side = (d.x * x.x + d.z * x.z) / l, front = (d.z * x.x - d.x * x.z) / l; if (hypot(side, front) > .35 * len) h.push(Math.atan2(side, front) * DEG); } for (const p of h) for (const q of h) whip = max(whip, 180 - abs(180 - abs(p - q))); }
+      if (spin) { if (whip > 36 && ext[at] > .8 && level < .75 && v[i] > 4) cuts.push({ type: 'slash', a, b, at: i, side: s, v: v[i], go, whip }); }
+      else if (gain > .2 && ext[at] > .8 && level < .6 && at - a <= fps * .45 && turn < 75) out.push({ type: 'punch', a, b: max(b, at), at, side: s, v: v[i] });
       else if (go > .45 && turn > 48 && v[i] > 2.1 && !out.some(x => ['roll', 'flip', 'fall', 'lie', 'rise'].includes(x.type) && i >= x.a - fps * .5 && i <= x.b + fps * .7)) cuts.push({ type: 'slash', a, b, at: i, side: s, v: v[i], go });
     }
   }
@@ -134,7 +138,7 @@ function fights(raw, vis, P, F, im, shW, busy, striking, out, S, hilt) {
   if (hilt === 'two' && abs(sure.Left - sure.Right) > .08) for (let i = cuts.length; i--;) if (cuts[i].side !== best) cuts.splice(i, 1); // the hidden hand is guesswork
   cuts.sort((x, y) => y.v * sure[y.side] ** 3 - x.v * sure[x.side] ** 3); const kept = [];
   const twin = c => cuts.some(x => x.side !== c.side && min(x.b, c.b) - max(x.a, c.a) > .5 * (c.b - c.a)); // both arms swinging apart: dancing, not cutting
-  for (const c of cuts) { const g = grips.find(x => c.at >= x.a && c.at <= x.b); if (g) { c.both = true; if (kept.some(x => x.both && x.a <= c.b && x.b >= c.a)) continue; } else if (c.v < 3 || c.go < .7 || twin(c)) continue; if (out.some(x => x.type === 'punch' && x.side === c.side && x.a <= c.b && x.b >= c.a)) continue; kept.push(c); }
+  for (const c of cuts) { const g = grips.find(x => c.at >= x.a && c.at <= x.b); if (g) { c.both = true; if (kept.some(x => x.both && x.a <= c.b && x.b >= c.a)) continue; } else if (c.whip) { if (kept.some(x => x.whip && x.a <= c.b && x.b >= c.a)) continue; } else if (c.v < 3 || c.go < .7 || twin(c)) continue; if (out.some(x => x.type === 'punch' && x.side === c.side && x.a <= c.b && x.b >= c.a)) continue; kept.push(c); }
   // lifting the sword is the wind-up, not a cut: a cut ends lower or goes across
   for (const c of kept) { const A = P[c.a][c.side + 'Hand'], Z = P[c.b][c.side + 'Hand'], dy = Z.y - A.y, flat = hypot(Z.x - A.x, Z.z - A.z); const own = P[c.b][c.side + 'UpLeg'], rest = !c.both && Z.y < own.y + .08 * S && hypot(Z.x - own.x, Z.z - own.z) < .3 * S; if (rest || dy > .25 * S && dy > flat * .8) continue; out.push(c); }
   for (const s of out) if (s.type === 'punch' || s.type === 'slash') striking.fill(1, s.a, s.b + 1);

@@ -470,7 +470,7 @@ function ground(clip, P, edit) {
     const thr = .025 * S, air = low.map((v, i) => v - fl[i]), keep = new Float32Array(n);
     for (let i = 0; i < n;) {
       if (air[i] <= thr) { i++; continue; } let j = i, top = 0; while (j < n && air[j] > thr) top = Math.max(top, air[j++]);
-      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3 && (i > 0 && j < n || T < .4)) { const run = clip.intents.some(s => (s.type === 'walk' || s.type === 'run') && s.a < j && s.b > i), held = clip.intents.some(s => !s.off && (['roll', 'fall', 'lie', 'rise'].includes(s.type) || s.type === 'spin' && top < .15 * S) && s.a < j && s.b >= i), seen = !clip.lift || clip.lift.subarray(i, j).some(Boolean); if (!held && (run || seen)) keep.fill(1, i, j); if (T > .2 && !run && !held && seen) leaps.push([i, j - 1]); } i = j;
+      const T = (j - i) / fps, h = 9.81 * T * T / 8; if (T < 1 && top > .05 * S && top > h * .3 && (i > 0 && j < n || T < .4)) { const run = clip.intents.some(s => (s.type === 'walk' || s.type === 'run') && s.a < j && s.b > i), held = clip.intents.some(s => !s.off && (['roll', 'fall', 'lie', 'rise'].includes(s.type) || s.type === 'spin' && top < .22 * S) && s.a < j && s.b >= i), seen = !clip.lift || clip.lift.subarray(i, j).some(Boolean); if (!held && (run || seen)) keep.fill(1, i, j); if (T > .2 && !run && !held && seen) leaps.push([i, j - 1]); } i = j;
     }
     const ks = gauss(keep, 1, n, fps * .05), raw = gauss(low, 1, n, fps * .04); fl = fl.map((v, i) => v + (raw[i] - v) * (1 - clamp(ks[i] * 1.6, 0, 1)));
   }
