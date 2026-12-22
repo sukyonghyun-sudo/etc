@@ -1174,3 +1174,5 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-22 22:35 무덤 파는 자: 두 손으로 삽을 쥐고 머리 위로 들었다 앞으로 내려찍음(digChop, `?digchop=0` 예전). 왼손↔자루 69→1.8 cm. Magnific 생성 시도 540 크레딧은 한 손이라 버림.
 
 - 12-22 23:0x 고행자 채찍: 새 뼈 2개 + 매달린 사슬 흔들기 + 내려치는 동안 가슴 돌림(피해 순간 끝이 주인공 0.34 m). `?scourge=0` `?flagaim=0`.
+
+- 12-22 23:2x 대검 2타 타격 왼손 한 프레임 돌아감(17 m/s) 고침 — 손잡이 따라 1~2 cm 미끄러짐. `?reach2=0`.

@@ -155,3 +155,5 @@
 - 12-22 22:35 digger: no clip changes (a new Magnific text-to-motion two-handed chop was generated and rejected: still one-handed, landing at his left). Attack: in code `digChop` keys the spade line from the shoulders (7 keys, Catmull-Rom), the right hand takes the handle end and turns the spade onto it, the left hand takes the shaft 20% along, the chest turns 20 deg right; legs and hips are the clip. Both hands stay on the shaft from the wind-up to the blow (left palm 1.8 cm max). `?digchop=0` restores.
 
 - 12-22 23:0x flagellant Attack: 코드 덧칠 `flagAim`(가슴 오른쪽 45°/중간보스 60°, hu 0.55–1.0, 1.15 뒤 풀림) + `scourge`(ScourgeA/B 두 마디 사슬, 중력·감쇠, 모든 클립에서 돎). 클립 자체는 그대로.
+
+- 12-22 23:2x 주인공 `_wrist`: 도달 밖 3 cm 이하는 주먹이 손잡이를 따라 미끄러짐(`REACH2`), 클립 변경 없음.
