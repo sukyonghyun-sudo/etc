@@ -3,6 +3,7 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { U, Painter, canvas, rr, warpJS } from './paint.js';
 import { buildHall, HX, HZ, HY, POOL, columns, tables } from './hall.js';
 import { buildGuests, setPeople } from './guests.js';
+import { BEAT } from './motion.js';
 import { setFlesh } from './flesh.js';
 import { makeCase, josa, HAT, FACE, COAT, HAND, SCENT } from './case.js';
 import { Gore, STYLE } from './gore.js';
@@ -28,11 +29,11 @@ let H, G, X, shards = [], st, READY = false;
 const me = { x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
 function reset() {
-  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 40, t: st?.t || 0, dt: 0, ts: 1, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0 }; music.rate = 1;
+  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 40, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0 }; music.rate = 1;
   Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); $('got').innerHTML = '<svg viewBox="0 0 32 38"><path d="M16 2C6 2 2 9 3 17c.4 4 3 5 4 8l1 6q8 5 16 0l1-6c1-3 3.600-4 4-8C30 9 26 2 16 2Z"/><path d="M7 15q5-4 7 1-1 5-5 4-3-1-2-5ZM25 15q-5-4-7 1 1 5 5 4 3-1 2-5ZM16 21l-2 4h4ZM12 28v5M16 29v5M20 28v5" stroke-width="1.4"/></svg>'.repeat(5);
   P.u.gone.value = 0; P.u.melt.value = 0; for (const i of ['act', 'talk', 'book']) $(i).classList.add('off'); $('dead').textContent = ''; if (!X) return;
   X.reset(); G.you.o.visible = false; $('hud').classList.remove('cine'); if (music.m) music.m.gain.value = .5; const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
-  const first = D.pop(); st.c = makeCase(L, D); st.c.P[first.id] = {}; st.killer = G[st.c.killer]; X.cloak(st.killer); st.first = G[first.id];
+  const first = D.pop(); st.c = makeCase(L, D); st.c.P[first.id] = {}; st.killer = G[st.c.killer]; X.cloak(st.killer); st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
 }
 let bigT, sayT; const big = (s, ms = 1800) => { $('big').textContent = s; $('big').classList.remove('off'); clearTimeout(bigT); if (ms) bigT = setTimeout(() => $('big').classList.add('off'), ms); };
 const say = (s, ms = 6500) => { $('say').textContent = s; $('say').classList.remove('off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => $('say').classList.add('off'), ms); };
@@ -57,7 +58,7 @@ function move(dt) {
 const MAXD = 8, DARK = 6.2;
 const alive = () => G.filter(g => !g.dead && !g.beast), suspects = () => alive().filter(g => g.lord);
 const learn = (k, s) => { if (!st[k].includes(s)) st[k].push(s); };
-function die(g, style) { X.kill(g, style); g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill'); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
+function die(g, style) { X.kill(g, style); if (g.cup) g.cup.visible = false; g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill'); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
 function choose() { // someone near the player, sparing the key witnesses for a while
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : []; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
@@ -118,15 +119,16 @@ function unmask(dt) {
 }
 // Place one member of the mob; returns the pose it should hold.
 function mobGuest(m, o, dt) {
-  const t = m.t, T0 = t - o.in, sm = T.MathUtils.smootherstep, k = o.k = m.right || m.you ? sm(T0, 0, 2.6) : sm(T0, 0, 2.6) * (1 - sm(t, m.E.stare, m.E.back)), g = o.g; if (k <= 0) return null;
+  const t = m.t, T0 = t - o.in, sm = T.MathUtils.smootherstep, g = o.g; if (T0 <= 0) { g.att = 0; return 'idle'; } if (!m.right && !m.you && t > m.E.stare) return null; const k = o.here ? 1 : .5;
   const f = m.g.dead ? sm(m.g.dt, .3, 1.6) : 0, cx = m.x - Math.sin(m.r) * .85 * f, cz = m.z - Math.cos(m.r) * .85 * f, act = t > m.E.stab && t < m.E.stop && k > .97;
   if (act) { // raise slowly, strike fast
     const q = (o.ph += dt * o.sp) % 1, u = q < .62 ? sm(q, 0, .62) : 1 - sm(q, .62, .76); const n = Math.floor(o.ph + .26); g.up = u; if (n != o.n) { o.n = n; if (o.r < 1.5 && (!m.you || t < m.E.fall || m.g.dead)) { m.hits++; m.g.jolt = 1; m.kick = [rr(-1, 1), rr(-1, 1)]; st.blood = Math.min(1, st.blood + .012); g.gore.value = Math.min(1, g.gore.value + .13); X.burst(cx + rr(-.2, .2), (m.g.dead ? .35 : rr(1, 1.5)) + m.y, cz + rr(-.2, .2), 26, m.g.dead ? 2.6 : 2); if (t - (m.snd || 0) > .16) { m.snd = t; music.hit('gore'); } if (m.hits % 7 == 3) st.gore = Math.min(m.you ? .78 : .5, st.gore + (m.you ? .3 : .2)); } }
   } else g.up += ((t > m.E.stop ? .6 : 1) - (g.up ??= 1)) * Math.min(1, dt * 3);
   g.low = f * (t > m.E.stop ? 1 - sm(t, m.E.stop + .3, m.E.stop + 1.6) : 1);
   const n = m.L.length, base = n < 9 ? 1.12 : 1.42 + .42 * Math.sin(t * .9 + o.i * Math.PI), r = o.r = base + .3 * f + (act ? .16 * g.up - .14 : .1), wob = .05 * Math.sin(t * 1.3 + o.i), p = g.o.position;
-  const X1 = cx + Math.sin(o.a + wob) * r, Z1 = cz + Math.cos(o.a + wob) * r; p.x += (X1 - p.x) * k; p.z += (Z1 - p.z) * k; p.y += (Math.max(-.72, ground(p.x, p.z)) - p.y) * k; g.sh.visible = p.y >= 0;
-  g.o.rotation.y = lerpA(g.o.rotation.y, Math.atan2(cx - p.x, cz - p.z), Math.min(1, k * 2.5)); g.blade.visible = k > .03; return k < .97 ? (t > m.E.stare ? null : 'march') : 'stab';
+  const X1 = cx + Math.sin(o.a + wob) * r, Z1 = cz + Math.cos(o.a + wob) * r, fc = Math.atan2(cx - p.x, cz - p.z); g.att = 0; g.blade.visible = true;
+  if (!o.here) { const d = Math.hypot(X1 - p.x, Z1 - p.z); if (go(g, X1, Z1, T.MathUtils.clamp(d / Math.max(.4, m.E.stab - .3 - t), 1.6, 4.6), fc, dt) || d < .3) o.here = 1; return 'march'; }
+  const q = Math.min(1, dt * 7); p.x += (X1 - p.x) * q; p.z += (Z1 - p.z) * q; p.y += (Math.max(-.72, ground(p.x, p.z)) - p.y) * q; g.sh.visible = p.y >= 0; g.o.rotation.y = veer(g.o.rotation.y, fc, dt, 5); return 'stab';
 }
 
 // The player's death, first person: surrounded, stabbed, felled, beheaded, and still watching.
@@ -140,8 +142,8 @@ function slainRules(dt) {
   if (t > 1.6 && !m.btn) { m.btn = 1; $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); }
   if ((m.hb = (m.hb || 0) + dt) > (t < E.stab ? .8 : t < E.cut ? .5 : 1.5)) { m.hb = 0; music.hit('heart'); }
   // The killer leads, straight at the eyes.
-  const fr = m.yaw0, dn = sm(t, E.fall, E.fall + 1), wd = t < E.cut + 1.2 ? 1 : 1; h.visible = true; const d = (4.8 - 3.95 * sm(t, .4, 2.9)) * wd, a = fr + Math.PI; h.position.set(me.x + Math.sin(a) * d * (1 - dn) + Math.sin(m.ca + 2.5) * 1.0 * dn, m.y < -.1 ? -.3 : m.y, me.z + Math.cos(a) * d * (1 - dn) + Math.cos(m.ca + 2.5) * 1.0 * dn);
-  const bx = m.x + Math.sin(m.ca) * .9 * dn, bz = m.z + Math.cos(m.ca) * .9 * dn; h.rotation.set(.12 + .3 * dn, Math.atan2(bx - h.position.x, bz - h.position.z), .06 * Math.sin(t * 2)); const ph = (t * 1.25) % 1; X.kn.position.y = t < 2.4 ? 1.2 : t < E.stop ? 1.05 + .85 * (ph < .6 ? sm(ph, 0, .6) : 1 - sm(ph, .6, .74)) : 1.1;
+  const fr = m.yaw0, dn = sm(t, E.fall, E.fall + 1), wd = t < E.cut + 1.2 ? 1 : 1; h.visible = true; const d = (4.8 - 3.95 * sm(t, .4, 2.9)) * wd, a = fr + Math.PI; h.position.set(me.x + Math.sin(a) * d * (1 - dn) + Math.sin(m.ca + 2.5) * 1.0 * dn, m.y, me.z + Math.cos(a) * d * (1 - dn) + Math.cos(m.ca + 2.5) * 1.0 * dn);
+  const bx = m.x + Math.sin(m.ca) * .9 * dn, bz = m.z + Math.cos(m.ca) * .9 * dn; h.rotation.set(.3 * dn, Math.atan2(bx - h.position.x, bz - h.position.z), 0); const ph = (t * 1.25) % 1; X.kn.position.y = t < 2.4 ? 1.2 : t < E.stop ? 1.05 + .85 * (ph < .6 ? sm(ph, 0, .6) : 1 - sm(ph, .6, .74)) : 1.1;
   if (t > 2.95 && !m.first) { m.first = 1; st.gore = .8; m.jp = 1.6; m.kick = [.6, 1]; music.hit('kill'); music.hit('chop'); }
   if (t > E.fall && !y.dead) { X.kill(y, 'stab'); music.hit('kill'); st.blood = Math.max(st.blood, .7); }
   y.o.visible = t > E.cut + .12; if (t > E.cut && !m.cut) { m.cut = 1; music.hit('chop'); if (music.m) music.m.gain.value = .2; st.gore = 1; y.cut.value = 1; y.head.visible = false; y.gore.value = 1; X.burst(m.x + Math.sin(m.ca) * 1.45, m.yB + .3, m.z + Math.cos(m.ca) * 1.45, 260, 3.4); say('목이 떨어졌다. 눈은 아직 감기지 않았다.', 5000); }
@@ -184,8 +186,8 @@ function rules(dt) {
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
     if (me.want && me.sp > .4 && T0 > .5) st.sus += dt * (22 + me.sp * 8);
-    const v = st.victim, k = st.killer; if (T0 > .7 && !st.walk) { const a = k.o.position, b = (v || k).o.position, w = Math.atan2(a.x - b.x, a.z - b.z); st.walk = { a: a.clone(), b: new T.Vector3(b.x + Math.sin(w) * .75, Math.max(0, b.y), b.z + Math.cos(w) * .75), w }; X.shadow.visible = true; k.o.visible = false; }
-    if (st.walk) { const { a, b, w } = st.walk, go = T.MathUtils.smootherstep(T0, .7, 2.8), back = T.MathUtils.smootherstep(T0, 3.7, 5.7), q = go - back, h = X.shadow; h.position.lerpVectors(a, b, q); h.position.y = Math.max(-.1, h.position.y) + .05 * Math.sin(T0 * 3); h.rotation.set(.12 * Math.sin(T0 * 2), w + Math.PI + back * Math.PI, .1 * Math.sin(T0 * 2.6)); X.kn.position.y = 1.2 + .75 * T.MathUtils.smoothstep(T0, 2.2, 2.75) - 1.0 * T.MathUtils.smoothstep(T0, 2.85, 3.0); if ((st.stepT = (st.stepT || 0) + dt) > .42) { st.stepT = 0; music.hit('step'); } }
+    const v = st.victim, k = st.killer; if (T0 > .7 && !st.walk) { const a = k.o.position, b = (v || k).o.position, w = Math.atan2(a.x - b.x, a.z - b.z); const R = T.MathUtils.clamp(Math.hypot(a.x - b.x, a.z - b.z), 1.6, 5); st.walk = { a: new T.Vector3(b.x + Math.sin(w) * R, 0, b.z + Math.cos(w) * R), b: new T.Vector3(b.x + Math.sin(w) * .75, 0, b.z + Math.cos(w) * .75), w }; X.fig.ft = null; X.shadow.visible = true; k.o.visible = false; }
+    if (st.walk) { const { a, b, w } = st.walk, go = T.MathUtils.smoothstep(T0, .7, 2.8), back = T.MathUtils.smoothstep(T0, 3.9, 6), h = X.shadow; h.position.lerpVectors(a, b, go - back); h.position.y = T.MathUtils.lerp(st.walk.y ?? Math.max(-.72, ground(a.x, a.z)), Math.max(-.72, ground(h.position.x, h.position.z)), Math.min(1, dt * 7)); st.walk.y = h.position.y; h.rotation.set(0, w + Math.PI + T.MathUtils.smoothstep(T0, 3.5, 4.3) * Math.PI, 0); X.kn.position.y = 1.2 + .75 * T.MathUtils.smoothstep(T0, 2.2, 2.75) - 1.0 * T.MathUtils.smoothstep(T0, 2.85, 3.0); if ((st.stepT = (st.stepT || 0) + dt) > .42) { st.stepT = 0; music.hit('step'); } }
     if (!st.done && T0 > 2.95) { st.done = true; murder(); }
     if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; if (st.dead >= MAXD) return lose('이제 당신 차례다', 1); st.phase = 'dance'; st.left = rr(42, 50); music.on = true; music.decay = Math.min(1, st.dead * .13); big(`${st.dead}번째 시체`, 2400); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 지목해야 한다.', 8000); }
   }
@@ -205,7 +207,7 @@ function director(dt) {
   const sm = T.MathUtils.smootherstep, fz = st.phase == 'freeze' && st.mode == 'play', T0 = DARK - st.left, E = st.evt; if (E) { if (!st.talk && !st.book) E.t += dt; if (st.phase != 'dance' || st.mode != 'play') E.t = Math.max(E.t, 7); st.evk = sm(E.t, 0, 1.8) * (1 - sm(E.t, 7, 8.8)); if (E.t > 8.8) st.evt = null; if (!st.evt) { st.evk = 0; st.nextE = rr(9, 14); } }
   // Lightning in the dark, and a step closer each time.
   st.flash *= Math.exp(-dt * 7); if (!fz) { st.fi = 0; st.creep = 0; } else if (st.fi < FL.length && T0 > FL[st.fi]) { st.fi++; st.flash = 1; st.creep = [.3, .52, .7][st.fi - 1]; music.hit('thunder'); if (st.fi == 3 && st.dead > 2) music.hit('shriek'); } if (fz && T0 > 5.5) st.creep = 0;
-  const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .22 : .16 + .62 * Math.min(1, st.dead / 7) + (st.evt ? .35 * st.evk : 0) + (warn ? .5 : 0) + (slain ? .45 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; } U.uMad.value = st.mad;
+  const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .04 : .02 + .10 * Math.min(1, st.dead / 7) + (st.evt ? .06 * st.evk : 0) + (warn ? .14 : 0) + (slain ? .10 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; } U.uMad.value = st.mad;
   { const L = 1.0 + 5 * st.flash - .35 * st.dark; H.glass.forEach((m, i) => m.emissiveIntensity = L * (.92 + .08 * Math.sin(st.t * .7 + i))); S.beam.uniforms.k.value = 1 + 5 * st.flash; }
   // Lens
   const run = Math.min(1, (me.sp || 0) / 4.6), base = cam.aspect < 1 ? 82 : 68, fv = base + (warn ? 24 : fz ? -9 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + (st.talk ? -14 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
@@ -230,24 +232,51 @@ function face(g, dt, look) {
 }
 function stalker(g, dt) { // walks closer while unwatched, stands still under your eyes
   const fz = st.phase == 'freeze' && st.mode == 'play', T0 = DARK - st.left, o = g.o, c = g.c ??= { x: o.position.x, z: o.position.z, h: 0, v: 0, t: 0 }; if (st.mode == 'title') g.c = null;
-  if (fz && g == G.find(q => q.beast) && st.dead > 2 && T0 > 4.4 && T0 < 5.75) { const e = T.MathUtils.smootherstep(T0, 4.75, 5.15), a = me.yaw, D = 1.75 - .5 * e; o.position.set(me.x - Math.sin(a) * D, Math.max(-.72, ground(me.x, me.z)), me.z - Math.cos(a) * D); o.rotation.set(.10 * e, a, 0, 'YXZ'); g.pose(e > .3 ? 'reach' : 'stalk', st.t * 2, 0, dt); g.mask.fx.open.value = 1.7 * e; g.mask.fx.grin.value = 1.2 * e; gaze(g.mask, 1); return; }
+  if (fz && g == G.find(q => q.beast) && st.dead > 2 && T0 > 4.4 && T0 < 5.75) { const e = T.MathUtils.smootherstep(T0, 4.75, 5.15), a = me.yaw, D = 1.75 - .5 * e; o.position.set(me.x - Math.sin(a) * D, Math.max(-.72, ground(me.x, me.z)), me.z - Math.cos(a) * D); o.rotation.set(0, a, 0, 'YXZ'); c.x = o.position.x; c.z = o.position.z; c.h = a; g.pose('reach', st.t, 0, dt); g.mask.fx.open.value = 1.7 * e; g.mask.fx.grin.value = 1.2 * e; gaze(g.mask, 1); return; }
   cam.getWorldDirection(fwd); const dx = me.x - c.x, dz = me.z - c.z, d = Math.hypot(dx, dz), seen = -(dx * fwd.x + dz * fwd.z) / (d || 1) > .55, slain = st.mode == 'slain' || st.mode == 'mob', stop = slain ? 3.6 : 2.7;
-  c.v = near(c.v, seen && !slain || d < stop || fz || st.mode != 'play' && !slain ? 0 : 2.5, dt * (seen ? 14 : 3)); c.h = lerpA(c.h, Math.atan2(dx, dz), Math.min(1, dt * 2)); c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt; c.t += dt * c.v * .55;
+  c.v = near(c.v, seen && !slain || d < stop || fz || st.mode != 'play' && !slain ? 0 : 1.7, dt * (seen ? 9 : 2.5)); c.h = lerpA(c.h, Math.atan2(dx, dz), Math.min(1, dt * 2)); c.x += Math.sin(c.h) * c.v * dt; c.z += Math.cos(c.h) * c.v * dt; c.t += dt * c.v * .55;
   for (const [a, b, r] of columns) { const x = c.x - a, z = c.z - b, l = Math.hypot(x, z) || 1; if (l < r + .7) { c.x = a + x / l * (r + .7); c.z = b + z / l * (r + .7); } } for (const [a, b, w, h] of tables) { const x = c.x - a, z = c.z - b, ox = w + .5 - Math.abs(x), oz = h + .5 - Math.abs(z); if (ox > 0 && oz > 0) ox < oz ? c.x += Math.sign(x) * ox : c.z += Math.sign(z) * oz; }
-  c.x = T.MathUtils.clamp(c.x, -HX + 1, HX - 1); c.z = T.MathUtils.clamp(c.z, -HZ + 5, HZ - 1.5); o.position.set(c.x, ground(c.x, c.z), c.z); o.rotation.set(0, c.h, 0, 'YXZ'); g.pose('stalk', c.t * 2.2 + g.t, 0, dt); face(g, dt, 0);
+  c.x = T.MathUtils.clamp(c.x, -HX + 1, HX - 1); c.z = T.MathUtils.clamp(c.z, -HZ + 5, HZ - 1.5); o.position.set(c.x, ground(c.x, c.z), c.z); o.rotation.set(0, c.h, 0, 'YXZ'); g.pose('stalk', st.t, 0, dt); face(g, dt, 0);
 }
 const v = new T.Vector3(), v2 = new T.Vector3(); let hx = 0, hy = 0;
 const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+// Turn at a human rate; walk, hurry or run to a place without sliding, passing through columns or through each other.
+const veer = (a, b, dt, max = 3) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + T.MathUtils.clamp(d * dt * 6, -max * dt, max * dt); };
+function go(g, x, z, spd, face, dt) {
+  const p = g.o.position, R = g.o.rotation; let dx = x - p.x, dz = z - p.z; const d = Math.hypot(dx, dz); R.x = R.z = 0;
+  if (d > .07) { const far = d > .5, w = far ? Math.atan2(dx, dz) : face, al = far ? Math.max(.1, Math.cos(w - R.y)) : 1; g.vg = near(g.vg || 0, Math.min(spd, d * 2.4 + .12) * al, dt * 5); const q = Math.min(d, g.vg * dt) / d; p.x += dx * q; p.z += dz * q; R.y = veer(R.y, w, dt, 2.8 + spd); } else { g.vg = 0; R.y = veer(R.y, face, dt); }
+  for (const o of G) if (o != g && !o.dead && o.o.visible) { dx = p.x - o.o.position.x; dz = p.z - o.o.position.z; const l = Math.hypot(dx, dz), gap = o == g.mate ? .46 : .55; if (l < gap && l > .01) { const q = (gap - l) / l * Math.min(1, dt * 5); p.x += dx * q; p.z += dz * q; } }
+  for (const [a, b, r] of columns) { dx = p.x - a; dz = p.z - b; const l = Math.hypot(dx, dz) || 1; if (l < r + .35) { p.x = a + dx / l * (r + .35); p.z = b + dz / l * (r + .35); } }
+  p.y = near(p.y, Math.max(-.72, ground(p.x, p.z)), dt * 7); return d < .2;
+}
 function tickWorld(dt, first) {
   const t = st.dt, fz = st.phase == 'freeze';
-  for (const g of G) { if (g.dead) { if (g.mask) gaze(g.prop ? g.prop.children[0] : g.mask, 1, g.mask); continue; } const [x, y, z, a, tilt] = g.f(t); g.o.position.set(x, y, z); g.o.rotation.set(tilt || 0, a, 0, 'YXZ'); g.sh.visible = y >= 0; g.gore.value += (Math.min(.62, st.dead * .085) - g.gore.value) * Math.min(1, dt * .5);
+  for (const g of G) {
+    if (g.dead) { if (g.mask) gaze(g.prop ? g.prop.children[0] : g.mask, 1, g.mask); continue; } const p = g.o.position, R = g.o.rotation; g.gore.value += (Math.min(.62, st.dead * .085) - g.gore.value) * Math.min(1, dt * .5);
+    if (first) { const [x, y, z, a] = g.f(t, st.tr); p.set(x, y, z); R.set(0, a, 0, 'YXZ'); g.att = 1; g.hold = g.mate ? 1 : 0; g.vg = 0; g.aside = null; g.ft = null; g.ahead = d => g.f(st.dt + d, st.tr + d * st.tv); }
     if (g.beast) { stalker(g, dt); continue; }
-    if (g.couple != null) { const q = st.talk; g.av = near(g.av || 0, q && q != g && q.couple === g.couple ? 1 : 0, dt * 3); if (g.av > .01 && G.find(o => o != g && o.couple === g.couple)) { const p = g.o.position, a = me.yaw; p.x += -Math.sin(a - .7) * 1.15 * g.av; p.z += -Math.cos(a - .7) * 1.15 * g.av; } }
-    const mm = st.mob, mo = mm && mm.L.find(o => o.g == g); if (mm && mm.g == g) { g.o.position.set(mm.x, mm.y, mm.z); g.o.rotation.set(0, mm.r, 0); g.gore.value = Math.min(1, g.gore.value + (g.jolt || 0) * dt * .5); g.pose(mm.t > EX.stab - .4 ? 'torn' : 'laugh', st.t, null, dt); face(g, dt); continue; }
-    if (mo) { const k = mobGuest(mm, mo, dt); if (k) { let lk = null; if (mm.t > mm.E.stop + .5) { lk = Math.atan2(cam.position.x - g.o.position.x, cam.position.z - g.o.position.z) - g.o.rotation.y; lk = Math.atan2(Math.sin(lk), Math.cos(lk)); } g.pose(k, st.t, lk, dt); face(g, dt); continue; } }
-    let kd = g.kind; const E = st.evt, ek = st.evk; if (E && !g.beast) { const p = g.o.position, ax = p.x - me.x, az = p.z - me.z, d = Math.hypot(ax, az) || 1; if (E.k == 'gather' && y >= 0 && g != st.talk) { const D = Math.max(Math.min(d, 2.3 + (g.i % 4) * .55), d * (1 - .62 * ek)); p.x = me.x + ax / d * D; p.z = me.z + az / d * D; p.y = Math.max(-.72, ground(p.x, p.z)); g.o.rotation.y = lerpA(g.o.rotation.y, Math.atan2(-ax, -az), ek); if (ek > .15) kd = 'stalk'; } if (E.k == 'laugh' && g != st.talk) { g.o.rotation.y = lerpA(g.o.rotation.y, Math.atan2(-ax, -az), ek); if (ek > .3) kd = 'laugh'; } if (E.k == 'king' && g != st.talk) { g.o.rotation.y = lerpA(g.o.rotation.y, Math.atan2(-p.x, -HZ + 3 - p.z), ek); if (ek > .3) kd = 'bow'; } if (E.k == 'unison' && g != st.talk) { g.o.rotation.y = lerpA(g.o.rotation.y, Math.atan2(me.x - g.o.position.x, me.z - g.o.position.z), ek); if (ek > .3) kd = 'unison'; } }
-    if (st.phase == 'freeze' && st.creep && !g.beast && g != st.victim && g != st.killer) { const p = g.o.position, ax = p.x - me.x, az = p.z - me.z, d = Math.hypot(ax, az), D = Math.max(1.45 + (g.i % 4) * .32, d * (1 - st.creep)); if (D < d) { let A = Math.atan2(ax, az); if (X.shadow.visible) { const sA = Math.atan2(X.shadow.position.x - me.x, X.shadow.position.z - me.z), o = Math.atan2(Math.sin(A - sA), Math.cos(A - sA)); if (Math.abs(o) < .5) A = sA + (o < 0 ? -.5 : .5); } p.x = me.x + Math.sin(A) * D; p.z = me.z + Math.cos(A) * D; p.y = Math.max(-.72, ground(p.x, p.z)); g.o.rotation.y = Math.atan2(-ax, -az); kd = 'reach'; } }
-    let look = null; const dx = me.x - x, dz = me.z - z; if (fz || st.talk == g || Math.hypot(dx, dz) < (g.owl ? 9 : 3.6) && !g.beast && st.mode == 'play') { look = Math.atan2(me.x - g.o.position.x, me.z - g.o.position.z) - g.o.rotation.y; look = Math.atan2(Math.sin(look), Math.cos(look)); g.lk = g.lk == null ? look : lerpA(g.lk, look, 1); look = g.lk; } if (E && ek > .3 && !g.beast && st.talk != g) { look = null; if (E.k == 'gather' || E.k == 'laugh' || E.k == 'king' && E.t > 4.2) { look = Math.atan2(me.x - g.o.position.x, me.z - g.o.position.z) - g.o.rotation.y; look = Math.atan2(Math.sin(look), Math.cos(look)); } } if (look != null) look = T.MathUtils.clamp(look, g.owl ? -2.75 : -1.75, g.owl ? 2.75 : 1.75); g.pose(kd, kd == 'unison' || kd == 'reach' || kd == 'stalk' ? st.t : t, look, first ? 1 : dt); face(g, dt, look); }
+    const toMe = Math.atan2(me.x - p.x, me.z - p.z), mm = st.mob, mo = mm && mm.L.find(o => o.g == g), E = st.evt, ek = st.evk, near2 = Math.hypot(me.x - p.x, me.z - p.z), lookAt = (x, z) => { const l = Math.atan2(x - p.x, z - p.z) - R.y; return Math.atan2(Math.sin(l), Math.cos(l)); };
+    if (mm && mm.g == g) { p.set(mm.x, mm.y, mm.z); R.set(0, mm.r, 0); g.att = 0; if (g.cup) g.cup.visible = false; g.gore.value = Math.min(1, g.gore.value + (g.jolt || 0) * dt * .5); g.pose(mm.t > EX.stab - .4 ? 'torn' : 'plead', st.t, null, dt); face(g, dt); continue; }
+    if (mo) { const k = mobGuest(mm, mo, dt); if (k) { if (g.cup) g.cup.visible = false; g.pose(k, st.t, mm.t > mm.E.stop + .5 ? lookAt(cam.position.x, cam.position.z) : null, dt); face(g, dt); continue; } }
+    // Where should they be, and doing what? `to` pulls them out of the dance: x, z, facing, speed.
+    let kd = g.kind, to = null; const idle = g.lord ? (g.cup ? g.kind : 'idle') : 'x', q = st.talk, still = fc => [p.x, p.z, fc, 1];
+    if (q == g) { to = still(toMe); kd = idle; }
+    else if (g.mate && q == g.mate) { const m = g.mate.o.position; if (!g.aside) { const a = Math.atan2(m.x - me.x, m.z - me.z), sd = Math.sign((p.x - m.x) * Math.cos(a) - (p.z - m.z) * Math.sin(a)) || 1; g.aside = [m.x + Math.cos(a) * sd * 1.15 + Math.sin(a) * .3, m.z - Math.sin(a) * sd * 1.15 + Math.cos(a) * .3]; } to = [...g.aside, Math.atan2(m.x - p.x, m.z - p.z), 1.6]; kd = idle; }
+    else if (st.phase == 'freeze') { if (st.creep && g != st.victim && g != st.killer) { const D = 1.45 + (g.i % 4) * .34; let A = Math.atan2(p.x - me.x, p.z - me.z); if (X.shadow.visible) { const sA = Math.atan2(X.shadow.position.x - me.x, X.shadow.position.z - me.z), o = Math.atan2(Math.sin(A - sA), Math.cos(A - sA)); if (Math.abs(o) < .5) A = sA + (o < 0 ? -.5 : .5); } to = near2 < D ? still(toMe) : [me.x + Math.sin(A) * D, me.z + Math.cos(A) * D, toMe, 1.5 + st.creep]; kd = 'reach'; } else if (g.att < 1) { to = still(toMe); kd = 'reach'; } }
+    else if (E && ek > .25) {
+      if (E.k == 'gather') { const D = 2.2 + (g.i % 4) * .6; if (p.y > -.1) { to = near2 < D ? still(toMe) : [me.x - Math.sin(toMe) * D, me.z - Math.cos(toMe) * D, toMe, 1.15 + (g.i % 3) * .12]; kd = 'stalk'; } }
+      else if (E.k == 'king') { to = still(Math.atan2(-p.x, -HZ + 3 - p.z)); kd = 'bow'; }
+      else { to = still(toMe); kd = E.k == 'laugh' ? 'roar' : 'unison'; }
+    } else if (g.mate?.dead) { const m = g.mate.spot; to = still(Math.atan2(m.x - p.x, m.z - p.z)); kd = idle; }
+    if (g.mate && q != g.mate) g.aside = null;
+    if (to) { g.att = 0; go(g, to[0], to[1], to[3], to[2], dt); }
+    else { const [x, y, z, a] = g.f(t, st.tr); // walk home, then fall back into step
+      if (g.att < 1) { const d = Math.hypot(x - p.x, z - p.z); if (g.att > 0 || d < .5) { g.att = Math.min(1, g.att + dt / .8); const k = Math.min(1, dt * 5 / (1.02 - g.att)); p.x += (x - p.x) * k; p.z += (z - p.z) * k; p.y = near(p.y, y, k); R.y = lerpA(R.y, a, k); } else { go(g, x, z, d > 4 ? 2.1 : 1.6, a, dt); kd = idle; } }
+      if (g.att >= 1) { p.set(x, y, z); R.set(0, a, 0, 'YXZ'); } }
+    g.sh.visible = p.y >= 0; if (g.mate) g.hold = first ? 1 : near(g.hold, !to && g.att >= 1 && g.mate.att >= 1 && !g.mate.dead ? 1 : 0, dt * 4); if (kd == 'waltz' && g.att < .4) kd = idle; if (g.cup) g.cup.visible = kd == 'toast' || kd == 'laugh';
+    let look = null; if (st.phase == 'freeze' || q == g || near2 < 4.5 && st.mode == 'play') look = lookAt(me.x, me.z); if (E && ek > .3 && q != g) look = E.k == 'king' && E.t < 4.2 ? null : lookAt(me.x, me.z);
+    g.pose(kd, kd == 'waltz' ? t : st.t, look, first ? 1 : dt); face(g, dt, look);
+  }
   X.update(dt, me); 
   H.fs.forEach((f, i) => f.scale.set(f.scale.x, f.scale.x * (1.9 + .35 * Math.sin(st.t * 7 + i * 2.1) * Math.sin(st.t * 3.1 + i)), 1)); pts.forEach((p, i) => p.intensity = p.i0 * (i ? .97 + .09 * Math.sin(st.t * 5 + i * 2) * Math.sin(st.t * 2.3 + i) : 1)); { const a = cam.rotation.y, l = pts[4]; l.position.set(cam.position.x + Math.cos(a) * .7 - Math.sin(a) * .3, cam.position.y + .25, cam.position.z - Math.sin(a) * .7 - Math.cos(a) * .3); if (st.mode == 'title') l.intensity = 0; } if (st.dead > 3) pts[0].color.lerp(red, Math.min(1, dt * .3));
   if (first || !touch || (nf & 1)) r.shadowMap.needsUpdate = true;
@@ -260,7 +289,7 @@ function frame(now) {
   step(dt);
 }
 function step(dt) {
-  st.t += dt; U.uT.value = st.t; const fz = st.phase == 'freeze'; st.ts += ((fz ? 0 : st.talk || st.book ? .1 : st.mob ? .06 : 1) - st.ts) * (1 - Math.exp(-dt * 4)); st.dt += dt * st.ts;
+  st.t += dt; U.uT.value = st.t; const fz = st.phase == 'freeze'; st.ts += ((fz ? 0 : st.book ? 0 : st.mob ? .06 : 1) - st.ts) * (1 - Math.exp(-dt * 4)); st.dt += dt * st.ts; { const b = st.phase == 'dance' && !st.mob ? music.pos() : null; if (b != null) { const e = ((b - st.dt / BEAT) % 3 + 4.5) % 3 - 1.5; st.dt += T.MathUtils.clamp(e * .8, -.12, .12) * dt; } } st.tv += (.070 * st.ts * (st.talk ? .1 : st.evt && st.evk > .25 ? 0 : 1) - st.tv) * Math.min(1, dt * 3); st.tr += st.tv * dt;
   if (st.mode == 'play' && !st.talk && !st.book) { move(dt); rules(dt); }
   if (st.mode == 'mob') mobRules(dt); if (st.mode == 'slain') slainRules(dt);
   if (st.talk) { v.setFromMatrixPosition(st.talk.head.matrixWorld); const dx = v.x - me.x, dz = v.z - me.z, k = 1 - Math.exp(-dt * 5); me.yaw = lerpA(me.yaw, Math.atan2(-dx, -dz), k); me.pitch += (Math.atan2(v.y - cam.position.y - .47, Math.hypot(dx, dz)) - me.pitch) * k; }
@@ -274,7 +303,7 @@ function step(dt) {
   hy += ((open ? T.MathUtils.clamp(ay, -1.1, 1.1) : .35 * Math.sin(st.dt * .8)) - hy) * k; hx += ((open ? T.MathUtils.clamp(ax, -.2, .6) : -.22 + .09 * Math.sin(st.dt * 5)) - hx) * k; H.head.rotation.set(hx, hy, open ? 0 : .12 * Math.sin(st.dt * 1.1));
   H.rays.rotation.z = .06 * Math.sin(st.dt * .5);
   if (st.mode == 'title') { const a = st.t * .05; cam.position.set(-3.4 + Math.sin(a) * 1.2, 2.1, 12.4); cam.rotation.set(.12, -.2 + .1 * Math.sin(a * 1.7), .07 + .03 * Math.sin(st.t * .4), 'YXZ'); }
-  else if (st.mode != 'over') { const bo = Math.sin(me.bob) * .035 * Math.min(1, me.sp / 2); cam.position.set(me.x, me.y + 1.66 + bo, me.z); cam.rotation.set(me.pitch, me.yaw, fz ? 0 : .035 * Math.sin(st.dt * .9) + .02 * Math.sin(st.dt * 2.3), 'YXZ'); }
+  else if (st.mode != 'over') { const bo = Math.sin(me.bob) * .035 * Math.min(1, me.sp / 2); cam.position.set(me.x, me.y + 1.66 + bo, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
   if (st.mob) st.mob.you ? st.mode == 'slain' && slainCam(dt) : mobCam(dt);
   if (st.mode == 'end') { st.mob.t += dt; st.end += dt; const e = st.end, k = st.killer, F = st.fallen;
     if (e > 2.5) st.decay = Math.min(1.1, st.decay + dt * .16); if (e > 6.5) st.gone = Math.min(1, st.gone + dt * .24); if (e > 6.5 && !st.rung) { st.rung = 1; music.hit('end'); $('say').classList.add('off'); }

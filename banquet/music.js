@@ -1,3 +1,4 @@
+import { BEAT } from './motion.js';
 // A small original waltz, synthesised live. It sours as the painting decays.
 export class Music {
   constructor() { this.on = false; this.decay = 0; this.i = 0; }
@@ -21,9 +22,11 @@ export class Music {
       const b = this.i / 3 | 0, k = this.i % 3, c = CH[b % 8], t = this.next, m = ME[b % 16][k];
       if (!k) this.note(c[0], t, 1.1, .20, 'triangle', 900); else for (const n of c.slice(1)) this.note(n, t, .3, .045);
       if (m) { this.note(m, t, .7, .10, 'sawtooth', 3400); if ((b >> 4) % 2) this.note(m - 12, t, .6, .05); }
-      this.next += (.40 + (k == 1 ? .02 : 0)) * (1 + this.decay * .3 * (Math.random() - .3)) * (this.rate || 1); this.i++;
+      this.next += (BEAT + (k == 1 ? .012 : -.006)) * (1 + this.decay * .3 * (Math.random() - .3)) * (this.rate || 1); this.i++;
     }
   }
+  // Beats played so far, so the dancers' feet land with the music.
+  pos() { return this.on && this.ac?.state == 'running' && this.next ? this.i - (this.next - this.ac.currentTime) / (BEAT * (this.rate || 1)) : null; }
   hit(kind) {
     if (!this.ac) return; const t = this.ac.currentTime + .02;
     if (kind == 'get') [74, 81, 86, 93].forEach((n, i) => this.note(n, t + i * .07, 1.4, .12, 'triangle', 6000));

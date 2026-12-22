@@ -5,16 +5,9 @@ import { paintMat, rr, pick, R } from './paint.js';
 import { head, wig, TONES } from './flesh.js';
 import { LORDS, LADIES } from './case.js';
 import { blobShadow, POOL } from './hall.js';
+import { Rig, waltz } from './motion.js';
 
-const q1 = new T.Quaternion(), q2 = new T.Quaternion(), e1 = new T.Euler();
-// Joints in metres; the figure faces +z and its left is +x. Order matches the baked skin indices.
-const JO = ['pe', 'wa', 'sp', 'hd', 'lu', 'lf', 'lh', 'ru', 'rf', 'rh', 'lt', 'lc', 'lo', 'rt', 'rc', 'ro'], UP = { wa: 'pe', sp: 'wa', hd: 'sp', lu: 'sp', lf: 'lu', lh: 'lf', ru: 'sp', rf: 'ru', rh: 'rf', lt: 'pe', lc: 'lt', lo: 'lc', rt: 'pe', rc: 'rt', ro: 'rc' };
-const RIG = {
-  man: { pe: [0, 1.0, 0], wa: [0, 1.1, -.01], sp: [0, 1.28, -.02], hd: [0, 1.6, .0], lu: [.165, 1.49, -.01], lf: [.2, 1.185, -.035], lh: [.238, .95, -.013], lt: [.09, .97, 0], lc: [.1, .5, -.01], lo: [.108, .09, -.02] },
-  lady: { pe: [0, 1.03, 0], wa: [0, 1.1, -.01], sp: [0, 1.28, -.02], hd: [0, 1.5, -.02], lu: [.175, 1.476, -.042], lf: [.334, 1.29, -.049], lh: [.517, 1.116, .074], lt: [.09, 1.0, 0], lc: [.1, .53, 0], lo: [.1, .09, 0] },
-};
-for (const r of Object.values(RIG)) for (const k in r) if (k[0] == 'l') r['r' + k[1]] = [-r[k][0], r[k][1], r[k][2]];
-const GEO = {}, HANG = .58; let NM;
+const GEO = {}; let NM;
 export function setPeople(scene, cloth) { scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, a = g.attributes; g.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(a._si.array), 4)); g.setAttribute('skinWeight', a._sw); g.deleteAttribute('_si'); g.deleteAttribute('_sw'); smooth(g); GEO[o.name] = g; }); cloth.flipY = false; cloth.wrapS = cloth.wrapT = T.RepeatWrapping; cloth.anisotropy = 4; NM = cloth; }
 // Average normals across texture seams, but not across layers of clothing.
 function smooth(g) { g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, q = g.attributes._part, M = {}, K = []; for (let i = 0; i < p.count; i++) { const k = K[i] = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 2000)).join() + ',' + q.getX(i), m = M[k] ??= [0, 0, 0]; m[0] += n.getX(i); m[1] += n.getY(i); m[2] += n.getZ(i); } for (let i = 0; i < p.count; i++) { const [x, y, z] = M[K[i]], l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } }
@@ -59,43 +52,12 @@ const SILK = `{float P=floor(vP+.5),y=vO.y,ax=abs(vO.x),n=b1.r;vec3 c;vec3 cl=mi
   diffuseColor.rgb=c;${GORE}if(uCut>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.0,.01),smoothstep(1.34,1.5,y+.05*(n-.5)));}`;
 
 // One skinned figure, man or woman, with a human head on top.
-class Guest {
-  constructor(kind) {
-    this.o = new T.Group(); this.t = R() * 9; this.lord = kind == 'man'; this.gore = { value: 0 }; this.cut = { value: 0 }; const g = RIG[kind], b = this.b = {}; this.rest = {};
-    for (const k of JO) { const n = b[k] = new T.Bone(), u = UP[k]; n.position.set(...g[k]); if (u) { n.position.sub(new T.Vector3(...g[u])); b[u].add(n); } }
-    this.sk = new T.Skeleton(JO.map(k => b[k]), JO.map(k => new T.Matrix4().makeTranslation(...g[k].map(v => -v)))); this.o.add(b.pe); this.ease = 1; this.neckY = g.hd[1];
-    for (const k of JO) { const s = k[0] == 'l' ? -1 : 1, arm = /^[lr][ufh]$/.test(k) && !this.lord, h = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), s * HANG), I = new T.Quaternion(), p = arm && k[1] != 'u' ? h : I; this.rest[k] = { p, pi: p.clone().invert(), q: arm && k[1] == 'u' ? h : I }; b[k].quaternion.copy(this.rest[k].q); }
-    this.face = new T.Group(); b.hd.add(this.face); this.hands = [b.rh, b.lh, b.hd]; this.sh = blobShadow(this.lord ? .5 : .62); this.o.add(this.sh);
-  }
+class Guest extends Rig {
+  constructor(kind) { super(kind); this.gore = { value: 0 }; this.cut = { value: 0 }; const b = this.b; this.face = new T.Group(); b.hd.add(this.face); this.hands = [b.rh, b.lh, b.hd]; this.sh = blobShadow(this.lord ? .5 : .62); this.o.add(this.sh); }
   skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.o.add(m); return m; }
-  // Ease a joint toward a rotation about the figure's axes: x = forward, y = up, z = its right.
-  set(k, x, y, z) { const r = this.rest[k]; q1.setFromEuler(e1.set(x, y, z, 'YZX')); q1.set(-q1.z, q1.y, q1.x, q1.w); q2.copy(r.pi).multiply(q1).multiply(r.p).multiply(r.q); this.b[k].quaternion.slerp(q2, this.ease); }
-  pose(kind, t, look, dt = .016) {
-    this.ease = 1 - Math.exp(-dt * (kind == 'die' ? 7 : 5)); const s = Math.sin, w = t * 2.5 + this.t, slow = s(t * .31 + this.t * 3), st = s(w), late = s(w - .7), later = s(w - 1.5);
-    this.wrists(/waltz|x|laugh|stalk|bow|puppet|unison|die/.test(kind));
-    // The spine moves as one long wave; the hands arrive last.
-    const dip = Math.pow(Math.max(0, s(t * .62 + (this.couple || 0))), 6); if (kind == 'waltz' && !this.lord) { this.set('ru', -.95 - .14 * st, 0, .35 + .1 * late); this.set('rf', -.2 - .25 * later, 0, .3 + .2 * late); this.set('lu', .55 + .1 * late, 0, 1.15 + .12 * st); this.set('lf', .1 * later, -.35, .5 + .2 * late); this.set('lt', 0, 0, -.22 * st); this.set('rt', 0, 0, .22 * st); this.set('wa', .2 * s(w * .5), .15 * late, .16 * Math.max(0, slow) + .42 * dip); this.set('sp', .22 * s(w * .5 - .8), 0, .10 + .1 * slow + .34 * dip); }
-    else if (kind == 'x') { const h = Math.pow(Math.max(0, s(t * .33 + this.t)), 3); this.set('lu', .12, 0, .22 + .05 * late); this.set('lf', 0, -.95, 1.25 + .1 * later); this.set('ru', -.12 - .2 * h, 0, .22 + .9 * h); this.set('rf', 0, .95 - .2 * h, 1.2 + 1.1 * h); this.set('wa', .12 * s(w * .5), .1 * late, .04 * s(w * .31)); this.set('sp', .16 * s(w * .5 - .9), 0, -.08 + .12 * h); this.set('lt', 0, 0, .05 * st); this.set('rt', 0, 0, -.05 * st); this.set('lc', 0, 0, 0); this.set('rc', 0, 0, 0); }
-    else if (kind == 'waltz') { this.set('lu', .95 + .14 * st, 0, .35 + .1 * late); this.set('lf', .2 + .25 * later, 0, .3 + .2 * late); this.set('ru', -.45 - .1 * late, 0, .85 + .12 * st); this.set('rf', -.2 * later, .5, .9 + .2 * late); this.set('lt', .1 * late, 0, .42 * st); this.set('rt', -.1 * late, 0, -.42 * st); this.set('lc', 0, 0, -.7 * Math.max(0, -late)); this.set('rc', 0, 0, -.7 * Math.max(0, late)); this.set('wa', .2 * s(w * .5), .15 * late, -.12 - .10 * Math.max(0, slow) - .30 * dip); this.set('sp', .2 * s(w * .5 - .8), 0, -.08 * slow - .18 * dip); }
-    else if (kind == 'toast') { this.set('ru', -2.1 + .3 * s(w * .5), 0, .5 + .2 * late); this.set('rf', -.4 + .4 * later, 0, .5 + .35 * late); this.set('lu', 1.2 + .8 * s(w * .37), 0, .3); this.set('lf', .5 + .5 * s(w * .37 - .9), 0, .9 + .5 * s(w * .6)); this.set('wa', .3 * s(w * .5), .5 * s(w * .23), .28 * s(w * .31)); this.set('sp', .28 * s(w * .5 - .9), .2 * late, -.15); this.set('lt', .05, 0, .1 * st); this.set('rt', -.05, 0, -.1 * st); }
-    else if (kind == 'laugh') { const h = Math.pow(Math.abs(s(w * .45)), 2); this.set('lu', .35, 0, .5 + .2 * late); this.set('lf', .5, 0, 1.6 + .2 * later); this.set('ru', -.35, 0, .5 + .2 * st); this.set('rf', -.5, 0, 1.6 + .2 * late); this.set('wa', .1 * slow, 0, .5 * h - .2); this.set('sp', .15 * late, 0, .35 * h - .1); this.set('lt', 0, 0, .08 * st); this.set('rt', 0, 0, .05 * late); }
-    else if (kind == 'die') { const c = Math.exp(-t * .55), p = t % 7.3, tw = c + .28 * Math.exp(-p * 2.2) * (t > 5 ? 1 : 0), j = s(t * 17 + this.t) * tw, j2 = s(t * 13.3) * tw; this.set('lu', 1.1 + .5 * j, 0, .5 + .4 * j2); this.set('ru', -1.5 + .5 * j2, 0, .9 * c + .2 + .4 * j); this.set('lf', .5 * j2, .4, .7 + .5 * j); this.set('rf', -.9, 0, .4 + .5 * j2); this.set('lt', .35, 0, .5 * c + .3 * j); this.set('rt', -.25, 0, .25 + .35 * j2); this.set('lc', 0, 0, -.9 + .3 * j); this.set('rc', 0, 0, -.35 + .3 * j2); this.set('wa', .15 * j, .3, -.55 * c - .15 * j2); this.set('sp', 0, -.3, -.35 * c); this.set('hd', .9, .6 + .2 * j, -.6); this.neck(.15); return; }
-    else if (kind == 'puppet') { const q = t * 2.6 + this.t, a = s(q), b = s(q - .9); this.ease = 1 - Math.exp(-dt * 6); this.set('lu', 1.9 + .55 * a, 0, .3 + .3 * b); this.set('ru', -1.9 + .55 * a, 0, .3 - .3 * b); this.set('lf', -.5 + .4 * b, 0, .2); this.set('rf', .5 + .4 * b, 0, .2); this.set('wa', .3 * b, .3 * a, -.25); this.set('sp', -.3 * a, 0, -.3); this.set('lt', .15 + .25 * b, 0, .3 * a); this.set('rt', -.15 + .25 * b, 0, -.3 * a); this.set('lc', 0, 0, -.4 + .3 * b); this.set('rc', 0, 0, -.4 - .3 * b); this.set('hd', .7 + .3 * b, .5 * a, -.75); this.neck(.5); return; }
-    else if (kind == 'unison') { const q = t * 3.1, a = Math.pow(Math.abs(s(q * .5)), .35) * Math.sign(s(q * .5)), b = Math.sign(s(q)) * Math.pow(Math.abs(s(q)), .4); this.ease = 1 - Math.exp(-dt * 9); this.set('lu', 1.5 + .9 * a, 0, .3); this.set('ru', -1.5 + .9 * a, 0, .3); this.set('lf', .9 * b, 0, .3); this.set('rf', .9 * b, 0, .3); this.set('wa', .45 * a, 0, .1 * b); this.set('sp', -.4 * a, .3 * b, -.1); this.set('lt', .3 + .3 * a, 0, .35); this.set('rt', -.3 + .3 * a, 0, .35); this.set('lc', 0, 0, -.7); this.set('rc', 0, 0, -.7); }
-    else if (kind == 'reach') { this.set('lu', .25 + .1 * s(w), .2, 1.65 + .12 * late); this.set('ru', -.25 - .1 * late, -.2, 1.65 + .12 * s(w)); this.set('lf', 0, 0, .15 + .2 * later); this.set('rf', 0, 0, .15 + .2 * late); this.set('wa', .1 * slow, 0, -.45); this.set('sp', 0, 0, -.2); this.set('lt', .05, 0, .35); this.set('rt', -.05, 0, -.25); this.set('lc', 0, 0, -.2); this.set('rc', 0, 0, -.5); }
-    else if (kind == 'stalk') { const q = t * 1.9 + this.t, a = s(q), b = s(q - .8), T = s(this.t * 7) > 0 ? 1 : -1; this.set('lu', .10 + .04 * b, 0, .10 + .06 * a); this.set('ru', -.10 + .04 * b, 0, .10 - .06 * a); this.set('lf', 0, .6, .12); this.set('rf', 0, -.6, .12); this.set('lt', 0, 0, .20 * a); this.set('rt', 0, 0, -.20 * a); this.set('lc', 0, 0, -.30 * Math.max(0, -b)); this.set('rc', 0, 0, -.30 * Math.max(0, b)); this.set('wa', .05 * a, 0, -.10); this.set('sp', .06 * b, 0, -.14); this.set('hd', T * (.62 + .05 * b), look || 0, .10); this.neck(.3); return; }
-    else if (kind == 'bow') { this.ease = 1 - Math.exp(-dt * 3); this.set('lu', .15, 0, .95); this.set('ru', -.15, 0, .95); this.set('lf', 0, .2, .3); this.set('rf', 0, -.2, .3); this.set('wa', 0, 0, -.85); this.set('sp', 0, 0, -.45); this.set('lt', .04, 0, .45); this.set('rt', -.04, 0, .25); this.set('lc', 0, 0, -.45); this.set('rc', 0, 0, -.35); this.set('hd', look != null ? .5 * s(this.t * 7) : 0, look || 0, look != null ? .95 : -.4); this.neck(.2); return; }
-    else if (kind == 'march') { const m = t * 5.2 + this.t, a = s(m), b = s(m - .7); this.set('lt', 0, 0, .5 * a); this.set('rt', 0, 0, -.5 * a); this.set('lc', 0, 0, -.75 * Math.max(0, -b)); this.set('rc', 0, 0, -.75 * Math.max(0, b)); this.set('ru', -.35, 0, 2.3 + .15 * b); this.set('rf', 0, 0, .5); this.set('lu', .3, 0, .9 + .2 * a); this.set('lf', 0, 0, .5); this.set('wa', .12 * a, 0, -.25); this.set('sp', .1 * b, 0, -.1); }
-    else if (kind == 'prowl') { const q = t * 3.4, a = s(q), b = s(q - .8), u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 12); this.set('ru', -.2, 0, .1 + 2.5 * u); this.set('rf', 0, 0, .15 + .8 * u); this.set('lu', .25, 0, .1 + .12 * a); this.set('lf', 0, 0, .35); this.set('lt', 0, 0, .34 * a); this.set('rt', 0, 0, -.34 * a); this.set('lc', 0, 0, -.45 * Math.max(0, -b)); this.set('rc', 0, 0, -.45 * Math.max(0, b)); this.set('wa', .06 * a, 0, -.10); this.set('sp', 0, .1 * a, -.12); this.set('hd', .38, 0, -.05); return; }
-    else if (kind == 'stab') { this.ease = 1 - Math.exp(-dt * 16); const u = this.up ?? 1, lo = this.low || 0; this.set('ru', -.2, 0, .75 + 2.0 * u - .3 * lo); this.set('rf', 0, 0, .25 + .85 * u); this.set('lu', .35, 0, 1.2 - .3 * u); this.set('lf', 0, 0, .5); this.set('wa', .12 * s(this.t * 5), .25 * (u - .5), .18 * u - .32 * (1 - u) - .75 * lo); this.set('sp', 0, .2 * (u - .5), .15 * u - .3 * (1 - u) - .35 * lo); this.set('lt', 0, 0, .4 + .7 * lo); this.set('lc', 0, 0, -.5 - .7 * lo); this.set('rt', 0, 0, -.3 + .5 * lo); this.set('rc', 0, 0, -.25 - .6 * lo); }
-    else if (kind == 'torn') { const j = this.jolt || 0, a = s(t * 9 + this.t), b = s(t * 7.3); this.ease = 1 - Math.exp(-dt * 13); this.set('lu', 1.3 + .5 * a, 0, .7 + .5 * b); this.set('ru', -1.3 - .5 * b, 0, .7 + .5 * a); this.set('lf', .5 * a, 0, 1); this.set('rf', .5 * b, 0, 1); this.set('wa', .35 * j * a, .5 * j * b, .3 - .75 * j); this.set('sp', .3 * j * b, 0, .3 - .4 * j); this.set('lt', .1, 0, .25 + .3 * j); this.set('rt', -.1, 0, -.1); this.set('lc', 0, 0, -.35 - .5 * j); this.set('rc', 0, 0, -.3 - .5 * j); this.set('hd', .5 * a * j, .4 * b, .7 - 1.0 * j); this.neck(.5); return; }
-    // Heads loll, stretch, and turn further than necks allow.
-    if (look != null) { this.set('hd', .55 * s(this.t * 7) * Math.min(1, Math.abs(look)), look, .05); this.neck(.9); }
-    else { this.set('hd', .65 * slow + .15 * late, .5 * s(w * .21), kind == 'laugh' ? .55 : .15 + .2 * later); this.neck(.12 + .22 * Math.max(0, s(t * .5 + this.t))); }
-  }
-  // One hand of each guest hangs from a wrist that no longer holds it.
-  wrists(on) { const s = Math.sin(this.t * 11) > 0, a = on ? 1.35 : 0, e = this.ease; this.ease *= .6; this.set('lh', s ? -a : -.1 * a, 0, 0); this.set('rh', s ? .1 * a : a, 0, 0); this.ease = e; }
-  neck(v) { this.nk = (this.nk || 0) + (v - (this.nk || 0)) * this.ease * .6; const b = this.b.hd; b.p0 ??= b.position.clone(); b.position.copy(b.p0); b.position.y += this.nk * .02; }
+  // A coupe of something dark, held in whichever hand the case says they use.
+  glass() { const g = this.cup = new T.Group(), P = [[.001, 0], [.03, .002], [.004, .008], [.004, .075], [.03, .092], [.042, .115], [.044, .13], [.041, .13], [.028, .097], [.001, .088]]; g.add(new T.Mesh(lathe(P, 16), paintMat({ color: '#a9a296', col2: '#5a4a3a', s: 6, streak: .3, fleck: 0, emissive: '#16120c', side: T.DoubleSide })), new T.Mesh(new T.CircleGeometry(.039, 16).rotateX(-1.571).translate(0, .117, 0), paintMat({ color: '#3a0208', s: 6, streak: .3, fleck: 0 }))); g.rotation.x = 1.571; g.position.set(0, -.085, .0); this.grab(); }
+  grab() { if (this.cup) this.b[this.hand ? 'rh' : 'lh'].add(this.cup); }
 }
 // The killer in the dark: a tailcoat cut out of black.
 export function figure(mat) { const f = new Guest('man'); f.skin('man', mat).castShadow = false; f.sh.visible = false; f.face.position.set(0, .163, .022); f.face.scale.setScalar(.118); const h = new T.Mesh(new T.SphereGeometry(1, 18, 14).scale(.78, 1, .95), mat), n = new T.Mesh(new T.CylinderGeometry(.5, .6, .9, 12).translate(0, -1.1, -.15), mat); f.face.add(h, n); return f; }
@@ -106,7 +68,7 @@ export class Lord extends Guest {
     this.skin('man', paintMat({ normalMap: NM, s: 3.2, streak: .55, fleck: .06, uni: { uGore: this.gore, uCut: this.cut, uCo: { value: new T.Color(coat[0]) }, uCb: { value: new T.Color(coat[1]) }, uSk: { value: new T.Color(TONES[N[2]]) }, uSt: { value: i % 3 == 1 || beast ? 1 : .25 } }, vhead: VB, vert: VV, head: 'varying float vP;varying vec2 vQ;uniform vec3 uCo,uCb,uSk;uniform float uGore,uCut,uSt;', body: SUIT }));
     const f = this.mask = head({ kind: N[0], mix: N[1], tone: N[2], scalp: N[3], neck: -1.75, half: beast ? null : faceN, gore: this.gore, long: beast ? .22 : rr(.02, .12) }); this.face.position.set(0, .163, .022); this.face.scale.setScalar(.118); this.face.add(f); this.half = f.half;
     const hat = this.hat = hats[beast ? 'bare' : hatN](N[3]); if (hatN == 'tall' || hatN == 'bowl') { hat.position.set(0, .40, -.08); hat.rotation.x = -.10; } hat.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.face.add(hat);
-    this.b.sp.add(new T.Mesh(neckwear(), neckwear.m ??= paintMat({ color: '#ffffff', vertexColors: true, s: 5, streak: .4, fleck: 0, side: T.DoubleSide }))); this.b.lf.scale.setScalar(1.1); this.b.rf.scale.setScalar(1.1);
+    this.b.sp.add(new T.Mesh(neckwear(), neckwear.m ??= paintMat({ color: '#ffffff', vertexColors: true, s: 5, streak: .4, fleck: 0, side: T.DoubleSide }))); 
   }
 }
 export class Lady extends Guest {
@@ -118,27 +80,26 @@ export class Lady extends Guest {
     if (i % 3 != 1) { for (let k = 0; k < 7; k++) L.push(new T.TorusGeometry(.20 + .02 * (k % 2), .085, 6, 16).rotateY(k * .45).rotateX(1.2 + .3 * Math.sin(k * 2)).translate(0, -.02, -1.02)); L.push(new T.SphereGeometry(.26, 12, 9).translate(0, -.02, -1.0)); const o = new T.Mesh(mergeGeometries(L), hm); o.castShadow = true; this.face.add(o); }
     // A short net veil that hides nothing.
     if (i % 3 == 2) { const v = new T.SphereGeometry(1, 26, 18, .55, Math.PI - 1.1, .55, 1.35).scale(.98, 1.05, 1.12).translate(0, .02, .0), o = new T.Mesh(v, paintMat({ color: '#08070a', s: 1, streak: 0, fleck: 0, ink: 0, side: T.DoubleSide, body: '{vec2 q=vec2(atan(vO.x,vO.z)*9.,vO.y*8.);vec2 a=abs(fract(vec2(q.x+q.y,q.x-q.y))-.5);float w=min(a.x,a.y),k=smoothstep(.13,.05,length(a));if(w>.055&&k<.5&&vO.y>-.42+.03*sin(vO.x*30.))discard;}' })); this.face.add(o); }
-    const pearl = new T.Mesh(mergeGeometries(Array.from({ length: 26 }, (_, k) => { const a = k / 26 * 6.283; return new T.SphereGeometry(.0095, 7, 5).translate(Math.sin(a) * .066, -.012 + .014 * -Math.cos(a), Math.cos(a) * .066 + .004); })), i % 2 ? paintMat({ color: '#b8ad9a', s: 9, streak: .2, fleck: 0 }) : paintMat({ color: '#5a0610', s: 9, streak: .3, fleck: 0, emissive: '#200103' })); this.b.sp.add(pearl); pearl.position.set(0, .262, .004); pearl.rotation.x = .16; this.b.lf.scale.setScalar(1.06); this.b.rf.scale.setScalar(1.06);
+    const pearl = new T.Mesh(mergeGeometries(Array.from({ length: 26 }, (_, k) => { const a = k / 26 * 6.283; return new T.SphereGeometry(.0095, 7, 5).translate(Math.sin(a) * .066, -.012 + .014 * -Math.cos(a), Math.cos(a) * .066 + .004); })), i % 2 ? paintMat({ color: '#b8ad9a', s: 9, streak: .2, fleck: 0 }) : paintMat({ color: '#5a0610', s: 9, streak: .3, fleck: 0, emissive: '#200103' })); this.b.sp.add(pearl); pearl.position.set(0, .262, .004); pearl.rotation.x = .16;
   }
 }
 
 export function buildGuests(S) {
   let nl = 0, nd = 0; const G = []; let li = 0, la = 0; const lord = () => new Lord(li++), lady = () => new Lady(la++);
-  const add = (a, kind, f) => { S.add(a.o); a.kind = kind; a.f = f; a.i = a.id_ = G.length; a.name = a.lord ? LORDS[nl++] : LADIES[nd++]; a.head = a.face; a.dancing = kind == 'waltz'; a.owl = a.i % 3 != 1; G.push(a); return a; };
+  const add = (a, kind, f) => { S.add(a.o); a.kind = kind; a.f = f; a.i = a.id_ = G.length; a.name = a.lord ? LORDS[nl++] : LADIES[nd++]; a.head = a.face; a.dancing = kind == 'waltz'; if (a.lord && /toast|laugh/.test(kind)) a.glass(); G.push(a); return a; };
   // Couples orbit the pool on a rounded track.
   const X = POOL.x + 1.5, Z0 = POOL.z0 - 1.6, Z1 = POOL.z1 + .9, zc = (Z0 + Z1) / 2, hz = (Z1 - Z0) / 2;
   const track = a => { const c = Math.cos(a), s = Math.sin(a), n = Math.pow(Math.pow(Math.abs(c), 6) + Math.pow(Math.abs(s), 6), -1 / 6); return [c * n * X, zc + s * n * hz]; };
   const N = 6; for (let i = 0; i < N; i++) {
-    const spd = .075, a0 = i / N * 6.283 + .35; const L = lord(), D = lady(); L.couple = D.couple = i;
-    const at = (t, s) => { const [x, z] = track(a0 + t * spd), r = -t * 1.15 + i + .75 * Math.sin(t * .62 + i); return [x + Math.sin(r) * .36 * s, 0, z + Math.cos(r) * .36 * s, s > 0 ? r + Math.PI : r]; };
-    add(L, 'waltz', t => at(t, 1)); add(D, 'waltz', t => at(t, -1));
+    const L = lord(), D = lady(), cp = waltz(track, i, i / N * 6.283 + .35); L.couple = D.couple = i; L.mate = D; D.mate = L; L.cp = D.cp = cp;
+    add(L, 'waltz', (t, tr) => cp.at(t, tr, true)); add(D, 'waltz', (t, tr) => cp.at(t, tr, false));
   }
-  const still = (a, kind, x, y, z, r) => add(a, kind, t => [x, y + (y < -.1 ? .05 * Math.sin(t * 2 + x) : 0), z, r + .15 * Math.sin(t * .4 + z)]);
+  const still = (a, kind, x, y, z, r) => add(a, kind, () => [x, y, z, r]);
   still(lord(), 'toast', -1.9, -.72, 6.6, .5); still(lord(), 'laugh', 2.4, -.72, -2.6, -.6); still(lord(), 'toast', -2.6, -.72, -4.2, .9); still(lady(), 'x', 2.5, -.55, 7.4, -.5);
   const [k1, k2] = [lady(), lord()]; still(k1, 'x', -4.6, .25, -16.2, .7); still(k2, 'laugh', 4.5, .25, -16.3, -.7); k2.o.scale.setScalar(1.06);
   still(lady(), 'x', 7.0, 0, 16.2, -2.2);
   // Two bareheaded men nobody invited. They are not suspects; they only stand nearer each time.
-  for (const s of [-1, 1]) { const f = new Lord(s < 0 ? 12 : 13); f.beast = true; f.o.scale.set(.96, 1.12, .96); f.b.lf.scale.setScalar(1.3); f.b.rf.scale.setScalar(1.3); add(f, 'stalk', () => [s * 9.4, 0, s * 9, s > 0 ? Math.PI : 0]); }
+  for (const s of [-1, 1]) { const f = new Lord(s < 0 ? 12 : 13); f.beast = true; f.o.scale.set(.96, 1.12, .96); f.b.lf.scale.setScalar(1.18); f.b.rf.scale.setScalar(1.18); add(f, 'stalk', () => [s * 9.4, 0, s * 9, s > 0 ? Math.PI : 0]); }
   // The player's own body, seen only once.
   G.you = new Lord(18); G.you.name = '당신'; G.you.i = 40; G.you.head = G.you.face; G.you.o.visible = false; S.add(G.you.o);
   return G;
