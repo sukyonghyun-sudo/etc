@@ -28,6 +28,7 @@ function shape(o) { // blend three people, then alter
     const hc = G(ax - .5, .16) * G(y + .48, .2) * fr; x -= sx * .10 * ga * hc; z -= .10 * ga * hc; x -= sx * .05 * ga * G(y - .22, .16) * ss(ax, .5, .7); const eb = G(ax - .29, .2) * G(y - .13, .07) * fr; z += .03 * ga * eb; z -= .035 * ga * G(ax - .28, .16) * G(y + .15, .07) * fr;
     if (k == 'lidless') { const dx = ax - EYE[0], dy = y - EYE[1], d = Math.hypot(dx, dy) || 1, q = .062 * G(d - .09, .10) * ss(z, .4, .7); x += sx * dx / d * q; y += dy / d * q * 1.15; }
     if (y < -.25 && y > -1.3) y -= lg * ss(-y, .25, .7); else if (y <= -1.3) y -= lg;
+    if (o.neck && y < -1) { const t = ss(-y, 1.05, 1.45), q = 1 - .30 * t; x *= q; z = -.22 + (z + .22) * q; }
     P.set([x, y, z], i * 3);
   }
   g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('uv', F.woman.attributes.uv); g.setAttribute('_jaw', F.woman.attributes._jaw); g.setIndex(F.woman.index); g.computeVertexNormals(); return g;
@@ -45,7 +46,7 @@ const GORE = 'float gz=smoothstep(.0,.05,uGore*.62-.98+b2.g*.8+.3*(b1.r-.5));dif
 export function head(o = {}) {
   o = { kind: 'plain', mix: [.2, .6, .2], tone: 0, half: null, ...o }; const g = new T.Group(), k = o.kind, geo = shape(o), fx = g.fx = { open: { value: 0 }, sw: { value: 0 }, grin: { value: 0 }, gaze: { value: new T.Vector2() } }, gore = o.gore || { value: 0 };
   const U = { uOpen: fx.open, uSw: fx.sw, uGrin: fx.grin, uGore: gore }, layer = { uni: U, vhead: VH, vert: DEF + JAW }; g.lim = k == 'sewn' ? .16 : 1; const KI = { plain: 0, smile: 1, sewn: 2, lidless: 3, twin: 4, hollow: 5 }[k];
-  const skin = g.skin = new T.Mesh(geo, paintMat({ map: F.skin, s: 2.4, streak: .28, fleck: .12, ink: .75, ...layer, uni: { ...U, uTa: { value: new T.Color(TONES[o.tone % 6]) }, uTb: { value: new T.Color(TONES[(o.tone + (k == 'twin' ? 4 : 0)) % 6]) }, uKi: { value: KI } }, head: 'uniform vec3 uTa,uTb;uniform float uKi,uGore;', body: `{
+  const skin = g.skin = new T.Mesh(geo, paintMat({ map: F.skin, s: 2.4, streak: .28, fleck: .12, ink: .75, ...layer, uni: { ...U, uTa: { value: new T.Color(TONES[o.tone % 6]) }, uTb: { value: new T.Color(TONES[(o.tone + (k == 'twin' ? 4 : 0)) % 6]) }, uKi: { value: KI }, uNk: { value: o.neck ?? -9 } }, head: 'uniform vec3 uTa,uTb;uniform float uKi,uGore,uNk;', body: `{if(vO.y<uNk)discard;
     float inn=step(vMapUv.x,.03)*step(vMapUv.y,.03);vec3 t0=diffuseColor.rgb;float L=dot(t0,vec3(.4,.4,.2)),rd=(t0.r-t0.g)/max(t0.r,.02),ax=abs(vO.x),fz=smoothstep(.2,.55,vO.z);
     vec3 c=mix(uTa,uTb,uKi==4.?smoothstep(-.01,.01,vO.x):0.)*(.25+1.75*L);c=mix(c,vec3(.20,.022,.032),smoothstep(.47,.62,rd)*fz*.85*smoothstep(-.42,-.5,vO.y));
     vec2 e=vec2(ax-.287,vO.y+.03);float d=length(e*vec2(1.,1.15));c=mix(c,vec3(.085,.028,.045),smoothstep(.34,.12,d+.10*(b1.r-.5))*fz*(uKi==3.?.95:.78));
@@ -65,6 +66,7 @@ export function head(o = {}) {
   if (k == 'twin') for (let i = 0; i < 15; i++) { const y = .78 - i * .125; if (Math.abs(y + .38) < .14) continue; L.push(stitch(geo, -.075, y + rr(-.02, .03), .075, y + rr(-.03, .02), .012)); }
   if (L.length) { const m = new T.Mesh(mergeGeometries(L), paintMat({ color: '#0c0708', s: 4, streak: .6, fleck: .1, ...layer })); g.add(m); g.fine.push(m); }
   if (o.half != null) { g.add(g.half = halfMask(geo, o.half, layer)); g.fine.push(g.half.children[1]); }
+  if (o.scalp) { const h = scalp(geo, o.vol ?? .03, o.scalp, layer); g.add(h); }
   if (o.hair) { const h = g.hair = new T.Mesh(wig(o.hairN || 80, o.fall ?? 1), paintMat({ color: o.hair, col2: '#0a0709', s: 2.6, streak: 1, fleck: .1, side: T.DoubleSide })); h.castShadow = true; g.add(h); }
   return g;
 }
@@ -82,16 +84,20 @@ function halfMask(geo, c, layer) {
   const m = new T.Mesh(g, paintMat({ color: '#ffffff', s: 2.6, streak: .45, fleck: .1, ink: .5, side: T.DoubleSide, ...layer, uni: { ...layer.uni, uC: { value: c }, uCa: { value: new T.Color(HALF[c][0]) }, uCb: { value: new T.Color(HALF[c][1]) } }, head: 'uniform float uC,uGore;uniform vec3 uCa,uCb;', body })); o.add(m);
   const nails = [[-.6, .2], [.6, .2], [0, .4], [-.55, -.12], [.55, -.12]].map(([x, y]) => { const [z] = surf(geo, x, y), n = new T.SphereGeometry(.032, 7, 5); n.translate(x * 1.04, y, z + .055); n.setAttribute('_jaw', new T.BufferAttribute(new Float32Array(n.attributes.position.count), 1)); return n; }); o.add(new T.Mesh(mergeGeometries(nails), paintMat({ color: '#3a3438', col2: '#5a1408', s: 5, ...layer }))); return o;
 }
+// Short hair combed hard against the skull, cut along a hairline.
+function scalp(geo, n, c, layer) {
+  const p = geo.attributes.position, N = geo.attributes.normal, id = geo.index, I = [], g = new T.BufferGeometry(), P = new Float32Array(p.count * 3), ok = i => p.getY(i) > -.75 && p.getZ(i) < .8 && (p.getY(i) > .1 || p.getZ(i) < .3);
+  for (let i = 0; i < p.count; i++) { const k = n * (1 + .8 * ss(p.getY(i), .5, 1) + ss(-p.getZ(i), .3, .9)); P.set([p.getX(i) + N.getX(i) * k, p.getY(i) + N.getY(i) * k, p.getZ(i) + N.getZ(i) * k], i * 3); }
+  for (let t = 0; t < id.count; t += 3) { const a = id.getX(t), b = id.getX(t + 1), d = id.getX(t + 2); if (ok(a) && ok(b) && ok(d)) I.push(a, b, d); }
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('_jaw', geo.attributes._jaw); g.setIndex(I); g.computeVertexNormals();
+  return new T.Mesh(g, paintMat({ color: c, col2: '#0a0709', s: 2, streak: .9, fleck: .03, side: T.DoubleSide, ...layer, head: 'uniform float uGore;', body: `{float hl=mix(-.52,.60,smoothstep(-.02,.50,vO.z))-.10*smoothstep(.25,.55,abs(vO.x))*smoothstep(.3,.6,vO.z)+.05*(b1.r-.5);if(vO.y<hl)discard;float st=.5+.5*sin(vO.x*70.+6.*b2.r);diffuseColor.rgb*=.55+.8*st*st;diffuseColor.rgb+=.05*smoothstep(.75,1.,st)*smoothstep(.4,.9,vO.y);${GORE}}` }));
+}
 // Lank hair: thin ribbons from the crown past the jaw.
-function wig(n, fall) {
+export function wig(n, fall) {
   const P = [], I = [], S = 7; for (let i = 0; i < n; i++) {
     const a = (i / (n - 1) - .5) * 4.9 + Math.PI + rr(-.05, .05), r0 = rr(.0, .5), len = rr(1.5, 2.3) * fall, w = rr(.035, .085), ph = R() * 6, b = P.length / 3;
     for (let k = 0; k <= S; k++) { const t = k / S, u = Math.min(1, t * 2.6), q = Math.sin(u * 1.57), rad = r0 * .3 + (1 - r0 * .3) * q, x = Math.sin(a) * (.80 * rad + .05 * t), z = Math.cos(a) * (.98 * rad + .04 * t) - .02, y = .98 - .55 * (1 - Math.cos(u * 1.57)) - Math.max(0, t - .3) * len, wv = .05 * Math.sin(t * 7 + ph) * t, ww = w * (1 - .75 * t * t); P.push(x + Math.cos(a) * (ww + wv), y, z - Math.sin(a) * (ww + wv), x + Math.cos(a) * (wv - ww), y, z - Math.sin(a) * (wv - ww)); if (k < S) { const c = b + k * 2; I.push(c, c + 2, c + 1, c + 1, c + 2, c + 3); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
-}
-// Both forearms and hands, from elbow e to wrist direction d; the fingers are a little too long.
-export function hands(e, d, roll = .5) {
-  return mergeGeometries([1, -1].map(s => { const g = F.arm.clone(), z = new T.Vector3(...d).normalize(), y = new T.Vector3(roll, 1, 0).addScaledVector(z, -(new T.Vector3(roll, 1, 0).dot(z))).normalize(), x = new T.Vector3().crossVectors(y, z); g.applyMatrix4(new T.Matrix4().makeBasis(x, y, z).setPosition(...e)); if (s < 0) { g.scale(-1, 1, 1); const i = g.index.array; for (let t = 0; t < i.length; t += 3) [i[t], i[t + 1]] = [i[t + 1], i[t]]; } g.computeVertexNormals(); return g; }));
 }
 // A human skull with its hollows baked into vertex colours, cheap enough to stack by the hundred.
 export function skullGeo(n = 40, h = 30) {

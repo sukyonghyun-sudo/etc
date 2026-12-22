@@ -1,5 +1,5 @@
 // Case generator: pure logic, no rendering. Innocents tell the truth, except one who lies for love.
-export const HAT = { tall: '높은 모자', thorn: '가시관', mitre: '주교관', raven: '까마귀 깃' };
+export const HAT = { tall: '실크해트', bowl: '중산모', bare: '맨머리', long: '긴 머리' };
 export const FACE = ['흰', '검은', '금빛', '핏빛'], COAT = ['파란', '붉은', '녹색', '보라색', '잿빛'];
 export const HAND = ['왼손', '오른손'], SCENT = ['장미', '담배', '정향'];
 export const LORDS = ['모르칸트 백작', '벨그라브 남작', '오스테르 공작', '루비네 자작', '카스팔 후작', '드레몽 경', '발타자르 판관', '녹스 의사', '페로 은행장', '실뱅 시인', '우고 대주교', '하르만 제독'];
@@ -25,9 +25,9 @@ export function makeCase(lords, ladies, rnd = Math.random) {
   for (const l of [...lords, ...ladies]) P[l.id].gossip = talk(l.id);
   const [hat, face, coat] = killer.traits, k = P[killer.id];
   const hidden = mix([[`상처가 ${k.hand ? '오른쪽 위에서' : '왼쪽 위에서'} 비스듬히 들어갔다. 살인자는 ${HAND[k.hand]}잡이다.`, `${HAND[k.hand]}잡이`], [`찢긴 옷깃에 ${SCENT[k.scent]} 냄새가 배어 있다. 희생자의 것이 아니다.`, `${SCENT[k.scent]} 냄새`]]);
-  const open = mix([[{ tall: '벌어진 상처 속에 높은 모자의 은 버클이 박혀 있다.', thorn: '굳은 손바닥에 검은 가시가 줄줄이 박혀 있다.', mitre: '피 웅덩이에 주교관에서 떨어진 은실 술이 떠 있다.', raven: '입안에 까마귀 깃털이 쑤셔 박혀 있다.' }[hat], HAT[hat]], [`손톱 밑에 ${FACE[face]} 물감이 끼어 있다. 살인자의 가면을 할퀸 흔적이다.`, `${FACE[face]} 가면`], [`칼자루에 ${COAT[coat]} 실오라기가 감겨 있다.`, `${COAT[coat]} 외투`]]);
+  const open = mix([[{ tall: '굳은 손아귀에 실크해트에서 뜯어낸 비단 띠가 감겨 있다.', bowl: '벌어진 상처 속에 중산모의 갈색 펠트 조각이 끼어 있다.', bare: '뜯긴 손톱에 머릿기름과 짧은 머리카락이 엉겨 있다. 모자는 없었다.', long: '입안에 길고 젖은 머리카락 한 뭉치가 쑤셔 박혀 있다.' }[hat], HAT[hat]], [`손톱 밑에 ${FACE[face]} 물감이 끼어 있다. 살인자의 가면을 할퀸 흔적이다.`, `${FACE[face]} 가면`], [`칼자루에 ${COAT[coat]} 실오라기가 감겨 있다.`, `${COAT[coat]} 연미복`]]);
   const not = (n, v) => mix([...Array(n).keys()].filter(i => i != v)).slice(0, 2), hk = Object.keys(HAT), nh = not(4, hk.indexOf(hat)), nf = not(4, face), nc = not(5, coat);
-  const words = mix([[`그림자의 머리에는 ${HAT[hk[nh[0]]]}도 ${HAT[hk[nh[1]]]}도 없었어`, `모자: ${HAT[hk[nh[0]]]}, ${HAT[hk[nh[1]]]} 아님`], [`${FACE[nf[0]]} 가면도 ${FACE[nf[1]]} 가면도 아니었어. 그건 확실해`, `가면: ${FACE[nf[0]]}, ${FACE[nf[1]]} 아님`], [`소매는 ${COAT[nc[0]]} 외투도 ${COAT[nc[1]]} 외투도 아니었어`, `외투: ${COAT[nc[0]]}, ${COAT[nc[1]]} 아님`], ['거짓말하는 신사는 둘이야. 하나는 사랑 때문에, 하나는 피 때문에', '거짓말쟁이는 둘. 사랑과 피'], [killer.dancing ? '그자는 춤추던 손으로 목을 땄어' : '그자는 춤추지 않아. 그저 바라볼 뿐이야', killer.dancing ? '춤추는 자' : '춤추지 않는 자']]);
+  const words = mix([[`그 그림자는 ${HAT[hk[nh[0]]]}도 ${HAT[hk[nh[1]]]}도 아니었어`, `머리: ${HAT[hk[nh[0]]]}, ${HAT[hk[nh[1]]]} 아님`], [`${FACE[nf[0]]} 가면도 ${FACE[nf[1]]} 가면도 아니었어. 그건 확실해`, `가면: ${FACE[nf[0]]}, ${FACE[nf[1]]} 아님`], [`소매는 ${COAT[nc[0]]} 연미복도 ${COAT[nc[1]]} 연미복도 아니었어`, `옷: ${COAT[nc[0]]}, ${COAT[nc[1]]} 아님`], ['거짓말하는 신사는 둘이야. 하나는 사랑 때문에, 하나는 피 때문에', '거짓말쟁이는 둘. 사랑과 피'], [killer.dancing ? '그자는 춤추던 손으로 목을 땄어' : '그자는 춤추지 않아. 그저 바라볼 뿐이야', killer.dancing ? '춤추는 자' : '춤추지 않는 자']]);
   return { killer: killer.id, lover: lover.id, mistress: mistress.id, breaker: breaker.id, P, evidence: [...hidden, ...open], words, name, motive: MOTIVE[int(4)] };
 }
 // Who claims a companion that does not claim them back?
