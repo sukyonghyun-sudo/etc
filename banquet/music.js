@@ -18,13 +18,15 @@ export class Music {
     // The orchestra plays at the far end of the hall, so it is softer and duller than what happens beside you.
     const o = this.orch = ac.createBiquadFilter(), od = ac.createGain(), ow = ac.createGain(); o.type = 'lowpass'; o.frequency.value = 5200; od.gain.value = 1.9; ow.gain.value = 1.25; o.connect(od).connect(m); o.connect(ow).connect(cv);
     this.next = ac.currentTime + .1; this.unpack(); setInterval(() => this.tick(), 40);
+    // A phone that slept or took a call leaves the sound suspended until it is asked for again.
+    const wake = () => { if (!document.hidden && ac.state != 'running') ac.resume().catch(() => {}); }; for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, wake); document.addEventListener('visibilitychange', () => document.hidden ? ac.suspend() : wake());
   }
   async unpack() {
     const b = await this.pack; if (!b) return; const n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
     await Promise.all(Object.entries(T).map(([k, [at, len, on, cents = 0]]) => new Promise(done => {
       const ok = q => { this.B[k] = q; this.O[k] = [on, cents]; const t = /^([vcbh])([A-G]s?)(\d)$/.exec(k); if (t) (this.inst[t[1]] ??= []).push([12 * (+t[3] + 1) + NOTE[t[2]], k]); done(); };
       this.ac.decodeAudioData(b.slice(4 + n + at, 4 + n + at + len), ok, () => { console.warn('sound', k); done(); });
-    }))); this.pack = null; this.room(); this.ready = true;
+    }))); this.pack = null; this.ready = true;
   }
   // Echo of a stone nave: a few hard early returns, then a tail whose highs die first.
   nave() {
@@ -48,7 +50,7 @@ export class Music {
     return this.play(b[1], { t: Math.max(this.ac.currentTime, t - .012), v, rate, off: Math.max(0, o - .02), len: d, rel: Math.min(rel, d * .6), att: att || (p == 'h' ? .001 : .014), wet, to, hi, vary: 0, bend });
   }
   tick() {
-    if (!this.live) { this.next = this.ac.currentTime + .08; return; } const now = this.ac.currentTime;
+    if (!this.live) { this.next = this.ac.currentTime + .08; return; } if (!this.mur) this.room(); const now = this.ac.currentTime;
     this.mur?.gain.setTargetAtTime(this.on ? .17 : 0, now, this.on ? 1.2 : .10); this.fb?.gain.setTargetAtTime(this.fire * .75, now, .8); this.dread();
     if (!this.on) { this.next = now + .08; return; }
     const CH = [[38, 57, 62, 65], [38, 57, 62, 65], [43, 58, 62, 67], [45, 57, 61, 64], [38, 57, 62, 65], [34, 58, 62, 65], [43, 58, 62, 67], [45, 57, 61, 67]];

@@ -16,7 +16,9 @@ import { Gore, STYLE } from './gore.js';
 import { Music } from './music.js';
 
 self.createImageBitmap = undefined; // makes GLTFLoader decode textures through <img>, which strict page policies allow
-const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, TAU = Math.PI * 2;
+const $ = i => document.getElementById(i), TAU = Math.PI * 2;
+// A phone with a pen calls itself a fine pointer, so the first finger on the screen settles it.
+let touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/.test(navigator.userAgent); document.documentElement.classList.toggle('touch', touch); addEventListener('pointerdown', e => { if (e.pointerType != 'mouse' && !touch) { touch = true; document.documentElement.classList.add('touch'); } }, true);
 const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); document.body.prepend(r.domElement);
 r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
 const S = new T.Scene(); S.background = new T.Color('#030306'); S.fog = new T.FogExp2('#0b0c14', .017);
@@ -130,7 +132,7 @@ function mobRules(dt) {
   if (t > EX.stab - 1.4 && !m.word) { m.word = 1; if (!m.right) say(`“${folk(g).last}”`, 5200); }
   if (t > EX.stop && !m.quiet) { m.quiet = 1; music.on = false; music.rate = 1; $('act').classList.add('off'); say(m.right ? `그가 피거품 사이로 말했다. ${MOTIVES[st.c.motive][1]}` : `${josa(g.name, '은', '는')} 살인자가 아니었다.`, m.right ? 12000 : 5200); }
   if (m.right && t > EX.stare + 9) { st.mode = 'end'; st.end = 2; }
-  if (!m.right && t > EX.back) { m.L.forEach(o => { o.g.arms(false); o.g.up = 1; o.g.low = 0; }); st.mob = null; $('hud').classList.remove('cine'); if (st.wrong > 2) return lose('mob'); st.mode = 'play'; st.left = Math.max(st.left, 14); music.on = true; big('무고한 자였다', 2600); say('살인자는 아직 저들 사이에 있다. 세 번 틀리면 칼은 당신에게 향한다.', 7000); }
+  if (!m.right && t > EX.back) { m.L.forEach(o => { o.g.arms(false); o.g.up = 1; o.g.low = 0; }); st.mob = null; $('hud').classList.remove('cine'); if (st.wrong > 2) return lose('mob'); st.mode = 'play'; st.left = Math.max(st.left, 14); music.on = true; big('무고한 자였다', 2600); say(st.dead >= MAXD - 1 ? '무고한 피가 너무 많이 흘렀다. 다음에 음악이 멈추면 끝이다.' : '살인자는 아직 저들 사이에 있다. 세 번 틀리면 칼은 당신에게 향한다.', 7000); }
 }
 function unmask(dt) {
   const k = st.killer; if (!st.fallen) { st.fallen = k.half.clone(); S.attach(st.fallen); k.half.updateWorldMatrix(true, false); k.half.matrixWorld.decompose(st.fallen.position, st.fallen.quaternion, st.fallen.scale); st.vy = 1; k.half.visible = false; }
@@ -202,12 +204,13 @@ function book() {
     b.className = g.dead ? 'rip' : ['', 'hot', 'out'][st.mark[g.i] || 0]; if (!g.dead) b.onclick = () => { st.mark[g.i] = ((st.mark[g.i] || 0) + 1) % 3; st.book = false; book(); }; S.append(b); }
   $('book').classList.remove('off');
 }
-$('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else if (st.hunt) st.hold = v; }); $('nb').onclick = book; $('shut').onclick = closeAll;
+$('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else st.hold = v && !!st.hunt; }); $('nb').onclick = book; $('shut').onclick = closeAll;
 
+let taught = false; // the controls are explained once, in the words of the device in hand
 function rules(dt) {
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])]; let n = null, nd = 9; for (const [g, R] of near) { const d = Math.hypot(me.x - (g.dead ? g.fx.pool : g.o).position.x, me.z - (g.dead ? g.fx.pool : g.o).position.z); if (d < R && d - (g.dead ? 1.5 : 0) < nd) { nd = d - (g.dead ? 1.5 : 0); n = g; } }
   st.near = n; $('act').classList.toggle('off', !n || st.phase != 'dance'); if (n) $('act').textContent = n.dead ? '시신을 살핀다' : `${n.name}에게 말을 건다`;
-  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt;
+  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (!taught && st.time > 9 && st.phase == 'dance' && st.dead == 1) { taught = true; say(touch ? '화면 왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러본다. 말을 걸거나 살필 때는 붉은 버튼을 누른다.' : 'WASD로 걷고 마우스로 둘러본다. 말을 걸거나 살필 때는 E, 수첩은 Q.', 7000); }
   if (st.phase == 'dance' && st.left <= 0) { st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
@@ -223,7 +226,7 @@ function rules(dt) {
   if (st.phase == 'dance') { // strange interludes
     st.sus = Math.max(0, st.sus - dt * 1.2); if (!st.evt && (st.nextE -= dt) < 0 && st.left > 10 && !st.card) { if (!st.deck.length) st.deck = ['gather', 'king', 'unison', 'laugh'].sort(() => Math.random() - .5); st.evt = { k: st.deck.pop(), t: 0 }; music.hit('swell'); }
   }
-  $('bar').firstChild.style.width = Math.min(100, st.sus) + '%'; if (st.phase == 'freeze') { const b = $('act'); b.classList.toggle('off', !st.hunt); if (st.hunt) b.textContent = st.fight ? (touch ? '두드려라' : 'E를 연타해라') : touch ? '누르고 숨 참기' : '스페이스를 누르고 숨 참기'; $('air').firstChild.style.width = (st.fight ? Math.min(1, st.fight.n / st.fight.need) : st.air) * 100 + '%'; $('air').classList.toggle('out', !!st.gasp); }
+  $('bar').firstChild.style.width = Math.min(100, st.sus) + '%'; if (st.phase == 'freeze') { const b = $('act'); b.classList.toggle('off', !st.hunt); if (st.hunt) b.textContent = st.fight ? (touch ? '화면을 연타해라' : 'E를 연타해라') : st.holding ? '숨을 참는 중' : st.gasp ? '숨이 차다' : touch ? '꾹 눌러 숨 참기' : '스페이스를 누르고 숨 참기'; $('air').firstChild.style.width = (st.fight ? Math.min(1, st.fight.n / st.fight.need) : st.air) * 100 + '%'; $('air').classList.toggle('out', !!st.gasp); }
   for (const s of shards) if (s.on && Math.hypot(me.x - s.o.position.x, me.z - s.o.position.z) < 1.35) { s.on = false; s.o.visible = false; $('got').children[st.got].classList.add('y'); const [l, w] = st.c.words[st.got++]; learn('ws', w); music.hit('get'); if (st.got == 5) { st.docs.push(BELL.sign); paper(BELL.sign[0], BELL.sign[1], `쪽지 뒷면: “${l}.”`); } else say(`${BELL.lead} “${l}.”`, 8000); }
 }
 function finish(title, story, btn) {
@@ -369,7 +372,7 @@ function mood(dt) {
   if (st.mode != 'intro') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.4, m.z); L.i0 = near(L.i0, 95, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
   if (st.act == 2 && /play|mob/.test(st.mode)) st.fire = Math.min(1, st.fire + dt / 55); SET.fire.set(st.fire); music.fire = /over|title/.test(st.mode) ? 0 : st.fire; if (st.mode != 'leave') u.burn.value = .75 * st.fire; S.fog.color.set('#0b0c14').lerp(smoke, st.fire); SET.lustre.update(dt, C);
 }
-const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3) };
+const C = { pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get touch() { return touch; }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3) };
 $('go').onclick = () => {
   reset(); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); tickWorld(0, 1); st.noHand = 0; music.start(); music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('hud').classList.add('cine'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; $('go').blur();
   st.mode = 'intro'; SET.intro = new Intro(C); $('act').textContent = '건너뛴다'; $('act').classList.remove('off'); if (st0) { SET.intro.skip(); SET.intro.t = 99; } };

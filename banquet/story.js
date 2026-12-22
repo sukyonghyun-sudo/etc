@@ -133,7 +133,7 @@ export const END = {
   late: ['마지막 왈츠', '사람들이 하나씩 죽어 가는 동안 당신은 끝내 그의 이름을 부르지 못했습니다. 음악이 멈췄고, 이번에는 다시 시작되지 않았습니다.'],
 };
 // What he tears loose, or what is torn from him, in a struggle.
-export const TORN = { hat: { tall: '손끝에 비단 모자 테가 걸렸다', bowl: '손끝에 둥근 펠트 모자가 스쳤다', bare: '손에 짧은 머리카락이 한 줌 남았다', long: '긴 머리카락이 손가락에 감겼다' }, face: '손톱 밑에 물감이 긁혀 나왔다', coat: '찢어진 옷감 한 조각이 손에 남았다' };
+export const TORN = { hat: { tall: '손끝에 비단 모자 테가 걸렸다', bowl: '손끝에 둥근 펠트 모자가 스쳤다', bare: '손에 짧은 머리카락이 한 줌 남았다', long: '긴 머리카락이 손가락에 감겼다' }, face: '삼베 밑의 가면에서 물감이 긁혀 나왔다', coat: '검은 겉옷 밑에서 옷감 한 조각이 뜯겨 나왔다' };
 
 // The moment the papers add up, about the third one read: who the player is.
 export const RECALL = [

@@ -20,6 +20,9 @@ const GRIP = {
   lady: { r: [[-.61, 1.44, .175], [-.55, .75, -.15], [0, 0, 1], [-.3, -1, -.3]], l: [[.19, 1.47, .27], [-.05, .12, 1], [0, -1, 0], [1, -.35, -.2]] },
 };
 
+// A knife forced down on somebody an arm's length away: `u` 0 held off above the brow, 1 at the eyes. Wrist, fingers, palm, elbow direction.
+const STABBING = (u, j) => { const p = -.50 - .22 * u, l = Math.hypot(.16, p, .84), b = [.16 / l, p / l, .84 / l], f = [.62, .74, .25], d = f[0] * b[0] + f[1] * b[1] + f[2] * b[2], g = f.map((v, i) => v - d * b[i]); return [[-.13 + .05 * u + j, 1.93 - .09 * u + j, .20 + .14 * u], g, [g[1] * b[2] - g[2] * b[1], g[2] * b[0] - g[0] * b[2], g[0] * b[1] - g[1] * b[0]], [-1, -.35, -.1]]; };
+
 export class Rig {
   constructor(kind) {
     this.o = new T.Group(); this.t = Math.random() * 9; this.lord = kind == 'man'; this.kindOf = kind; const g = RIG[kind], b = this.b = {}; this.rest = {}; this.limbs = {};
@@ -81,7 +84,7 @@ export class Rig {
     if (kind == 'puppet') { this.limp(dt); const q = t * 1.7 + this.t, a = s(q), b = s(q - .9); this.set('lu', 1.7 + .25 * a, 0, .3 + .15 * b); this.set('ru', -1.7 + .25 * a, 0, .3 - .15 * b); this.set('lf', .5 + .2 * b, 0, .2); this.set('rf', -.5 + .2 * b, 0, .2); this.set('lh', .4, 0, 0); this.set('rh', -.4, 0, 0); this.set('wa', .12 * b, .15 * a, -.2); this.set('sp', -.12 * a, 0, -.25); this.set('lt', .08 + .10 * b, 0, .14 * a); this.set('rt', -.08 + .10 * b, 0, -.14 * a); this.set('lc', 0, 0, -.3 + .15 * b); this.set('rc', 0, 0, -.3 - .15 * b); this.set('hd', .25 + .1 * b, .15 * a, -.7); return; }
     // Everyone alive: breath, a slow shift of weight, arms that answer the opposite foot.
     const br = .012 * s(w * 1.6), sh = .5 * s(w * .37 + this.t) + .5 * s(w * .23 + this.t * 3), v = this.v, g = Math.min(1, v / 1.2), run = ss(v, 2, 4), [fl, fr] = this.s, sw = (.30 + .5 * run) * g, leg = {}, dance = kind == 'waltz' && this.hold > .02;
-    let wa = [.018 * sh, .10 * (fr - fl) * g, -.03 * g - .12 * run], sp = [-.012 * sh, .16 * (fl - fr) * g, br - .02], hd = [.03 * sh, .10 * s(w * .19 + this.t), -.02 + br], reachL = .65;
+    let wa = [.018 * sh, .10 * (fr - fl) * g, -.03 * g - .12 * run], sp = [-.012 * sh, .16 * (fl - fr) * g, br - .02], hd = [.03 * sh, .10 * s(w * .19 + this.t), -.02 + br], reachL = .65, held = null;
     const hang = R => { const f = R ? fl : fr; this.arm(!R, .09 + .05 * run, .04 + sw * f, .20 + .10 * g + 1.0 * run + .15 * Math.max(0, f) * g, .1); };
     if (kind == 'waltz') {
       const B = t / BEAT, u = (B / 3 % 1 + 1) % 1, up = .5 - .5 * Math.cos(2 * PI * (u - .06)), tilt = .045 * s(PI * B / 3); leg.beat = this.hold > .5 ? B : null; leg.ahead = this.ahead; leg.drop = .05; leg.rise = up;
@@ -95,9 +98,9 @@ export class Rig {
     else if (kind == 'unison') { hang(0); hang(1); hd = [.30, 0, -.05]; wa = [0, wa[1], -.01]; sp = [0, sp[1], .012 * s(t * 1.6)]; }
     else if (kind == 'bow') { this.ease *= .6; if (L) { this.arm(1, .16, .55, 1.75, 1.0); this.arm(0, .20, -.25, .25); wa[2] = -.52; sp[2] = -.34; hd[2] = look != null ? .42 : -.22; } else { leg.drop = .24; this.arm(1, .42, .12, .35); this.arm(0, .42, .12, .35); wa[2] = -.12; sp[2] = -.16; hd[2] = look != null ? .16 : -.32; } }
     else if (kind == 'march') { hang(1); this.arm(0, .16, .10 + sw * fl * .6, 1.0 + .7 * run, .15); wa[2] -= .06; hd[2] = -.02; }
-    else if (kind == 'prowl') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 12); hang(1); this.set('ru', -.2, 0, .1 + 2.5 * u + .2 * sw * fl); this.set('rf', 0, 0, .15 + .8 * u); wa[2] -= .05; hd = [.12, 0, -.08]; }
-    else if (kind == 'grab') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 14); this.arm(1, .02, 1.12 + .03 * s(t * 11), .42, .55); this.arm(0, .26 - .16 * u, 1.62 - .10 * u, 1.55 - .75 * u, .10 + .35 * u); wa[2] = -.10 - .10 * u; hd = [.10 * s(t * 3), .06 * s(t * 2.3), -.10]; }
-    else if (kind == 'stab') { this.ease = 1 - Math.exp(-dt * 16); const u = this.up ?? 1, lo = this.low || 0; this.set('ru', -.2, 0, .75 + 2.0 * u - .3 * lo); this.set('rf', 0, 0, .25 + .85 * u); this.arm(1, .32, 1.0 - .3 * u - .3 * lo, .55, .3); wa = [.03 * sh, .22 * (u - .5), .14 * u - .28 * (1 - u) - .62 * lo]; sp = [0, .22 * (u - .5), .10 * u - .24 * (1 - u) - .30 * lo]; hd[2] = -.18; leg.drop = .04 + .05 * (1 - u) + .30 * lo; }
+    else if (kind == 'prowl') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 12); hang(1); this.set('ru', -.2 - .12 * u, 0, .1 + 2.3 * u + .2 * sw * fl); this.set('rf', 0, .75 * u, .15 + .75 * u); this.set('rh', 0, 0, -.62 * u); wa[2] -= .05; hd = [.12, 0, -.08]; }
+    else if (kind == 'grab') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 14); this.arm(1, .02, 1.12 + .03 * s(t * 11), .42, .55); held = STABBING(u, .012 * s(t * 27)); wa[2] = -.10 - .10 * u; hd = [.10 * s(t * 3), .06 * s(t * 2.3), -.10]; }
+    else if (kind == 'stab') { this.ease = 1 - Math.exp(-dt * 16); const u = this.up ?? 1, lo = this.low || 0; this.set('ru', -.2, 0, .75 + 2.0 * u - .3 * lo); this.set('rf', 0, .5 * u, .25 + .85 * u); this.set('rh', 0, 0, -.5 * u); this.arm(1, .32, 1.0 - .3 * u - .3 * lo, .55, .3); wa = [.03 * sh, .22 * (u - .5), .14 * u - .28 * (1 - u) - .62 * lo]; sp = [0, .22 * (u - .5), .10 * u - .24 * (1 - u) - .30 * lo]; hd[2] = -.18; leg.drop = .04 + .05 * (1 - u) + .30 * lo; }
     else if (kind == 'plead') { this.arm(1, .22, .85 + .05 * s(w * 9), 1.35, .25); this.arm(0, .22, .85 + .05 * s(w * 8.3), 1.35, .25); wa[2] = .10; sp[2] = .06; hd[1] = .35 * s(w * 5.5); leg.drop = .06; }
     else if (kind == 'torn') { const j = this.jolt || 0, a = s(t * 9 + this.t), b = s(t * 7.3); this.ease = 1 - Math.exp(-dt * 13); this.arm(1, .35 + .2 * a, .9 + .3 * b, 1.5, .5); this.arm(0, .35 - .2 * b, .9 + .3 * a, 1.5, .5); wa = [.22 * j * a, .35 * j * b, .10 - .50 * j]; sp = [.18 * j * b, 0, .12 - .28 * j]; hd = [.25 * a * j, .25 * b, .35 - .6 * j]; leg.drop = .10 + .10 * j; }
     else { hang(0); hang(1); }
@@ -105,6 +108,7 @@ export class Rig {
     if (look != null && Math.abs(look) < 2.1) { const y = cl(look, -1.2, 1.2); if (dance) { hd[1] = cl(y, -.95, .95); hd[2] = .02; } else { wa[1] += y * .08; sp[1] += y * .22; hd[1] = y * reachL; } } else if (look != null) hd[1] *= .3;
     this.set('pe', this.px * 1.2, 0, 0); this.set('wa', ...wa); this.set('sp', ...sp); const e = this.ease; this.ease = e * (dt >= 1 ? 1 : .75); this.set('hd', cl(hd[0], -.4, .4), cl(hd[1], -1, 1), hd[2]); this.ease = e;
     this.feet(dt >= 1 ? 0 : dt, leg);
+    if (held) this.grip(0, held, 1 - Math.exp(-dt * 14));
     if (dance) { const g = GRIP[this.kindOf], w = ss(this.hold, 0, 1); this.grip(1, g.l, w); this.grip(0, g.r, w); }
   }
 }

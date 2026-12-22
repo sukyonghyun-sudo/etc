@@ -16,7 +16,7 @@ export const LEVEL = n => n >= 6 ? 2 : n >= 3 ? 1 : 0;
 export function start(C, chase = false) {
   const st = C.st(), lv = LEVEL(st.dead), p = C.X.shadow.position; st.air = 1; st.gasp = 0; C.X.shadow.visible = true;
   st.hunt = { t: 0, lv, dur: [9, 15, 20][lv], x: p.x, z: p.z, y: p.y, h: C.X.shadow.rotation.y, v: 0, mode: 'seek', gx: p.x, gz: p.z, wait: .6, lost: 0, flash: rnd(1.5, 3), word: rnd(2, 4), scrape: .5, stun: 0, seen: 0 };
-  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!st.taught) { st.taught = 1; C.say('그가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 숨을 참아라.', 7500); }
+  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!st.taught) { st.taught = 1; C.say('그가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 ' + (C.touch ? '아래 붉은 버튼을 꾹 눌러 숨을 참아라.' : '숨을 참아라.'), 7500); }
 }
 function goal(C, o) { // somewhere to search: often near the player, never exactly right
   const { me } = C, e = o.lv == 2 ? 3 : 4.4; if (Math.random() < .62) { o.gx = me.x + rnd(-e, e); o.gz = me.z + rnd(-e, e); } else { const c = columns[Math.random() * columns.length | 0]; o.gx = c[0] + rnd(-1.6, 1.6); o.gz = c[1] + rnd(-1.6, 1.6); }
