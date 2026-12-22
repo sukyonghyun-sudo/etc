@@ -46,6 +46,10 @@ const wcOf = it => !it || it.base !== 'weapon' || !(it.v >= 5) ? 'gs' : it.v < 9
 const WC_NAME = { gs: '양손검', mace: '양손 철퇴', scythe: '전쟁 낫', dual: '쌍검' };
 const WC_TRAIT = { gs: '기세 — 1·2타가 모두 맞으면 3타 피해 +30 %, 더 멀리 날림', mace: '갑옷 균열 — 맞힐 때마다 6초간 받는 피해 +12 % (최대 3번), 쉽게 비틀거림 · 방패를 깸', scythe: '거두기 — 맞힌 적을 앞으로 끌어옴 (3타는 끝까지, 무거운 적 제외)', dual: '난무 — 좌우 번갈아 빠른 4연타 뒤 한 바퀴 돌아 두 칼 교차베기 (두 칼이 따로 맞힘)' };   // W4 (12-12): what the weapon alone does (strikeE in tpl.html)
 const SLOTS = ['helm', 'amulet', 'chest', 'gloves', 'weapon', 'ring1', 'ring2', 'boots'];
+// 12-23: the basic attack's text and damage line follow the weapon worn (it always said the greatsword's three strikes, also for the mace, scythe and dual blades).
+// The damage numbers are the strike table's averages (for the greatsword the same 119 / 131 / 258 as before). The heavy strike gives 피의 갈망 when it hits.
+const ATK_TXT = { gs: '대검으로 세 번 연속 벱니다. 세 번째는 묵직한 내려베기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다.', mace: '철퇴로 세 번 연속 내려칩니다. 세 번째는 묵직한 내려치기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다.',
+  scythe: '낫으로 세 번 연속 휩씁니다. 세 번째는 넓게 휩쓰는 베기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다.', dual: '쌍검으로 좌우 번갈아 네 번 빠르게 벤 뒤, 다섯 번째에 한 바퀴 돌며 두 칼로 교차베기를 해 <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다.' };
 const SLOT_NAME = { helm: '투구', amulet: '목걸이', chest: '갑옷', gloves: '장갑', weapon: '양손검', ring1: '반지', ring2: '반지', boots: '장화' };
 const EQ = Object.fromEntries(SLOTS.map(s => [s, null]));
 player.mana = 100;
@@ -599,7 +603,7 @@ const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1
 
 // ---------------- skills
 const SK = {
-  atk: { n: '기본 공격', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: '기본', d: () => `대검으로 세 번 연속 벱니다. 세 번째는 묵직한 내려베기로, <b>피의 갈망</b>(공격 속도 +15%)을 얻습니다. 적중할 때마다 마나를 <b>${ST.manaHit.toFixed(1)}</b> 회복합니다.`, dmg: () => `무기 피해의 ${Math.round(119 * rankMul('strike'))}% · ${Math.round(131 * rankMul('strike'))}% · ${Math.round(258 * rankMul('strike'))}%` },
+  atk: { n: '기본 공격', icon: 'strike', key: 'LMB', node: 'strike', cost: 0, cd: 0, type: '기본', d: () => (ATK_TXT[WPN.kind] || ATK_TXT.gs) + ` 적중할 때마다 마나를 <b>${ST.manaHit.toFixed(1)}</b> 회복합니다.`, dmg: () => '무기 피해의 ' + ATK.map(a => Math.round(Math.round((a.dmg[0] + a.dmg[1]) / 2) * rankMul('strike')) + '%').join(' · ') + (WPN.kind === 'dual' ? ' (마지막은 두 칼이 각각)' : '') },
   dodge: { n: '대시', icon: 'dash', key: 'Space', cost: 0, cd: 0, type: '이동', d: () => '앞으로 몸을 날려 구릅니다. 구르기 시작 0.3초 동안은 공격을 받지 않습니다. 2회까지 쌓이고 한 번 쓰면 2초 뒤 다시 찹니다. 공격이 닿는 순간에 맞춰 구르면 완벽 회피가 되어 충전 1회가 바로 돌아옵니다. 공격 동작과 경직을 끊을 수 있습니다.' },
   s1: { n: '심판', icon: 'judge', key: 'Q', node: 's1', cost: 30, cd: 6, type: '열성', d: () => `검을 치켜들어 전방의 적 최대 <b>${ST.thunderN}</b>명에게 성화의 불기둥을 내립니다. 불기둥마다 <b>${Math.round(235 * rankMul('s1') * ST.thunderMul)}%</b>의 무기 피해를 주고, 주변 적에게도 피해가 번집니다.` },
   s2: { n: '회오리베기', icon: 'whirl', key: 'E', node: 's2', cost: 35, cd: 7, type: '분노', d: () => `<b>${(2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 강철의 폭풍처럼 회전하며, 초당 4번 주변의 모든 적에게 <b>${Math.round(70 * rankMul('s2'))}%</b>의 무기 피해를 줍니다. 회전하는 동안 이동할 수 있습니다.` },
