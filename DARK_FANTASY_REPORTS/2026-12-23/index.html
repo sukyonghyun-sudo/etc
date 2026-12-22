@@ -67,6 +67,8 @@
 <li><b>적 공격 동작 전면 수정</b> (DM 00:12 "몬스터들 공격의 다이나믹함과 동작이 이상한거 다고쳐", "트리플 a급"): 19종 영상 검수 → 문제 6가지(D-007~D-012) 처리 — 시체 포식자 달려들어 물기, 합창 살덩이·성가대 비명 터짐, 기사·처형인 들어올림 이어서·타격 뒤 칼 튐 없앰, 모든 적 공격 직전 정지 없앰, 배교자·수도원장 던지는 손짓, 구울 공격 사이 포효.</li>
 <li><b>어제 밤 개선</b>: 세트 갑옷이 어둡게 읽히던 것, 간수 내려찍기 방향, 무덤 파는 자 두 손, 고행자 사슬, 대검 2타 왼손 튐.</li>
 <li><b>쌍검 뒤 다듬기</b>: 스킬에서 두 칼 궤적, 기본 공격 설명이 무기마다 맞게(철퇴·낫·쌍검에서 틀렸음), 쌍검 ↔ 다른 무기 교체 때 손 튐.</li>
+<li><b>쌍검 리치</b> (DM 05:56 "칼길이를 코드로 좀 늘려서 리치를 좀 늘려봐"): 칼날만 1.4배(0.67 → 0.94 m, 손잡이 그대로), 맞는 거리 2.7 → 2.95 m(5타 3.15 m). <code>?dualblade=1</code> 예전.</li>
+<li><b>걷는 적 발이 순간 튀던 것</b>: 걷기 동작 8종이 고리로 안 이어져 감길 때마다 발이 0.1~0.5 m 점프 + 12-12 다리 보정이 경계에서 딱 켜지고 꺼짐 → 둘 다 고침(<code>?seamold</code> <code>?legold</code> 예전).</li>
 </ul>
 
 <h2>2. 이번 작업의 요구사항</h2>
@@ -96,6 +98,8 @@
 <figure><img src="../2026-12-22/img/dual_seq_side.jpg" style="max-width:100%" alt=""><figcaption>그림 2. 쌍검 1~5타 옆에서 (줄마다 한 타)</figcaption></figure>
 <figure><img src="../2026-12-22/img/rarity_weapons.jpg" style="max-width:100%" alt=""><figcaption>그림 3. 등급: 쌍검 일반·전설·전설+금빛 a / 대검 일반 // 대검 전설 / 철퇴 일반·전설·전설+금빛 a</figcaption></figure>
 <figure><video src="../2026-12-22/img/d007_eater_side.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 4. 시체 포식자 달려들어 물기(예전/지금)</figcaption></figure>
+<figure><img src="../2026-12-22/img/dual_blade_len.jpg" style="max-width:100%" alt=""><figcaption>그림 6. 쌍검 칼 길이: 위 예전, 아래 지금(대기·달리기·1타·5타)</figcaption></figure>
+<figure><img src="../2026-12-22/img/foot_seam.jpg" style="max-width:100%" alt=""><figcaption>그림 7. 걷기 동작이 다시 감기는 순간 옆에서 12장(줄마다 old/new): 파수병·성가대·종지기·목매단 것·무덤 파는 자·보스. old는 5→6장에서 발 자세가 확 바뀜. 발 튐 최대: 보스 0.61→0.20 m, 무덤 0.54→0.40, 종지기 0.45→0.17</figcaption></figure>
 <figure><video src="../2026-12-22/img/d009_holds.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 5. 공격 직전 멈춰 서 있던 것(위 예전, 아래 지금)</figcaption></figure>
 
 <h2>8. 기존 기능에 미친 영향·회귀 검사</h2>
@@ -103,6 +107,7 @@
 
 <h2>9. 발견한 문제와 해결 여부</h2>
 <ul>
+<li>해결(07:0x 추가): 걷는 적 발 튐(D-014 동작 이음매, D-015 다리 보정 경계), 쌍검 리치. 미검증: 디딘 발이 땅에서 미끄러지는 속도.</li>
 <li>해결: 왼칼이 아주 작게 보임(임시 변수 덮어쓰기), 주먹이 가드 위를 쥠, 쌍검 교체 손 튐, 스킬에서 왼칼 궤적 없음, 기본 공격 설명이 대검 고정.</li>
 <li>결정 대기: 등급 금빛(7번), 구울이 주인공을 가림(11번).</li>
 <li>문제 아님으로 확인: 쌍검 칼이 갑옷 6종을 뚫는지(안 뚫음), 쌍검 소리(타마다 있음), 보스 회전 칼 뒤집힘(측정상 없음).</li>
