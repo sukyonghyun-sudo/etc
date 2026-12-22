@@ -117,3 +117,4 @@ details{background:#141015;border:1px solid #352c32;margin-bottom:7px}summary{li
 @media(min-width:900px){.li{grid-template-columns:1fr 1fr}#page{padding-inline:max(56px,calc(50vw - 560px))}}
 @media(orientation:landscape) and (max-height:460px){#hud:not(.cine) #low:has(#act.off) #say{max-width:min(32em,calc(100vw - 120px - var(--sl) - var(--sr)))}}
 @media(orientation:landscape) and (max-height:460px) and (max-width:760px){#hud:not(.cine) #low:not(:has(#act.off)) #say{align-self:flex-start;max-width:calc(100vw - 290px - var(--sl) - var(--sr))}}
+#see,#line{text-wrap:balance}

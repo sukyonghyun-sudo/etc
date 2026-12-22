@@ -14,10 +14,11 @@ export function setPeople(scene, cloth) { scene.traverse(o => { if (!o.isMesh) r
 // Average normals across texture seams, but not across layers of clothing.
 function smooth(g) { g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, q = g.attributes._part, M = {}, K = []; for (let i = 0; i < p.count; i++) { const k = K[i] = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 2000)).join() + ',' + q.getX(i), m = M[k] ??= [0, 0, 0]; m[0] += n.getX(i); m[1] += n.getY(i); m[2] += n.getZ(i); } for (let i = 0; i < p.count; i++) { const [x, y, z] = M[K[i]], l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } }
 
-// The body with one or both hands closed (1 right, 2 left), built the first time somebody holds something.
+// The body with one or both hands closed (1 right, 2 left), built the first time somebody holds something. A hand that holds nothing is not flat: its fingers bend a little.
+const EASY = .38;
 function gripped(kind, m, sk, bones) {
-  const k = kind + m; if (!m) return GEO[kind]; if (GEO[k]) return GEO[k]; const src = GEO[kind], g = new T.BufferGeometry(), P = src.attributes.position.clone(), si = src.attributes.skinIndex, sw = src.attributes.skinWeight; for (const a in src.attributes) g.setAttribute(a, src.attributes[a]); g.setIndex(src.index);
-  for (const [h, bit] of [['rh', 1], ['lh', 2]]) if (m & bit) { const b = sk.bones.indexOf(bones[h]), e = sk.boneInverses[b].elements, F = FIST[kind][h]; let n = 0; for (let i = 0; i < P.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (si.getComponent(i, j) == b) w += sw.getComponent(i, j); if (w > .02) { P.setXYZ(i, F[n] / 2e4 - e[12], F[n + 1] / 2e4 - e[13], F[n + 2] / 2e4 - e[14]); n += 3; } } if (n != F.length) { console.warn('fist', kind, h, n, F.length); return GEO[k] = src; } }
+  const k = kind + m; if (GEO[k]) return GEO[k]; const src = GEO[kind], g = new T.BufferGeometry(), P = src.attributes.position.clone(), si = src.attributes.skinIndex, sw = src.attributes.skinWeight; for (const a in src.attributes) g.setAttribute(a, src.attributes[a]); g.setIndex(src.index);
+  for (const [h, bit] of [['rh', 1], ['lh', 2]]) { const b = sk.bones.indexOf(bones[h]), e = sk.boneInverses[b].elements, F = FIST[kind][h]; let n = 0; for (let i = 0; i < P.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (si.getComponent(i, j) == b) w += sw.getComponent(i, j); if (w > .02) { const q = m & bit ? 1 : EASY, d = (v, a) => v + (a - v) * q; P.setXYZ(i, d(P.getX(i), F[n] / 2e4 - e[12]), d(P.getY(i), F[n + 1] / 2e4 - e[13]), d(P.getZ(i), F[n + 2] / 2e4 - e[14])); n += 3; } } if (n != F.length) { console.warn('fist', kind, h, n, F.length); return GEO[k] = src; } }
   g.setAttribute('position', P); g.setAttribute('normal', src.attributes.normal.clone()); smooth(g); return GEO[k] = g;
 }
 // Every suspect has a readable headdress, mask and coat; no two share all three.
@@ -49,7 +50,7 @@ const SUIT = `{float P=floor(vP+.5),ax=abs(vO.x),y=vO.y,f=step(.0,vO.z);if(P==3.
     vec2 q=vec2(vO.x-.122,y-1.352);float sq=f*step(abs(q.x),.021)*step(-.004,q.y)*step(q.y,.020-.55*abs(mod(q.x+.021,.014)-.007)+.004*sign(q.x));c=mix(c,vec3(.56,.54,.49)*(.7+.4*n),sq);
     vec2 r=vec2(vO.x-.074,y-1.415);float rd=length(r),ro=f*smoothstep(.0175,.0145,rd+.0025*sin(atan(r.y,r.x)*5.));c=mix(c,mix(vec3(.05,.0,.008),vec3(.36,.006,.02),smoothstep(-.4,.7,sin(rd*900.+atan(r.y,r.x)*2.))),ro);}
   else if(P<1.5){oR=.8;c=vec3(.020,.019,.023);c=mix(c,vec3(.075),smoothstep(.72,.95,abs(vON.x))*smoothstep(.03,.0,abs(vO.z+.01))*.8);}
-  else if(P<2.5){oR=.62;c=vec3(.62,.60,.56);float st=smoothstep(.006,.004,length(vec2(vO.x,mod(y,.075)-.03)));c=mix(c,vec3(.05),st*f*step(1.1,y)*step(y,1.5));c*=.8+.3*n;c=mix(c,vec3(.24,.006,.012),smoothstep(.62,.72,b2.g+.25*(n-.5))*uSt);c=mix(c,vec3(.25,.006,.01),step(y,1.05)*smoothstep(.35,.6,b2.r)*uSt);}
+  else if(P<2.5){oR=.62;c=vec3(.62,.60,.56);float st=smoothstep(.006,.004,length(vec2(vO.x,mod(y,.075)-.03)));c=mix(c,vec3(.05),st*f*step(1.1,y)*step(y,1.5));c*=.8+.3*n;c=mix(c,vec3(.24,.006,.012),smoothstep(.62,.72,b2.g+.25*(n-.5))*uSt);c=mix(c,vec3(.095,.007,.007)*(.45+1.1*n),step(y,1.05)*smoothstep(.40,.56,b2.r+.35*(n-.5))*uSt*.92);}
   else if(P<4.5){oR=.5;c=uSk*(.7+.35*n);c=mix(c,vec3(.10,.02,.035),smoothstep(.90,.76,y)*.85);c=mix(c,vec3(.10,.09,.14),smoothstep(.04,.0,abs(b2.r-.52))*.5);}
   else{oR=.16;c=vec3(.010,.009,.011);}
   if(oR<0.)oR=.7;diffuseColor.rgb=c;${GORE}if(uCut>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.0,.008),smoothstep(1.38,1.52,y+.05*(n-.5)));}`;
@@ -66,7 +67,7 @@ const SILK = `{float P=floor(vP+.5),y=vO.y,ax=abs(vO.x),n=b1.r;vec3 c;vec3 cl=mi
 // One skinned figure, man or woman, with a human head on top.
 class Guest extends Rig {
   constructor(kind) { super(kind); this.gore = { value: 0 }; this.cut = { value: 0 }; this.sway = { value: new T.Vector3() }; const b = this.b; this.face = new T.Group(); b.hd.add(this.face); this.hands = [b.rh, b.lh, b.hd]; this.sh = blobShadow(this.lord ? .5 : .62); this.o.add(this.sh); }
-  skin(kind, mat) { const m = new T.SkinnedMesh(GEO[kind], mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4); thin(m, kind); this.o.add(m); this.kd = kind; this.fm = 0; return this.body = m; }
+  skin(kind, mat) { const m = new T.SkinnedMesh(gripped(kind, 0, this.sk, this.b), mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4); thin(m, kind); this.o.add(m); this.kd = kind; this.fm = 0; return this.body = m; }
   // Close or open a hand.
   fist(right, on) { const b = right ? 1 : 2, m = on ? this.fm | b : this.fm & ~b; if (m != this.fm) { this.fm = m; this.body.geometry = gripped(this.kd, m, this.sk, this.b); } }
   // Lay `o` in a closed hand, its own +y along the grip: toward the thumb, or out past the little finger when `under`.
