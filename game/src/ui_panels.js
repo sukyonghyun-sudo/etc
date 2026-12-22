@@ -312,7 +312,7 @@ $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게�
 // weapon doing each move, and each monster doing each of its moves). The engine side is galTick (tpl.html); here the panel. The gear shown is a set of its own
 // (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
 const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
-const GAL_ROWS = [['helm', '투구', 0, 3], ['chest', '갑옷', -1, 3], ['gloves', '장갑', -1, 2], ['boots', '장화', -1, 2], ['weapon', '무기', 0, 11], ['rar', '등급', 0, 3]];
+const GAL_ROWS = [['helm', '투구', 0, SETS ? 5 : 3], ['chest', '갑옷', -1, SETS ? 5 : 3], ['gloves', '장갑', -1, SETS ? 4 : 2], ['boots', '장화', -1, SETS ? 4 : 2],   /* 12-22 user DM 12:54: with ?sets the gallery steps through the two new sets too */ ['weapon', '무기', 0, 11], ['rar', '등급', 0, 3]];
 const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k]);
 const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
 const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

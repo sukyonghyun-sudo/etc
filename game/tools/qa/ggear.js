@@ -5,7 +5,7 @@ const SETS = process.argv[3] ? JSON.parse(process.argv[3]) : [
   { n: 'base', helm: '통투구', chest: '판금 흉갑', gloves: '건틀릿', boots: '사바톤' },
   { n: 'mail', chest: '사슬 갑옷' }, { n: 'bone', chest: '납골당 갑옷' }, { n: 'templar', chest: '성전기사 갑주' },
   { n: 'g1', chest: '판금 흉갑', gloves: '강철 손아귀' }, { n: 'g2', gloves: '뼈 주먹' }, { n: 'b1', gloves: '건틀릿', boots: '무덤 장화' }, { n: 'b2', boots: '강철 각반' }];
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq', width: 900, height: 900 });
+(async () => { const { b, p, errs, step } = await open({ query: process.env.GQ || '?fixed&hq', width: 900, height: 900 });
   await step(8); await p.click('#tgal'); await step(10); await p.addStyleTag({ content: '#gal{opacity:0!important;pointer-events:none!important}' });
   await p.evaluate(() => { const G = __dbg.gal; G.auto = false; G.sx = G.sy = 0; });
   const setTo = async (k, label) => { for (let i = 0; i < 13; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === label) return; await p.evaluate(k => document.querySelector(`[data-gs="${k}"][data-d="1"]`).click(), k); await step(1); } throw new Error('no ' + label); };
