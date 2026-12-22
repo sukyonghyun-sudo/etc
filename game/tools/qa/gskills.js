@@ -1,7 +1,7 @@
-// skills and fireball in the normal play view. usage: node qa_sk.js outPrefix
+// skills and fireball in the normal play view. usage: [WV=weapon v] node gskills.js outPrefix (give a prefix: without one the shots land as undefined_*.png)
 const { open } = require('./lib'); const out = process.argv[2];
 (async () => { const { b, p, errs, step, shot } = await open({ query: '?fixed&hq' });
-  await p.evaluate(() => { __dbg.ui.begin(false); __dbg.setWave(0); const P = __dbg.player; P.maxHp = P.hp = 1e7; P.maxMp = P.mp = 1e6; P.pos.set(0, 0, 3); }); await step(40);
+  await p.evaluate(() => { __dbg.ui.begin(false); __dbg.setWave(0); const P = __dbg.player; P.maxHp = P.hp = 1e7; P.maxMp = P.mp = 1e6; P.pos.set(0, 0, 3); }); if (process.env.WV) await p.evaluate(v => { const u = __dbg.ui; for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); const it = u.INV.find(i => i && i.base === 'weapon'); it.v = v; u.EQ.weapon = it; u.recalc(); }, +process.env.WV);   // 12-23: WV=12 wears the dual blades await step(40);
   await p.evaluate(() => { const P = __dbg.player.pos; ['templar', 'ghoul', 'knight', 'templar', 'ghoul', 'ghoul'].forEach((n, i) => { const e = __dbg.spawnEnemy(n); const a = i / 6 * 6.283; e.pos.set(P.x + Math.sin(a) * 3.2, 0, P.z + Math.cos(a) * 3.2); e.hp = e.maxHp = 1e6; }); }); await step(50);
   for (const s of ['s1', 's2', 's3']) { await p.evaluate(s => { __dbg.player.mp = 1e6; __dbg.press(s); }, s); for (let i = 0; i < 4; i++) { await step(i === 0 ? 12 : 6); await shot(out + '_' + s + '_' + i + '.png'); } await step(70); }
   await p.evaluate(() => { const T = __dbg.THREE, P = __dbg.player.pos; for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; __dbg.fx.spawnFireball(new T.Vector3(P.x + Math.cos(a) * 16, 9, P.z + Math.sin(a) * 16), new T.Vector3(P.x + Math.cos(a) * 2.2, 0, P.z + Math.sin(a) * 2.2), { t: 1.3 + i * 0.12 }); } });

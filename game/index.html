@@ -3586,6 +3586,10 @@ function dualSweep(Pl) { const a = curAtk(Pl), at = Pl.atkT, R = a.hand === 'L' 
   if (!got.length) return;
   for (const [e, p, l] of got) { if (e.alive) strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: l ? 'L' : 'R', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
   if (!before) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
+// 12-23: with the dual blades the skills (judgment, whirl, leap) lit only the right blade's ribbon (the left one was off outside the chain), so the whirl looked thin
+// next to the greatsword's. In a skill the left blade now leaves the same ribbon as the right. ?dualsktr=0 = as before
+const DUAL_SKTR = Q.get('dualsktr') !== '0';
+function dualSkTrail() { const P = player; if (!DUAL_SKTR || WPN.kind !== 'dual' || !trail || P.st === 'atk') return; if (P.st === 's1' || P.st === 's2' || P.st === 's3') { trailL.target = trail.target; trailL.col.copy(trail.col); trailL.mat.uniforms.heavy.value = trail.mat.uniforms.heavy.value; } else trailL.target = 0; }
 function swingSweep() { const Pl = player; if (Pl.st === 'atk' && Pl.swOn && trail && trailL && Pl.swHit && Pl.swHitL && Pl.rig?.tk?.palmL && curAtk(Pl).sw2) { dualSweep(Pl); return; } if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
   const a = curAtk(Pl), at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
   if (!live) { SWP.on = false; return; }
@@ -5571,7 +5575,7 @@ function frame(dtReal) {
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
-    pressed.clear(); if (trail) trail.update(d); if (trailL) trailL.update(d); dt += d; }
+    pressed.clear(); if (trail) trail.update(d); if (trailL) { dualSkTrail(); trailL.update(d); } dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
   // fires
   for (const f of fires) { const fl2 = 0.75 + 0.25 * Math.sin(now * 13 + f.ph) * Math.sin(now * 7.3 + f.ph * 2) + 0.1 * Math.sin(now * 31 + f.ph); if (f.L) f.L.intensity = (f.I ?? (HQ ? 26 : 22)) * fl2;

@@ -1191,3 +1191,4 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 12-23 02:2x 구울 공격 사이 포효. 영상 d009b_ghoul.mp4.
 - 12-23 03:2x 새 무기 쌍검(모델·두 손 쥐기·5타·두 칼 궤적·인벤토리·갤러리). 영상 dual_combo.mp4.
 - 12-23 03:2x 쌍검 폰 흉내 확인 정상(gdualmob).
+- 12-23 03:3x 쌍검 스킬에서 두 칼 궤적(`?dualsktr=0`).
