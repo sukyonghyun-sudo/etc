@@ -854,6 +854,9 @@ const THR = { roll: 0, ch: [0.09, 0.07, 0.39, 0.10, -0.12], ex: [0.16, -0.10, 0.
    round its own line (which way the left fist faces round its handle). The fists close 14.6 (right) and 16.5 cm (left) up from the joint's origin along the handle
    (_qa/dual: the middle of each palm, tools/qa/gdual.js), so each sword is slid up by that much: its grip's middle in the fist, the guard above it. */
 const DUAL_OY = +(Q.get('dualoy') ?? 0.138), DUAL_OYL = DUAL_OY + 0.018, DUAL_LEN = +(Q.get('duallen') || 0.95), DUAL_FLIP = Q.get('dualflip') === '1';
+// 12-23 06:5x (user DM 05:56 '쌍검 칼길이를 코드로 좀 늘려서 리치를 좀 늘려봐 / 지금은 너무 리치가 짧아보여'): only the blade is stretched, from the top of the guard (13.5 cm up
+// the sword's frame, where its cross-section narrows from the 19 cm guard), so the grip, guard and pommel in the fist keep their size. ?dualblade= the factor (1 = as made).
+const DUAL_BLADE = +(Q.get('dualblade') || 1.4), DUAL_GUARD = 0.135;
 const GRIP_C = [0.007, 0.047];
 const GRIP = { gs: { oy: 0.15, r: 0.026, ly: 0.02, lo: 0.0, hi: 0.03 }, mace: { oy: 0.0, r: 0.036, ly: 0.0, lo: -0.05, hi: 0.02 }, scythe: { oy: 0.0, r: 0.042, ly: -0.34, lo: -0.38, hi: -0.28 }, dual: { oy: DUAL_OY, r: 0.018, ly: THR.gR[13], lo: THR.gR[13], hi: THR.gR[13] } };
 const gripOf = k => GRIP[k] || GRIP.gs;
@@ -1802,12 +1805,13 @@ const DU_BACK = { ...DU_CUT, a: [-0.12, -0.14, 1], b: [0.96, 0.06, 0], aw: 128, 
 const DU_HOLD = { a: [0.32, -0.32, 1], b: [0.1, 1, 0], aw: 26, af: -12, cock: 0.5, pv: [DU_SH[0], DU_SH[1], 0.04], ew: 0.34, eh: 0.36, ef: 0.38, tB: 0.09, tC: 0.13, nohit: true };
 const DU_X = { a: [0.36, -0.46, 1], b: [-1, 0.32, 0], aw: 105, af: -72, cock: 0.7, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.62, eh: 0.6, ef: 0.42, tB: 0.12, tC: 0.16, tw: 0.12, hy: 0.08, pit: [-0.05, 0.34], drop: 0.14,
   spin: -2 * Math.PI, hop: +(Q.get('dualhop') || 0.12), lead: 'R', step: [-0.1, 0.42], rear: [0.2, -0.1], xr: [0.8, 0.97, 0.95], tl: 0, gy: 0 };
+const DU_R = Q.get('dualblade') === '1' ? [2.7, 2.9] : [2.95, 3.15];   // 12-23 06:5x: the hit reaches as far as the longer blade (+0.25 m)
 const ATK_DUAL = [
-  { n: 'MG Atk1', hand: 'R', hit: 0.21, end: 0.42, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: 1, lunge: 3.6, lw: [0.1, 0.85], r: 2.7, cone: 1.2, push: [-1, 0.2], sw: DU_CUT, sw2: swMir(DU_HOLD) },
-  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: -1, lunge: 3.6, lw: [0.1, 0.85], r: 2.7, cone: 1.2, push: [1, 0.2], sw: swMir(DU_CUT), sw2: DU_HOLD },
-  { n: 'MG Atk1', hand: 'R', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: -1, lunge: 3.4, lw: [0.1, 0.85], r: 2.7, cone: 1.35, push: [1, 0.15], sw: DU_BACK, sw2: swMir(DU_HOLD) },
-  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: 1, lunge: 3.4, lw: [0.1, 0.85], r: 2.7, cone: 1.35, push: [-1, 0.15], sw: swMir(DU_BACK), sw2: DU_HOLD },
-  { n: 'MG Atk3', hand: 'R', hit: 0.5, end: 0.95, chain: 0.34, move: 0.4, heavy: true, dmg: [118, 158], arc: 3.0, tilt: 0.3, dir: 1, lunge: 4.6, lw: [0.3, 0.9], r: 2.9, cone: 1.7, push: [0, 1], sw: DU_X, sw2: swMir(DU_X) }];
+  { n: 'MG Atk1', hand: 'R', hit: 0.21, end: 0.42, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: 1, lunge: 3.6, lw: [0.1, 0.85], r: DU_R[0], cone: 1.2, push: [-1, 0.2], sw: DU_CUT, sw2: swMir(DU_HOLD) },
+  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [62, 84], arc: 2.0, tilt: 0.4, dir: -1, lunge: 3.6, lw: [0.1, 0.85], r: DU_R[0], cone: 1.2, push: [1, 0.2], sw: swMir(DU_CUT), sw2: DU_HOLD },
+  { n: 'MG Atk1', hand: 'R', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: -1, lunge: 3.4, lw: [0.1, 0.85], r: DU_R[0], cone: 1.35, push: [1, 0.15], sw: DU_BACK, sw2: swMir(DU_HOLD) },
+  { n: 'MG Atk2', hand: 'L', hit: 0.2, end: 0.41, chain: 0.11, move: 0.17, dmg: [68, 92], arc: 2.2, tilt: -0.1, dir: 1, lunge: 3.4, lw: [0.1, 0.85], r: DU_R[0], cone: 1.35, push: [-1, 0.15], sw: swMir(DU_BACK), sw2: DU_HOLD },
+  { n: 'MG Atk3', hand: 'R', hit: 0.5, end: 0.95, chain: 0.34, move: 0.4, heavy: true, dmg: [118, 158], arc: 3.0, tilt: 0.3, dir: 1, lunge: 4.6, lw: [0.3, 0.9], r: DU_R[1], cone: 1.7, push: [0, 1], sw: DU_X, sw2: swMir(DU_X) }];
 const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY, dual: ATK_DUAL };
 // the body turns once over the spin's wind-up, ending half way through the cut (dual blades' fifth strike)
 const swSpin = (W, at, hit) => W.spin * sm(0.02, hit - W.tB * 0.5, at);
@@ -1867,8 +1871,12 @@ function swapLook() { const u = (now - WPN.swapT) / 0.35; if (u < 0 || u > 1.6) 
 // the left fist as the right one sits in the right. WPN.jL is that frame; WPN.m.dualL its sword (shown with dual). Ribbon points: 0.2 m and 0.8 m up the blade.
 { const j = player.rig && player.rig.sword, src = P.w_dual, tk = player.rig && player.rig.tk; if (j && src && tk && tk.palmL) { player.root.updateMatrixWorld(true);
   const js = j.matrixWorld.getMaxScaleOnAxis(), mk = oy => { const g = src.scene.clone(true), h = new THREE.Group(); g.scale.setScalar(DUAL_LEN / 0.95 / js); h.add(g); h.position.set(GRIP_C[0], oy, GRIP_C[1]);
+    const gy = DUAL_GUARD * DUAL_LEN / 0.95; if (DUAL_BLADE !== 1) { h.updateMatrixWorld(true); const hi = h.matrixWorld.clone().invert(), v = V3(); g.traverse(o => { if (!o.isMesh) return; const M = hi.clone().multiply(o.matrixWorld), Mi = M.clone().invert(), geo = o.geometry.clone(), q0 = geo.attributes.position, q = new THREE.Float32BufferAttribute(q0.count * 3, 3);   // a float copy: the file's positions are quantised (int16, normalised) and cannot hold the longer blade
+      for (let i = 0; i < q0.count; i++) q.setXYZ(i, q0.getX(i), q0.getY(i), q0.getZ(i)); geo.setAttribute('position', q);
+      for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(M); if (v.y > gy) { v.y = gy + (v.y - gy) * DUAL_BLADE; v.applyMatrix4(Mi); q.setXYZ(i, v.x, v.y, v.z); } } q.needsUpdate = true; geo.computeBoundingBox(); geo.computeBoundingSphere(); o.geometry = geo; }); }
+    const bl = y => y > gy ? gy + (y - gy) * DUAL_BLADE : y;
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; const c = o.material.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; c.emissiveMap = c.map; c.emissive.setRGB(0, 0, 0); o.material = c; player.mats.push(c); } });
-    h.visible = false; h.userData.s0 = 1; h.userData.tip = V3(0, 0.8 * DUAL_LEN / 0.95 / js, 0); h.userData.heel = V3(0, 0.2 * DUAL_LEN / 0.95 / js, 0); return h; };
+    h.visible = false; h.userData.s0 = 1; h.userData.tip = V3(0, bl(0.8 * DUAL_LEN / 0.95 / js), 0); h.userData.heel = V3(0, bl(0.2 * DUAL_LEN / 0.95 / js), 0); return h; };
   const hr = mk(DUAL_OY); j.add(hr); WPN.m.dual = hr; const jL = new THREE.Group(); jL.name = 'dualL_joint'; new THREE.Matrix4().fromArray(gripL('dual')).invert().decompose(jL.position, jL.quaternion, jL.scale); tk.palmL.add(jL);
   const hl = mk(DUAL_OYL); jL.add(hl); WPN.m.dualL = hl; WPN.jL = jL;
   const pts = h => (tw, bw) => { h.updateWorldMatrix(true, false); const g = h.children[0]; g.updateWorldMatrix(false, false); tw.copy(h.userData.tip).applyMatrix4(h.matrixWorld); bw.copy(h.userData.heel).applyMatrix4(h.matrixWorld); };
