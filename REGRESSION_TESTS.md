@@ -73,4 +73,4 @@
 
 | R51 | `node game/tools/qa/gatkvid.js <outDir> <kind> [frames] [query]` (12-23) | 적 공격 60 fps 게임 카메라 영상(적은 주인공 옆 2.2 m) | 내려치기가 주인공 위, 튐 없음(눈으로) |
 | R52 | `node game/tools/qa/gatkside.js <outDir> <kind> [frames] [query] [dist]` (12-23 D-007) | 적 공격 60 fps 옆 고정 카메라 영상(주인공 0, 적 +x 2.2 m) | 들어올림 높이·타격 끝이 주인공 몸에 닿는지·몸을 던지는 거리(눈); 시체 포식자 머리가 주인공 몸을 뚫지 않음 |
-| R53 | `AV_PAGE=… node _qa/d007/klog.js <kind> "" <attackIndex>` (12-23 D-010) | 한 공격의 프레임별 상태·오른손 속도(m/s) | 타격 뒤 회복 손 속도가 타격 속도보다 한참 낮음(기사 Attack1 ≤ 6), 꼭대기 정지 ≤ 0.1 s |
+| R53 | `node game/tools/qa/gatklog.js <kind> [query] [attackIndex]` (12-23 D-010) | 한 공격의 프레임별 상태·오른손 속도(m/s) | 타격 뒤 회복 손 속도가 타격 속도보다 한참 낮음(기사 Attack1 ≤ 6), 꼭대기 정지 ≤ 0.1 s |
