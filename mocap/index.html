@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모션 캡처 스튜디오</title>
+<meta name="claude:search" content="A browser motion capture studio in Korean. Drop in a video of a person, or record a webcam, and it tracks body and fingers, shows the motion on a 3D mannequin beside the footage, and lets you clean it up on a timeline with smoothing, foot lock, pose fixes, trim and loop. Exports FBX, BVH, GLB and JSON animation for Blender, Unity and Unreal. Video to animation, markerless mocap.">
+<!-- blocks MediaPipe's usage logging; only the model download may leave the page -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://storage.googleapis.com">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header>
+  <h1>모션 캡처 스튜디오</h1>
+  <div class="acts">
+    <button id="undo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button id="redo" title="다시 실행 (Ctrl+Shift+Z)">다시 실행</button>
+    <button id="openProj">프로젝트 열기</button><button id="saveProj">프로젝트 저장</button>
+    <claude-header></claude-header>
+  </div>
+</header>
+<main>
+  <section id="src" aria-label="원본 영상">
+    <div id="stage"><video id="video" playsinline muted></video><canvas id="over"></canvas>
+      <div id="empty"><strong>영상을 여기에 놓으세요</strong><span>한 사람의 전신이 보이고 카메라가 고정된 영상이 가장 정확합니다. 영상은 이 기기 밖으로 나가지 않습니다.</span></div>
+      <div id="problem" role="alert" hidden><p id="pMsg"></p><button id="pBtn">다른 영상 열기</button></div>
+      <div id="live" hidden><i></i>녹화 중 <b id="recT">0.0초</b></div>
+      <div id="busy" hidden><b id="bMsg"></b><progress id="bBar" max="1" value="0"></progress><button id="bStop">중지</button></div>
+    </div>
+    <div class="row"><button id="pick" class="main">영상 열기</button><button id="cam">웹캠 녹화</button><span id="meta"></span></div>
+  </section>
+  <section id="view" aria-label="3D 결과">
+    <div id="vp"></div>
+    <div class="over tl"><button data-v="front">앞</button><button data-v="side">옆</button><button data-v="back">뒤</button><button data-v="top">위</button><label class="chip"><input type="checkbox" id="follow" checked>따라가기</label></div>
+    <div class="over tr"><button id="poseBtn" aria-pressed="false">포즈 수정</button></div>
+    <div class="over bl" id="poseBar" hidden></div>
+  </section>
+  <aside>
+    <nav role="tablist"><button role="tab" data-t="track">추적</button><button role="tab" data-t="clean">다듬기</button><button role="tab" data-t="char">캐릭터</button><button role="tab" data-t="out">내보내기</button></nav>
+    <div class="pane" id="p-track">
+      <label>정밀도<select id="quality"><option value="lite">빠름</option><option value="full" selected>균형</option><option value="heavy">정밀 (느림, 모델 30MB)</option></select></label>
+      <label>추출 프레임<select id="fps"><option value="0">원본과 같게</option><option value="24">24 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+      <label>최대 인원<select id="people"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label class="chk"><input type="checkbox" id="doHands" checked>손가락 추적</label>
+      <div class="two"><label>시작(초)<input id="from" type="number" min="0" step="0.1" value="0"></label><label>끝(초)<input id="to" type="number" min="0" step="0.1" value="0"></label></div>
+      <button id="run" class="main" disabled>움직임 추출</button>
+      <label id="whoL" hidden>사용할 사람<select id="who"></select></label>
+      <div id="report"></div>
+    </div>
+    <div class="pane" id="p-clean"></div>
+    <div class="pane" id="p-char">
+      <p>내 캐릭터(GLB, FBX)를 불러오면 추출한 동작을 바로 입혀 봅니다. Mixamo, Unreal, VRM 계열 뼈대 이름을 자동으로 찾습니다.</p>
+      <button id="charPick" class="main">캐릭터 불러오기</button><button id="charClear" hidden>기본 마네킹으로</button>
+      <p id="charMsg" role="status"></p>
+    </div>
+    <div class="pane" id="p-out">
+      <fieldset id="fmt"><legend>형식</legend>
+        <label><input type="radio" name="fmt" value="fbx" checked><span><b>FBX</b>Unity, Unreal, Maya, Blender</span></label>
+        <label><input type="radio" name="fmt" value="bvh"><span><b>BVH</b>Blender, MotionBuilder, 리타게팅용</span></label>
+        <label><input type="radio" name="fmt" value="glb"><span><b>GLB</b>웹, Godot, three.js</span></label>
+        <label id="cglbL" hidden><input type="radio" name="fmt" value="cglb"><span><b>내 캐릭터 GLB</b>불러온 캐릭터에 동작을 입힌 파일</span></label>
+        <label><input type="radio" name="fmt" value="json"><span><b>JSON</b>관절 회전값과 발 접지 원자료</span></label></fieldset>
+      <label>파일 이름<input id="fname" value="mocap"></label>
+      <label>출력 프레임<select id="ofps"><option value="0">추출한 그대로</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+      <label>뼈 이름<select id="prefix"><option value="mixamorig:">Mixamo 방식 (mixamorig:Hips)</option><option value="">접두어 없음 (Hips)</option></select></label>
+      <label class="chk"><input type="checkbox" id="fbxMesh" checked>FBX에 마네킹 메시 포함</label>
+      <button id="save" class="main">파일 저장</button><p id="saveMsg" role="status"></p>
+    </div>
+  </aside>
+</main>
+<footer>
+  <div class="row"><button id="play" class="main" title="재생 (Space)">재생</button><button id="prev" title="이전 프레임 (←)" aria-label="이전 프레임">◀</button><button id="next" title="다음 프레임 (→)" aria-label="다음 프레임">▶</button>
+    <select id="rate" aria-label="재생 속도"><option value=".25">0.25배</option><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="2">2배</option></select>
+    <output id="time"></output><span class="sp"></span><button id="tIn" title="현재 위치를 시작으로 (I)">시작 지정</button><button id="tOut" title="현재 위치를 끝으로 (O)">끝 지정</button><button id="tAll">전체 구간</button></div>
+  <canvas id="tl" tabindex="0" aria-label="타임라인"></canvas>
+</footer>
+<input type="file" id="fVideo" accept="video/*,.mov,.mkv" hidden><input type="file" id="fChar" accept=".glb,.gltf,.fbx,.vrm" hidden><input type="file" id="fProj" accept=".json" hidden>
+<div id="toast" role="alert"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
