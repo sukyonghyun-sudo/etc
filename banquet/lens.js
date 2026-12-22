@@ -49,7 +49,7 @@ export class Lens {
         float hy=cP.y+D.y*min(L,10.);c+=hz*(.55+.9*sm.g)*(1.+.8*smoothstep(3.,0.,hy));
         c+=burn*vec3(1.6,.42,.08)*.11*(.4+sm.g)*smoothstep(4.,30.,L);
         c+=texture2D(gl,uv).rgb*(.62+.5*burn);
-        c*=expo;float m=max(c.r,max(c.g,c.b));c=mix(c,vec3(m),smoothstep(1.2,7.,m)*.5);
+        c*=expo;float m=max(c.r,max(c.g,c.b));{float k=max(0.,m-.42);c*=mix((m-k+k/(1.+1.25*k))/max(m,1e-4),1.,smoothstep(3.5,9.,m));}c=mix(c,vec3(m),smoothstep(1.2,7.,m)*.5);
         float l=dot(c,vec3(.25,.6,.15));
         {vec3 n=vec3(.30,.46,.78)*(l*1.9+.004)+vec3(0.);{float rd=max(0.,c.r-max(c.g,c.b)*1.6);n=mix(n,vec3(min(c.r,1.6)*.75,.0,.004),smoothstep(.0,.35,rd)*.85);}c=mix(c,n*(1.-.55*smoothstep(.08,.5,rr)),dark);}
         c=aces(c*.92);l=dot(c,vec3(.25,.6,.15));
