@@ -6,6 +6,7 @@ import { buildGuests, HAT, FACE, COAT } from './guests.js';
 import { mask } from './masks.js';
 import { Music } from './music.js';
 
+self.createImageBitmap = undefined; // makes GLTFLoader decode textures through <img>, which strict page policies allow
 const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, TAU = Math.PI * 2;
 const r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); document.body.prepend(r.domElement);
 r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
