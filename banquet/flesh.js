@@ -69,6 +69,7 @@ export function head(o = {}) {
   if (L.length) { const m = new T.Mesh(mergeGeometries(L), paintMat({ color: '#0c0708', s: 4, streak: .6, fleck: .1, ...layer })); g.add(m); g.fine.push(m); }
   if (o.half != null) { g.add(g.half = halfMask(geo, o.half, layer)); g.fine.push(g.half.children[1]); }
   if (o.scalp) { const h = scalp(geo, o.vol ?? .03, o.scalp, layer); g.add(h); }
+  if (o.beard) g.add(g.beard = beard(geo, o.beard, o.beardC || o.scalp, layer));
   if (o.hair) { const h = g.hair = new T.Mesh(wig(o.hairN || 80, o.fall ?? 1), paintMat({ color: o.hair, col2: '#0a0709', s: 2.6, streak: .8, fleck: .02, rough: .42, sheen: .4, side: T.DoubleSide })); h.castShadow = true; g.add(h); }
   return g;
 }
@@ -93,6 +94,31 @@ function scalp(geo, n, c, layer) {
   for (let t = 0; t < id.count; t += 3) { const a = id.getX(t), b = id.getX(t + 1), d = id.getX(t + 2); if (ok(a) && ok(b) && ok(d)) I.push(a, b, d); }
   g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('_jaw', geo.attributes._jaw); g.setIndex(I); g.computeVertexNormals();
   return new T.Mesh(g, paintMat({ color: c, col2: '#0a0709', s: 2, streak: .6, fleck: .02, rough: .4, sheen: .4, side: T.DoubleSide, ...layer, head: 'uniform float uGore;', body: `{float hl=mix(-.52,.60,smoothstep(-.02,.50,vO.z))-.10*smoothstep(.25,.55,abs(vO.x))*smoothstep(.3,.6,vO.z)+.05*(b1.r-.5);if(vO.y<hl)discard;float st=.5+.5*sin(vO.x*70.+6.*b2.r);diffuseColor.rgb*=.55+.8*st*st;oR=.42;${GORE}}` }));
+}
+// Beards grow out of the skin itself: strands rooted where hair would be, lying the way it is combed, moving with the jaw.
+const LIP = (ax, y) => ax < .30 && y > -.585 + .10 * ax && y < -.47 - .10 * ax, CHIN = (ax, y) => ax < .24 && y < -.80 + .3 * ax && y > -1.12, SIDE = (ax, y) => ax > .50 - .06 * ss(-y, .2, .7) && y < -.02 && y > -.86, JAWL = (ax, y) => y < -.62 - .30 * Math.max(0, .42 - ax) && y > -1.14 && ax > .13;
+const BEARD = { // where it grows, how long, how many, how wide the strand, how far it spreads sideways
+  walrus: [LIP, .26, 330, .016, .35], goatee: [(a, y) => LIP(a, y) || CHIN(a, y), .24, 420, .012, .2], chops: [SIDE, .22, 520, .016, .35],
+  full: [(a, y) => LIP(a, y) || CHIN(a, y) || SIDE(a, y) || JAWL(a, y), .34, 1100, .017, .15], stubble: [(a, y) => LIP(a, y) || CHIN(a, y) || SIDE(a, y) || JAWL(a, y), .05, 900, .008, .2],
+};
+// Two horns of waxed hair, swept out from under the nose and curled up at the tips.
+function waxed(geo, c, layer) {
+  const L = []; for (const s of [-1, 1]) for (let k = 0; k < 11; k++) { const u = k / 10 - .5, P = [[.02, -.50], [.14, -.525], [.27, -.565], [.40, -.545], [.50, -.45], [.51, -.355], [.455, -.325]].map(([x, y], i) => { const f = [1, 1.15, .95, .6, .35, .2, .1][i], z = surf(geo, s * Math.min(x, .42), y)[0]; return new T.Vector3(s * (x + .02 * u * f), y + .085 * u * f + rr(-.004, .004), z + .055 + .03 * f * (1 - 4 * u * u) + (x > .42 ? .02 : 0)); }); L.push(new T.TubeGeometry(new T.CatmullRomCurve3(P), 22, .0125, 4)); }
+  const g = mergeGeometries(L); g.setAttribute('_jaw', new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); return new T.Mesh(g, paintMat({ color: c, col2: new T.Color(c).multiplyScalar(.4), s: 6, streak: .8, fleck: 0, rough: .38, ...layer }));
+}
+function beard(geo, kind, c, layer) {
+  if (kind == 'waxed') return waxed(geo, c, layer);
+  const [ok, len, n, w, out] = BEARD[kind], p = geo.attributes.position, N = geo.attributes.normal, J = geo.attributes._jaw, u = geo.attributes.uv, id = geo.index, T3 = [], P = [], Q = [], I = [], S = 4;
+  for (let t = 0; t < id.count; t += 3) { const a = id.getX(t), b = id.getX(t + 1), d = id.getX(t + 2), x = (p.getX(a) + p.getX(b) + p.getX(d)) / 3, y = (p.getY(a) + p.getY(b) + p.getY(d)) / 3, z = (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3; if (z < -.12 || u.getX(a) < .03 && u.getY(a) < .03 || !ok(Math.abs(x), y) || N.getZ(a) < -.2) continue; const ar = Math.hypot((p.getY(b) - p.getY(a)) * (p.getZ(d) - p.getZ(a)) - (p.getZ(b) - p.getZ(a)) * (p.getY(d) - p.getY(a)), (p.getZ(b) - p.getZ(a)) * (p.getX(d) - p.getX(a)) - (p.getX(b) - p.getX(a)) * (p.getZ(d) - p.getZ(a)), (p.getX(b) - p.getX(a)) * (p.getY(d) - p.getY(a)) - (p.getY(b) - p.getY(a)) * (p.getX(d) - p.getX(a))); T3.push([a, b, d, ar + (T3.at(-1)?.[3] || 0)]); }
+  if (!T3.length) return new T.Group(); const all = T3.at(-1)[3], r = new T.Vector3(), m = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3();
+  for (let i = 0; i < n; i++) {
+    const h = (i + R()) / n * all, t = T3.find(q => q[3] >= h) || T3[0]; let a = R(), b = R(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const W = [a, b, 1 - a - b]; r.set(0, 0, 0); m.set(0, 0, 0); let jw = 0; for (let k = 0; k < 3; k++) { const q = t[k]; r.addScaledVector(e.fromBufferAttribute(p, q), W[k]); m.addScaledVector(e.fromBufferAttribute(N, q), W[k]); jw += J.getX(q) * W[k]; }
+    const lip = r.y > -.64 && Math.abs(r.x) < .32, sx = Math.sign(r.x) || 1, L = len * rr(.7, 1.15) * (lip ? .55 : 1), o = P.length / 3; if (lip) jw = 0; m.normalize();
+    d.set(sx * out * (lip ? .5 + 2 * Math.abs(r.x) : .5) + rr(-.12, .12), -1, .10 + rr(0, .15)).normalize(); const X = r.x, Y = r.y, Z = r.z;
+    for (let k = 0; k <= S; k++) { const v = k / S, q = L * v, lift = .012 + .05 * Math.sin(Math.min(1, v * 1.6) * 1.57) * Math.min(1, len * 4) * (1 - .4 * v); const x = X + d.x * q + m.x * lift, y = Y + d.y * q + m.y * lift, z = Z + d.z * q + m.z * lift, ww = w * (1 - .75 * v * v); P.push(x - ww, y, z, x + ww, y, z + .004); Q.push(jw, jw); if (k < S) { const c0 = o + k * 2; I.push(c0, c0 + 2, c0 + 1, c0 + 1, c0 + 2, c0 + 3); } }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('_jaw', new T.Float32BufferAttribute(Q, 1)); g.setIndex(I); g.computeVertexNormals();
+  return new T.Mesh(g, paintMat({ color: c, col2: new T.Color(c).multiplyScalar(.45), s: 5, streak: .7, fleck: .02, rough: .62, side: T.DoubleSide, ...layer }));
 }
 // Lank hair: thin ribbons from the crown past the jaw.
 export function wig(n, fall) {

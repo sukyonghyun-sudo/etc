@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const BEAT = .46; // seconds per beat, shared with the music
 const cl = T.MathUtils.clamp, ss = T.MathUtils.smoothstep, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), q1 = new T.Quaternion(), q2 = new T.Quaternion(), e1 = new T.Euler(), m4 = new T.Matrix4(), X = V(), Z = V(), D = V(), N = V(), U = V(), E = V(), F = V(), H = V(), tg = V(), pl = V(), ga = new T.Quaternion(), gb = new T.Quaternion(), qc = new T.Quaternion(), qi = new T.Quaternion(), A1 = V(), A2 = V();
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), q1 = new T.Quaternion(), q2 = new T.Quaternion(), e1 = new T.Euler(), m4 = new T.Matrix4(), X = V(), Z = V(), D = V(), N = V(), U = V(), E = V(), F = V(), H = V(), tg = V(), at = V(), pl = V(), ga = new T.Quaternion(), gb = new T.Quaternion(), qc = new T.Quaternion(), qi = new T.Quaternion(), A1 = V(), A2 = V();
 // A rotation whose y axis is dir and whose z axis leans toward ref.
 const basis = (out, dir, ref) => { Z.copy(ref).addScaledVector(dir, -ref.dot(dir)); if (Z.lengthSq() < 1e-6) Z.set(.01, 0, 1); Z.normalize(); X.crossVectors(dir, Z); return out.setFromRotationMatrix(m4.makeBasis(X, dir, Z)); };
 
@@ -23,6 +23,11 @@ const GRIP = {
 // A knife forced down on somebody an arm's length away: `u` 0 held off above the brow, 1 at the eyes. Wrist, fingers, palm, elbow direction.
 const STABBING = (u, j) => { const p = -.50 - .22 * u, l = Math.hypot(.16, p, .84), b = [.16 / l, p / l, .84 / l], f = [.62, .74, .25], d = f[0] * b[0] + f[1] * b[1] + f[2] * b[2], g = f.map((v, i) => v - d * b[i]); return [[-.13 + .05 * u + j, 1.93 - .09 * u + j, .20 + .14 * u], g, [g[1] * b[2] - g[2] * b[1], g[2] * b[0] - g[0] * b[2], g[0] * b[1] - g[1] * b[0]], [-1, -.35, -.1]]; };
 
+// A knife driven into one spot of a body, `l` in the attacker's own space: `u` 1 drawn back, 0 up to the hilt; `c` 1 when crouched over somebody lying down.
+const DRIVE = (l, u, c) => {
+  const x = l.x + .17, z = Math.max(.12, l.z), n = Math.hypot(x, z), hx = x / n, hz = z / n, dn = .50 + .45 * c, fw = Math.sqrt(1 - dn * dn), b = [hx * fw, -dn, hz * fw], f = [hx * (.5 + .5 * c), .85 - .65 * c, hz * (.5 + .5 * c)], d = f[0] * b[0] + f[1] * b[1] + f[2] * b[2], g = f.map((v, i) => v - d * b[i]), m = Math.hypot(...g); g.forEach((v, i) => { g[i] = v / m; });
+  const p = [l.x, l.y, l.z].map((v, i) => v - b[i] * (.36 - .09 * (1 - u)) - g[i] * .10), k = u * (.20 - .06 * c), w = [p[0] - hx * k, p[1] + u * (.34 + .08 * c), p[2] - hz * k], tip = w.map((v, i) => v + b[i] * .37 + g[i] * .10); return [w, g, [g[1] * b[2] - g[2] * b[1], g[2] * b[0] - g[0] * b[2], g[0] * b[1] - g[1] * b[0]], [-1, -.35 + .6 * u, -.35], tip];
+};
 export class Rig {
   constructor(kind) {
     this.o = new T.Group(); this.t = Math.random() * 9; this.lord = kind == 'man'; this.kindOf = kind; const g = RIG[kind], b = this.b = {}; this.rest = {}; this.limbs = {};
@@ -46,7 +51,7 @@ export class Rig {
     const r = this.limb(u, H, qc, tg.set(...g[0]), pl.set(...g[3]), w); basis(ga, A1.set(...g[1]).normalize(), A2.set(...g[2])).multiply(r.qh); b[r.e].quaternion.slerp(qi.copy(gb).invert().multiply(ga), w);
   }
   // Feet stay where they were put down; a step begins on the beat, or when the body has moved on without them.
-  feet(dt, { drop = .018, rise = 0, beat = null, ahead = null } = {}) {
+  feet(dt, { drop = .018, rise = 0, beat = null, ahead = null, down = 0 } = {}) {
     const b = this.b, o = this.o; o.updateWorldMatrix(true, false); const m = o.matrixWorld.elements, x = m[12], z = m[14], a = Math.atan2(m[8], m[10]), sc = Math.hypot(m[4], m[5], m[6]), W = this.lord ? .098 : .075, ca = Math.cos(a), sa = Math.sin(a), home = (i, x, z, a) => { const s = i ? -W : W; return [x + Math.cos(a) * s, z - Math.sin(a) * s, a]; };
     let P = this.ft; if (!P || Math.hypot(x - this.lx, z - this.lz) > 1.3 || dt <= 0) { P = this.ft = [0, 1].map(i => { const [X, Z, A] = home(i, x, z, a); return { x: X, z: Z, a: A, s: 1, d: .3, p: 0, y: 0 }; }); this.lx = x; this.lz = z; this.vx = this.vz = 0; this.py = this.pe0 - drop; this.bn = null; }
     if (dt > 0) { const k = 1 - Math.exp(-dt * 11); this.vx += (cl((x - this.lx) / dt, -6, 6) - this.vx) * k; this.vz += (cl((z - this.lz) / dt, -6, 6) - this.vz) * k; } this.lx = x; this.lz = z; const v = this.v = Math.hypot(this.vx, this.vz);
@@ -62,11 +67,12 @@ export class Rig {
       let lift = 0, pt = 0; const bk = (x - f.x) * sa + (z - f.z) * ca;
       if (f.s < 1) { f.s = Math.min(1, f.s + dt / f.d); if (f.s >= 1) this.land?.(i, f.x, o.position.y || m[13], f.z, f.a, v); const k = f.s * f.s * (3 - 2 * f.s); f.x = f.sx + (f.ex - f.sx) * k; f.z = f.sz + (f.ez - f.sz) * k; f.a = f.sa + wrap(f.ea - f.sa) * k; const g = Math.min(1, v / 1.3); lift = (f.on ? .022 : .03 + .05 * g + .05 * ss(v, 2, 4)) * Math.sin(PI * f.s); pt = f.on ? .22 : g * (f.s < .55 ? .55 * (1 - f.s) : -.32 * f.s); lean += i ? 1 : -1; } else pt = Math.max(rise * .34, cl((bk - .10) * 1.9, 0, .7));
       f.p += (pt - f.p) * Math.min(1, dt * 16); if (dt <= 0) f.p = 0; const dx = (f.x - x) / sc, dz = (f.z - z) / sc, u = Math.max(0, f.p); const l = loc[i].set(dx * ca - dz * sa, .09 + .14 * Math.sin(u) + .05 * Math.max(0, -f.p) + lift, dx * sa + dz * ca + .13 * (1 - Math.cos(u))); this.s[i] = cl(l.z / .38, -1, 1);
+      if (down > 0) l.lerp(tg.set(i ? -.13 : .12, i ? .11 : .09, i ? -.40 : .24), down); // on one knee
       const h = Math.hypot(l.x - (i ? -.09 : .09), l.z); hard = Math.min(hard, l.y + Math.sqrt(Math.max(.05, L * L * .992 - h * h)));
     });
     hard += this.pe0 - (RIG[this.kindOf].lt[1]); hard = Math.max(hard, this.pe0 - drop - .12); const want = Math.min(this.pe0 - drop + rise * .035, hard); // past that the trailing foot leaves the floor, as in a run
     this.py += (want - this.py) * (dt > 0 ? 1 - Math.exp(-dt * 15) : 1); this.py = Math.min(this.py, hard + .012); this.px += (lean * .022 - this.px) * Math.min(1, dt * 7); b.pe.position.set(this.px, this.py, 0);
-    P.forEach((f, i) => { const u = i ? 'rt' : 'lt', da = wrap(f.a - a); H.copy(b[u].position).applyQuaternion(b.pe.quaternion).add(b.pe.position); const r = this.limb(u, H, b.pe.quaternion, loc[i], pl.set(Math.sin(da) * .6 + (i ? -.06 : .06), 0, 1), 1); q1.setFromEuler(e1.set(f.p, da, 0, 'YXZ')); b[r.e].quaternion.copy(qi.copy(gb).invert().multiply(q1)); });
+    P.forEach((f, i) => { const u = i ? 'rt' : 'lt', da = wrap(f.a - a); H.copy(b[u].position).applyQuaternion(b.pe.quaternion).add(b.pe.position); const r = this.limb(u, H, b.pe.quaternion, loc[i], pl.set(Math.sin(da) * .6 + (i ? -.06 : .06), i ? -1.6 * down : 0, 1), 1); q1.setFromEuler(e1.set(f.p + (i ? 1.15 * down : 0), da * (1 - down), 0, 'YXZ')); b[r.e].quaternion.copy(qi.copy(gb).invert().multiply(q1)); });
   }
   // Skirts and coat tails trail the body and swing past it when it stops.
   swing(dt) {
@@ -80,7 +86,8 @@ export class Rig {
   pose(kind, t, look, dt = .016) {
     const s = Math.sin, w = this.tt = (this.tt ?? this.t * 7) + dt, L = this.lord; this.ease = dt >= 1 ? 1 : 1 - Math.exp(-dt * (kind == 'die' ? 7 : 5));
     this.swing(dt);
-    if (kind == 'die') { this.limp(dt); const c = Math.exp(-t * .55), p = t % 7.3, tw = c + .2 * Math.exp(-p * 2.2) * (t > 5 ? 1 : 0), j = s(t * 17 + this.t) * tw, j2 = s(t * 13.3) * tw; this.set('lu', 1.1 + .5 * j, 0, .5 + .4 * j2); this.set('ru', -1.5 + .5 * j2, 0, .9 * c + .2 + .4 * j); this.set('lf', .3 * j2, .4, .7 + .5 * j); this.set('rf', -.4, 0, .4 + .5 * j2); this.set('lh', 0, 0, .3); this.set('rh', 0, 0, .3); this.set('lt', .28, 0, .5 * c + .3 * j); this.set('rt', -.2, 0, .25 + .35 * j2); this.set('lc', 0, 0, -.9 + .3 * j); this.set('rc', 0, 0, -.35 + .3 * j2); this.set('wa', .15 * j, .2, -.55 * c - .15 * j2); this.set('sp', 0, -.2, -.35 * c); this.set('hd', .35, .7 + .2 * j, -.2); return; }
+    if (kind == 'die') { this.limp(dt); const c = Math.exp(-t * .55), p = t % 7.3, tw = c + .2 * Math.exp(-p * 2.2) * (t > 5 ? 1 : 0), j = s(t * 17 + this.t) * tw, j2 = s(t * 13.3) * tw; this.set('lu', 1.1 + .5 * j, 0, .5 + .4 * j2); this.set('ru', -1.5 + .5 * j2, 0, .9 * c + .2 + .4 * j); this.set('lf', .3 * j2, .4, .7 + .5 * j); this.set('rf', -.4, 0, .4 + .5 * j2); this.set('lh', 0, 0, .3); this.set('rh', 0, 0, .3); this.set('lt', .28, 0, .5 * c + .3 * j); this.set('rt', -.2, 0, .25 + .35 * j2); this.set('lc', 0, 0, -.9 + .3 * j); this.set('rc', 0, 0, -.35 + .3 * j2); this.set('wa', .15 * j, .2, -.55 * c - .15 * j2); this.set('sp', 0, -.2, -.35 * c); this.set('hd', .35, .7 + .2 * j, -.2);
+      const q = this.fold || 0; if (q > 0) { this.set('lt', .16, 0, .10 * q + .1 * j * (1 - q)); this.set('rt', -.16, 0, .04 * q); this.set('lc', 0, 0, -1.62 * q); this.set('rc', 0, 0, -1.55 * q); this.set('lu', .35, 0, .25 + .2 * j); this.set('ru', -.35, 0, .2 + .2 * j2); this.set('wa', .10 * j, 0, -.10 + .08 * j2); this.set('sp', 0, 0, -.12); this.set('hd', .12 * j, .1 * j2, -.28 + .3 * j); } return; }
     if (kind == 'puppet') { this.limp(dt); const q = t * 1.7 + this.t, a = s(q), b = s(q - .9); this.set('lu', 1.7 + .25 * a, 0, .3 + .15 * b); this.set('ru', -1.7 + .25 * a, 0, .3 - .15 * b); this.set('lf', .5 + .2 * b, 0, .2); this.set('rf', -.5 + .2 * b, 0, .2); this.set('lh', .4, 0, 0); this.set('rh', -.4, 0, 0); this.set('wa', .12 * b, .15 * a, -.2); this.set('sp', -.12 * a, 0, -.25); this.set('lt', .08 + .10 * b, 0, .14 * a); this.set('rt', -.08 + .10 * b, 0, -.14 * a); this.set('lc', 0, 0, -.3 + .15 * b); this.set('rc', 0, 0, -.3 - .15 * b); this.set('hd', .25 + .1 * b, .15 * a, -.7); return; }
     // Everyone alive: breath, a slow shift of weight, arms that answer the opposite foot.
     const br = .012 * s(w * 1.6), sh = .5 * s(w * .37 + this.t) + .5 * s(w * .23 + this.t * 3), v = this.v, g = Math.min(1, v / 1.2), run = ss(v, 2, 4), [fl, fr] = this.s, sw = (.30 + .5 * run) * g, leg = {}, dance = kind == 'waltz' && this.hold > .02;
@@ -94,13 +101,17 @@ export class Rig {
       const H = this.hand, sip = ss(s(w * .42 + this.t * 2), .82, .97), c = kind == 'laugh' ? Math.pow(Math.max(0, s(w * .53 + this.t)), 5) : 0, ge = Math.max(0, s(w * .7 + this.t)); this.arm(!H, .16, .32 + .55 * sip, 1.62 + .42 * sip, .30 + .25 * sip); this.arm(H, .10, .06 + .22 * ge * (1 - sip), .28 + .85 * ge * (1 - sip), .2); wa[2] += .03 * c * s(w * 21); sp[2] += .06 * c; hd[2] += .16 * c + .06 * sip; hd[1] += .25 * s(w * .33 + this.t * 2); }
     else if (kind == 'roar') { const c = .6 + .4 * s(w * .9 + this.t), j = s(w * 23 + this.t) * .028 * c; this.arm(1, .22, .30 + j, 1.65, 1.0); this.arm(0, .16, .10 - j, .55, .3); wa[2] = -.16 + .20 * c + j; sp[2] = -.05 + .12 * c + j; hd[2] = .30 * c + j; leg.drop = .03 + .03 * (1 - c); }
     else if (kind == 'stalk') { hang(0); hang(1); hd[2] = -.10; hd[0] = .10 * (s(this.t * 7) > 0 ? 1 : -1); reachL = .8; }
-    else if (kind == 'reach') { hang(1); if (v < .5 && s(this.t * 5) > .1) this.arm(0, .10, .95 + .04 * sh, .75, .12); else hang(0); wa[2] -= .05 * (1 - g); sp[2] -= .08 * (1 - g); hd[0] = .16 * (s(this.t * 7) > 0 ? 1 : -1); reachL = .8; }
+    else if (kind == 'reach') { hang(0); if (v < .5 && s(this.t * 5) > .1) this.arm(0, .10, .95 + .04 * sh, .75, .12); else hang(1); wa[2] -= .05 * (1 - g); sp[2] -= .08 * (1 - g); hd[0] = .16 * (s(this.t * 7) > 0 ? 1 : -1); reachL = .8; }
     else if (kind == 'unison') { hang(0); hang(1); hd = [.30, 0, -.05]; wa = [0, wa[1], -.01]; sp = [0, sp[1], .012 * s(t * 1.6)]; }
     else if (kind == 'bow') { this.ease *= .6; if (L) { this.arm(1, .16, .55, 1.75, 1.0); this.arm(0, .20, -.25, .25); wa[2] = -.52; sp[2] = -.34; hd[2] = look != null ? .42 : -.22; } else { leg.drop = .24; this.arm(1, .42, .12, .35); this.arm(0, .42, .12, .35); wa[2] = -.12; sp[2] = -.16; hd[2] = look != null ? .16 : -.32; } }
-    else if (kind == 'march') { hang(1); this.arm(0, .16, .10 + sw * fl * .6, 1.0 + .7 * run, .15); wa[2] -= .06; hd[2] = -.02; }
-    else if (kind == 'prowl') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 12); hang(1); this.set('ru', -.2 - .12 * u, 0, .1 + 2.3 * u + .2 * sw * fl); this.set('rf', 0, .75 * u, .15 + .75 * u); this.set('rh', 0, 0, -.62 * u); wa[2] -= .05; hd = [.12, 0, -.08]; }
+    else if (kind == 'march') { hang(0); this.arm(0, .16, .10 + sw * fl * .6, 1.0 + .7 * run, .15); wa[2] -= .06; hd[2] = -.02; }
+    else if (kind == 'prowl') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 12); hang(0); this.set('ru', -.2 - .12 * u, 0, .1 + 2.3 * u + .2 * sw * fl); this.set('rf', 0, .75 * u, .15 + .75 * u); this.set('rh', 0, 0, -.62 * u); wa[2] -= .05; hd = [.12, 0, -.08]; }
     else if (kind == 'grab') { const u = this.up ?? 0; this.ease = 1 - Math.exp(-dt * 14); this.arm(1, .02, 1.12 + .03 * s(t * 11), .42, .55); held = STABBING(u, .012 * s(t * 27)); wa[2] = -.10 - .10 * u; hd = [.10 * s(t * 3), .06 * s(t * 2.3), -.10]; }
-    else if (kind == 'stab') { this.ease = 1 - Math.exp(-dt * 16); const u = this.up ?? 1, lo = this.low || 0; this.set('ru', -.2, 0, .75 + 2.0 * u - .3 * lo); this.set('rf', 0, .5 * u, .25 + .85 * u); this.set('rh', 0, 0, -.5 * u); this.arm(1, .32, 1.0 - .3 * u - .3 * lo, .55, .3); wa = [.03 * sh, .22 * (u - .5), .14 * u - .28 * (1 - u) - .62 * lo]; sp = [0, .22 * (u - .5), .10 * u - .24 * (1 - u) - .30 * lo]; hd[2] = -.18; leg.drop = .04 + .05 * (1 - u) + .30 * lo; }
+    else if (kind == 'stab') { // drawn back slowly, driven home fast, always into the body and never past it
+      this.ease = 1 - Math.exp(-dt * 16); const u = this.up ?? 1, c = this.crouch || 0; this.arm(1, .30, .75 - .2 * u, .55 + .3 * c, .35); wa = [.03 * sh, .20 * (u - .5), .10 * u - .20 * (1 - u) - c * (.34 + .16 * (1 - u))]; sp = [0, .20 * (u - .5), .08 * u - .16 * (1 - u) - c * (.12 + .12 * (1 - u))]; hd[2] = -.18 - .15 * c; leg.drop = .04 + .04 * (1 - u) + .44 * c; leg.down = c;
+      if (this.aim) { this.o.updateWorldMatrix(true, false); held = DRIVE(this.o.worldToLocal(at.copy(this.aim)), u, c); const e = this.slip ??= [0, 0, 0]; held[0] = held[0].map((v, i) => v + e[i]); }
+    }
+    else if (kind == 'watch') { hang(0); this.arm(0, .14, .16 + .03 * sh, .55, .1); wa[2] -= .08; sp[2] -= .10; hd[2] = -.30; }
     else if (kind == 'hammer') { this.ease = 1 - Math.exp(-dt * 18); const u = this.up ?? 0; this.set('ru', -.12, 0, .98 + .34 * u); this.set('rf', 0, .1, .55 + 1.35 * u); this.set('rh', 0, 0, -1.2 + .8 * u); this.arm(1, .10, 1.25, .35, .25); wa[2] = -.05 - .06 * (1 - u); sp[2] = -.04 - .06 * (1 - u); hd[2] = -.04; }
     else if (kind == 'plead') { this.arm(1, .22, .85 + .05 * s(w * 9), 1.35, .25); this.arm(0, .22, .85 + .05 * s(w * 8.3), 1.35, .25); wa[2] = .10; sp[2] = .06; hd[1] = .35 * s(w * 5.5); leg.drop = .06; }
     else if (kind == 'torn') { const j = this.jolt || 0, a = s(t * 9 + this.t), b = s(t * 7.3); this.ease = 1 - Math.exp(-dt * 13); this.arm(1, .35 + .2 * a, .9 + .3 * b, 1.5, .5); this.arm(0, .35 - .2 * b, .9 + .3 * a, 1.5, .5); wa = [.22 * j * a, .35 * j * b, .10 - .50 * j]; sp = [.18 * j * b, 0, .12 - .28 * j]; hd = [.25 * a * j, .25 * b, .35 - .6 * j]; leg.drop = .10 + .10 * j; }
@@ -109,7 +120,8 @@ export class Rig {
     if (look != null && Math.abs(look) < 2.1) { const y = cl(look, -1.2, 1.2); if (dance) { hd[1] = this.far ? y : cl(y, -.95, .95); hd[2] = .02; } else { wa[1] += y * .08; sp[1] += y * .22; hd[1] = y * reachL; } } else if (look != null) hd[1] *= .3;
     this.set('pe', this.px * 1.2, 0, 0); this.set('wa', ...wa); this.set('sp', ...sp); const e = this.ease; this.ease = e * (dt >= 1 ? 1 : .75); this.set('hd', cl(hd[0], -.4, .4), cl(hd[1], -1, 1), hd[2]); this.ease = e;
     this.feet(dt >= 1 ? 0 : dt, leg);
-    if (held) this.grip(0, held, 1 - Math.exp(-dt * 14));
+    if (held) this.grip(0, held, 1 - Math.exp(-dt * (kind == 'stab' ? 24 : 14)));
+    if (held?.[4] && this.blade && dt > 0) { this.blade.updateWorldMatrix(true, false); this.o.worldToLocal(this.blade.localToWorld(at.set(0, .37, 0))); this.slip = this.slip.map((v, i) => cl(v + (held[4][i] - at.getComponent(i)) * Math.min(1, dt * 5), -.24, .24)); } // no two hands hold a knife alike: watch the point, not the wrist
     if (dance) { const g = GRIP[this.led ? 'lady' : this.kindOf], w = ss(this.hold, 0, 1); this.grip(1, g.l, w); this.grip(0, g.r, w); }
   }
 }

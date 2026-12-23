@@ -51,8 +51,8 @@ const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
 // `S0`: a night kept from before, or nothing for a new one.
 function reset(S0) {
-  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: 48, t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
-  Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.low = 0; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); UI.skulls(0); UI.refresh(); $('nb').classList.remove('new');
+  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: NIGHT[0], t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
+  Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.crouch = 0; g.aim = null; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); UI.skulls(0); UI.refresh(); $('nb').classList.remove('new');
   $('hud').classList.remove('lit'); for (const k of ['fade', 'lid', 'dof', 'rush', 'fear', 'burn', 'gore']) P.u[k].value = 0; S.fog.color.set('#0b0c14'); if (SET) { SET.shut.o.visible = false; SET.fire.set(0); SET.lustre.reset(); SET.dawn.set(0); HD.bl.value = 0; } for (const i of ['talk', 'book', 'doc', 'say', 'big', 'card', 'fin']) $(i).classList.add('off'); prompt(''); $('eye').classList.remove('on'); $('dead').textContent = ''; if (!X) return;
   X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); music.level(); const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
   const first = D.pop(); const g0 = G[first.id]; if (g0.f0) g0.f = g0.f0; st.c = S0?.c ?? makeCase(L, D); st.c.P[first.id] ??= {}; st.killer = G[st.c.killer]; X.cloak(st.killer, st.c.P[st.c.killer].hand); X.killerId = st.killer.id; st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
@@ -63,7 +63,7 @@ const KEEP = ['got', 'left', 'dead', 'wrong', 'mark', 'know', 'hear', 'past', 'e
 function save() { if (st.mode != 'play' || st.phase != 'dance' || st.hunt || st.fight || st.dead >= MAXD) return; const o = { v: 1, c: { ...st.c, name: undefined }, me: [me.x, me.z, me.yaw], on: shards.map(s => s.on), down: SET.lustre.down, B: G.filter(g => g.dead).map(g => [g.i, g.style, g.spot.x, g.spot.z, g.spot.r, g.seen ? 1 : 0, g.ev, g.spot.y0 ?? null]) }; for (const k of KEEP) o[k] = st[k]; UI.store.set('night', o); }
 const forget = () => UI.store.set('night', null), kept = () => { const o = UI.store.get('night'); return o?.v == 1 ? o : null; };
 function restore(o) {
-  for (const k of KEEP) if (o[k] !== undefined) st[k] = o[k]; st.left = Math.max(st.left, 26); [me.x, me.z, me.yaw] = o.me; o.on.forEach((v, i) => { shards[i].on = v; shards[i].o.visible = v; }); UI.skulls(st.got); tickWorld(0, 1);
+  for (const k of KEEP) if (o[k] !== undefined) st[k] = o[k]; st.left = Math.max(st.left, 45); [me.x, me.z, me.yaw] = o.me; o.on.forEach((v, i) => { shards[i].on = v; shards[i].o.visible = v; }); UI.skulls(st.got); tickWorld(0, 1);
   for (const [i, style, x, z, r, seen, ev] of o.B) { const g = G[i]; g.o.position.set(x, Math.max(-.72, ground(x, z)), z); g.o.rotation.set(0, r, 0); X.kill(g, style); g.seen = !!seen; g.ev = ev; if (g.cup) g.cup.visible = false; } for (let i = 0; i < 40; i++) X.update(.2); X.p.fill(-50); $('dead').textContent = `희생자 ${st.dead}명`; music.decay = Math.min(1, st.dead * .13); if (o.down || st.dead >= 3) SET.lustre.fell(C); st.act = Math.max(st.act, actNo()); UI.unread(st);
 }
 let bigT, sayT; const big = (s, ms = 1800) => { $('big').textContent = s; $('big').classList.remove('off'); clearTimeout(bigT); if (ms) bigT = setTimeout(() => $('big').classList.add('off'), ms); };
@@ -102,12 +102,13 @@ function move(dt) {
   for (const [a, b, w, h] of tables) { const dx = me.x - a, dz = me.z - b, ox = w + .3 - Math.abs(dx), oz = h + .3 - Math.abs(dz); if (ox > 0 && oz > 0) ox < oz ? me.x += Math.sign(dx) * ox : me.z += Math.sign(dz) * oz; }
   me.x = T.MathUtils.clamp(me.x, -HX + .7, HX - .7); me.z = T.MathUtils.clamp(me.z, -HZ + 1.2, HZ - .9); me.y += (ground(me.x, me.z) - me.y) * (1 - Math.exp(-dt * 9)); const b0 = Math.floor((me.bob || 0) / Math.PI); me.bob = (me.bob || 0) + Math.PI * me.sp * dt / (.58 + .16 * me.sp); const b1 = Math.floor(me.bob / Math.PI); if (b1 != b0 && me.want) { const s = b1 & 1 ? -.09 : .09, a = Math.atan2(me.vx, me.vz); land.call(me, b1 & 1, me.x + Math.cos(a) * s, me.y, me.z - Math.sin(a) * s, a, me.sp); }
 }
-const MAXD = 8, DARK = 6.2; let FULL = 48;
+// Seconds of walking about between two murders; talk, the notebook and papers stop the clock. The first night is for learning the house, and its candle is not lit before the first body has been looked at.
+const NIGHT = [105, 90, 80, 68], MAXD = 8, DARK = 6.2; let FULL = NIGHT[0];
 const alive = () => G.filter(g => !g.dead && !g.beast), suspects = () => alive().filter(g => g.lord);
 const learn = (k, s) => { if (!st[k].includes(s)) st[k].push(s); };
 // A foot has come down: a heel click for whoever is close, and whatever the sole was carrying.
 function land(i, x, y, z, a, v) { const k = PR.step(this, i, x, y, z, a, !this.lord, G), d = Math.hypot(x - me.x, z - me.z); if (d > 10 || st.mode == 'title') return; const r = Math.atan2(x - me.x, z - me.z) - me.yaw - Math.PI; music.foot(k, (this.b ? .30 + .12 * Math.min(2, v) : .5) / (1 + d * d * .12), -Math.sin(r) * Math.min(1, d) * .8, !this.lord); }
-function die(g, style) { X.kill(g, style); if (g.cup) { const c = g.cup, p = g.o.position; if (c.visible && p.y > -.1 && !st.mob) { S.add(c); c.scale.setScalar(1); const cx = p.x + Math.cos(g.o.rotation.y) * .7, cz = p.z - Math.sin(g.o.rotation.y) * .7; c.position.set(cx, Math.max(0, ground(cx, cz), ground(cx, cz - .12), ground(cx - Math.sign(cx) * .12, cz)) + .045, cz); c.rotation.set(0, g.i, 1.5); music.foot('glass', .6, 0, 1); } else c.visible = false; } g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill', !g.lord); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
+function die(g, style, fell) { X.kill(g, style, fell); if (g.cup) { const c = g.cup, p = g.o.position; if (c.visible && p.y > -.1 && !st.mob) { S.add(c); c.scale.setScalar(1); const cx = p.x + Math.cos(g.o.rotation.y) * .7, cz = p.z - Math.sin(g.o.rotation.y) * .7; c.position.set(cx, Math.max(0, ground(cx, cz), ground(cx, cz - .12), ground(cx - Math.sign(cx) * .12, cz)) + .045, cz); c.rotation.set(0, g.i, 1.5); music.foot('glass', .6, 0, 1); } else c.visible = false; } g.ev = st.c.evidence[st.dead] || null; st.dead++; $('dead').textContent = `희생자 ${st.dead}명`; const d = Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z); if (d < 7) st.gore = Math.max(st.gore, 1 - d / 9); music.hit('kill', !g.lord); music.hit('gore'); for (const s of shards) if (s.g == g) s.y = 1.6; }
 function choose() { // someone near the player, sparing the key witnesses: the one who breaks the lie to the end, the other for a while
   const keep = st.dead < 5 ? [st.c.breaker, st.c.mistress] : [st.c.breaker]; const c = alive().filter(g => g != st.killer && !keep.includes(g.i)); const d = g => Math.abs(Math.hypot(g.o.position.x - me.x, g.o.position.z - me.z) - 5) + Math.random() * 6 + (g.lord ? 2 : 0); return c.sort((a, b) => d(a) - d(b))[0];
 }
@@ -153,12 +154,13 @@ function accuse(g) {
 function verdict(g) { closeAll(); const right = g == st.killer; if (!right) st.wrong++; execute(g, right); }
 
 // The execution: every living guest draws a knife, closes in, and nobody stops when the screaming does.
-const EX = { stab: 3.2, fall: 7.6, stop: 12.4, stare: 15.2, back: 17.4 }; // the culprit gets nine seconds more, to say why
+const EX = { stab: 3.0, fall: 6.0, stop: 12.4, stare: 15.2, back: 17.4 }; // the culprit gets nine seconds more, to say why
 function ring(g, right, p, E) {
   const clear = a => { let q = 9; for (let d = .8; d < 4; d += .4) { const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; q = Math.min(q, HX - 1 - Math.abs(x), HZ - 1 - Math.abs(z)); for (const [a1, b1, r1] of columns) q = Math.min(q, Math.hypot(x - a1, z - b1) - r1 - .25); for (const [a1, b1, w1, h1] of tables) q = Math.min(q, Math.max(Math.abs(x - a1) - w1, Math.abs(z - b1) - h1) - .2); q = Math.min(q, Math.hypot(x, z + HZ - 2.6) - 2.4); } return Math.min(q, .6); };
   const a0 = Math.atan2(me.x - p.x, me.z - p.z); let ca = a0, best = -9; for (let i = 0; i < 24; i++) { const o = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, v = clear(a0 + o) - Math.abs(o) * .08; if (v > best) { best = v; ca = a0 + o; } }
   const L = alive().filter(o => o != g).map(o => { const x = o.o.position.x - p.x, z = o.o.position.z - p.z; let a = Math.atan2(x, z) - ca; a = (a % TAU + TAU) % TAU; return { g: o, a, d: Math.hypot(x, z) }; }).sort((x, y) => x.a - y.a);
-  const gap = E == SL ? 1.2 : .92; L.forEach((m, i) => { m.a = ca + gap + (i + .5) / L.length * (TAU - gap * 2); m.i = i; m.k = 0; m.in = .2 + Math.min(1, m.d / 16) * .9 + rr(0, .4); m.ph = rr(0, 1); m.sp = rr(.95, 1.35); m.n = 0; });
+  // As many as can reach him stand close; the rest press in behind them and wait.
+  const gap = E == SL ? 1.2 : .92, F = Math.min(7, L.length), B = L.length - F; let nf = 0, nb = 0; L.forEach((m, i) => { m.front = Math.floor((i + 1) * F / L.length) > Math.floor(i * F / L.length); m.a = ca + gap + (m.front ? (nf++ + .5) / F : (nb++ + .5) / B) * (TAU - gap * 2); m.i = i; m.k = 0; m.in = .2 + Math.min(1, m.d / 16) * .9 + rr(0, .4); m.ph = rr(0, 1); m.sp = rr(.95, 1.35); m.n = 0; });
   st.phase = 'dance'; st.mob = { t: 0, g, right, L, ca, E, x: p.x, z: p.z, y: Math.max(-.72, ground(p.x, p.z)), r: g.o.rotation.y, k: 0, hits: 0 }; g.jolt = 0; $('hud').classList.add('cine');
   document.exitPointerLock?.(); prompt(''); $('say').classList.add('off'); music.on = true; music.rate = .8; st.near = null; return st.mob;
 }
@@ -166,7 +168,7 @@ function ring(g, right, p, E) {
 const split = s => { const q = s.replace(/[“”]/g, '').match(/[^.?!]+[.?!]+/g).map(x => x.trim()), L = []; for (const x of q) { const n = L.length - 1; if (n >= 0 && (L[n] + x).length < 44) L[n] += ' ' + x; else L.push(x); } return L.map(x => `“${x}”`); };
 // The picture goes black for a moment, and everybody is already around him. Nobody is killed in a corner: he stands on the nearest floor with room for a ring of people.
 function stand(p) {
-  const room = (x, z) => { const y = ground(x, z); for (let i = 0; i < 8; i++) if (Math.abs(ground(x + 1.5 * Math.sin(i * TAU / 8), z + 1.5 * Math.cos(i * TAU / 8)) - y) > .06) return 0; let q = Math.min(HX - 2 - Math.abs(x), HZ - 2.4 - z); for (const [a, b, w] of columns) q = Math.min(q, Math.hypot(x - a, z - b) - w); for (const [a, b, w, h] of tables) q = Math.min(q, Math.max(Math.abs(x - a) - w, Math.abs(z - b) - h)); for (const o of G) if (o.dead) q = Math.min(q, Math.hypot(x - o.o.position.x, z - o.o.position.z) - .2); return y > .05 ? 0 : q; };
+  const room = (x, z) => { const y = ground(x, z); for (let i = 0; i < 8; i++) if (Math.abs(ground(x + 1.5 * Math.sin(i * TAU / 8), z + 1.5 * Math.cos(i * TAU / 8)) - y) > .06) return 0; let q = Math.min(HX - 2 - Math.abs(x), HZ - 2.4 - z); for (const [a, b, w] of columns) q = Math.min(q, Math.hypot(x - a, z - b) - w); for (const [a, b, w, h] of tables) q = Math.min(q, Math.max(Math.abs(x - a) - w, Math.abs(z - b) - h)); for (const o of G) if (o.dead) q = Math.min(q, Math.hypot(x - o.o.position.x, z - o.o.position.z) - .2); return Math.abs(y) > .05 ? 0 : q; };
   if (room(p.x, p.z) >= 1.5) return p; let best = p, bd = 99; for (let x = -9; x <= 9; x += .5) for (let z = -13; z <= 17; z += .5) { const d = Math.hypot(x - p.x, z - p.z); if (d < bd && room(x, z) >= 1.7) { bd = d; best = { x, z }; } } return best;
 }
 function execute(g, right) { const p = g.o.position, q = stand(p), m = ring(g, right, q, EX); m.from = p.clone(); m.r = m.ca + rr(-.4, .4); st.mode = 'mob'; big(right ? '저놈을 죽여라' : '죽여라', 2600); }
@@ -176,28 +178,44 @@ function mobRules(dt) {
   if (m.from && !m.cut && t >= .45) { m.cut = 1; for (const o of m.L) { const D = rr(3.4, 5.2), q = o.g.o.position; q.x = T.MathUtils.clamp(m.x + Math.sin(o.a) * D, -HX + 1.2, HX - 1.2); q.z = T.MathUtils.clamp(m.z + Math.cos(o.a) * D, -HZ + 5, HZ - 1.2); q.y = Math.max(-.72, ground(q.x, q.z)); o.g.o.rotation.y = o.a + Math.PI; o.in = rr(.5, 1.3); } } // while it is black they have already closed around him
   if (t > EX.stab) music.rate = Math.max(.52, music.rate - dt * .06); g.jolt = Math.max(0, (g.jolt || 0) - dt * 3.2);
   if (m.right) unmask(dt);
-  if (t > EX.fall && !g.dead) { if (m.right) X.kill(g, 'stab'); else die(g, 'stab'); if (m.right) music.hit('kill'); g.fx.pool.scale.setScalar(.6); }
+  if (t > EX.fall && !g.dead) { if (m.right) X.kill(g, 'stab', 1); else { die(g, 'stab', 1); } if (m.right) music.hit('kill'); g.fx.pool.scale.setScalar(.6); }
   if (t > EX.stab - 1.4 && !m.word) { m.word = 1; if (!m.right) say(`“${folk(g).last}”`, 5200); }
   if (t > EX.stop && !m.quiet) { m.quiet = 1; music.on = false; music.rate = 1; prompt(''); if (m.right) lines(['그가 피거품 사이로 말했다.', ...split(MOTIVES[st.c.motive][1])], .3); else say(`${josa(g.name, '은', '는')} 살인자가 아니었다.`, 5200); }
   if (m.right && t > EX.stare && !st.cap) { st.mode = 'end'; st.end = 2; }
-  if (!m.right && t > EX.back) { m.L.forEach(o => { o.g.arms(false); o.g.up = 1; o.g.low = 0; }); st.mob = null; $('hud').classList.remove('cine'); if (st.wrong > 2) return lose('mob'); st.mode = 'play'; st.left = Math.max(st.left, 14); music.on = true; big('무고한 자였다', 2600); say(st.dead >= MAXD - 1 ? '무고한 피가 너무 많이 흘렀다. 다음에 음악이 멈추면 끝이다.' : '살인자는 아직 저들 사이에 있다. 세 번 틀리면 칼은 당신에게 향한다.', 7000); }
+  if (!m.right && t > EX.back) { m.L.forEach(o => { o.g.arms(false); o.g.up = 1; o.g.crouch = 0; o.g.aim = null; }); st.mob = null; $('hud').classList.remove('cine'); if (st.wrong > 2) return lose('mob'); st.mode = 'play'; st.left = Math.max(st.left, 35); music.on = true; big('무고한 자였다', 2600); say(st.dead >= MAXD - 1 ? '무고한 피가 너무 많이 흘렀다. 다음에 음악이 멈추면 끝이다.' : '살인자는 아직 저들 사이에 있다. 세 번 틀리면 칼은 당신에게 향한다.', 7000); }
 }
 function unmask(dt) {
   const k = st.killer; if (!st.fallen) { st.fallen = k.half.clone(); S.attach(st.fallen); k.half.updateWorldMatrix(true, false); k.half.matrixWorld.decompose(st.fallen.position, st.fallen.quaternion, st.fallen.scale); st.vy = 1; k.half.visible = false; }
   const F = st.fallen, lo = ground(F.position.x, F.position.z) + .1; if (F.position.y > lo) { st.vy -= dt * 6; F.position.y = Math.max(lo, F.position.y + st.vy * dt); F.rotation.x -= dt * 2.4; F.position.x += Math.sin(st.mob.ca) * dt * .9; F.position.z += Math.cos(st.mob.ca) * dt * .9; }
 }
+// Where on him a knife goes in: a point on the front of the chest, the belly or the hip, wherever he is by now.
+const wound = (y, part, from, out) => { const b = y.b, L = y.dead ? T.MathUtils.smoothstep(-y.o.rotation.x, .5, 1.3) : 0; y.o.updateMatrixWorld(true); b[part ? part > 1 ? 'pe' : 'wa' : 'sp'].getWorldPosition(out); if (part == 3) out.lerp(b.hd.getWorldPosition(w1), .45); if (!part) out.lerp(b.hd.getWorldPosition(w1), .25); const dx = from.x - out.x, dz = from.z - out.z, l = Math.hypot(dx, dz) || 1, q = .10 * (1 - L) + .05 * L; out.x += dx / l * q; out.z += dz / l * q; out.y += .10 * L; return out; };
+// He is about to be on his back. Three kneel on either side of him and one at his head, each over a part of him nobody else has; the others look on over their shoulders.
+function gather(m) {
+  const y = m.g, s = y.spot, q = m.you ? .45 : 0, fx = -Math.sin(s.r), fz = -Math.cos(s.r), kx = s.x + fx * q, kz = s.z + fz * q, at = (a, l) => [kx + fx * a + fz * l, kz + fz * a - fx * l], S1 = []; m.kx = kx; m.kz = kz; m.side = Math.sin(m.ca + 2.5 - Math.atan2(fx, fz)) > 0 ? 1 : -1;
+  for (const [a, l, part] of [[.78, .66, 1], [1.30, .58, 0], [.24, .58, 2]]) for (const e of [1, -1]) if (!(m.you && part == 1 && e == m.side)) S1.push([...at(a, l * e), part, 1]); if (!m.you) S1.push([...at(1.78, .06), 3, 1]);
+  for (const [a, l] of [[.36, 1.30], [.98, 1.34], [1.62, 1.22], [-.28, 1.28], [.66, 1.92], [1.34, 1.90], [.02, 1.90]]) for (const e of [1, -1]) S1.push([...at(a, l * e), 1, 0]);
+  const free = new Set(m.L); for (const [x, z, part, front] of S1) { let b = null, bd = 99; for (const o of free) { const p = o.g.o.position, d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = o; } } if (!b) break; free.delete(b); b.to = [x, z]; b.part = part; b.kneel = front; b.at2 = 0; b.k = 0; b.ph = Math.random() * .5; b.n = 0; }
+}
 // Place one member of the mob; returns the pose it should hold.
 function mobGuest(m, o, dt) {
-  const t = m.t, T0 = t - o.in, sm = T.MathUtils.smootherstep, g = o.g; if (T0 <= 0) { g.att = 0; return 'idle'; } if (!m.right && !m.you && t > m.E.stare) return null; const k = o.here ? 1 : .5;
-  const f = m.g.dead ? sm(m.g.dt, .3, 1.6) : 0, cx = m.x - Math.sin(m.r) * .85 * f, cz = m.z - Math.cos(m.r) * .85 * f, act = t > m.E.stab && t < m.E.stop && k > .97;
-  if (act) { // raise slowly, strike fast
-    const q = (o.ph += dt * o.sp) % 1, u = q < .62 ? sm(q, 0, .62) : 1 - sm(q, .62, .76); const n = Math.floor(o.ph + .26); g.up = u; if (n != o.n) { o.n = n; if (o.r < 1.5 && (!m.you || t < m.E.fall || m.g.dead)) { m.hits++; m.g.jolt = 1; m.kick = [rr(-1, 1), rr(-1, 1)]; st.blood = Math.min(1, st.blood + .012); g.gore.value = Math.min(1, g.gore.value + .13); X.burst(cx + rr(-.2, .2), (m.g.dead ? .35 : rr(1, 1.5)) + m.y, cz + rr(-.2, .2), 26, m.g.dead ? 2.6 : 2); if (t - (m.snd || 0) > .16) { m.snd = t; music.hit('gore'); if (!m.you && !m.g.dead && t - (m.gr || 0) > 1.7) { m.gr = t; music.hit('groan'); } } if (m.hits % 7 == 3) st.gore = Math.min(m.you ? .78 : .5, st.gore + (m.you ? .3 : .2)); } }
-  } else g.up += ((t > m.E.stop ? .1 : 1) - (g.up ??= 1)) * Math.min(1, dt * 3);
-  g.low = f * (t > m.E.stop ? 1 - sm(t, m.E.stop + .3, m.E.stop + 1.6) : 1);
-  const n = m.L.length, base = n < 9 ? 1.12 : 1.42 + .42 * Math.sin(t * .9 + o.i * Math.PI), r = o.r = base + .3 * f + (act ? .16 * g.up - .14 : .1), wob = .05 * Math.sin(t * 1.3 + o.i), p = g.o.position;
-  const X1 = cx + Math.sin(o.a + wob) * r, Z1 = cz + Math.cos(o.a + wob) * r, fc = Math.atan2(cx - p.x, cz - p.z); g.att = 0; g.arms(true);
-  if (!o.here) { const d = Math.hypot(X1 - p.x, Z1 - p.z); if (go(g, X1, Z1, T.MathUtils.clamp(d / Math.max(.4, m.E.stab - .3 - t), 1.6, 4.6), fc, dt) || d < .3) o.here = 1; return 'march'; }
-  const q = Math.min(1, dt * 7); p.x += (X1 - p.x) * q; p.z += (Z1 - p.z) * q; p.y += (Math.max(-.72, ground(p.x, p.z)) - p.y) * q; g.sh.visible = p.y >= 0; g.o.rotation.y = veer(g.o.rotation.y, fc, dt, 5); return 'stab';
+  const t = m.t, T0 = t - o.in, sm = T.MathUtils.smootherstep, g = o.g, p = g.o.position, y = m.g, E = m.E; if (T0 <= 0) { g.att = 0; return 'idle'; } if (!m.right && !m.you && t > E.stare) return null; g.att = 0; g.arms(true); g.up ??= 1;
+  const down = y.dead && y.dt > (m.you ? .1 : 1.25); if (down && !m.set) { m.set = 1; gather(m); }
+  const strike = (r, c) => { // raise slowly, strike fast; blood where the point goes in
+    const q = (o.ph += dt * o.sp * r) % 1, u = q < .62 ? sm(q, 0, .62) : 1 - sm(q, .62, .76), n = Math.floor(o.ph + .26); g.up = u; g.aim = wound(y, o.part ?? (o.i % 3 ? 0 : 1), p, o.v ??= new T.Vector3());
+    if (n == o.n) return; o.n = n; m.hits++; y.jolt = 1; m.kick = [rr(-1, 1), rr(-1, 1)]; st.blood = Math.min(1, st.blood + .012); g.gore.value = Math.min(1, g.gore.value + .13); X.burst(o.v.x, o.v.y, o.v.z, 26, c ? 2.6 : 2); if (t - (m.snd || 0) > .16) { m.snd = t; music.hit('gore'); if (!m.you && !y.dead && t - (m.gr || 0) > 1.7) { m.gr = t; music.hit('groan'); } } if (m.hits % 7 == 3) st.gore = Math.min(m.you ? .78 : .5, st.gore + (m.you ? .3 : .2));
+  };
+  if (o.to) {
+    const [x, z] = o.to, l = o.kneel ? wound(y, o.part, p, w2) : w2.set(m.kx - Math.sin(y.spot.r) * .7, 0, m.kz - Math.cos(y.spot.r) * .7), fc = Math.atan2(l.x - p.x, l.z - p.z), over = t > E.stop + .4; g.sh.visible = p.y >= 0;
+    if (!o.at2) { g.crouch = 0; const d = Math.hypot(x - p.x, z - p.z); if (go(g, x, z, T.MathUtils.clamp(d * 1.7, 1.2, 2.6), fc, dt) || d < .12) o.at2 = 1; return 'watch'; }
+    p.x = near(p.x, x, dt * 6); p.z = near(p.z, z, dt * 6); g.o.rotation.y = veer(g.o.rotation.y, fc, dt, 4); if (!o.kneel) return 'watch';
+    o.k = T.MathUtils.clamp(o.k + dt * (over ? -.9 : 1.7), 0, 1); g.crouch = sm(o.k, 0, 1); if (over) { g.up = near(g.up, .55, dt * 3); if (o.k < .75) return 'watch'; g.aim = wound(y, o.part, p, o.v ??= new T.Vector3()); return 'stab'; }
+    const flat = y.dt > (m.you ? 1.0 : 2.35); if (o.k > .9 && flat && t < E.stop) strike(1.15, 1); else { g.up = near(g.up, 1, dt * 4); g.aim = wound(y, o.part, p, o.v ??= new T.Vector3()); } return 'stab';
+  }
+  const act = t > E.stab && t < E.stop && o.here, wob = .05 * Math.sin(t * 1.3 + o.i), r = o.front ? .92 + (act ? .10 * g.up - .08 : .22) : 1.55 + .08 * Math.sin(t * .9 + o.i * 2.1), X1 = m.x + Math.sin(o.a + wob) * r, Z1 = m.z + Math.cos(o.a + wob) * r, fc = Math.atan2(m.x - p.x, m.z - p.z); g.crouch = 0;
+  if (!o.here) { const d = Math.hypot(X1 - p.x, Z1 - p.z); if (go(g, X1, Z1, T.MathUtils.clamp(d / Math.max(.4, E.stab - .3 - t), 1.6, 4.6), fc, dt) || d < .3) o.here = 1; return 'march'; }
+  const q = Math.min(1, dt * 7); p.x += (X1 - p.x) * q; p.z += (Z1 - p.z) * q; p.y += (Math.max(-.72, ground(p.x, p.z)) - p.y) * q; g.sh.visible = p.y >= 0; g.o.rotation.y = veer(g.o.rotation.y, fc, dt, 5);
+  if (!o.front) return 'watch'; if (act && (!m.you || t < E.fall)) strike(1, 0); else { g.up = near(g.up, 1, dt * 3); g.aim = wound(y, 0, p, o.v ??= new T.Vector3()); } return 'stab';
 }
 
 // The player's death, first person: surrounded, stabbed, felled, beheaded, and still watching.
@@ -212,15 +230,17 @@ function slainRules(dt) {
   if (t > 1.6 && !m.btn) { m.btn = 1; prompt('건너뛰기'); say(CAUGHT[st.over] || CAUGHT.hunted, 5200); }
   if ((m.hb = (m.hb || 0) + dt) > (t < E.stab ? .8 : t < E.cut ? .5 : 1.5)) { m.hb = 0; music.hit('heart'); }
   // The killer leads, straight at the eyes.
-  const fr = m.yaw0, dn = sm(t, E.fall, E.fall + 1), wd = t < E.cut + 1.2 ? 1 : 1; h.visible = true; const d = (4.8 - 3.95 * sm(t, .4, 2.9)) * wd, a = fr + Math.PI; h.position.set(me.x + Math.sin(a) * d * (1 - dn) + Math.sin(m.ca + 2.5) * 1.0 * dn, m.y, me.z + Math.cos(a) * d * (1 - dn) + Math.cos(m.ca + 2.5) * 1.0 * dn);
-  const bx = m.x + Math.sin(m.ca) * .9 * dn, bz = m.z + Math.cos(m.ca) * .9 * dn; h.rotation.set(.3 * dn, Math.atan2(bx - h.position.x, bz - h.position.z), 0); const ph = (t * 1.25) % 1; X.kn.position.y = t < 2.4 ? 1.2 : t < E.stop ? 1.05 + .85 * (ph < .6 ? sm(ph, 0, .6) : 1 - sm(ph, .6, .74)) : 1.1;
+  const fr = m.yaw0, dn = sm(t, E.fall + .1, E.fall + 1.2), K = m.side, a = fr + Math.PI, d = 4.8 - 3.95 * sm(t, .4, 2.9), px = me.x + Math.sin(a) * d, pz = me.z + Math.cos(a) * d; h.visible = true; if (K && !m.kp) { const r = y.spot.r, f1 = -Math.sin(r), f2 = -Math.cos(r); m.kp = [m.kx + f1 * .78 + f2 * .68 * K, m.kz + f2 * .78 - f1 * .68 * K]; }
+  h.position.set(m.kp ? T.MathUtils.lerp(px, m.kp[0], dn) : px, m.y, m.kp ? T.MathUtils.lerp(pz, m.kp[1], dn) : pz); const ph = (t * 1.25) % 1; let tx = m.x, tz = m.z;
+  if (m.kp && t > E.fall + .5) { const over = sm(t, E.stop, E.stop + 1.4), T1 = X.task ??= { at: new T.Vector3(), c: 0 }; T1.c = sm(t, E.fall + .9, E.fall + 1.7) * (1 - over); wound(y, 1, h.position, T1.at); tx = T1.at.x; tz = T1.at.z; if (over >= 1) X.task = null; }
+  h.rotation.set(0, Math.atan2(tx - h.position.x, tz - h.position.z), 0); X.kn.position.y = t < 2.4 ? 1.2 : t < E.stop ? 1.05 + .85 * (ph < .6 ? sm(ph, 0, .6) : 1 - sm(ph, .6, .74)) : 1.1;
   if (t > 2.95 && !m.first) { m.first = 1; st.gore = .8; m.jp = 1.6; m.kick = [.6, 1]; music.hit('kill'); music.hit('chop'); }
-  if (t > E.fall && !y.dead) { X.kill(y, 'stab'); music.hit('kill'); st.blood = Math.max(st.blood, .7); }
+  if (t > E.fall && !y.dead) { X.kill(y, 'stab', 2); music.hit('kill'); st.blood = Math.max(st.blood, .7); }
   y.o.visible = t > E.cut + .12; if (t > E.cut && !m.cut) { m.cut = 1; music.hit('chop'); music.level(.4); st.gore = 1; y.cut.value = 1; y.head.visible = false; y.gore.value = 1; X.burst(m.x + Math.sin(m.ca) * 1.45, m.yB + .3, m.z + Math.cos(m.ca) * 1.45, 260, 3.4); say('목이 떨어졌다. 눈은 아직 감기지 않았다.', 5000); }
   if (t > E.cut) y.fx.stump.visible = false;
   if (t > E.stop && !m.quiet) { m.quiet = 1; music.on = false; prompt(''); }
   if (t > E.end - 2.4) st.melt = Math.min(1, st.melt + dt * .42);
-  if (t > E.end) { h.visible = false; const [a, b] = END[st.over || 'hunted']; finish(st.over || 'hunted', a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}`, st.over == 'hunted' && kept() ? '살인자의 이름은 아직 밝히지 않겠습니다. 마지막으로 촛불이 켜졌을 때로 돌아가 다시 찾을 수 있습니다.' : fate()); }
+  if (t > E.end) { h.visible = false; X.task = null; const [a, b] = END[st.over || 'hunted']; finish(st.over || 'hunted', a, `${b}${st.spared && st.over == 'hunted' ? ' 그는 한 번 당신을 놓아주었습니다. 두 번은 아니었습니다.' : ''}`, st.over == 'hunted' && kept() ? '살인자의 이름은 아직 밝히지 않겠습니다. 마지막으로 촛불이 켜졌을 때로 돌아가 다시 찾을 수 있습니다.' : fate()); }
 }
 let PR; const e2 = new T.Euler(), q3 = new T.Quaternion(), la = (px, py, pz, x, y, z, out) => { cm.lookAt(v.set(px, py, pz), v2.set(x, y, z), up); return out.setFromRotationMatrix(cm); };
 function slainCam(dt) {
@@ -233,7 +253,7 @@ function slainCam(dt) {
   const u = t - E.cut; if (u > 0) { const k = 1 - Math.pow(1 - Math.min(1, u / 2.1), 2.4), D = 1.55 + 1.75 * k, px = m.x + sx * D, pz = m.z + sz * D, py = yB + .3 + .55 * Math.abs(Math.sin(k * Math.PI * 2.5)) * (1 - k); la(px, py, pz, m.x + sx * .5, yB + .5 + .25 * sm(t, E.stop, E.stop + 2), m.z + sz * .5, cq); cq.multiply(q3.setFromEuler(e2.set((1 - k) * -TAU * 2 , 0, .30 + (1 - k) * 2.2, 'ZXY'))); cam.position.set(px, py, pz); cam.quaternion.copy(cq); }
 }
 function mobCam(dt) {
-  const m = st.mob, t = m.t, sm = T.MathUtils.smootherstep; if (m.from) P.u.fade.value = t < .45 ? sm(t, 0, .4) : 1 - sm(t, .55, 1.1); const b = m.k = (m.from ? t < .45 ? 0 : 1 : sm(t, 0, 1.8)) * (m.right ? 1 : 1 - sm(t, EX.stare, EX.back)), f = m.g.dead ? sm(m.g.dt, .3, 2) : 0, cx = m.x - Math.sin(m.r) * .85 * f, cz = m.z - Math.cos(m.r) * .85 * f;
+  const m = st.mob, t = m.t, sm = T.MathUtils.smootherstep; if (m.from) P.u.fade.value = t < .45 ? sm(t, 0, .4) : 1 - sm(t, .55, 1.1); const b = m.k = (m.from ? t < .45 ? 0 : 1 : sm(t, 0, 1.8)) * (m.right ? 1 : 1 - sm(t, EX.stare, EX.back)), f = m.g.dead ? sm(m.g.dt, 1.5, 2.7) : 0, cx = m.x - Math.sin(m.r) * .62 * f, cz = m.z - Math.cos(m.r) * .62 * f;
   const a = m.ca + .5 * Math.sin(t * .62), d = 3.5 - .7 * sm(t, 3, 7) + .3 * f, h = 1.75 + .85 * sm(t, 2.4, 5) + .35 * f, sh = m.g.jolt * .025; cp.set(cx + Math.sin(a) * d + rr(-sh, sh), m.y + h + rr(-sh, sh), cz + Math.cos(a) * d); v.set(cx, m.y + 1.25 - .8 * f + .55 * sm(t, EX.stop, EX.stop + 2), cz); cm.lookAt(cp, v, up); cq.setFromRotationMatrix(cm); cq.multiply(q3.setFromEuler(e2.set(0, 0, .22 * Math.sin(t * .9) * (1 - sm(t, EX.stop, EX.stop + 1)))));
   // While he speaks: his face, then what he sees above him, then all of them again.
   const n = m.right && t > EX.stop && st.cap ? st.cap.i : -1; if (n > 0 && n % 3) { m.g.head.getWorldPosition(w1); const A = m.ca + .5 + .06 * (t - EX.stop), low = n % 3 == 2; if (low) { cp.set(w1.x - Math.sin(A) * .5, Math.max(m.y + .32, w1.y + .15), w1.z - Math.cos(A) * .5); v.set(w1.x + Math.sin(A) * 2.6, m.y + 1.75, w1.z + Math.cos(A) * 2.6); } else { cp.set(w1.x + Math.sin(A) * .75, w1.y + 1.0, w1.z + Math.cos(A) * .75); v.copy(w1); } cm.lookAt(cp, v, up); cq.setFromRotationMatrix(cm); }
@@ -248,6 +268,8 @@ function paper(t, d, foot = '') { document.exitPointerLock?.(); mv.x = mv.y = 0;
 $('dx').onclick = () => { st.doc = 0; document.documentElement.classList.remove('talking'); $('doc').classList.add('off'); UI.unread(st); save(); if (st.after) { const f = st.after; st.after = null; return f(); } if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) recall(); };
 function recall() { st.recalled = 1; closeAll(); st.mode = 'recall'; st.evt = null; st.near = null; SET.recall = new Recall(C); $('hud').classList.add('cine'); prompt('건너뛰기'); }
 function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.film) return st.film.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n || st.phase == 'freeze' || st.talk || st.book) return; n.dead ? examine(n) : talk(n); }
+// Whoever has nothing left to ask need not wait for the music.
+const snuff = () => { closeAll(); if (st.phase == 'dance') { st.left = Math.min(st.left, .6); say('촛불을 불어 껐다. 음악도 오래가지 않을 것이다.', 2500); } };
 function book() { if (st.mode != 'play' || st.phase == 'freeze' || st.talk || st.doc) return; if (st.book) return closeAll(); st.book = true; liftAll(); prompt(''); document.exitPointerLock?.(); music.hit('paper'); UI.book(st, G); }
 $('act').oncontextmenu = e => e.preventDefault(); $('act').onclick = () => { if (!st.hunt) act(); }; for (const [n, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) $('act').addEventListener(n, () => { if (st.fight && v) mash(C); else st.hold = v && !!st.hunt; });
 
@@ -256,7 +278,7 @@ function rules(dt) {
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); let n = null, nd = 9;
   for (const [g, R] of near) { const q = (g.dead ? g.fx.pool : g.o).position, x = q.x - me.x, z = q.z - me.z, d = Math.hypot(x, z), c = (x * fx + z * fz) / (d || 1); if (d > R || c < .1 && d > (g.dead ? 1.3 : .6)) continue; const k = d - 1.3 * c - (g.dead ? 1.5 : 0) - (g == st.near ? .2 : 0); if (k < nd) { nd = k; n = g; } }
   st.near = n; if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
-  if (!st.hunt) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (touch && !st.taught) { st.trod = (st.trod || 0) + me.sp * dt; st.spun = (st.spun || 0) + Math.min(.2, Math.abs(me.yaw - (st.yaw0 ?? me.yaw))); st.yaw0 = me.yaw; if (st.trod > 4 && st.spun > .8) st.taught = 1; } if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
+  if (!st.hunt && !(st.dead == 1 && !st.bodies && st.phase == 'dance' && st.time < 60)) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (touch && !st.taught) { st.trod = (st.trod || 0) + me.sp * dt; st.spun = (st.spun || 0) + Math.min(.2, Math.abs(me.yaw - (st.yaw0 ?? me.yaw))); st.yaw0 = me.yaw; if (st.trod > 4 && st.spun > .8) st.taught = 1; } if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
   if (st.phase == 'dance' && st.left <= 0) { save(); st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
   else if (st.phase == 'freeze') {
@@ -268,7 +290,7 @@ function rules(dt) {
     // From the third victim on he does not go back to his place. Neither does he if you gave yourself away.
     if (st.done && !st.hunted && st.dead < MAXD && T0 > 3.6 && (st.dead >= 3 || st.sus >= 100)) { st.hunted = true; startHunt(C, st.sus >= 100); }
     if (st.sus > 100) st.sus = 100;
-    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; prompt(''); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = rr(50, 58) - 4 * actNo(); FULL = st.left; music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); save(); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 고발해야 한다.', 8000); }
+    if (st.left <= 0) { X.shadow.visible = false; k.o.visible = true; st.walk = null; prompt(''); if (st.dead >= MAXD) return lose('late'); st.phase = 'dance'; st.left = NIGHT[1 + actNo()] + rr(-3, 3); FULL = st.left; music.on = true; music.hit('match'); music.decay = Math.min(1, st.dead * .13); st.sus = Math.min(st.sus, 40); save(); curtain(); if (st.dead == MAXD - 1) say('다음에 음악이 멈추면 끝이다. 지금 고발해야 한다.', 8000); }
   }
   if (st.hint && st.phase == 'dance' && !st.card) { say(st.hint, 7500); st.hint = null; }
   if (st.phase == 'dance') { // strange interludes
@@ -312,12 +334,12 @@ function atDoor(dt) {
   const wide = cam.aspect > 1, tv = Math.tan(cam.fov * Math.PI / 360); st.brink += dt; cam.position.set(.2, 1.62 + .012 * Math.sin(st.t * 1.4), 11.5 + 1.1 * T.MathUtils.smootherstep(st.brink, 1, 7)); st.look = [wide ? .04 : .06 - Math.atan(.46 * tv), Math.PI - (wide ? Math.atan(.42 * tv * cam.aspect) : 0)]; cam.rotation.set(st.look[0], st.look[1], 0, 'YXZ');
   if ((st.kn -= dt) < 0) { st.kn = st.tolls++ % 3 == 2 ? 3.4 : .62; music.thud(music.ac.currentTime, .55, 260); st.shake = Math.max(st.shake || 0, .04); } // three beats, as before
 }
-const disarm = () => { for (const o of st.mob?.L || []) { o.g.arms(false); o.g.up = 1; o.g.low = 0; } st.mob = null; };
+const disarm = () => { for (const o of st.mob?.L || []) { o.g.arms(false); o.g.up = 1; o.g.crouch = 0; o.g.aim = null; } st.mob = null; };
 function part(k) { document.documentElement.classList.remove('talking'); $('talk').classList.add('off'); $('say').classList.add('off'); st.how = k; if (k != 'ash') SET.lustre.L.o.visible = false; else G.forEach(g => { if (g.beast) g.o.visible = false; }); st.noHand = 1; disarm(); st.tolls = 0; st.kn = null; st.brink = st.brink ? -1 : 0; if (st.fallen) S.remove(st.fallen); st.cap = null;
   roll(ending(C, k), () => { const [a, b] = END[k]; P.u.fade.value = k == 'ash' ? 1 : .55; finish(k, a, b, `살인자는 ${josa(st.killer.name, '이었습니다', '였습니다')}. ${MOTIVES[st.c.motive][0]} ${josa(nm(st.c.breaker), '이', '가')} 그의 알리바이를 무너뜨렸고, ${josa(nm(st.c.lover), '은', '는')} 사랑 때문에 거짓말했습니다.`, true); });
 }
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // softer warping and lightning
-const FL = [1.35, 3.15, 4.75], fwd = new T.Vector3(), bx = new T.Vector3(), by = new T.Vector3(), bz = new T.Vector3(), w1 = new T.Vector3(), bm4 = new T.Matrix4(), nq = new T.Quaternion();
+const FL = [1.35, 3.15, 4.75], fwd = new T.Vector3(), bx = new T.Vector3(), by = new T.Vector3(), bz = new T.Vector3(), w1 = new T.Vector3(), w2 = new T.Vector3(), bm4 = new T.Matrix4(), nq = new T.Quaternion();
 const near = (a, b, k) => a + (b - a) * Math.min(1, k);
 // Everything uncanny that is not a guest: events, lightning, warping, portraits, statues, the king's neck, the lens.
 function director(dt) {
@@ -449,12 +471,12 @@ function mood(dt) {
   u.rush.value = near(u.rush.value, ch && !st.fight ? Math.min(1, me.sp / 4) * .9 : 0, dt * 4); if (st.mode == 'play' || st.mode == 'mob' || st.mode == 'title') { const g = st.talk, f = st.fight; u.dof.value = near(u.dof.value, g || f || st.doc ? 1 : st.mode == 'title' ? .7 : 0, dt * 5); if (g) { u.foc.value = cam.position.distanceTo(g.head.getWorldPosition(w1)); const x = w1.x - me.x, z = w1.z - me.z, tv = Math.tan(cam.fov * Math.PI / 360), wide = cam.aspect > 1, a = Math.atan2(-x, -z) - (wide ? Math.atan(.46 * tv * cam.aspect) : 0) - me.yaw; me.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4.5); me.pitch = near(me.pitch, Math.atan2(w1.y - cam.position.y, Math.hypot(x, z)) - Math.atan((wide ? .06 : .52) * tv), dt * 4.5); } else if (st.doc) u.foc.value = .45; else u.foc.value = st.mode == 'title' ? st.tf ?? 1.5 : .85; }
   st.shake = (st.shake || 0) * Math.exp(-dt * 4.2); const q = (CALM ? .4 : 1) * st.shake * OPT.shake; if (q > .002) { cam.rotation.x += (Math.random() - .5) * .05 * q; cam.rotation.y += (Math.random() - .5) * .05 * q; cam.rotation.z += (Math.random() - .5) * .06 * q; }
   if (!st.film && st.mode != 'title') { const m = st.mob, L = pts[0]; if (m) { L.position.set(m.x, m.y + 4.9, m.z); L.i0 = near(L.i0, m.you ? 25 : 38, dt * 2); } else if (L.i0 != 60) { L.position.set(0, 6.6, 13.8); L.i0 = 60; } }
-  if (st.act == 2 && /play|mob/.test(st.mode)) st.fire = Math.min(1, st.fire + dt / 55); SET.fire.set(st.fire); music.fire = /over|title/.test(st.mode) ? 0 : st.fire; u.burn.value = st.burn ?? .75 * st.fire; S.fog.color.set('#0b0c14').lerp(smoke, st.fire); SET.lustre.update(dt, C);
+  if (st.act == 2 && /play|mob/.test(st.mode)) st.fire = Math.min(1, st.fire + dt / 68); SET.fire.set(st.fire); music.fire = /over|title/.test(st.mode) ? 0 : st.fire; u.burn.value = st.burn ?? .75 * st.fire; S.fog.color.set('#0b0c14').lerp(smoke, st.fire); SET.lustre.update(dt, C);
 }
-const C = { S, pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .48 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3, 1) };
+const C = { snuff, S, pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .48 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3, 1) };
 function begin(S0) {
   reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
-  if (S0) { st.mode = 'play'; FULL = 48; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
+  if (S0) { st.mode = 'play'; FULL = NIGHT[1 + actNo()]; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
   $('hud').classList.add('cine'); showLetter(); roll(opening(C), () => { me.pitch = -.18; say('', 1); const go = () => card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); if (st0) return go(); paper(...TASK); st.after = go; }); if (st0) { st.film.skip(); st.film.k = 99; }
 }
 function title() { reset(); X.cloak(G[0], 1); tickWorld(0, 1); st.mode = 'title'; st.noHand = 0; $('hud').classList.add('off'); $('top').classList.remove('off'); pts[0].color.copy(amber); G.forEach(g => { if (g.half) g.half.visible = true; }); music.on = false; music.tense = 0; music.fire = 0; $('cont').hidden = !UI.store.get('night'); }
