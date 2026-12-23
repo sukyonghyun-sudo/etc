@@ -166,5 +166,40 @@
 <li><b>미검증</b>: 실제 휴대폰.</li>
 </ul>
 <figure><img src="img/skill_grip_oldnew.jpg" style="max-width:100%" alt=""><figcaption>그림 14. 위에서부터 대검 예전, 대검 지금, 쌍검 예전, 쌍검 지금입니다. 왼쪽 세 칸은 스킬 1, 오른쪽 세 칸은 스킬 3의 이어지는 프레임입니다. 예전 줄의 세 번째 칸에 빈 주먹이 보입니다.</figcaption></figure>
+<h2>13. 검을 제대로 쥐기 + 쌍검 새 5연타 (13:30)</h2>
+<p>지시: “이런식으로 검을 제대로 안잡고 있는거 다 제대로 수정해”(11:21), “팔을 쭉쭉 뻗어서 시원시원하게 날렵하게 공격해야지”(10:36).</p>
+<h3>검 쥐기</h3>
+<ul>
+<li><b>문제</b>: 동작이 바뀌는 순간 무기와 손이 따로 움직여 주먹이 손잡이에서 떨어졌습니다. 대검·철퇴·낫은 맞을 때나 스킬을 시작할 때 왼손을 놓았습니다.</li>
+<li><b>고친 뒤</b>: 무기마다 실전처럼 900프레임을 싸우게 하고 매 프레임 쟀습니다. 오른손은 네 무기 모두 손잡이를 놓지 않습니다. 왼손은 구르면서 땅을 짚는 동안만 놓고, 일어나는 도중에 다시 잡습니다.</li>
+</ul>
+<table><thead><tr><th>주먹이 손잡이에서 떨어진 최대 거리(cm)</th><th>대검</th><th>철퇴</th><th>낫</th><th>쌍검</th></tr></thead>
+<tbody><tr><td>오른손, 예전(공격·스킬 중)</td><td>21.5</td><td>12.7</td><td>13.2</td><td>11.9</td></tr>
+<tr><td>오른손, 지금(실전 900프레임)</td><td>4.2</td><td>4.8</td><td>5.3</td><td>4.0</td></tr></tbody></table>
+<p>주먹 가운데에서 손잡이 중심선까지 잰 값이라, 제대로 쥐어도 4~5 cm가 나옵니다.</p>
+<ul>
+<li><b>동작 이음</b>: 한 프레임에 손이나 무기가 튀던 횟수가 대검 18→2, 철퇴 22→0, 낫 24→3, 쌍검 28→1로 줄었습니다(대검·철퇴는 올라가 있던 버전, 낫·쌍검은 이 단계를 넣기 전의 새 버전과 비교). 맞을 때 몸 전체가 한 번에 기울던 것도 몇 프레임에 나눴습니다.</li>
+<li><b>적</b>: 성전기사·기사·처형인·보스는 싸우는 내내 칼이 주먹 안에 있습니다. 보스는 주먹이 헐거워서 손가락이 손잡이를 감싸게 고쳤습니다(그림 19).</li>
+</ul>
+<h3>쌍검</h3>
+<ul>
+<li>5연타를 처음부터 다시 만들었습니다. 한 번 벤 끝이 그대로 다음 타의 준비가 되어 끊기지 않습니다.</li>
+<li>때리는 순간 베는 팔의 팔꿈치가 163~175°입니다(이전 107~140°, 180°가 완전히 편 팔).</li>
+<li>4타는 한 바퀴 회전, 5타는 뛰어올라 X자로 벱니다. 궤적을 더 굵고 둥글게 했습니다.</li>
+<li>3마리를 상대로 4.3초 동안 준 피해는 2,405로 이전(2,528)과 비슷합니다. 다섯 타 모두 3마리를 맞힙니다.</li>
+</ul>
+<h3>적 공격 소리</h3>
+<ul><li>공격 소리가 없던 적 6종에 소리를 넣었습니다. 큰 휘두르기 소리는 맞기 0.3~0.4초 전에 시작해서 미리 들립니다. 헤드리스에는 소리가 없어서 시작 시각만 쟀고, <b>귀로 듣지는 못했습니다</b>.</li></ul>
+<h3>예전 모습으로 보기 · 확인 못 한 것</h3>
+<ul>
+<li>주소 뒤에 붙입니다: <code>?seatold</code>(쥐기), <code>?settleold</code>(이음), <code>?dualflowold</code>(쌍검), <code>?esndold</code>(적 소리), <code>?bossfist=0</code>(보스 주먹).</li>
+<li><b>미검증</b>: 실제 휴대폰, 처형·반격 동작의 손.</li>
+<li><b>남은 것</b>: 낫 2타를 시작할 때 손이 한 프레임 크게 움직입니다. 예전부터 있던 동작이고, 주인공 공격을 다시 만들 때 고칩니다.</li>
+</ul>
+<figure><video src="img/dual_flow_oldnew.mp4" controls loop muted playsinline style="max-width:100%"></video><figcaption>그림 15. 쌍검 5연타입니다. 왼쪽 이전, 오른쪽 지금. 절반 속도입니다.</figcaption></figure>
+<figure><img src="img/dual_flow_front.jpg" style="max-width:100%" alt=""><figcaption>그림 16. 새 쌍검 5연타를 앞에서 본 이어지는 프레임입니다.</figcaption></figure>
+<figure><img src="img/grip_skill1_oldnew.jpg" style="max-width:100%" alt=""><figcaption>그림 17. 대검 스킬 1입니다. 위 줄이 예전(오른손이 손잡이 옆에 떠 있음), 아래 줄이 지금입니다.</figcaption></figure>
+<figure><img src="img/grip_roll_oldnew.jpg" style="max-width:100%" alt=""><figcaption>그림 18. 구르고 일어날 때입니다. 위 줄은 왼손이 빈 채 일어나고, 아래 줄은 일어나면서 두 손으로 잡습니다.</figcaption></figure>
+<figure><img src="img/boss_fist_oldnew.jpg" style="max-width:100%" alt=""><figcaption>그림 19. 보스의 주먹입니다. 왼쪽 예전, 오른쪽 지금(칼자루가 세로가 되게 돌려 본 사진).</figcaption></figure>
 </main>
 </body></html>

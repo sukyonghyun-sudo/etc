@@ -329,3 +329,20 @@
 7. **Whirlwind 재구성**: 코드로 루트 회전(2–2.5 rev/s) + 상체 루프 / 하체 달리기, 회전 부채꼴 판정과 적별 1회전 쿨다운, 시작·끝 동작, 피격자만 짧은 hit stop.
 8. **소리 층 정리**: swing / 재질별 impact / 막타 저음, 변형 3–5개, 피치 ±5–8 %, 직전 파일 제외, 다수 적중 시 voice 상한.
 9. **동작 다듬기**: 클립 시간 비율 30/20/50, 골반 → 칼끝 2–3프레임 지연, follow-through 30–60° 지나침 + 3–5프레임 유지. 칼끝 속도 도구로 검증.
+
+## 12-23 추가 조사 — 빠르고 시원한 연타(쌍검을 새로 만들 때 쓴 근거)
+
+다른 게임의 동작을 옮긴 것이 아니라 원칙만 가져왔다.
+
+| 원칙 | 출처 | 우리 게임에 쓴 곳 |
+|---|---|---|
+| 준비 0.1~0.2 s, 휘두르기 전체 0.4~0.8 s, 히트스톱 1~4프레임, 적 반응 0.3~0.5 s. 쉬는 칼도 할 일이 있다 | [MoCap Online 칼 동작 안내](https://mocaponline.com/blogs/mocap-news/sword-melee-animation-guide) | 쌍검 타격 0.20~0.43 s, 전체 0.42~0.78 s, 두 칼이 늘 같이 움직임 |
+| 한 번 휘두른 끝이 다음 휘두르기의 준비 | [animationreference.org](https://animationreference.org/blog/sword-animation-reference-guide) | 1→2→3→4→5타가 처음 자세로 돌아가지 않고 이어짐 |
+| 골반이 먼저, 칼이 마지막 | Polycount [연속 싸움](https://polycount.com/discussion/95590/animation-fight-sequence) · [콤보](https://polycount.com/discussion/180753/basic-combo-attack-animation) · [칼 휘두르기](https://polycount.com/discussion/180992/sword-swing-animation) | 골반 → 가슴 → 팔 순서로 시작 시각을 늦춤 |
+| 빠른 공격은 또렷한 실루엣을 잠깐 붙들어서 읽힌다 | [Cartwright, GDC China 2014](https://media.gdcvault.com/gdcchina14/presentations/833784_MarielCartwright_PowerfulAndEffective_EN.pdf) · [Fornace](https://medium.com/@fornace/fighting-game-design-with-dan-fornace-the-power-of-silhouettes-915fde48318f) | 5타 공중에서 팔을 머리 위로 모은 자세, 착지 후 두 팔 벌린 자세를 붙듦 |
+| 입력에서 동작까지 100 ms 안 | [GDKeys](https://gdkeys.com/keys-to-combat-design-1-anatomy-of-an-attack/) | 누른 다음 프레임부터 움직임 |
+| 피해를 여러 프레임에 걸쳐 움직이는 범위로, 피와 힘은 실제 맞은 점에서 | [디아블로 4 업데이트](https://gamespace.com/all-articles/news/blizzard-shared-new-diablo-iv-quarterly-update-gameplay/) | 칼 궤적 판정(이미 있음), 피·힘 방향은 '타격감' 단계에서 |
+| 이동 위에 공격을 겹침 | [PoE2 인터뷰](https://butwhytho.net/2024/04/wasd-controls-to-path-of-exile-2-was-worth-it/) | 달리다 치기: 발이 멈추지 않음 |
+| 마무리 정지 0.09 s, 보통 0.05 s. 세 번째 타의 내딛기는 약 두 배 | [dev.to 히트스톱 글](https://dev.to/hirodeath/improving-combat-feel-with-hit-stop-slash-effects-and-combo-animations-3dbo) | '타격감' 단계에서 비교 |
+
+- DMC5·니어 오토마타·갓 오브 워의 발표 자료에서는 쓸 만한 수치를 찾지 못했다.
