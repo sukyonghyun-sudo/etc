@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Happy Little World</title>
-<meta name="claude:search" content="A playable prototype of a dark comedy adventure game with hand-puppet characters on the front steps of a brick street. The player looks around, talks to six felt puppets who chatter without stopping, picks replies and inspects things. Photographic stop-motion look, Korean voices, works with mouse, keyboard and touch.">
+<meta name="claude:search" content="A playable prototype of a dark comedy adventure game with hand-puppet characters on the front steps of a brick street. The player looks around, talks to six felt puppets who chatter without stopping, picks replies and inspects things. Real-time 3D puppet show look, Korean voices, works with mouse, keyboard and touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
 <style>
@@ -33,6 +33,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #load { width: min(300px, 78vw); height: 12px; border-radius: 6px; background: #0009; overflow: hidden; } #load i { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .2s; }
 #fail { max-width: 30em; text-align: center; background: var(--board); padding: 14px 18px; border-radius: 7px; }
 /* playing */
+#spots { isolation: isolate; }
 #hud { position: absolute; right: 14px; top: calc(14px + var(--sat)); display: flex; gap: 10px; }
 #hud button { min-width: 48px; height: 46px; padding: 3px 15px 0; border-radius: 7px; background: #17362fe8; font: 20px/1 "Do Hyeon", sans-serif; box-shadow: 0 4px 0 #0a1a16; } #hud button:hover { background: #21493f; } #hud button[aria-pressed=true] { background: var(--ochre); color: #2a1606; box-shadow: 0 4px 0 #8a5c14; }
 #talk { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); width: min(860px, 100% - 28px); transform: translateX(-50%); }
