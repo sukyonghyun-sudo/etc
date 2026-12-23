@@ -7,7 +7,7 @@
 | 스튜디오 `game/3d/studio.json` (카메라, 조명, 마이크, 상자) | `tools/studio.py`로 직접 제작 | 자체 제작. 실제 상표 없음 |
 | 꽃무늬 천 `tex/print_*.webp` | 직접 그림 | 자체 제작 |
 | 천·벽돌·나무 표면, 화분·관목, 하늘 조명 | Poly Haven | CC0 (표기 의무 없음) |
-| 목소리 `game/snd` | Supertonic 3 한국어 음성 합성 후 변조 | OpenRAIL-M. 출시 전에 사용 조건 재확인 |
+| 목소리 `game/snd` | Qwen3-TTS 1.7B VoiceDesign. 실존 인물이 아니라 글로 설명해 만든 목소리이고, 줄마다 감정을 따로 지시함(`tools/acting.py`, `tools/voices.py`) | 모델 Apache-2.0. 출시 전에 합성 음성 표시 의무를 다시 확인 |
 | 간판 글자 | Jua (Google Fonts) | SIL OFL |
 | 세트 안 간판·포스터·칠판 글자 | Jua, Gaegu (Google Fonts) | SIL OFL |
 | 부엌·교실·빨래방·대기실 세트와 소품 | `tools/places.py`로 직접 제작 | 자체 제작 |

@@ -80,16 +80,8 @@ def crate(x, top, z, w, d, yaw, bot=-2.6):
         y = bot + hh * (k + .5)
         for b in (-1, 1): box(at(0, y, b * d / 2), (w, hh - .09, .08), CRATE, c(), .1, np.array([[np.cos(t), np.sin(t), 0], [-np.sin(t), np.cos(t), 0], [0, 0, 1]]) @ R if (t := G.normal(0, .008)) else R, .02); box(at(b * w / 2, y, 0), (.08, hh - .09, d), CRATE, c(), .1, R, .02); [cyl(at(a * (w / 2 - .13), y + e, d / 2 + .035), at(a * (w / 2 - .13), y + e, d / 2 + .05), .025, .025, CRATE, (.16, .15, .14), .3, 8) for a in (-1, 1) for e in (-.13, .13)] if b > 0 else None
     m = max(3, round(d / .5)); [box(at(0, top - .05, -d / 2 + d / m * (k + .5)), (w + .1, .09, d / m - .035), CRATE, c() * 1.05, .1, R, .02) for k in range(m)]; box(at(0, bot + h * .5, 0), (w - .3, h - .3, d - .3), CRATE, (.03, .02, .012), .1, R)
-TEAL, OCHRE = (.085, .215, .185), (.40, .235, .055)
-# the friends are hands and heads: a low garden wall hides where they end, as on any puppet stage
-def plank(c, s, col, ch=.03, R=np.eye(3)): box(c, s, CRATE, V(*col) * G.uniform(.88, 1.08), .1, R, ch)
-for k in range(6): plank((-6.1, -2.62 + .66 * k, 2.42), (10.3, .63, .30), TEAL)
-plank((-6.1, 1.06, 2.44), (10.4, .14, .62), OCHRE, .04); [plank((x, -.7, 2.62), (.34, 3.4, .14), (.20, .040, .045)) for x in (-9.4, -6.9, -2.55, -1.2)]
-plank((-4.65, 1.34, 3.12), (3.5, .42, .07), (.30, .165, .07)); plank((-4.65, 1.34, 2.50), (3.5, .42, .07), (.30, .165, .07)); [plank((-4.65 + e * 1.72, 1.34, 2.81), (.07, .42, .60), (.30, .165, .07)) for e in (-1, 1)]; box((-4.65, 1.36, 2.81), (3.4, .30, .58), CRATE, (.03, .02, .013), .1)   # a trough of geraniums
-cyl((-.62, .80, 2.36), (-.62, 1.30, 2.36), .24, .33, CRATE, (.34, .115, .050), .15); cyl((-.62, 1.26, 2.36), (-.62, 1.40, 2.36), .37, .37, CRATE, (.36, .125, .055), .15, capcol=(.03, .02, .013))
-for k in range(9):   # boards behind the bars of the rail
-    x0, x1 = -.32 + k * .88, -.32 + (k + 1) * .88; f = lambda x: (x + .30) / 7.9; xm = (x0 + x1) / 2; top = .92 + 2.0 * f(xm) - .16; box((xm, (top - 2.6) / 2, 2.30 - .75 * f(xm) - .22), (.86, top + 2.6, .07), CRATE, V(*TEAL) * G.uniform(.50, .60), .1, basis(V(.0945, 0, 1)), .02)
-crate(-7.0, .1, -.6, 1.75, 1.6, .16); crate(-5.25, -.9, .4, 1.3, 1.2, -.22); near = sum(len(q[2]) for q in parts) * 3   # these belong to the street and are always drawn
+# the low wall, its flowers and the boxes under the pots are part of the street now: felt.py, wall()
+near = 0
 
 # ---------------------------------------------------------------- the stage: a deck at working height, masked along the front with black cloth
 drape(-15.6, 16.4, FL + .05, .02, 4.6, .22, 1.35); box((.4, .10, 4.55), (32.4, .22, .9), WOOD, PLY, .2); box((.4, -.10, 4.95), (32.4, .32, .12), WOOD, V(*PLY) * .8, .2)

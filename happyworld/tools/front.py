@@ -1,10 +1,5 @@
-"""What stands between us and the friends' legs: python tools/front.py game/3d
-Lowers the three tall ones and copies geraniums from the street onto the low wall that tools/studio.py builds. Safe to run again; then tools/pack.py."""
-import sys, json, zlib, base64, numpy as np
-D = sys.argv[1]; SPOT = dict(band=.72, chuk=.70, nugu=.72); pk = lambda b: (lambda z: base64.b64encode(z.compress(b) + z.flush()).decode())(zlib.compressobj(9, zlib.DEFLATED, -15)); from pack import un
+"""How high the three tall ones stand, so that nothing below the sleeves shows: python tools/front.py game/3d
+Run it whenever the friends are made again; then tools/pack.py. The low wall and its flowers are in tools/felt.py, wall()."""
+import sys, json
+D = sys.argv[1]; SPOT = dict(band=.72, chuk=.70, nugu=.72)
 for n, y in SPOT.items(): j = json.load(open(f'{D}/{n}.json')); j['spot'][1] = y; json.dump(j, open(f'{D}/{n}.json', 'w'))
-o = json.load(open(f'{D}/soft.json')); o.setdefault('verts0', o['verts']); o.setdefault('n0', o['n']); v = np.frombuffer(un(o['v']), 'u1').reshape(-1, 12)[:o['verts0']]; i = np.frombuffer(un(o['i']), '<u4')[:o['n0']].reshape(-1, 3); p = np.frombuffer(v[:, :6].tobytes(), '<i2').reshape(-1, 3) / 32767 * 16; V_, I_, b = [v], [i], len(v)
-SRC = dict(red=((-2.35, 5.75, -3.2), 1.25), pink=((-7.0, 1.95, -.6), 1.45), small=((-5.2, .45, .4), .95))
-for src, at, turn, k in (('red', (-5.75, 1.92, 2.85), .8, .86), ('pink', (-4.72, 1.86, 2.8), 2.2, .84), ('red', (-3.62, 1.84, 2.85), 3.9, .80), ('small', (-.62, 1.72, 2.36), 1.1, .92)):
-    c, r = SRC[src]; m = (np.linalg.norm(p - c, axis=1) < r); f = i[m[i].all(1)]; low = (1.50 if at[0] < -2 else 1.32) - at[1]; f = f[((p[f][:, :, 1] - c[1]) * k > low).any(1)]; u, j = np.unique(f, return_inverse=True); q = (p[u] - c) * k; s, t = np.sin(turn), np.cos(turn); q = np.stack([q[:, 0] * t + q[:, 2] * s, q[:, 1], q[:, 2] * t - q[:, 0] * s], 1) + at; w = v[u].copy(); w[:, :6] = np.frombuffer(np.round(q / 16 * 32767).astype('<i2').tobytes(), 'u1').reshape(-1, 6); w[:, 8:11] = np.clip(w[:, 8:11] * 1.12, 0, 255); V_.append(w); I_.append(j.reshape(-1, 3) + b); b += len(w); print(src, len(w), len(f))
-v, i = np.concatenate(V_), np.concatenate(I_); o.update(verts=len(v), n=int(i.size), v=pk(v.tobytes()), i=pk(i.astype('<u4').tobytes())); json.dump(o, open(f'{D}/soft.json', 'w'))
