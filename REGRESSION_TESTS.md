@@ -85,3 +85,4 @@
 | R58 | `node game/tools/qa/gbossrun.js <outDir> [query]` (12-23 C-6) | 보스 등장→싸움→분노→사망 한 판 30 fps + 상태·동작 기록 | 분노 배너·RAGE 기록, Death 동작, 다음 웨이브, 오류 0 |
 | R62 | `node game/tools/qa/gdualelbow.js [query]` (12-23 쌍검 팔 뻗기) | 쌍검 1~5타 타격 순간 양팔 팔꿈치 각도·어깨~손 거리 | 베는 팔 팔꿈치 ≥ 105°(대검 124~134°), 어깨~손 ≥ 0.44 m, 오류 0 |
 | R63 | `node game/tools/qa/gdualpop.js [query]` (env TRACE=a-b) (12-23 쌍검) | 쌍검 연속 5타와 대기 복귀의 손 튐(60 fps), 1~5타 각각 앞 적 3마리 명중 수 | 양손 튐 0, 명중 3 3 3 3 3, 오류 0 |
+| R64 | `V=0\|5\|9\|12 node game/tools/qa/gherosock.js [query]` (env ACTS=s1,s3 TRACE=1; 무기별로 동시에 돌림) (12-23 C-8) | 네 무기 × 연속 공격·스킬 1~3·구르기·피격, 프레임마다 손↔무기 거리와 손목 벌어짐 | 오른손 off 0(구르기 대검 1프레임 제외), 공격은 두 손 off 0, 손목 ≤ 1 cm(쌍검 구르기 왼손 3.4는 알려진 것), 오류 0 |

@@ -989,9 +989,15 @@ function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + 
 const _swm = new THREE.Quaternion(), _swy = new THREE.Vector3();
 function swBones(P, r) { if (P._swB) return P._swB; const t = r.tk, L = [t.legL, t.leg2L, t.footL, t.legR, t.leg2R, t.footR, t.coreIK, r.chest, r.neck, r.sword, t.palmR, t.palmL, t.upperarmR, t.armR, t.armR && t.armR.children[0], t.upperarmL, t.armL, t.armL && t.armL.children[0]]; if (HERO_ST && HERO_ST.trunk && t.coreIK) L.push(t.coreIK.parent, t.spine_2, t.upperarmR.parent, t.upperarmL.parent);   /* ?stance=d also turns these */
   return P._swB = [...new Set(L.filter(Boolean))].map(o => [o, new THREE.Quaternion(), new THREE.Vector3()]); }
+/* 12-23 (C-8, tools/qa/gherosock.js): as Judgement (skill 1, all four weapons) and the Leap (skill 3) hand over from the clip to the posed cut, the sword and the right palm were each
+   eased on their own, and for 1-2 frames the fist was 25 cm off the handle. In the skills the palm now keeps its place on the handle: the clips' own cross-fade to the guard already
+   parts the two, so there the palm is held as last drawn before the change (swBegin; poseApply), and that hold is eased into the pose's on the sword as it is eased. The basic strikes never showed it (under 11 cm) and are left as they were. ?skgripold: as before. */
+const SKGRIP = !Q.has('skgripold'), _sgA = new THREE.Matrix4(), _sgB = new THREE.Matrix4(), _sgp = V3(), _sgp2 = V3(), _sgs = V3(), _sgs2 = V3(), _sgq = new THREE.Quaternion(), _sgq2 = new THREE.Quaternion();
+const palmOnSword = (r, out) => { r.sword.updateWorldMatrix(true, false); r.tk.palmR.updateWorldMatrix(true, false); return out.copy(r.sword.matrixWorld).invert().multiply(r.tk.palmR.matrixWorld); };
 function swLo(P, r, k, f, key, dt) { let w = sm(0, 0.25, k); if (!SW_POP && key) { w = P[key] = Math.min(w, (P[key] || 0) + dt * 6); }   // 12-13 07:00: and takes hold no faster than in a sixth of a second (a strike's weight rises 0 → 0.37 in its first frame: the scythe's Judgement threw the left hand 31 m/s)
-  const B = !SW_POP && w < 0.999 ? swBones(P, r) : null; if (B) for (const [o, q, p] of B) { q.copy(o.quaternion); p.copy(o.position); } f(k);
+  const B = !SW_POP && w < 0.999 ? swBones(P, r) : null, sg = SKGRIP && B && P === player && (P.st === 's1' || P.st === 's3') && r.sword && r.tk.palmR; if (sg) palmOnSword(r, _sgA); if (B) for (const [o, q, p] of B) { q.copy(o.quaternion); p.copy(o.position); } f(k); if (sg) palmOnSword(r, _sgB);
   if (B) { for (const [o, q, p] of B) { o.quaternion.slerp(_swqa.copy(q), 1 - w); o.position.lerp(p, 1 - w); } P.model.updateMatrixWorld(true);
+    if (sg) { _sgA.decompose(_sgp, _sgq, _sgs); _sgB.decompose(_sgp2, _sgq2, _sgs2); _sgA.compose(_sgp.lerp(_sgp2, w), _sgq.slerp(_sgq2, w), _sgs.lerp(_sgs2, w)); P._setWorld(r.tk.palmR, _sgA.premultiply(r.sword.matrixWorld)); P.model.updateMatrixWorld(true); }
     // 12-13 12:40 (K10): the hand (palm, on its own IK chain from the collarbone) and the arm were each eased on their own, and for the first frames of a strike the forearm
     // ended 10-33 cm from the hand on the hilt (the wrist torn open). The arm now reaches for where the eased hand is, the elbow kept on the side it bends to.
     armsToPalms(P, r); P.model.updateMatrixWorld(true); } }
@@ -1594,7 +1600,7 @@ class Actor {
     const stS = SWAP_POP || !this.stL ? stN : this.stL, stOn = !!stS && stS === stN && !th && !sv && r.tk && r.tk.palmL && r.tk.palmR && (this === player && WPN.kind === 'dual' ? /^MG (Idle|Stop|Run|Walk)/ : /^MG (Idle|Stop)/).test(this.curName);
     this.stK = clamp((this.stK || 0) + (stOn ? dt : -dt) * 4, 0, 1); const stc = this.stK > 0.003 && !!stS && !th && (!sv || !SW_POP) && r.sword && r.tk && r.tk.palmL && r.tk.palmR;   // W2: eased in and out over a quarter second
     const gp = this === player && !(WPN.kind === 'dual' && WPN.jL) && !th && (SW_POP ? !sv && !stc : true) && r.sword && r.tk && r.tk.palmL && r.tk.armL && r.tk.upperarmL && /^MG (Idle|Run|Walk|Stop|Atk|Judge|Whirl|Leap)/.test(this.curName);
-    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (this === player && !SW_POP && r.tk) { this.root.updateMatrixWorld(true); armsToPalms(this, r, 0.003); } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
+    if (this.myD) { this.model.position.y = this.my; this.myD = 0; } if (this.myR) { this.model.rotation.y -= this.myR; this.myR = 0; } if (this === player && !SW_POP && r.tk) { this.root.updateMatrixWorld(true); if (SKGRIP && this.swOn && this._sgH && r.sword && r.tk.palmR && (this.st === 's1' || this.st === 's3')) { this._setWorld(r.tk.palmR, _sgA.multiplyMatrices(r.sword.matrixWorld, this._sgH)); this.root.updateMatrixWorld(true); } armsToPalms(this, r, 0.003); } if (!on && rk < 0.003 && !st && !th && !gp && !sv && !stc) { if (this === player) this.wrapHands(r); return; }
     if (sv) { const S = this.swS, k = sm(0, 1, this.swK); this.myR = S.yaw * k; this.model.rotation.y += this.myR; this.myD = S.drop * k; this.model.position.y = this.my - this.myD; }   // the hips turn into the cut and the body sinks onto the front leg
     this.root.updateMatrixWorld(true); this.toeRel(r.tk);
     if (r.sword) _pm1.copy(r.chest.matrixWorld).invert().multiply(r.sword.matrixWorld);            // where the sword sits relative to the chest in the animated pose
@@ -2652,7 +2658,8 @@ function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); swingPose(Pl, a, 0); }
 // The blade as it is now (the guard, or where the last cut ended), in the hero's frame: a posed move starts from here, so one cut runs into the next. And the feet.
-function swBegin(Pl) { const r = Pl.rig; if (Pl.curName !== IDLE_CLIP) Pl.play(IDLE_CLIP, true, 0.12);
+function swBegin(Pl) { const r = Pl.rig; (Pl._sgH || (Pl._sgH = new THREE.Matrix4())).copy(r.sword.matrixWorld).invert().multiply(r.tk.palmR.matrixWorld);   /* the fist on the handle as last drawn (poseApply, SKGRIP) */
+  if (Pl.curName !== IDLE_CLIP) Pl.play(IDLE_CLIP, true, 0.12);
   const ry = Pl.root.rotation.y, m = r.sword.matrixWorld.elements, F = Pl.swFrom || (Pl.swFrom = { d: V3(), x: V3(), h: V3() });
   toHero(ry, SW_V.set(m[4], m[5], m[6]).normalize(), F.d); toHero(ry, SW_V.set(m[0], m[1], m[2]).normalize(), F.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmR.matrixWorld).sub(Pl.pos), F.h);
   if (WPN.kind === 'dual' && WPN.jL) { WPN.jL.updateWorldMatrix(true, false); const mL = WPN.jL.matrixWorld.elements, L = F.L || (F.L = { d: V3(), x: V3(), h: V3() }); toHero(ry, SW_V.set(mL[4], mL[5], mL[6]).normalize(), L.d); toHero(ry, SW_V.set(mL[0], mL[1], mL[2]).normalize(), L.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmL.matrixWorld).sub(Pl.pos), L.h); } else F.L = null;   // (dual blades: where the left sword starts from)
