@@ -1,6 +1,6 @@
 // Twenty-two people out of one packed file: faces whose skin moves, eyes that turn, hands that close, hair, tailcoats and gowns, all hung on two shared skeletons.
 import * as T from 'three';
-import { paintMat } from './paint.js';
+import { paintMat, U as PU } from './paint.js';
 import { thin } from './lod.js';
 
 const ss = T.MathUtils.smoothstep, cl = T.MathUtils.clamp, V = (a = [0, 0, 0]) => new T.Vector3(...a), rnd = (a, b) => a + (b - a) * Math.random();
@@ -97,7 +97,7 @@ const FLESH = `{float kd=floor(vP+.5),ao=vK,ax=abs(vC.x);vec3 c;
   if(!gl_FrontFacing){c=vec3(.012,.0015,.002);oR=.8;}
   else if(kd==2.){vec3 d=normalize(vC);float r=acos(clamp(d.z,-1.,1.)),a=atan(d.y,d.x),fi=.5+.5*sin(a*37.+5.*sin(a*5.)+r*7.),wp=.5+.5*sin(a*13.+2.*sin(a*3.));
     c=vec3(.56,.50,.43);float vn=smoothstep(.20,.0,abs(sin(a*8.+2.5*sin(r*6.+a*2.))))*smoothstep(.55,1.10,r);c=mix(c,vec3(.34,.040,.030),vn*uEy.z);c=mix(c,vec3(.46,.20,.16),smoothstep(.70,1.30,r)*(.45+.5*uEy.z));
-    vec3 ic=uIr*(.25+1.15*fi*wp+.30*fi)*mix(1.45,.5,smoothstep(.22,.46,r));c=mix(c,vec3(.030,.024,.022),smoothstep(.56,.485,r));c=mix(c,ic,smoothstep(.49,.45,r));c=mix(c,vec3(.0015),smoothstep(uEy.x+.018,uEy.x-.012,r));c*=ao;oR=mix(.24,.05,smoothstep(.56,.46,r));hgt=uEy.y*.05*max(0.,1.-r*r/.22);emi=c*.06;}
+    vec3 ic=uIr*(.25+1.15*fi*wp+.30*fi)*mix(1.45,.5,smoothstep(.22,.46,r));c=mix(c,vec3(.030,.024,.022),smoothstep(.56,.485,r));c=mix(c,ic,smoothstep(.49,.45,r));c=mix(c,vec3(.0015),smoothstep(uEy.x+.018,uEy.x-.012,r));c*=ao;oR=mix(.24,.05,smoothstep(.56,.46,r));hgt=uEy.y*.05*max(0.,1.-r*r/.22);if(uStl>3.5)c=mix(c*1.5,vec3(.86,.84,.78),smoothstep(.50,.56,r)*.8);emi=c*(uStl>3.5?.16:.06);}
   else if(kd==1.){c=pow(max(vC,vec3(0.)),vec3(2.2))*vec3(.92,.74,.55);c*=ao*(.8+.4*b1.r);c=mix(c,vec3(.10,.004,.006),.35*step(c.g*1.6,c.r));oR=.20;}
   else if(kd==3.){c=vec3(.014,.010,.009)*(.5+1.1*b1.r);c=mix(c,vec3(.10,.004,.006),smoothstep(.45,.7,b2.g)*.8);oR=.5;}
   else{vec3 t=diffuseColor.rgb;float L=dot(t,vec3(.3,.5,.2)),bk=step(3.5,kd),fz=smoothstep(.15,.5,vC.z)*(1.-bk),rd=(t.r-t.g)/max(t.r,.02);
@@ -128,6 +128,14 @@ if(uStl>.5&&bk<.5){float h0=hgt,sd=uSd,y=vC.y,x=vC.x,sx=x<0.?-1.:1.,L0=dot(c,vec
     float bud=step(.5,fract(sd*.61)),hw=mix(.46,.085,bud),lx=ax/hw,ly=y+.60-.18*(1.-bud)*ax*ax*4.*.6+.045*sx*sin(sd*5.)*ax*3.,lw=mix(.050,.085,bud)*sqrt(max(0.,1.-lx*lx))+.0,li=smoothstep(.0,.014,lw-abs(ly)-.018*(b4.r-.4));vec3 lc=mix(vec3(.20,.003,.010),vec3(.020,.004,.008),step(.55,fract(sd*.43)));pw=mix(pw,lc*(.6+.8*b4.r),li);pw=mix(pw,lc*1.5,.6*smoothstep(.055,.01,abs(ly+.05+.10*ax))*smoothstep(hw*.6,hw,ax)*smoothstep(hw+.26,hw,ax)*step(0.,x*sin(sd*9.))*smoothstep(.3,.6,b4.r));
     float kh=smoothstep(.25,.15,eye+.09*(b4.r-.5)),dr=0.;for(int i=0;i<3;i++){float x0=.17+.080*float(i)+.02*sin(sd+float(i)),en=-.30-.75*fract(sd*1.3+float(i)*.37+.3*sx);dr=max(dr,smoothstep(.026,.010,abs(ax-x0-.012*sin(y*13.+float(i)+sd)))*smoothstep(en,en+.12,y)*step(y,-.03));}pw=mix(pw,vec3(.010,.008,.011),max(kh*.97,dr*.92));
     c=mix(c*vec3(.72,.55,.46),pw,on*(1.-.92*cr)*(1.-fl));c=mix(c,vec3(.050,.016,.014),on*cr*.85);hgt+=.0009*on*(1.-fl)-.0009*cr*on+.0006*b4.r*on;oR=mix(oR,.72,on);}
+  else if(uStl>3.5){ // the moving painting: greasepaint, black round the eyes, a red grin with every tooth put in by brush
+    float fr=floor(uT*6.)*uBoil;vec2 jt=(fract(sin(vec2(fr*12.99+sd,fr*78.23+sd))*43758.55)-.5)*.022;float X=x+jt.x,Y=y+jt.y,A=abs(X);vec4 s1=tri(vO*vec3(5.,3.4,5.)+sd+jt.xyx,vON),s2=tri(vO*vec3(17.,9.,17.)+sd,vON);float gr=s1.r*.6+s2.r*.4;
+    vec3 wh=mix(vec3(.74,.70,.66),vec3(.80,.58,.52),step(.5,fract(sd*.37)));vec3 pa=wh*(.42+.95*gr);pa=mix(pa,vec3(.30,.16,.30)*(.5+gr),smoothstep(.52,.66,s1.g)*.65);pa=mix(pa,vec3(.80,.10,.07)*(.45+gr),smoothstep(.27,.09,length(vec2(A-.40,(Y+.33)*1.2))+.14*(s2.r-.5))*.85);
+    float ey=length(vec2(A-.25,(Y-.01)*1.15))+.09*(gr-.5);pa=mix(pa,vec3(.020,.010,.014)*(.5+1.6*gr),smoothstep(.255,.165,ey));pa=mix(pa,vec3(.02,.01,.012),smoothstep(.030,.012,abs(Y-.27-.10*A+.35*(A-.25)*(A-.25)))*smoothstep(.06,.12,A)*smoothstep(.52,.40,A));
+    float w=.40+.10*sin(sd*3.),cv=Y+.60-.62*max(0.,A-.10)*max(0.,A-.10)-.05*X*sin(sd*5.),u=clamp(A/w,0.,1.),th=.052*sqrt(1.-u*u)+.004,lp=smoothstep(.060,.040,abs(cv)-th+.030*(gr-.5))*step(A,w+.05),ti=smoothstep(.012,.0,abs(cv)-th*.95)*step(A,w*.97);
+    pa=mix(pa,vec3(.62,.020,.022)*(.35+1.1*gr),lp);float tq=X/w*7.5;pa=mix(pa,mix(vec3(.78,.70,.48)*(.6+.6*gr),vec3(.03,.004,.006),max(smoothstep(.34,.48,abs(fract(tq)-.5)),smoothstep(.010,.004,abs(cv)))),ti);pa=mix(pa,vec3(.62,.03,.03)*(.4+gr),smoothstep(.10,.02,abs(cv+.02))*smoothstep(w,w+.05,A)*smoothstep(w+.20,w+.05,A)*smoothstep(.45,.62,s2.r)*.9);
+    pa=mix(pa,vec3(.022,.010,.014),smoothstep(.55,.72,s2.g)*smoothstep(.60,.75,length(vec2(x,(y+.35)*.8)))*.5);
+    c=mix(c*vec3(1.1,.8,.72)*(.5+gr),pa,smoothstep(-.12,.14,vC.z));hgt+=.0009*gr;oR=.42+.22*gr;}
   else{ // wet oil, wiped with the hand
     float dx=sin(sd*7.)>0.?1.:-1.,X=x*dx,fw=.35*sin(X*3.+sd)+.25*X,wp=smoothstep(-.20,.25,X+.12*sin(y*6.+sd))*fz;vec2 bu=vec2(X*.16+sd,(y+fw*.35)*1.15);float gr=smoothstep(.30,.72,texture2D(uBr,bu).r),st=smoothstep(.36,.66,texture2D(uBr,bu*vec2(.7,.42)+.31).g),fi=texture2D(uBr,bu*vec2(1.,5.)).r;
     vec3 q=vec3(0.);for(int i=0;i<9;i++)q+=texture2D(map,vMapUv+vec2(.10*dx,.02)*(float(i)/8.-.1)*wp).rgb;q/=9.;float l=dot(q*uTa,vec3(.3,.5,.2)),sh=l+.34*(gr-.5)+.22*(st-.5)+.06*(fi-.5);
@@ -137,9 +145,10 @@ if(uStl>.5&&bk<.5){float h0=hgt,sd=uSd,y=vC.y,x=vC.x,sx=x<0.?-1.:1.,L0=dot(c,vec
     float ex=X-.25,e2=length(vec2(max(0.,abs(ex-.12)-.16),(y+.02+.30*ex)*1.6)),e3=length(vec2(X+.25,y));pa=mix(pa,vec3(.012,.008,.016),smoothstep(.17,.09,e2+.10*(gr-.5))*.97);pa=mix(pa,vec3(.10,.025,.045),smoothstep(.26,.12,e3)*.7);
     c=mix(c,pa,fz*.96);c=mix(c,c*vec3(.85,.62,.52),1.-fz);hgt+=(.0014*gr+.0003*fi)*fz;oR=.30+.24*gr;}
   hgt=mix(h0,hgt,smoothstep(.0050,.0012,length(fwidth(vO))));}
+    if(uStl>3.5&&bk>.5){vec4 s1=tri(vO*vec3(4.,3.,4.)+uSd,vON),s2=tri(vO*13.+uSd,vON);float gr=s1.r*.6+s2.r*.4;c=max(vec3(0.),mix(vec3(dot(c,vec3(.33))),c,1.25))*(.42+1.15*gr);c=mix(c,vec3(.32,.14,.26)*(.5+gr),smoothstep(.55,.68,s1.g)*.5);}
     c*=mix(vec3(.24,.16,.15),vec3(1.),ao);c*=1.-.62*uHt*smoothstep(.02,.40,vC.y)*smoothstep(-.2,.3,vC.z);}
   diffuseColor.rgb=c;if(kd!=2.||uGore>.55){${GORE}}}`;
-const STYLE = `uniform float uStl,uSd;
+const STYLE = `uniform float uSd;
 vec2 cell(vec2 p){vec2 i=floor(p),f=p-i;float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5)*.9;float d=length(g+h-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return vec2(a,b-a);}
 `;
 const TURN = 'vP=aV.y;vK=aC.w;vC=aC.xyz*4.;if(aV.y>1.5&&aV.y<2.5){vec2 g=position.x>0.?uGz.xy:uGz.zw;float a=cos(g.x),b=sin(g.x),x=vC.x*a-vC.z*b,z=vC.x*b+vC.z*a,p=cos(g.y),q=sin(g.y);vC=vec3(x,vC.y*p-z*q,vC.y*q+z*p);}';
@@ -147,7 +156,7 @@ const KIND = { plain: 0, smile: 1, sewn: 2, lidless: 3, twin: 4, hollow: 5 }, li
 // o: tint [r,g,b], tint2 for the other half, sat, socket, iris colour, glove colour, where the glove begins (metres from the middle), burn.
 function skinMaterial(i, U, o = {}) {
   const f = K.folk[i], k = f.kind, u = { ...U, uKi: one(KIND[k]), uTa: one(V(o.tint || [1, 1, 1])), uTb: one(V(o.tint2 || o.tint || [1, 1, 1])), uSa: one(o.sat ?? .82), uSo: one(o.socket ?? { lidless: .9, hollow: 1.1 }[k] ?? .6), uIr: one(lin(o.iris || '#4a3a22')), uEy: one(new T.Vector3(k == 'lidless' ? .085 : .17, f.er, k == 'lidless' ? .95 : .45)), uGl: one(lin(o.glove || '#0b0a0c')), uGt: one(o.glove ? o.top ?? 0 : 9), uGw: one(f.sex == 'lady' ? .43 : .505), uBn: one(o.burn || 0), uHt: one(o.brim || 0), uBd: one(o.beard || 0), uSd: one(i * 1.37 + .4), uBc: one(lin(o.brow || f.hair || '#1a1412')) };
-  return paintMat({ map: SK[f.skin], s: 2.4, streak: .02, fleck: 0, rough: .5, relief: .015, side: T.DoubleSide, lit: LIT, uni: u, vhead: `attribute vec4 aC;attribute vec2 aV;${MOVED}uniform vec4 uGz;varying vec3 vC;varying float vK;flat varying float vP;`, vert: MOVE() + TURN, head: STYLE + 'varying vec3 vC;varying float vK;flat varying float vP;uniform vec3 uTa,uTb,uIr,uEy,uGl,uBc;uniform float uKi,uSa,uSo,uGore,uCut,uNk,uGt,uGw,uBn,uVeil,uHt,uBd;', body: FLESH });
+  return paintMat({ map: SK[f.skin], s: 2.4, streak: .02, fleck: 0, rough: .5, relief: .015, own: 1, side: T.DoubleSide, lit: LIT, uni: u, vhead: `attribute vec4 aC;attribute vec2 aV;${MOVED}uniform vec4 uGz;varying vec3 vC;varying float vK;flat varying float vP;`, vert: MOVE() + TURN, head: STYLE + 'varying vec3 vC;varying float vK;flat varying float vP;uniform vec3 uTa,uTb,uIr,uEy,uGl,uBc;uniform float uKi,uSa,uSo,uGore,uCut,uNk,uGt,uGw,uBn,uVeil,uHt,uBd;', body: FLESH });
 }
 // Two lobes of light along each strand, one pale and one in the hair's own colour, shifted towards the tips.
 const LITH = `vec3 hT=vec3(0.,1.,0.);float hS=0.;void RE_Direct_Hair(const in IncidentLight l,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 cc,const in PhysicalMaterial m,inout ReflectedLight r){float nl=dot(n,l.direction),d=clamp((nl+.30)/1.30,0.,1.);vec3 h=normalize(l.direction+v);float a=dot(hT,h)+hS,s=sqrt(max(0.,1.-a*a)),b=a+.16,t=sqrt(max(0.,1.-b*b));r.directDiffuse+=d*l.color*BRDF_Lambert(m.diffuseColor)*.9;float k=clamp(nl*3.+.6,0.,1.);r.directSpecular+=k*l.color*(vec3(.034)*pow(s,120.)+m.diffuseColor*.30*pow(t,26.));}
@@ -206,6 +215,7 @@ export class Face {
       if ((this.syt -= dt) < 0) { const p = Math.random(); this.syt = rnd(.09, .21); s[0] = p < .16 ? .02 : rnd(.10, .46); s[1] = p > .16 && p < .40 ? rnd(.35, .85) : 0; s[2] = p > .62 ? rnd(.15, .55) : 0; s[3] = p < .16 ? rnd(.3, .7) : 0; }
       const w = this.say; G[JAW] = G[JAW] * (1 - w) + s[0] * w * this.lim; G[PUC] = s[1] * w * (this.lim < 1 ? .25 : 1); G[STR] += s[2] * w * .8; G[PRS] = s[3] * w; G[PRT] = Math.max(G[PRT] * (1 - w), .22 * w); G[BUP] += .20 * w * Math.max(0, Math.sin(r * 1.7) * Math.sin(r * .9)); G[BIN] += .18 * w * Math.max(0, Math.sin(r * 1.1 + 2));
     }
+    if (PU.uStl.value == 4) { const q = k == 'sewn' ? .3 : 1; G[SMI] += .42 * q; G[STR] += .35 * q; G[SNA] += .16 * q; G[WIDE] += .55; } // nobody in the painting can stop smiling
     G[BIN] += .10 * Math.max(0, Math.sin(r * .31)) ; G[BDN] += .10 * Math.max(0, Math.sin(r * .23 + 1)); G[PRS] += .12 * Math.max(0, Math.sin(r * .41 + 3) - .6) * (o < .1 ? 1 : 0);
     for (const m in this.mood) G[m] += this.mood[m];
     for (let i = 2; i < 16; i++) E[i] += (G[i] - E[i]) * (1 - Math.exp(-dt * (i == JAW || i > 9 ? 17 : 6)));

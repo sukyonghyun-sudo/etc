@@ -13,7 +13,7 @@ export class Lens {
     this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc = new T.Scene().add(this.q);
     const f = v => ({ value: v });
     this.u = { a: f(null), b: f(null), c0: f(null), dp: f(null), br: U.uBr, t: U.uT, px: f(new T.Vector2()), iP: f(new T.Matrix4()), Pm: f(new T.Matrix4()), cW: f(new T.Matrix4()), cP: f(new T.Vector3()), lp: f(Array.from({ length: NL }, () => new T.Vector3())), lc: f(Array.from({ length: NL }, () => new T.Vector3())),
-      dark: f(0), gore: f(0), lid: f(0), fade: f(0), dof: f(0), foc: f(2), rush: f(0), fear: f(0), burn: f(0), expo: f(1), up: f(0), hi: f(1), sz: f(new T.Vector2()) };
+      dark: f(0), gore: f(0), lid: f(0), fade: f(0), dof: f(0), foc: f(2), rush: f(0), fear: f(0), burn: f(0), expo: f(1), sty: U.uStl, up: f(0), hi: f(1), sz: f(new T.Vector2()) };
     const M = (f, d = {}) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: HEAD + f, uniforms: this.u, depthTest: false, depthWrite: false, defines: d });
     // Half resolution: rgb is what a polished floor reflects, a is how much open air touches this point.
     this.mG = M(`uniform float hi;void main(){vec3 p=vp(v);float d=-p.z;if(d>70.){gl_FragColor=vec4(0.,0.,0.,1.);return;}
@@ -32,7 +32,7 @@ export class Lens {
     this.mP = M(`vec3 S(vec2 o){vec3 c=min(texture2D(a,v+o*px).rgb,vec3(14.));float m=max(c.r,max(c.g,c.b)),k=clamp(m-.55,0.,.9);k=k*k/1.8;c*=max(k,m-1.)/max(m,1e-4);return c/(1.+.25*max(c.r,max(c.g,c.b)));}void main(){gl_FragColor=vec4((S(vec2(-1.,-1.))+S(vec2(1.,-1.))+S(vec2(-1.,1.))+S(vec2(1.,1.)))*.25,1.);}`);
     this.mD = M(`void main(){vec3 c=texture2D(a,v).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i%2==0?-1.:1.);c+=texture2D(a,v+o*px).rgb*2.+texture2D(a,v+vec2(o.x*2.*float(i%2==0),0.)*px+vec2(0.,o.x*2.*float(i%2))*px).rgb;}gl_FragColor=vec4(c/16.,1.);}`);
     this.mU = M(`void main(){vec3 c=texture2D(a,v).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i%2==0?-1.:1.);c+=texture2D(a,v+o*px).rgb;c+=2.*texture2D(a,v+(i<2?vec2(o.y,0.):vec2(0.,o.y))*px).rgb;}gl_FragColor=vec4(c/16.*.85+texture2D(b,v).rgb,1.);}`);
-    this.mF = M(`uniform sampler2D gl;uniform vec3 lp[${NL}],lc[${NL}];uniform float dark,gore,lid,fade,dof,foc,rush,fear,burn,expo;
+    this.mF = M(`uniform sampler2D gl;uniform vec3 lp[${NL}],lc[${NL}];uniform float dark,gore,lid,fade,dof,foc,rush,fear,burn,expo,sty;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       float coc(float z){return clamp(abs(1./z-1./foc)*foc*.9-.05,0.,1.);}
       void main(){vec2 e=v-.5;float rr=dot(e,e);vec2 uv=v;
@@ -41,7 +41,9 @@ export class Lens {
         vec2 ca=e*rr*(.006+.016*fear+.02*gore);
         if(dof>.01){float j=h1(gl_FragCoord.xy)*6.283,k0=coc(z)*dof;vec3 s=texture2D(a,uv).rgb;float W=1.;vec2 R=vec2(px.y/px.x>0.?px.x/px.y:1.,1.)*.021;for(int i=0;i<18;i++){float q=sqrt((float(i)+.5)/18.),an=float(i)*2.4+j;vec2 u=uv+vec2(cos(an),sin(an))*R*q*max(k0,.0);float zi=-vp(u).z,w=zi<z-.25?coc(zi)*dof:1.;vec3 x=min(texture2D(a,u).rgb,vec3(9.));w*=1.+.35*max(0.,max(x.r,x.g)-1.);s+=x*w;W+=w;}c=s/W;}
         else if(rush>.01){vec3 s=vec3(0.);float j=h1(gl_FragCoord.xy);for(int i=0;i<9;i++)s+=min(texture2D(a,uv-e*rush*.16*rr*4.*(float(i)+j)/9.).rgb,vec3(8.));c=s/9.;}
+        else if(sty>3.5){float bv=99.;c=vec3(0.);for(int q=0;q<4;q++){vec2 g=vec2(q<2?-1.:1.,q%2==0?-1.:1.)*px*1.15;vec3 m=vec3(0.),s=vec3(0.);for(int i=0;i<4;i++){vec3 x=min(texture2D(a,uv+g*vec2(i==1||i==3?2.6:.4,i>1?2.6:.4)).rgb,vec3(8.));m+=x;s+=x*x;}m*=.25;s=abs(s*.25-m*m);float w=s.r+s.g+s.b;if(w<bv){bv=w;c=m;}}}
         else{c=vec3(texture2D(a,uv+ca).r,texture2D(a,uv).g,texture2D(a,uv-ca).b);}
+        if(sty>3.5){vec2 o=px*1.6;float zx=vp(uv+vec2(o.x,0.)).z+vp(uv-vec2(o.x,0.)).z+2.*z,zy=vp(uv+vec2(0.,o.y)).z+vp(uv-vec2(0.,o.y)).z+2.*z;c*=1.-.86*smoothstep(.018,.075,(abs(zx)+abs(zy))/z)*smoothstep(14.,5.,z);}
         vec4 g=texture2D(b,uv);float l0=dot(c,vec3(.3,.5,.2)),ao=mix(g.a,1.,smoothstep(.5,2.2,l0));c*=mix(vec3(1.),mix(vec3(.10,.045,.035),vec3(1.),ao),.92)*mix(1.,ao,.25);c+=g.rgb*mix(1.,ao,.6);
         // Candle haze: the light a ray gathers on its way past each flame.
         vec3 D=mat3(cW)*(P/max(length(P),1e-4));float L=min(length(P),42.);vec3 hz=vec3(0.);vec4 sm=texture2D(br,v*vec2(.55,.35)+vec2(t*.004+cP.x*.01,-t*.007+cP.z*.01));
@@ -49,14 +51,14 @@ export class Lens {
         float hy=cP.y+D.y*min(L,10.);c+=hz*(.55+.9*sm.g)*(1.+.8*smoothstep(3.,0.,hy));
         c+=burn*vec3(1.6,.42,.08)*.11*(.4+sm.g)*smoothstep(4.,30.,L);
         c+=texture2D(gl,uv).rgb*(.62+.5*burn);
-        c*=expo;float m=max(c.r,max(c.g,c.b));{float k=max(0.,m-.42);c*=mix((m-k+k/(1.+1.25*k))/max(m,1e-4),1.,smoothstep(3.5,9.,m));}c=mix(c,vec3(m),smoothstep(1.2,7.,m)*.5);
+        c*=expo;if(sty>3.5)c*=mix(vec3(.88,1.02,1.36),vec3(1.),dark);float m=max(c.r,max(c.g,c.b));{float k=max(0.,m-.42);c*=mix((m-k+k/(1.+1.25*k))/max(m,1e-4),1.,smoothstep(3.5,9.,m));}c=mix(c,vec3(m),smoothstep(1.2,7.,m)*.5);
         float l=dot(c,vec3(.25,.6,.15));
         {vec3 n=vec3(.30,.46,.78)*(l*1.9+.004)+vec3(0.);{float rd=max(0.,c.r-max(c.g,c.b)*1.6);n=mix(n,vec3(min(c.r,1.6)*.75,.0,.004),smoothstep(.0,.35,rd)*.85);}c=mix(c,n*(1.-.55*smoothstep(.08,.5,rr)),dark);}
         c=aces(c*.92);l=dot(c,vec3(.25,.6,.15));
-        c=mix(c,c*vec3(.84,.96,1.10)+vec3(.0,.002,.006),1.-smoothstep(0.,.32,l));c*=mix(vec3(1.),vec3(1.05,1.,.90),smoothstep(.25,.9,l));c=mix(vec3(l),c,1.06);
+        c=mix(c,c*vec3(.84,.96,1.10)+vec3(.0,.002,.006),1.-smoothstep(0.,.32,l));c*=mix(vec3(1.),vec3(1.05,1.,.90),smoothstep(.25,.9,l));{float hi=max(c.r,max(c.g,c.b)),q=(hi-min(c.r,min(c.g,c.b)))/max(hi,1e-3);c=mix(vec3(l),c,sty>3.5?mix(mix(.45,1.45,smoothstep(.30,.72,q)),1.,dark):1.06);}
         c=mix(c,c*vec3(1.12,.74,.70),fear*smoothstep(.05,.45,rr));
         c=pow(max(c,0.),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.28);
-        c*=1.-(.62+.3*fear)*smoothstep(.12,.62,rr)*(1.-.8*smoothstep(.62,.95,max(c.r,max(c.g,c.b))));
+        c*=1.-((sty>3.5?.34:.62)+.3*fear)*smoothstep(.12,.62,rr)*(1.-.8*smoothstep(.62,.95,max(c.r,max(c.g,c.b))));
         if(gore>.01){float th=smoothstep(.03,-.35,gh-.62*gore+.05),sp=pow(max(0.,texture2D(br,v*vec2(.8,.35)+vec2(.006,.05*gore+.01)).g-bg.g+.02)*9.,2.);c=mix(c,mix(c*vec3(.62,.03,.03),vec3(.085,.0,.003),.35+.6*th)+vec3(.5,.22,.2)*clamp(sp,0.,.5)*(1.-th),gm);}
         {float y=abs(v.y-.5-.05*cos(e.x*3.))*2.,k=1.-lid*1.25+.10*cos(e.x*2.4)*step(.001,lid);c*=lid<.001?1.:smoothstep(k+.10,k-.16,y);}
         c*=1.-fade;gl_FragColor=vec4(c,1.);}`);
