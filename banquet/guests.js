@@ -118,11 +118,16 @@ export class Lord extends Guest {
 export class Shade extends Guest {
   constructor() {
     const o = { tint: [.80, .78, .74], sat: .5, socket: 1.1, iris: '#a7b6ba', glove: '#17110e', top: 0, bald: 1 }; super(12, o); this.look0 = o; this.hang(make.suit(12, this.U, { coat: ['#19181e', '#08080b'], tie: TIE.black, vest: VEST.black, stain: 1 })); this.sh.visible = false; this.gore.value = .5;
-    const f = folk(12), h = headForm(12); this.cloth = shroud(h, this.gore); this.wear.add(this.cloth); this.U.uVeil.value = 1; this.hats = {}; for (const k of ['tall', 'bowl']) this.wear.add(this.hats[k] = hatFor(k, f.ring, .075));
-    // Hair tells no colour in the dark.
-    const q = folk(2), [g, m] = make.hair(2, { ...this.U, uCut: one(0) }, '#241b17', '#241b17', [0]), l = this.hats.long = new T.Mesh(g, m), k = 1.045 / q.S; l.scale.setScalar(k); l.position.set(...q.org).multiplyScalar(-k); l.position.y += .02; l.castShadow = true; this.wear.add(l); this.fist(true, true);
+    const f = folk(12), h = headForm(12); this.cloth = shroud(h, this.gore); this.wear.add(this.cloth); this.U.uVeil.value = 1; this.fist(true, true);
+    // Whoever he is tonight, he is the same black shape: no hat, no hair, no colour. Light only catches his edge from behind; the linen shows once he is near enough to touch.
+    this.far = { value: new T.Vector2(1.25, 2.9) }; this.rim = { value: new T.Color(.17, .23, .36) }; this.o.traverse(m => { if (m.isMesh) shadowed(m.material, this.far, this.rim); });
   }
-  show(hat) { for (const k in this.hats) this.hats[k].visible = k == hat; }
+}
+// Turns a finished material into a silhouette between two distances from the eye.
+function shadowed(m, far, rim) {
+  if (!m.onBeforeCompile || m.userData.shadowed) return; m.userData.shadowed = 1; const f = m.onBeforeCompile, k = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => (k?.() ?? '') + 'shadowed';
+  m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uFar = far; sh.uniforms.uRim = rim; sh.fragmentShader = 'uniform vec2 uFar;uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{float q=smoothstep(uFar.x,uFar.y,length(vViewPosition)),e;vec3 sn=normalize(vNormal)*faceDirection;e=max(0.,dot(sn,normalize(vec3(-.42,.62,-.66))));outgoingLight=mix(outgoingLight,min(outgoingLight*.035,vec3(.02))+uRim*(e*e*3.+.05*pow(1.-abs(dot(sn,normalize(vViewPosition))),3.)),q);}
+#include <opaque_fragment>`); };
 }
 // Jewels. On a bare neck they lie on the skin; over a high collar, on the cloth. `r(a, y)`: how far out the skin is; `f(x, y)`: how far forward the cloth.
 const strand = (r, n, w, y, sag) => Array.from({ length: n }, (_, k) => { const a = k / n * 6.283, h = y - sag * (.5 + .5 * Math.cos(a)) ** 2 + .008 * (.5 - .5 * Math.cos(a)), [q, z] = r(a, h); return new T.SphereGeometry(w, 9, 7).translate(Math.sin(a) * (q + w * .75), h, z + Math.cos(a) * (q + w * .75)); });

@@ -8,7 +8,7 @@ import { buildGuests } from './guests.js';
 import { loadPeople } from './people.js';
 import { BEAT, setJoints } from './motion.js';
 import { Prints } from './detail.js';
-import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, TWO, FRAMED, CAUGHT, nth, tag } from './story.js';
+import { FOLK, INSIDE, SIGNS, THINGS, SOULS, PAINTED, BELL, MOTIVES, ACTS, END, LAST, TASK, TWO, FRAMED, CAUGHT, nth, tag } from './story.js';
 import { opening, hunted, burning, framed, lastWaltz, ending, showLetter, readT } from './film.js';
 import * as UI from './ui.js';
 import { start as startHunt, update as hunt, mash, LEVEL } from './hunt.js';
@@ -51,17 +51,19 @@ fg.setAttribute('position', new T.BufferAttribute(fpos, 3)); fg.setAttribute('co
 let H, G, X, SET, shards = [], st, READY = false;
 const me = { lord: true, x: 0, z: 17.5, y: 0, yaw: 0, pitch: 0, sp: 0 };
 const nm = i => G[i].name;
+// Another night, another man, for another reason: never the same two times running.
+function another(L, D) { const [k, m] = UI.store.get('last') || []; let c, n = 0; do c = makeCase(L, D); while ((c.killer == k || c.motive == m) && ++n < 60); return c; }
 // `S0`: a night kept from before, or nothing for a new one.
 function reset(S0) {
-  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: NIGHT[0], t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0 }; music.rate = 1; music.tense = 0; music.fire = 0;
+  st = { mode: 'title', got: 0, sus: 0, phase: 'dance', left: NIGHT[0], t: st?.t || 0, dt: 0, ts: 1, tr: 0, tv: 0, decay: 0, melt: 0, gone: 0, end: 0, dead: 0, wrong: 0, dark: 0, gore: 0, blood: 0, near: null, mark: {}, know: {}, hear: [], past: [], ev: [], ws: [], claims: {}, bodies: 0, mob: null, mad: 0, evt: null, evk: 0, nextE: 13, deck: [], flash: 0, fi: 0, creep: 0, fov: 0, nk: 0, docs: [], fire: 0, act: 0, wounds: 0, hunt: null, fight: null, shake: 0, black: 0, air: 1, lit: 1, time: 0, hold: false, sus0: 0, seen: [], sight: null }; music.rate = 1; music.tense = 0; music.fire = 0;
   Object.assign(me, { x: 0, y: 0, z: 18.2, yaw: 0, pitch: .02, sp: 0 }); G?.forEach(g => { if (g.mask) g.mask.fx.open.value = g.mask.fx.sw.value = g.mask.fx.grin.value = 0; g.up = 1; g.crouch = 0; g.aim = null; g.jolt = 0; g.r_ = 0; }); shards.forEach(s => { s.on = true; s.o.visible = true; }); UI.skulls(0); UI.refresh(); $('nb').classList.remove('new');
   $('hud').classList.remove('lit'); for (const k of ['fade', 'lid', 'dof', 'rush', 'fear', 'burn', 'gore']) P.u[k].value = 0; S.fog.color.set('#0b0c14'); if (SET) { SET.shut.o.visible = false; SET.fire.set(0); SET.lustre.reset(); SET.dawn.set(0); HD.bl.value = 0; } for (const i of ['talk', 'book', 'doc', 'say', 'big', 'card', 'fin']) $(i).classList.add('off'); prompt(''); $('eye').classList.remove('on'); $('dead').textContent = ''; if (!X) return;
   X.reset(); PR.reset(); for (const g of G) g.wet = null; me.wet = null; X.fig.wet = null; G.you.o.visible = false; $('hud').classList.remove('cine'); music.level(); const L = G.filter(g => g.lord && !g.beast).map(g => ({ id: g.i, name: g.name, traits: g.id, dancing: g.dancing })), D = G.filter(g => !g.lord).map(g => ({ id: g.i, name: g.name }));
-  const first = D.pop(); const g0 = G[first.id]; if (g0.f0) g0.f = g0.f0; st.c = S0?.c ?? makeCase(L, D); st.c.P[first.id] ??= {}; st.killer = G[st.c.killer]; X.cloak(st.killer, st.c.P[st.c.killer].hand); X.killerId = st.killer.id; st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
+  const first = D.pop(); const g0 = G[first.id]; if (g0.f0) g0.f = g0.f0; st.c = S0?.c ?? another(L, D); st.c.P[first.id] ??= {}; st.killer = G[st.c.killer]; X.cloak(st.killer, st.c.P[st.c.killer].hand); X.killerId = st.killer.id; st.first = G[first.id]; for (const g of G) if (g.cup) { g.hand = st.c.P[g.i].hand; g.grab(); }
   if (S0) restore(S0);
 }
 // The night as it stood when the candles were last lit.
-const KEEP = ['got', 'left', 'dead', 'wrong', 'mark', 'know', 'hear', 'past', 'ev', 'ws', 'claims', 'bodies', 'docs', 'fire', 'act', 'wounds', 'time', 'recalled', 'spared', 'sus', 'asked', 'read', 'hw', 'taught', 'framed', 'tip'];
+const KEEP = ['got', 'left', 'dead', 'wrong', 'mark', 'know', 'hear', 'past', 'ev', 'ws', 'claims', 'bodies', 'docs', 'fire', 'act', 'wounds', 'time', 'recalled', 'spared', 'sus', 'asked', 'read', 'hw', 'taught', 'framed', 'tip', 'seen'];
 function save() { if (st.mode != 'play' || st.phase != 'dance' || st.hunt || st.fight || st.dead >= MAXD) return; const o = { v: 1, c: { ...st.c, name: undefined }, me: [me.x, me.z, me.yaw], on: shards.map(s => s.on), down: SET.lustre.down, B: G.filter(g => g.dead).map(g => [g.i, g.style, g.spot.x, g.spot.z, g.spot.r, g.seen ? 1 : 0, g.ev, g.spot.y0 ?? null]) }; for (const k of KEEP) o[k] = st[k]; UI.store.set('night', o); }
 const forget = () => UI.store.set('night', null), kept = () => { const o = UI.store.get('night'); return o?.v == 1 ? o : null; };
 function restore(o) {
@@ -143,6 +145,7 @@ function ask(g, line) {
     st.claims[g.i] = 1; hint('word', '함께 있었다는 말은 상대에게도 물어보아야 한다. 두 사람의 말이 어긋나면 한쪽이 거짓말하는 것이다.'); ask(g, q.claim == null ? '“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”' : `“${josa(nm(q.claim), '과', '와')} 함께 있었소. 한순간도 떨어지지 않았지.”`);
   }, was('a')], ['다른 손님에 대해 아는 것이 있습니까?', () => { A.b = 1; learn('hear', `${g.name}의 말. ${q.gossip.note}`); ask(g, `“${q.gossip.say}”`); }, was('b')]];
   ops.push(['스무 해 전 그 밤에 무엇을 했습니까?', () => { A.c = 1; learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }, was('c')]);
+  if (st.recalled) ops.unshift(['그날 밤 그 문 안에 제가 있었습니다.', () => { A.e = 1; ask(g, `“${INSIDE[g.name]}”`); }, was('e')]);
   for (const i in st.claims) if (g.lord && st.c.P[i].claim == g.i) ops.unshift([`${josa(nm(i), '은', '는')} 당신과 있었다던데요.`, () => { A['d' + i] = 1; const ok = q.claim == i; learn('hear', ok ? `${g.name}: ${josa(nm(i), '과', '와')} 함께 있었다고 확인` : `${g.name}: ${josa(nm(i), '을', '를')} 본 적 없다고 부인`); if (q.claim != null) st.claims[g.i] = 1; ask(g, ok ? '“그렇소. 내 바로 곁에 있었소.”' : `“${josa(nm(i), '이', '가')}? 금시초문이오. 그 시간에 나는 ${q.claim == null ? '혼자였소' : josa(nm(q.claim), '과', '와') + ' 있었소'}.”`); }, was('d' + i)]);
   ops.sort((a, b) => (a[2] == 2) - (b[2] == 2)); // what has not been asked stays on top, a contradiction to throw at him first of all
   if (g.lord) ops.push(['당신이 살인자다', () => accuse(g), 4]); ops.push(['물러난다', closeAll, 3]); menu(line, ops); UI.unread(st);
@@ -263,13 +266,26 @@ function mobCam(dt) {
 }
 function examine(g) {
   g.seen = true; st.bodies++; const e = g.ev, [t, d] = folk(g).doc; if (e) learn('ev', e[1]); hint('body', '시신은 살인자의 모습을 하나씩 알려 준다. 수첩을 펴면 그 특징에 맞는 신사가 표시된다.'); music.hit('gore'); if (!st.docs.some(q => q[0] == t)) st.docs.push([t, d]);
-  paper(t, `${d}\n${tag(Math.min(7, st.bodies - 1))}`, `${g.name}. ${STYLE[g.style]}. ${e ? e[0] : '시신에 새로운 흔적은 없다.'}`);
+  // Beside the trace of the man there is the trace of his reason: the same small rite on every body.
+  const why = SIGNS[st.c.motive][st.bodies - 2]; paper(t, `${d}\n${tag(Math.min(7, st.bodies - 1))}`, `${g.name}. ${STYLE[g.style]}. ${e ? e[0] : '시신에 새로운 흔적은 없다.'}${why ? ' ' + why : ''}`);
+}
+// Things that can be looked at: the nearest one still unseen that lies ahead. Boxes are measured to their nearest edge. [name, x, z, half width, half depth, reach, how squarely it must be faced]
+const SIGHT = [['door', 0, HZ, 1.6, 0, 1.7, .75], ['king', 0, -HZ + 2.6, 0, 0, 3.5, .85], ['pool', 0, 3.4, 0, 0, 5.3, .94], ...[-1, 1].flatMap(s => [['feast', s * 5.4, 14.6, 1.1, 2.7, 1.0, .75], ['wall', s * HX, 0, 0, HZ - 3, 1.75, .85], ...[0, 1, 2, 3].map(i => ['soul' + (i + (s > 0 ? 4 : 0)), s * 10.6, -10.5 + 7 * i, .9, 1.0, 1.35, .8])])];
+function sight(fx, fz) {
+  let b = null, bd = 9; for (const [k, a, c, w, h, R, f] of [...SIGHT, ...G.filter(g => g.beast).map((g, i) => ['gate' + i, g.o.position.x, g.o.position.z, 0, 0, 2.3, .7])]) {
+    if (st.seen.includes(k)) continue; const x = T.MathUtils.clamp(me.x, a - w, a + w) - me.x, z = T.MathUtils.clamp(me.z, c - h, c + h) - me.z, d = Math.hypot(x, z), q = (x * fx + z * fz) / (d || 1); if (d > R || q < f) continue; const e = d / R - (k == st.sight ? .2 : 0); if (e < bd) { bd = e; b = k; }
+  } return b;
+}
+const called = k => k.startsWith('soul') ? [SOULS[+k[4]][0] + '의 초상화', `${SOULS[+k[4]][0]}, ${SOULS[+k[4]][1]}\n${PAINTED[0]}`] : THINGS[k];
+function look(k) {
+  st.sight = null; st.seen.push(k); const [t, d] = called(k), n = st.seen.filter(q => q.startsWith('soul')).length; if (k.startsWith('gate')) st.after = () => { for (const q of [.25, .85, 1.45]) music.thud(music.ac.currentTime + q, .5, 260); };
+  paper(t, d, k.startsWith('soul') ? PAINTED[n == 8 ? 2 : 1] : '');
 }
 // A paper held up to the lantern. The world waits.
 function paper(t, d, foot = '') { document.exitPointerLock?.(); mv.x = mv.y = 0; for (const k in K) K[k] = 0; st.doc = 1; $('dt').textContent = t; $('dd').textContent = ''; for (const l of d.split('\n')) { const p = document.createElement('p'), m = /^(하나|둘|셋|넷)\. (.+)$/.exec(l); if (m) { const b = document.createElement('b'); b.textContent = m[1]; p.append(b, m[2]); p.className = 'i'; } else p.textContent = l; $('dd').append(p); } $('df').textContent = foot; document.documentElement.classList.add('talking'); $('doc').classList.remove('off'); $('doc').firstElementChild.scrollTop = 0; prompt(''); $('say').classList.add('off'); music.hit('paper'); }
 $('dx').onclick = () => { st.doc = 0; document.documentElement.classList.remove('talking'); $('doc').classList.add('off'); UI.unread(st); save(); if (st.after) { const f = st.after; st.after = null; return f(); } if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) return recall(); if (st.docs.length > 3 && st.mode == 'play' && !st.past.includes(TWO)) { st.past.push(TWO); say(TWO, 9000); save(); } };
 function recall() { st.recalled = 1; closeAll(); st.mode = 'recall'; st.evt = null; st.near = null; SET.recall = new Recall(C); $('hud').classList.add('cine'); prompt('건너뛰기'); }
-function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.film) return st.film.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n || st.phase == 'freeze' || st.talk || st.book) return; n.dead ? examine(n) : talk(n); }
+function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.film) return st.film.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n && !st.sight || st.phase == 'freeze' || st.talk || st.book) return; !n ? look(st.sight) : n.dead ? examine(n) : talk(n); }
 // Whoever has nothing left to ask need not wait for the music.
 const snuff = () => { closeAll(); if (st.phase == 'dance') { st.left = Math.min(st.left, .6); say('촛불을 불어 껐다. 음악도 오래가지 않을 것이다.', 2500); } };
 function book() { if (st.mode != 'play' || st.phase == 'freeze' || st.talk || st.doc) return; if (st.book) return closeAll(); st.book = true; liftAll(); prompt(''); document.exitPointerLock?.(); music.hit('paper'); UI.book(st, G); }
@@ -279,7 +295,7 @@ function rules(dt) {
   // Whoever is looked at comes before whoever is merely close; nobody behind the back is offered. The one already offered keeps a small lead, so two people side by side do not flicker.
   const near = [...alive().map(g => [g, 2.15]), ...G.filter(g => g.dead && !g.seen && g.dt > 2).map(g => [g, 3])], fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); let n = null, nd = 9;
   for (const [g, R] of near) { const q = (g.dead ? g.fx.pool : g.o).position, x = q.x - me.x, z = q.z - me.z, d = Math.hypot(x, z), c = (x * fx + z * fz) / (d || 1); if (d > R || c < .1 && d > (g.dead ? 1.3 : .6)) continue; const k = d - 1.3 * c - (g.dead ? 1.5 : 0) - (g == st.near ? .2 : 0); if (k < nd) { nd = k; n = g; } }
-  st.near = n; if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
+  st.near = n; st.sight = n || !st.bodies || st.phase != 'dance' ? null : sight(fx, fz); if (st.phase == 'dance') n ? prompt(n.dead ? '시신을 살핀다' : '말을 건다', n.name, touch ? '' : 'E') : st.sight ? prompt('살펴본다', called(st.sight)[0], touch ? '' : 'E') : prompt(''); else if (st.phase == 'warn') prompt('');
   if (!st.hunt && !(st.dead == 1 && !st.bodies && st.phase == 'dance' && st.time < 60)) st.left -= dt; const T0 = DARK - st.left; st.time += dt; if (touch && !st.taught) { st.trod = (st.trod || 0) + me.sp * dt; st.spun = (st.spun || 0) + Math.min(.2, Math.abs(me.yaw - (st.yaw0 ?? me.yaw))); st.yaw0 = me.yaw; if (st.trod > 4 && st.spun > .8) st.taught = 1; } if (!st.taught && st.time > 12.5 && st.phase == 'dance') { st.taught = 1; say(touch ? `화면 ${OPT.left ? '오른쪽' : '왼쪽'}을 끌면 걷고, ${OPT.left ? '왼쪽' : '오른쪽'}을 끌면 둘러본다.` : 'WASD로 걷고 마우스로 둘러본다. 수첩은 Q.', 6000); }
   if (st.phase == 'dance' && st.left <= 0) { save(); st.phase = 'warn'; st.left = 1.6; music.hit('warn'); big('음악이 멈춘다', 1500); }
   else if (st.phase == 'warn' && st.left <= 0) { st.phase = 'freeze'; st.left = DARK; st.done = false; st.hunted = false; st.victim = choose(); music.on = false; music.hit('stop'); big('움직이지 마', 1500); }
@@ -350,7 +366,7 @@ function director(dt) {
   // Lightning in the dark, and a step closer each time.
   st.flash *= Math.exp(-dt * 7); if (!fz) { st.fi = st.phase == 'freeze' ? st.fi : 0; st.creep = 0; } else if (st.fi < FL.length && T0 > FL[st.fi] && !st.hunted) { st.fi++; st.flash = 1; st.creep = st.dead >= 2 && !st.done || st.dead >= 3 ? 0 : [.3, .52, .7][st.fi - 1]; music.hit('thunder'); if (st.fi == 3 && st.dead > 2) music.hit('shriek'); } if (fz && T0 > 5.5) st.creep = 0;
   const slain = st.mode == 'slain' || st.mode == 'mob', warn = st.phase == 'warn'; st.mad = near(st.mad, st.mode == 'title' ? .04 : .02 + .10 * Math.min(1, st.dead / 7) + (st.evt ? .06 * st.evk : 0) + (warn ? .14 : 0) + (slain ? .10 : 0), dt * 1.2); if (CALM) { st.mad = Math.min(st.mad, .12); st.flash *= .5; }
-  { const L = 1.0 + 5 * st.flash - .35 * st.dark; H.glass.forEach((m, i) => m.emissiveIntensity = L * (.92 + .08 * Math.sin(st.t * .7 + i))); S.beam.uniforms.k.value = 1 + 5 * st.flash; }
+  { const L = 1.0 + 5 * st.flash - .35 * st.dark; H.glass.forEach((m, i) => m.emissiveIntensity = L * (.92 + .08 * Math.sin(st.t * .7 + i))); S.beam.uniforms.k.value = 1 + 5 * st.flash; X.fig.rim.value.setRGB(.17, .23, .36).multiplyScalar(1 + 4 * st.flash); }
   // Lens
   const run = Math.min(1, (me.sp || 0) / 4.6), base = st.film?.fov ? st.film.fov : st.mode == 'title' ? cam.aspect < 1 ? 52 : 36 : st.mode == 'mob' || st.mode == 'end' ? cam.aspect < 1 ? 76 : 50 : cam.aspect < 1 ? 82 : 62, tk = st.talk && st.talk.head.getWorldPosition(w1).distanceTo(cam.position), fv = tk ? T.MathUtils.clamp(2 * Math.atan((cam.aspect < 1 ? .64 : .37) / tk) * 57.3, 14, cam.aspect < 1 ? 68 : 50) : base + (warn ? 16 : fz ? -7 : 0) + (st.fight ? -16 : st.hunt?.mode == 'chase' ? 13 : 0) + 7 * run * (st.mode == 'play' ? 1 : 0) + 10 * (st.gore || 0) * (slain ? 1 : 0) + 6 * st.flash; st.fov = st.fov ? near(st.fov, fv, dt * (warn ? 1.6 : 4)) : fv; if (Math.abs(cam.fov - st.fov) > .02) { cam.fov = st.fov; cam.updateProjectionMatrix(); }
   if (st.mode == 'play') { me.lean = near(me.lean || 0, -((me.vx || 0) * Math.cos(me.yaw) - (me.vz || 0) * Math.sin(me.yaw)) * .022, dt * 6); cam.rotation.z += me.lean + st.mad * .05 * Math.sin(st.t * .43) + (warn ? .05 * Math.sin(st.t * 3) : 0); }
@@ -477,7 +493,7 @@ function mood(dt) {
 }
 const C = { snuff, S, pts, st: () => st, me, G: () => G, K, music, cam, P, say, big, learn, lose, ground, die, get X() { return X; }, get HD() { return HD; }, get SET() { return SET; }, get touch() { return touch; }, book, closeAll, canPause: () => /play|film|recall|mob/.test(st.mode) && !st.talk && !st.book && !st.doc, release() { liftAll(); for (const k in K) K[k] = 0; st.hold = false; document.exitPointerLock?.(); }, title, quality() { const w = OPT.q == 1 ? 1 : OPT.q == 2 ? .48 : null; if (w && w != q) { q = w; size(); } }, sparks: (x, y, z, n) => X.burst(x, y, z, n, 3, 1) };
 function begin(S0) {
-  reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) music.decay = 0; music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
+  reset(S0); G.forEach(g => { if (g.half) g.half.visible = true; }); pts[0].color.copy(amber); if (!S0) tickWorld(0, 1); st.noHand = 0; X.shadow.visible = false; pts[0].position.set(0, 6.6, 13.8); pts[0].i0 = 60; music.start(); if (!S0) { music.decay = 0; UI.store.set('last', [st.c.killer, st.c.motive]); } music.on = true; $('top').classList.add('off'); $('hud').classList.remove('off'); $('big').classList.add('off'); $('bar').firstChild.style.width = 0; document.activeElement?.blur(); shell();
   if (S0) { st.mode = 'play'; FULL = NIGHT[1 + actNo()]; P.u.lid.value = 1; st.open = 1; music.hit('match'); const a = [...ACTS].reverse().find(a => a.at <= st.dead); big(`${a.name} ${a.sub}`, 2600); return; }
   $('hud').classList.add('cine'); showLetter(); roll(opening(C), () => { me.pitch = -.18; say('', 1); const go = () => card(ACTS[0].name, ACTS[0].sub, ACTS[0].say); if (st0) return go(); paper(...TASK); st.after = go; }); if (st0) { st.film.skip(); st.film.k = 99; }
 }
