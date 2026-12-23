@@ -1,0 +1,18 @@
+/* R69 dual blades: the arms stay in front of him and straight, in the chain, the three skills, the run and the guard (user 12-23 13:41 '앞으로만 쭉쭉 뻗으라고', 14:01 '팔을 이딴식으로 구부리지좀 말라고').
+   node game/tools/qa/gduarms.js   behind: frames with a wrist behind the shoulder line or an elbow 8 cm behind it; bent arms: elbows under 135 degrees. The roll is not judged. */
+const { open } = require('./lib');
+const run = async ({ p, step }) => { const out = [];
+  for (const A of ['atk', 's1', 's2', 's3', 'dodge', 'run', 'idle']) {
+    await p.evaluate(() => { const P = __dbg.player, u = __dbg.ui; for (const e of __dbg.enemies.splice(0)) e.remove(); u.EQ.weapon = { ...u.EQ.weapon, v: 12 }; u.recalc(); P.maxHp = P.hp = 1e7; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.st = 'idle'; P.root.rotation.y = P.aimYaw = 0; P.combo = 0; P.mana = P.maxMana = 9999; P.mp = P.maxMp = 1e4; P.iframe = 0; for (const k in P.cds) P.cds[k] = 0; __step(90, 1 / 60); });
+    const key = (t, c) => p.evaluate(([t, c]) => window.dispatchEvent(new KeyboardEvent(t, { code: c, key: c.slice(3).toLowerCase() })), [t, c]);
+    if (A === 'run') { await key('keydown', 'KeyW'); await step(20, 1 / 60); }
+    const r = await p.evaluate(A => { const T = __dbg.THREE, P = __dbg.player, t = P.rig.tk, V = () => new T.Vector3(), N = A === 'atk' ? 170 : 75, S = {}; if (/^(s1|s2|s3|dodge)$/.test(A)) __dbg.press(A);
+      for (let i = 0; i < N; i++) { if (A === 'atk' && i % 3 === 0 && i < 120) __dbg.press('atk'); __step(1, 1 / 60); P.root.updateMatrixWorld(true); const g = b => V().setFromMatrixPosition(b.matrixWorld), sL = g(t.upperarmL), sR = g(t.upperarmR), l = sL.clone().sub(sR).setY(0).normalize(), f = l.clone().cross(new T.Vector3(0, 1, 0)), ry = P.root.rotation.y, F = new T.Vector3(Math.sin(ry), 0, Math.cos(ry)), c = sL.clone().add(sR).multiplyScalar(0.5);
+        const key = A === 'atk' ? (P.st === 'atk' ? 'atk' + (P.combo + 1) : P.st) : A + ':' + P.st, o = S[key] || (S[key] = { n: 0, w: 9, e: 9, b: 9, bad: 0, hd: 0, el: 180, nb: 0 }); o.n++;
+        let bad = 0; for (const [s, ua, fa] of [[sL, t.upperarmL, t.armL], [sR, t.upperarmR, t.armR]]) { const E = g(fa), H = g(fa.children[0]), w = H.clone().sub(s).dot(f), e = E.clone().sub(s).dot(f), b = H.clone().sub(c).dot(F); const an = E.clone().sub(s).negate().angleTo(H.clone().sub(E)) * 57.3; o.el = Math.min(o.el, an); if (an < 135) o.nb++; o.w = Math.min(o.w, w); o.e = Math.min(o.e, e); o.b = Math.min(o.b, b); const d = H.clone().sub(s), hd = Math.abs(Math.atan2(d.dot(l), d.dot(f)) * 57.3); o.hd = Math.max(o.hd, hd); if (w < 0 || e < -0.08) bad = 1; } o.bad += bad; }
+      return Object.entries(S).map(([k, o]) => `${k.padEnd(14)} n ${String(o.n).padStart(3)}  behind ${String(o.bad).padStart(3)}  wrist ${(o.w * 100).toFixed(0).padStart(4)}  elbow ${(o.e * 100).toFixed(0).padStart(4)}  facing ${(o.b * 100).toFixed(0).padStart(4)} cm  heading ${o.hd.toFixed(0)}  elbow angle min ${o.el.toFixed(0)}  bent arms ${o.nb}`).join('\n'); }, A);
+    out.push(r); if (A === 'run') await key('keyup', 'KeyW'); }
+  return out.join('\n'); };
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart', width: 420, height: 420 });
+  await p.evaluate(() => { const P = __dbg.player, u = __dbg.ui; __dbg.holdWaves(); for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); u.EQ.weapon = { ...u.INV.find(i => i && i.base === 'weapon'), v: 12 }; u.recalc(); }); await step(60, 1 / 60);
+  const t = await run({ p, step }); console.log(t); const bad = t.split('\n').filter(l => !/^dodge/.test(l) && !(/behind +0 /.test(l) && /bent arms 0$/.test(l))); console.log(bad.length || errs.length ? 'FAIL' : 'PASS', 'errors', errs.length); await b.close(); })();
