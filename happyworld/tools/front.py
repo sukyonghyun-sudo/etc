@@ -1,7 +1,7 @@
 """What stands between us and the friends' legs: python tools/front.py game/3d
-Lowers the three tall ones and copies geraniums from the street onto the low wall that tools/studio.py builds. Safe to run again."""
+Lowers the three tall ones and copies geraniums from the street onto the low wall that tools/studio.py builds. Safe to run again; then tools/pack.py."""
 import sys, json, zlib, base64, numpy as np
-D = sys.argv[1]; SPOT = dict(band=.72, chuk=.70, nugu=.72); pk = lambda b: (lambda z: base64.b64encode(z.compress(b) + z.flush()).decode())(zlib.compressobj(9, zlib.DEFLATED, -15)); un = lambda s: zlib.decompress(base64.b64decode(s), -15)
+D = sys.argv[1]; SPOT = dict(band=.72, chuk=.70, nugu=.72); pk = lambda b: (lambda z: base64.b64encode(z.compress(b) + z.flush()).decode())(zlib.compressobj(9, zlib.DEFLATED, -15)); from pack import un
 for n, y in SPOT.items(): j = json.load(open(f'{D}/{n}.json')); j['spot'][1] = y; json.dump(j, open(f'{D}/{n}.json', 'w'))
 o = json.load(open(f'{D}/soft.json')); o.setdefault('verts0', o['verts']); o.setdefault('n0', o['n']); v = np.frombuffer(un(o['v']), 'u1').reshape(-1, 12)[:o['verts0']]; i = np.frombuffer(un(o['i']), '<u4')[:o['n0']].reshape(-1, 3); p = np.frombuffer(v[:, :6].tobytes(), '<i2').reshape(-1, 3) / 32767 * 16; V_, I_, b = [v], [i], len(v)
 SRC = dict(red=((-2.35, 5.75, -3.2), 1.25), pink=((-7.0, 1.95, -.6), 1.45), small=((-5.2, .45, .4), .95))

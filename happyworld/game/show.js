@@ -6,7 +6,7 @@ const HEAT = { laugh: 0, cover: -1, sing: -1, truth: 2 }, RATING = { laugh: 2.3,
 // ---------------------------------------------------------------- things: each hangs on a spring and either is here or is not
 const HIDE = { cloth: [0, 9, 1.5], phone: [0, 7, 0] };   // the rest grow out of where they stand
 class Things {
-  constructor(parts) { this.all = {}; for (const k in parts) this.all[k] = { name: k, at: parts[k].slice(2), on: false, x: 1, v: 0, a: 0, w: 0, m: new Float32Array(16) }; }
+  constructor(parts) { this.all = {}; this.duck = 0; for (const k in parts) this.all[k] = { name: k, at: parts[k].slice(2), on: false, x: 1, v: 0, a: 0, w: 0, m: new Float32Array(16) }; }
   set(k, on) { const o = this.all[k]; if (o && o.on !== on) { o.on = on; o.v = on ? -.2 : .4; } }
   kick(k) { const o = this.all[k]; if (o) { o.w += (Math.random() < .5 ? -1 : 1) * 2.6; o.beat = .9; } if (k === 'legs') this.kick('blooms'); }
   clear() { for (const k in this.all) Object.assign(this.all[k], { on: false, x: 1, v: 0, a: 0, w: 0 }); }
@@ -14,7 +14,7 @@ class Things {
     const out = []; for (const o of Object.values(this.all)) {
       const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, f = o.name === 'phone' ? 5 : o.name === 'cloth' ? 6 : 9; for (let i = 0; i < n; i++) { o.v += (((o.on ? 0 : 1) - o.x) * f * f - 2 * .58 * f * o.v) * h; o.x += o.v * h; if (o.beat > 0) { o.beat -= h; o.w += Math.sin(t * 34 + i) * 34 * h; } if (o.name === 'phone' && ringing) o.w += Math.sin(t * 70 + i) * 46 * h; o.w += (-o.a * 90 - 5 * o.w) * h; o.a += o.w * h; }
       if (!o.on && o.x > .97) continue; const H = HIDE[o.name] || [0, 0, 0], x = clamp(o.x, -.12, 1), y = HIDE[o.name] ? 1 : 1 - x, w = HIDE[o.name] ? 1 : .55 + .45 * Math.min(1, y), a = clamp(o.a, -.4, .4) + (o.name === 'phone' ? Math.sin(t * 1.1) * .03 : o.name === 'hand' && o.on ? Math.sin(t * 2.3) * .16 : 0), c = Math.cos(a), s = Math.sin(a), up = o.name === 'phone' ? 10 : 0;   // turn about the foot, or about the cord
-      o.m.set([c * w, s * w, 0, 0, -s * y, c * y, 0, 0, 0, 0, w, 0, o.at[0] + H[0] * x + s * up, o.at[1] + H[1] * x + up - c * up, o.at[2] + H[2] * x, 1]); out.push(o);
+      o.m.set([c * w, s * w, 0, 0, -s * y, c * y, 0, 0, 0, 0, w, 0, o.at[0] + H[0] * x + s * up, o.at[1] + H[1] * x + up - c * up - (o.at[0] < -2.5 ? this.duck : 0), o.at[2] + H[2] * x, 1]); out.push(o);
     } return out;
   }
 }
@@ -25,7 +25,8 @@ export class Show {
     if (from) Object.assign(this, { heat: Math.min(from.heat, FULL - 2), used: { ...from.used }, keep: [...from.keep], flags: { ...from.flags }, rate: from.rate, picks: [...from.picks] }); else Object.assign(this, { heat: 1, used: {}, keep: [], flags: {}, rate: 3.1, picks: [] });
     this.on = true; this.over = false; this.air = false; this.ring = false; this.shot = 'wide'; this.cut = true; this.now = 0; this.until = .6; this.things.clear(); if (from) for (const k of from.things) this.things.set(k, true); this.scene(from ? from.n : 0, from); if (from) { this.air = from.air; this.queue = this.queue.slice(-1); } this.X.state(this);
   }
-  scene(n) { this.n = n; const s = this.ep.scenes[n]; this.queue = s.lines.filter(l => !l.d?.need || this.flags[l.d.need]).map(l => ({ l })); if (s.cue) this.queue.push({ cue: s.cue }); }
+  scene(n) { this.n = n; const s = this.ep.scenes[n]; this.queue = s.lines.filter(l => !l.d?.need || this.flags[l.d.need]).map(l => ({ l })); if (s.cue) this.queue.push({ cue: s.cue });
+    const said = q => q ? [...q.lines, ...(q.cue ? [...q.cue.opts.flatMap(o => o.lines), ...q.cue.none] : [])] : []; this.X.soon([...said(s), ...(this.ep.scenes[n + 1]?.lines || []), ...this.ep.fail].map(l => l.v)); }
   stop() { this.on = false; this.cue = null; this.air = false; this.ring = false; this.line = null; this.things.clear(); }
   update(dt, t) {
     if (!this.on) return []; this.now += dt; if (this.gaze && this.now > this.gaze) this.gaze = 0;
@@ -54,7 +55,7 @@ export class Show {
   }
   choose(i) {
     const c = this.cue; if (!c) return; this.cue = null; const o = c.opts[i]; let lines;
-    if (o) { const again = this.used[o.k] || 0; this.used[o.k] = again + 1; if (this.air) this.heat = clamp(this.heat + HEAT[o.k] + (again ? 1 : 0), 0, FULL); this.rate += RATING[o.k] / (1 + again * .5); this.keep.push(o.keep); if (o.flag) this.flags[o.flag] = true; this.picks.push(o.k); lines = o.lines; }
+    if (o) { const again = this.used[o.k] || 0; this.used[o.k] = again + 1; if (this.air) this.heat = clamp(this.heat + (o.heat ?? HEAT[o.k]) + (again ? 1 : 0), 0, FULL); this.rate += RATING[o.k] / (1 + again * .5); this.keep.push(o.keep); if (o.flag) this.flags[o.flag] = true; this.picks.push(o.k); lines = o.lines; }
     else { lines = c.none; if (this.air) this.heat = clamp(this.heat + 2, 0, FULL); this.rate += .2; this.picks.push(null); }
     this.queue = lines.map(l => ({ l })); this.until = this.now + .12; this.X.chosen(this); this.X.state(this);
     if (this.heat >= FULL && !c.last) { this.failed = true; this.queue.push(...this.ep.fail.map(l => ({ l }))); } else this.failed = false;
