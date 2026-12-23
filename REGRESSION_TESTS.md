@@ -83,3 +83,4 @@
 | R61 | `node game/tools/qa/gselfclip.js [kinds] [query]` (env INSIDE=1 메시 안 점 수, SHOTS=dir VIEWS=1 FOCUS=1 사진, AT=클립시각, TRACE=1, OUT) (12-23 C-7 관통) | 무기 든 적의 칼이 자기 몸(다리·골반·척추·목·머리 캡슐)에 들어가는 깊이(cm)·프레임 수, 대기·걷기·공격마다 | templar·knight·exec·boss: 3 cm 넘는 프레임 공격마다 ≤ 1 (12-23 08:0x: 성기사 3타 5.4 cm 1프레임, 성전기사 2타 3.7 cm 1프레임). 메시 일체형 무기 종은 참고만 |
 | R60 | `node game/tools/qa/gcontact.js [photoDir|-] [kind]` (env WK=gs,mace,scythe,dual, Q, PIN=1 = 첫 접촉까지 적을 1.6 m에 붙잡음: 배교자처럼 물러나는 적용) (12-23 C-4) | 무기·타마다 칼이 몸에 닿는 순간(설계 타격 프레임과 차이), 닿는 높이, 칼 이동 방향 vs 밀림 방향 각도, 몸 경직 프레임 | 차이 ±0.1 s 안, 밀림 각도 45° 아래(낫·파수병 방패·마무리 타 제외), 오류 0 |
 | R58 | `node game/tools/qa/gbossrun.js <outDir> [query]` (12-23 C-6) | 보스 등장→싸움→분노→사망 한 판 30 fps + 상태·동작 기록 | 분노 배너·RAGE 기록, Death 동작, 다음 웨이브, 오류 0 |
+| R62 | `node game/tools/qa/gdualelbow.js [query]` (12-23 쌍검 팔 뻗기) | 쌍검 1~5타 타격 순간 양팔 팔꿈치 각도·어깨~손 거리 | 베는 팔 팔꿈치 ≥ 105°(대검 124~134°), 어깨~손 ≥ 0.44 m, 오류 0 |

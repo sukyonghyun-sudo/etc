@@ -979,7 +979,7 @@ function gripAuto(A, G) { const T = A.tp; if (T.gripM === undefined) { T.gripM =
 // 12-13 06:10 (master doc 2.2 "no pops"; gswingspec measured a one-frame jump of the right hand, 22 m/s, and the blade tip, 167 m/s, as a strike faded back into the guard):
 // the blade's turn between the clip's sword and the posed one was a shortest-way slerp, and when the two are about half a turn apart the shortest way flips from one side
 // to the other in a single frame. swSlerp takes whichever way lands nearer last frame's sword, so the blade keeps turning the way it was going. ?swpop: the old slerp.
-const _dlSc = V3(), _dlD = V3(), _dlX = V3(), _dlZ = V3(), _dlH = V3(), _dlC = V3(), _dlP = V3(), _dlO = V3(), _dlV = V3(), _dlS = V3(), _dlQ = new THREE.Quaternion(), _dlQ2 = new THREE.Quaternion(), _dlM = new THREE.Matrix4(), _dlW = new THREE.Matrix4();
+const _dlT = V3(), _dlSc = V3(), _dlD = V3(), _dlX = V3(), _dlZ = V3(), _dlH = V3(), _dlC = V3(), _dlP = V3(), _dlO = V3(), _dlV = V3(), _dlS = V3(), _dlQ = new THREE.Quaternion(), _dlQ2 = new THREE.Quaternion(), _dlM = new THREE.Matrix4(), _dlW = new THREE.Matrix4();
 const SW_POP = Q.has('swpop'), SWAP_POP = Q.has('swappop'), _swqa = new THREE.Quaternion(), _swqb = new THREE.Quaternion(), _swv = new THREE.Vector3();
 function swSlerpRaw(a, b, t, out) { let c = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; if (c > 0.9995) return out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t).normalize();
   c = Math.max(-1, Math.min(1, c)); const th = Math.acos(c), sn = Math.sin(th); if (sn < 1e-5) return out.copy(t < 0.5 ? a : b); const ka = Math.sin((1 - t) * th) / sn, kb = Math.sin(t * th) / sn;
@@ -1210,7 +1210,12 @@ class Actor {
     // 12-11 (user: the arms must go out to their full length): 96 % of an arm's length is still an elbow bent 30 degrees, and only the right arm was held to it. Now BOTH
     // arms are S.xr of their length: the right hand lies on the circle where the sphere round the right shoulder meets the sphere round the left shoulder moved by the
     // hilt's hand-to-hand offset, at the point of that circle farthest along S.hd.
-    _sh.copy(S.h); if (xk > 0) { _tx.setFromMatrixPosition(_t3).sub(_tz.setFromMatrixPosition(_t2)).multiply(_pv2).applyQuaternion(_tq2); _td.copy(_tc).sub(_tx);
+    _sh.copy(S.h); if (DU && DU_ARM && S.hdA && S._hdB && S.dL) { const cutL = curAtk(this).hand === 'L', hR = cutL ? S._hdB : S.hdA, hL = cutL ? S.hdA : S._hdB, xR = cutL ? S.xr2 : S.xr, xL = cutL ? S.xr : S.xr2, kR = (cutL ? S.xk2 : S.xk) * k, kL = (cutL ? S.xk : S.xk2) * k;
+      /* 12-23 09:3x (user DM 09:12 "the dual blades look awful - throw the arms right out and strike hard"): the dual hands were put 0.6 m out from a fixed point by the feet, so
+         with the trunk turned and leant into the cut they ended at the chest with the elbows folded (the greatsword's arms are measured from the shoulders as they stand, xk).
+         Now each cutting hand goes out from its own shoulder along its swing heading to xr of the arm's length (97 % at the impact); the guarding hand is left by the hip. ?dualarmold: as before. */
+      if (xR > 0) _sh.lerp(_dlT.copy(hR).normalize().multiplyScalar(xR * rR).add(_ts), kR); if (xL > 0) S.hL.lerp(_dlT.copy(hL).normalize().multiplyScalar(xL * rL).add(_tc), kL); }
+    if (xk > 0) { _tx.setFromMatrixPosition(_t3).sub(_tz.setFromMatrixPosition(_t2)).multiply(_pv2).applyQuaternion(_tq2); _td.copy(_tc).sub(_tx);
       _tz.copy(_td).sub(_ts); const Dn = _tz.length() || 1e-4; _tz.multiplyScalar(1 / Dn); const ra = S.xr * rR, rb = S.xr * rL, hh = (Dn * Dn + ra * ra - rb * rb) / (2 * Dn), q2 = ra * ra - hh * hh;
       _tp.copy(S.hd).addScaledVector(_tz, -S.hd.dot(_tz)); const l2 = _tp.lengthSq(); if (SW_POP) { if (l2 < 0.04) _tp.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)); }
       else if (l2 < 0.06) { _swv.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)).normalize(); _tp.normalize().lerp(_swv, 1 - sm(0.02, 0.06, l2)); }   // the side the hands swing out to: eased over from the blade's heading to straight ahead (it switched in one frame)
@@ -1837,11 +1842,20 @@ const ATK_SCY = [
    (research: DARK_FANTASY_DUAL_SWORD_PLAN.md). Hand pivots (pv) are from the feet, at the shoulders. */
 const swMir = W => ({ ...W, a: [-W.a[0], W.a[1], W.a[2]], b: [-W.b[0], W.b[1], W.b[2]], pv: [-W.pv[0], W.pv[1], W.pv[2]], lead: W.lead === 'R' ? 'L' : 'R', step: W.step && [-W.step[0], W.step[1]], rear: W.rear && [-W.rear[0], W.rear[1]], tl: -(W.tl || 0) });
 const DU_SH = (Q.get('dualsh') || '0.19,1.38').split(',').map(Number);   // the shoulder joint, from the feet (out, up): measured on the hero
-const DU_CUT = { a: [0.14, -0.34, 1], b: [-0.78, 0.62, 0], aw: 140, af: -72, cock: 0.62, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.3, eh: 0.6, ef: 0.5, tB: 0.09, tC: 0.13, tw: 0.22, hy: 0.14, pit: [-0.04, 0.16], drop: 0.07, lead: 'R', step: [-0.12, 0.3], rear: [0.22, -0.12], xr: [0.8, 0.97, 0.95], tl: 0.12, gy: 0 };
+const DU_ARM = !Q.has('dualarmold'), DU_XR = DU_ARM ? (Q.get('dualxr') || '0.86,1,0.97').split(',').map(Number) : [0.8, 0.97, 0.95];   // 12-23 09:3x: the cutting arm all the way out at the impact
+const DU_CUT = { a: [0.14, -0.34, 1], b: [-0.78, 0.62, 0], aw: 140, af: -72, cock: 0.62, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.3, eh: 0.6, ef: 0.5, tB: 0.09, tC: 0.13, tw: 0.22, hy: 0.14, pit: [-0.04, 0.16], drop: 0.07, lead: 'R', step: [-0.12, 0.3], rear: [0.22, -0.12], xr: DU_XR, tl: 0.12, gy: 0 };
+// 12-23 09:4x (user DM 09:12 "strike hard"): the body puts its weight into the cut - the chest and hips turn twice as far with the blade (tw, hy, tl), the trunk leans in more
+// (pit), the front foot steps farther (step), and the carry-through stops lower-forward instead of the blade hanging straight down by the leg (af). ?dualarmold: as before.
+if (DU_ARM) Object.assign(DU_CUT, { aw: 150, af: -58, tw: 0.42, hy: 0.26, tl: 0.3, pit: [-0.08, 0.3], drop: 0.1, step: [-0.14, 0.42], rear: [0.24, -0.16] });
+if (DU_ARM && Q.get('dualcutb')) { const v = Q.get('dualcutb').split(',').map(Number); DU_CUT.b = [v[0], v[1], 0]; if (v[2]) DU_CUT.af = v[2]; }
 const DU_BACK = { ...DU_CUT, a: [-0.12, -0.14, 1], b: [0.96, 0.06, 0], aw: 128, af: -95, cock: 0.55, tw: 0.26, hy: 0.16, pit: [-0.03, 0.14], tl: -0.1, step: [-0.08, 0.26], rear: [0.18, -0.1] };
+if (DU_ARM) Object.assign(DU_BACK, { aw: 140, af: -80, tw: 0.46, hy: 0.28, tl: -0.26, pit: [-0.06, 0.26], step: [-0.1, 0.38], rear: [0.2, -0.14] });
 const DU_HOLD = { a: [0.32, -0.32, 1], b: [0.1, 1, 0], aw: 26, af: -12, cock: 0.5, pv: [DU_SH[0], DU_SH[1], 0.04], ew: 0.34, eh: 0.36, ef: 0.38, tB: 0.09, tC: 0.13, nohit: true };
+/* 12-23 09:4x (DM 09:12): the other blade no longer hangs at the hip pointing at the ground; the free arm is pulled back and out against the cut (the body's counter-turn), its blade
+   held back and level. ?dualhold=x,y,z tries other directions; ?dualarmold the old hold */
+if (DU_ARM && Q.get('dualhold') !== '0') Object.assign(DU_HOLD, { a: (Q.get('dualhold') || '0.5,0.05,-0.55').split(',').map(Number), ew: 0.4, eh: 0.44, ef: 0.46 });
 const DU_X = { a: [0.36, -0.46, 1], b: [-1, 0.32, 0], aw: 105, af: -72, cock: 0.7, pv: [-DU_SH[0], DU_SH[1], 0.04], ew: 0.62, eh: 0.6, ef: 0.42, tB: 0.12, tC: 0.16, tw: 0.12, hy: 0.08, pit: [-0.05, 0.34], drop: 0.14,
-  spin: -2 * Math.PI, hop: +(Q.get('dualhop') || 0.12), lead: 'R', step: [-0.1, 0.42], rear: [0.2, -0.1], xr: [0.8, 0.97, 0.95], tl: 0, gy: 0 };
+  spin: -2 * Math.PI, hop: +(Q.get('dualhop') || 0.12), lead: 'R', step: [-0.1, 0.42], rear: [0.2, -0.1], xr: DU_XR, tl: 0, gy: 0 };
 const DU_R = Q.get('dualblade') === '1' ? [2.7, 2.9] : [2.95, 3.15];   // 12-23 06:5x: the hit reaches as far as the longer blade (+0.25 m)
 // 12-23 07:1x (audit C-4, tools/qa/gcontact.js): strikes 1-4 shoved the body against the way the blade travels (91-149 degrees off; the greatsword's and mace's 1-11):
 // the cut went to his left and the body jerked right. The sideways shove now follows the blade. ?dualpushold: as it was.
@@ -1969,7 +1983,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   // the arms: cocked through the wind-up, thrown out in the first half of the cut so they are straight well before the contact, held out through it, eased a little after.
   // the chest: it turns with the blade, and W.tl more (the right shoulder, the upper hand's, driven forward) from the end of the wind-up to just after the contact
-  { const X = W.xr || [0.6, 0.97, 0.9]; S.xr = ph < 1 ? X[0] : ph < 2 ? X[0] + (X[1] - X[0]) * sm(0, 0.4, ph - 1) : X[1] + (X[2] - X[1]) * sm(0.5, 1, ph - 2); S.xk = ph < 1 ? wA : 1; S.gy = W.gy; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd); }
+  { const X = W.xr || [0.6, 0.97, 0.9]; S.xr = ph < 1 ? X[0] : ph < 2 ? X[0] + (X[1] - X[0]) * sm(0, 0.4, ph - 1) : X[1] + (X[2] - X[1]) * sm(0.5, 1, ph - 2); S.xk = ph < 1 ? wA : 1; S.gy = W.gy; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd); S.hdA = S.hd; }
   const tg = ph < 1 ? 0.5 * sm(0.7, 1, ph) : ph < 2 ? 0.5 + 0.5 * sm(0, 0.4, ph - 1) : 1 - sm(0.2, 1, ph - 2);
   S.tw = clamp(W.tw * az * (ph < 1 ? wA : 1) + (W.tl || 0) * tg, -1.1, 1.1); S.yaw = yaw; S.drop = drop; S.pit = ph < 1 ? W.pit[0] * wA : ph < 2 ? W.pit[0] + (W.pit[1] - W.pit[0]) * (ph - 1) : W.pit[1] * (1 - 0.6 * sm(hit + W.tC, hit + W.tC + 0.4, at));
   if (wA < 1 && F && F.f) { const u = 1 - wA; S.tw += (F.tw - S.tw) * u; S.yaw += (F.yaw - S.yaw) * u; S.drop += (F.drop - S.drop) * u; S.pit += (F.pit - S.pit) * u; }
@@ -1999,7 +2013,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
     if (at < t0) { const u = Math.max(0, at) / t0; w2 = 1 - Math.pow(1 - u, 2.6); al2 = W2.aw * D; ex2 = W2.ew; }
     else if (at < hit) { const q = (at - t0) / W2.tB; al2 = W2.aw * D * (1 - Math.pow(q, 1.8)); ex2 = W2.ew + (W2.eh - W2.ew) * q * q; }
     else { const q = Math.min(1, (at - hit) / W2.tC), e = 1 - Math.pow(1 - q, W2.pC || 2.5); al2 = W2.af * D * e; ex2 = W2.eh + (W2.ef - W2.eh) * e; }
-    pl(al2, SW_V); pl(al2 + Math.PI / 2, SW_X); pl(al2 * W2.cock, SW_HD); SW_H.fromArray(W2.pv).addScaledVector(SW_HD, ex2); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
+    pl(al2, SW_V); pl(al2 + Math.PI / 2, SW_X); pl(al2 * W2.cock, SW_HD); toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S._hdB || (S._hdB = V3())); { const X2 = W2.xr || [0.6, 0.97, 0.9], q2p = at < t0 ? 0 : at < hit ? 1 + (at - t0) / W2.tB : 2 + Math.min(1, (at - hit) / W2.tC); S.xr2 = W2.nohit ? 0 : q2p < 1 ? X2[0] : q2p < 2 ? X2[0] + (X2[1] - X2[0]) * sm(0, 0.4, q2p - 1) : X2[1] + (X2[2] - X2[1]) * sm(0.5, 1, q2p - 2); S.xk2 = at < t0 ? w2 : 1; }   /* dual arms: the other path's heading and reach (DU_ARM) */ SW_H.fromArray(W2.pv).addScaledVector(SW_HD, ex2); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
     if (w2 < 1 && F2) { swFrameMix(F2, w2); SW_H.lerp(F2.h, 1 - w2); }
     if (!S._dL) { S._dL = V3(); S._xL = V3(); S._hL = V3(); } S.dL = S._dL; S.xL = S._xL; S.hL = S._hL;
     toWorld(ry, SW_V.x, SW_V.y, SW_V.z, _spD); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, _spX); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, _spH).add(Pl.pos); _spH.y += hv;
