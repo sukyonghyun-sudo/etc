@@ -493,7 +493,7 @@ const st0 = location.search.includes('skip');
 (async () => {
   const load = (k, t) => { $('go').style.setProperty('--k', k * 100 + '%'); $('go').firstElementChild.textContent = t; };
   try {
-    const L = new GLTFLoader(), M = {}, N = ['wash', 'seated', 'androm', 'candle', 'bust', 'hand', 'lantern']; let n = 0; const TL = new T.TextureLoader(), all = N.length + 3, got = k => load((n += k) / all * .8, '촛불을 켜는 중');
+    const L = new GLTFLoader(), M = {}, N = ['wash', 'seated', 'androm', 'candle', 'bust', 'lantern']; let n = 0; const TL = new T.TextureLoader(), all = N.length + 3, got = k => load((n += k) / all * .8, '촛불을 켜는 중');
     await Promise.all([loadSurf(TL, touch ? 4 : 8), loadPeople(TL).then(o => { setJoints(o.joints, o.palms); got(3); }), ...N.map(async k => { M[k] = (await L.loadAsync('./models/' + k + '.glb')).scene; got(1); })]);
     load(.86, '무덤을 여는 중'); await new Promise(f => setTimeout(f, 30)); H = buildHall(S, M);
     load(.94, '손님을 부르는 중'); await new Promise(f => setTimeout(f, 30)); G = buildGuests(S, M);

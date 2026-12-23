@@ -67,7 +67,7 @@ export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { v
 // Photoscanned stone and wood (Poly Haven, CC0): colour, and a second image holding normal x, normal y, roughness.
 export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Promise.all(['wall', 'floor', 'stone', 'wood'].map(async k => { const [a, b] = await Promise.all([L.loadAsync(`./models/${k}.jpg`), L.loadAsync(`./models/${k}_n.jpg`)]); for (const t of [a, b]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; } a.colorSpace = T.SRGBColorSpace; SURF[k] = [a, b]; })); }
 
-// Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height) and emi (emission).
+// Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height), hG (how a height read from a picture changes from one pixel to the next) and emi (emission).
 // `pbr` names a photoscanned surface projected along the object's own axes: `ps` tiles per unit, `pn` normal strength, `turn` rotates it on floors.
 // `soft` blends the pattern where cloth turns from front to side, instead of cutting it.
 // `lit` replaces how one lamp lights the surface: skin and hair do not take light the way stone does.
@@ -90,7 +90,7 @@ export function paintMat(o = {}) {
       vec4 tri(vec3 p,vec3 n){vec3 a=abs(n),dx=dFdx(p),dy=dFdy(p);${soft == 2 ? 'a=a*a*a;a/=a.x+a.y+a.z;return textureGrad(uBr,p.xy,dx.xy,dy.xy)*a.z+textureGrad(uBr,p.zy+.23,dx.zy,dy.zy)*a.x+textureGrad(uBr,p.xz+.57,dx.xz,dy.xz)*a.y;' : soft ? 'float k=smoothstep(.32,.68,a.x/(a.x+a.z+1e-4));return mix(textureGrad(uBr,p.xy,dx.xy,dy.xy),textureGrad(uBr,p.zy+.23,dx.zy,dy.zy),k);' : ''}return a.y>a.x&&a.y>a.z?textureGrad(uBr,p.xz,dx.xz,dy.xz):a.x>a.z?textureGrad(uBr,p.zy,dx.zy,dy.zy):textureGrad(uBr,p.xy,dx.xy,dy.xy);}
       ${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec4 b1=tri(vO*uS,vON), b2=tri(vO*uS*.31+.37,vON); float oR=-1.,oM=-1.,hgt=0.; vec3 emi=vec3(0.),pOff=vec3(0.); float dust=1.;
+      vec4 b1=tri(vO*uS,vON), b2=tri(vO*uS*.31+.37,vON); float oR=-1.,oM=-1.,hgt=0.; vec2 hG=vec2(0.); vec3 emi=vec3(0.),pOff=vec3(0.); float dust=1.;
       ${pbr ? `{vec3 w=pow(abs(vON),vec3(5.));w/=w.x+w.y+w.z;vec2 ux=vO.zy*uPS.x,uy=vO.xz*uPS.x,uz=vO.xy*uPS.x;float tc=cos(uPS.w),ts=sin(uPS.w);uy=mat2(tc,-ts,ts,tc)*uy;
         vec3 A=w.x*texture2D(uPA,ux).rgb+w.y*texture2D(uPA,uy).rgb+w.z*texture2D(uPA,uz).rgb,nx=texture2D(uPN,ux).rgb,ny=texture2D(uPN,uy).rgb,nz=texture2D(uPN,uz).rgb;
         diffuseColor.rgb*=A*uPS.z;vec2 a=(nx.rg*2.-1.)*w.x,b=mat2(tc,ts,-ts,tc)*((ny.rg*2.-1.)*w.y),c=(nz.rg*2.-1.)*w.z;pOff=uPS.y*(vec3(0.,a.y,a.x)+vec3(b.x,0.,b.y)+vec3(c.x,c.y,0.));oR=(nx.b*w.x+ny.b*w.y+nz.b*w.z)*roughness*1.15;}` : ''}
@@ -104,7 +104,7 @@ export function paintMat(o = {}) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(oM>=0.)metalnessFactor=oM;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       ${pbr ? 'normal=normalize(normal+normalMatrix*pOff*faceDirection);' : ''}
-      {float h=uK.z*.0035*(b1.r-.5)/max(uS*.4,.2)+hgt;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2);float q=length(gr)/max(abs(dt),1e-9);if(q>1.2)gr*=1.2/q;normal=normalize(abs(dt)*normal-gr*faceDirection);}`)
+      {float h=uK.z*.0035*(b1.r-.5)/max(uS*.4,.2)+hgt;vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*((dFdx(h)+hG.x)*r1+(dFdy(h)+hG.y)*r2);float q=length(gr)/max(abs(dt),1e-9);if(q>1.2)gr*=1.2/q;normal=normalize(abs(dt)*normal-gr*faceDirection);}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=emi;')
       .replace('#include <opaque_fragment>', `${sheen > 0 ? '{float rm=1.-abs(dot(normalize(vViewPosition),normal));outgoingLight+=reflectedLight.directDiffuse*uK.w*pow(rm,2.)*2.2+diffuseColor.rgb*uK.w*pow(rm,4.)*.10;}' : ''}
       ${flesh > 0 ? '{vec3 q=reflectedLight.directDiffuse;float l=dot(q,vec3(.33));outgoingLight+=vec3(.55,.12,.05)*q*exp(-l*9.)*1.2;}' : ''}

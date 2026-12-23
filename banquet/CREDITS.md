@@ -4,7 +4,7 @@ All models were simplified, repainted by shader and in part reshaped for this ga
 
 | Used as | Original | Author | Licence |
 |---|---|---|---|
-| People: bodies, heads, expressions, hands, skin, hair, eyelashes, evening suits, shoes (`models/folk.bin`, `skin_*.webp`, `hair_*.webp`) | [MakeHuman](https://www.makehumancommunity.org) base mesh, shape targets and system assets | Data Collection AB, Joel Palmius, Jonas Hauquier; Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront, wdg | CC0 |
+| People: bodies, heads, expressions, hands (the player's too), skin, hair, eyelashes, evening suits, shoes (`models/folk.bin`, `skin_*.webp`, `hair_*.webp`, `hand*.webp`) | [MakeHuman](https://www.makehumancommunity.org) base mesh, shape targets and system assets | Data Collection AB, Joel Palmius, Jonas Hauquier; Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront, wdg | CC0 |
 | Gowns, taken apart and re-sewn | [Simple Off Shoulder Dress (Victorian-Inspired)](https://sketchfab.com/3d-models/477ebae88e644843a79db4d2a59d229f), [Victorian Ladies Hoop Skirt Dress](https://sketchfab.com/3d-models/50d7a13a47a041c7991720fee21579c7), [Open Button Double Layer Dress Test](https://sketchfab.com/3d-models/df8c1e36768f4d9d92dba11f7595c37c), [Simple Drape Victorian Dress Test](https://sketchfab.com/3d-models/0e2f55763d8244cf93ecdeffb5976532) | persnip | CC BY 4.0 |
 | Gown of Rosalie | [Brown dress with bustle](https://sketchfab.com/3d-models/03cf1b07f5c04c88bf7f2f1f904ec828) | Santa Cruz Museum of Art and History (santacruzmah) | CC BY 4.0 |
 | Bustle bodices and skirts | [Bustle Dress](https://sketchfab.com/3d-models/1695c5a2707d4cf7be17dbfc4b8c8d39) | A9908244 | CC BY 4.0 |
@@ -12,7 +12,6 @@ All models were simplified, repainted by shader and in part reshaped for this ga
 | Standing statues | [E640 - Andromeda](https://sketchfab.com/3d-models/8d05ae85be0942faa1e9e5b078b94fe6) | robint1 | CC BY 4.0 |
 | Candelabra | [Golden Glow, Antique Three-Arm Candelabra](https://sketchfab.com/3d-models/252ae4c7da814ce8b74e0f4563802abb) | mana5677 | CC BY 4.0 |
 | Busts | [Portrait Bust of Man (Priest of Serapis?)](https://sketchfab.com/3d-models/b02b52b3f37046afac529d92b62bd657) | OpusPoly | CC BY 4.0 |
-| Player's hands | [FREE GameReady [FPS Female Arms]](https://sketchfab.com/3d-models/007f5dd998ad4376943ed6fb3dfa2e15) | bamenwo05 | CC BY 4.0 |
 | Lantern | [Old Lantern (game ready asset)](https://sketchfab.com/3d-models/42d15b68713f4a9ba0554ea2ea7efed0) | apariciosilva3D | CC BY 4.0 |
 | Stone, marble and wood surfaces | [medieval_blocks_03](https://polyhaven.com/a/medieval_blocks_03), [floor_tiles_06](https://polyhaven.com/a/floor_tiles_06), [sandstone_cracks](https://polyhaven.com/a/sandstone_cracks), [dark_wood](https://polyhaven.com/a/dark_wood) | Poly Haven | CC0 |
 | King's body | [George Washington, Greenough Statue (1840)](https://sketchfab.com/3d-models/6f90971e3eb24c0b8091086242f2c3b3) | Smithsonian | CC0 |

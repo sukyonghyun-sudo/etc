@@ -5,11 +5,11 @@ import { thin } from './lod.js';
 
 const ss = T.MathUtils.smoothstep, cl = T.MathUtils.clamp, V = (a = [0, 0, 0]) => new T.Vector3(...a), rnd = (a, b) => a + (b - a) * Math.random();
 const SKINS = { om: 'old_caucasian_male', mm: 'middleage_caucasian_male', of: 'old_caucasian_female', mf: 'middleage_caucasian_female', yf: 'young_caucasian_female' }, SK = {}, MEMO = {}, TY = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array };
-let RAW, OFF, K, TAB, HA, HL, NC;
+let RAW, OFF, K, TAB, HA, HL, NC; export const MINE = {};
 const unzip = async b => { try { if (self.DecompressionStream) return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); } catch { } const { gunzipSync } = await import('./vendor/libs/fflate.module.js'); return gunzipSync(new Uint8Array(b)).slice().buffer; };
 export async function loadPeople(TL) {
   const pic = (n, c) => TL.loadAsync(`./models/${n}.webp`).then(t => { t.flipY = false; t.colorSpace = c; t.anisotropy = 4; return t; }), get = n => fetch('./models/' + n).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); });
-  const [b, a, l, ...s] = await Promise.all([get('folk.bin').then(unzip), pic('hair_a', T.NoColorSpace), pic('hair_l', T.NoColorSpace), ...Object.keys(SKINS).map(k => pic('skin_' + k, T.SRGBColorSpace))]);
+  const [b, a, l, , , ...s] = await Promise.all([get('folk.bin').then(unzip), pic('hair_a', T.NoColorSpace), pic('hair_l', T.NoColorSpace), pic('hand', T.SRGBColorSpace).then(t => MINE.skin = t), pic('hand_h', T.NoColorSpace).then(t => MINE.high = t), ...Object.keys(SKINS).map(k => pic('skin_' + k, T.SRGBColorSpace))]);
   RAW = b; HA = a; HL = l; Object.values(SKINS).forEach((k, i) => { SK[k] = s[i]; }); const n = new Uint32Array(b, 0, 1)[0]; K = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); OFF = 4 + n; NC = K.nf + K.nt + K.ng; TAB = table(); return { joints: K.joints, palms: { man: K.gripm, lady: K.gripl } };
 }
 export const folk = i => K.folk[i], grips = (lady, right) => K[lady ? 'gripl' : 'gripm'][right ? 'R' : 'L'];
@@ -50,6 +50,11 @@ function skinGeometry(i) {
   }
   const oQ = k; { const M = q.length ? shade(q, [[qt]]) : q; for (let j = 0; j < qc.length; j++) put(q, j * 3, M, j * 3, null, [0, 0, 0], 1, qc[j], 3); }
   return light(geo({ position: [P, 3], normal: [N, 3], uv: [U, 2], aC: [C, 4, 1], aV: [A, 2], skinIndex: [I, 4], skinWeight: [W, 4, 1] }, cat([tl, 0], [tm, nS], [te, 0], [qt, oQ])), cat([arr('l' + L, 1), 0], [tf, 0]));
+}
+// The player's own hand, twice as fine as anybody's, closed on a ring ('lamp'), closed on a hilt ('knife') or open ('claw'). x runs to the knuckles, y to the little finger, z out of the back. `arm` points at the elbow; `at` and `ax` are what the fingers hold.
+export function ownHand(how) {
+  const P = arr('H' + how), v = arr('Hv', 1), t = arr('Ht', 1), ao = arr('Ha' + how), n = v.length, Q = shade(P, [[t, v]]), A = new Float32Array(n * 3), N = new Float32Array(n * 3), O = new Uint8Array(n * 4); for (let j = 0; j < n; j++) { for (let c = 0; c < 3; c++) { A[j * 3 + c] = P[v[j] * 3 + c]; N[j * 3 + c] = Q[v[j] * 3 + c]; } O[j * 4] = ao[v[j]]; }
+  return { geo: geo({ position: [A, 3], normal: [N, 3], uv: [arr('Hu', 1), 2], aO: [O, 4, 1] }, t), ...K.mine[how] };
 }
 // Everything that grows on a head. The strands of brows, lashes and beard remember the skin they are rooted in.
 function hairGeometry(i, only) {
@@ -196,4 +201,4 @@ export function bust(i, o = {}) {
   if (o.dress) { const h = put((f.sex == 'lady' ? make.gown : make.suit)(i, { ...U, uCut: ZERO }, o.dress), f); h.geometry.setIndex(lighter(h.geometry)); }
   g.fx = F.fx; g.lim = F.lim; g.fine = []; g.live = dt => F.live(dt); return g;
 }
-export { lin, one };
+export { lin, one, LIT };
