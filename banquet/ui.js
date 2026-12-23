@@ -10,12 +10,12 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('murder-ba
 export { store };
 
 // Settings
-export const OPT = { vol: .8, mus: .8, sens: 1, fs: 1, shake: 1, vib: 1, left: 0, q: 0, aid: 1, full: 1, art: 4, ...store.get('opt') };
+export const OPT = { vol: .8, mus: .8, sens: 1, fs: 1, shake: 1, vib: 1, left: 0, q: 0, aid: 1, full: 1, sty: 0, ...store.get('opt') };
 export const buzz = p => { if (OPT.vib) { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } } };
 let C, back = null;
 // How the flesh is painted (people.js): as it is, a portrait going bad, old stage paint, wet oil wiped by hand.
-const STYLES = [['지금 그대로', '사람 살빛 그대로 둔 얼굴.'], ['썩은 초상화', '살빛이 녹색과 보라로 상하고, 주름이 깊게 파고든 얼굴.'], ['굳은 분장', '두껍게 바른 분이 갈라지고, 입과 눈 화장이 어긋난 얼굴.'], ['번진 유화', '덜 마른 물감을 손으로 쓸어 버린 얼굴.'], ['움직이는 그림', '성당 전체를 손으로 칠한 그림. 붓 자국이 쉬지 않고 떨리고, 아무도 웃음을 멈추지 못한다.']];
-export function apply() { PU.uStl.value = OPT.art; document.documentElement.style.setProperty('--fs', OPT.fs); C?.music.level(); C?.quality(); store.set('opt', OPT); }
+const STYLES = [['지금 그대로', '사람 살빛 그대로 둔 얼굴.'], ['썩은 초상화', '살빛이 녹색과 보라로 상하고, 주름이 깊게 파고든 얼굴.'], ['굳은 분장', '두껍게 바른 분이 갈라지고, 입과 눈 화장이 어긋난 얼굴.'], ['번진 유화', '덜 마른 물감을 손으로 쓸어 버린 얼굴.']];
+export function apply() { PU.uStl.value = OPT.sty; document.documentElement.style.setProperty('--fs', OPT.fs); C?.music.level(); C?.quality(); store.set('opt', OPT); }
 export function init(ctx) {
   C = ctx; apply(); for (const b of document.querySelectorAll('#menu0 [data-m]')) b.onclick = () => sheet(b.dataset.m, null);
   $('nb').onclick = () => C.book(); $('shut').onclick = () => C.closeAll(); $('pz').onclick = () => pause();
@@ -101,9 +101,9 @@ export function resume() { $('menu').classList.add('off'); back = null; C.music.
 function sheet(p, from) {
   const M = $('menu'), I = M.firstElementChild, btn = (t, f, c = '') => { const b = el('button', c, t); b.onclick = f; return b; }; if (from) back = from; C.music.duck(back ? .35 : 1); const up = () => back ? sheet('main') : M.classList.add('off'); I.textContent = ''; I.className = 'in'; M.scrollTop = 0; M.classList.remove('off');
   if (p == 'sty') {
-    const L = C.G().filter(g => g.id && !g.beast && !g.dead), F = [6, 3, 17, 7, 4, 5, 0, 15].map(i => L.find(g => g.i == i)).filter(Boolean).slice(0, 6), pics = el('div', 'faces'), t = el('p', 'd'), d = el('div', 'seg two'), was = OPT.art, draw = w => portraits(C.P.r, C.S, C.G(), C.pts[0], w), show = () => { pics.textContent = ''; pics.append(...draw(F)); t.textContent = STYLES[OPT.art][1]; };
-    STYLES.forEach(([n], k) => { const b = btn(n, () => { OPT.art = k; apply(); for (const q of d.children) q.classList.toggle('on', q == b); show(); }, OPT.art == k ? 'on' : ''); d.append(b); }); show();
-    I.append(el('h2', '', '그림체'), pics, d, t, btn('이 그림체로 한다', () => { if (OPT.art != was) draw(); up(); }, 'pri')); return;
+    const L = C.G().filter(g => g.id && !g.beast && !g.dead), F = [6, 3, 17, 7, 4, 5, 0, 15].map(i => L.find(g => g.i == i)).filter(Boolean).slice(0, 6), pics = el('div', 'faces'), t = el('p', 'd'), d = el('div', 'seg two'), was = OPT.sty, draw = w => portraits(C.P.r, C.S, C.G(), C.pts[0], w), show = () => { pics.textContent = ''; pics.append(...draw(F)); t.textContent = STYLES[OPT.sty][1]; };
+    STYLES.forEach(([n], k) => { const b = btn(n, () => { OPT.sty = k; apply(); for (const q of d.children) q.classList.toggle('on', q == b); show(); }, OPT.sty == k ? 'on' : ''); d.append(b); }); show();
+    I.append(el('h2', '', '그림체'), pics, d, t, btn('이 그림체로 한다', () => { if (OPT.sty != was) draw(); up(); }, 'pri')); return;
   }
   if (p == 'main') I.classList.add('main'), I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('그림체', () => sheet('sty')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다. 어둠 속에서 죽으면 그때로 돌아갈 수 있다.'));
   if (p == 'how') { const d = el('dl', 'how'); for (const [a, b] of HOW()) d.append(el('dt', '', a), el('dd', '', b)); I.classList.add('wide'); I.append(el('h2', '', '하는 법'), d, el('h3', '', '밤은 이렇게 흐른다'), el('p', '', '음악이 흐르는 동안 시신을 살피고, 손님에게 묻고, 쪽지를 문 해골을 찾는다. 초가 다 타면 음악이 멈추고 불이 꺼진다. 그때는 움직이지 않는다.'), el('h3', '', '살인자를 찾으려면'), el('p', '', '좌석표에 적힌 열 사람 가운데 단 한 명이다. 신사 여섯, 부인 넷이고, 밤마다 바뀐다. 시신과 해골이 살인자의 모습을 알려 준다. 서로 함께 있었다는 말이 어긋나는 사람이 거짓말쟁이인데, 하나는 사랑 때문에, 하나는 피 때문에 거짓말한다. 나머지 손님은 증인이고 거짓말하지 않는다. 고발하기 전에 그 사람의 알리바이와 흔적이 한 화면에 펼쳐진다. 세 번 틀리면 칼은 당신에게 향한다.'), btn('돌아간다', up)); }
@@ -113,7 +113,7 @@ function sheet(p, from) {
     const slide = (t, k, a, b, s) => { const i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = s; i.value = OPT[k]; i.id = 'o' + k; const v = () => i.style.setProperty('--v', (i.value - a) / (b - a) * 100 + '%'); v(); i.oninput = () => { OPT[k] = +i.value; v(); apply(); }; const l = el('label', '', t); l.htmlFor = i.id; return el('div', 'opt', l, i); };
     const seg = (t, k, L) => { const d = el('div', 'seg'); L.forEach(([n, v]) => { const b = btn(n, () => { OPT[k] = v; apply(); for (const q of d.children) q.classList.toggle('on', q == b); if (k == 'vib' && v) buzz(40); }, OPT[k] == v ? 'on' : ''); d.append(b); }); return el('div', 'opt', el('span', '', t), d); }, onoff = [['켬', 1], ['끔', 0]];
     I.append(el('h2', '', '설정'), slide('전체 소리', 'vol', 0, 1, .05), slide('음악', 'mus', 0, 1, .05), slide('시점 감도', 'sens', .4, 2, .1), seg('글자 크기', 'fs', [['작게', .92], ['보통', 1], ['크게', 1.12]]), seg('화질', 'q', [['자동', 0], ['높게', 1], ['가볍게', 2]]), seg('화면 흔들림', 'shake', onoff), seg('수첩 대조', 'aid', onoff));
-    I.append(btn('그림체 고르기', () => sheet('sty'))); if (C.touch) I.append(seg('걷는 손', 'left', [['왼손', 0], ['오른손', 1]])); if (C.touch && navigator.vibrate) I.append(seg('진동', 'vib', onoff)); if (C.touch && document.documentElement.requestFullscreen) I.append(seg('전체 화면', 'full', onoff)); I.append(el('p', 'd', '수첩 대조를 켜면 흔적과 맞는 특징에는 줄을 긋고, 어긋나는 특징은 지워 준다.'), btn('돌아간다', up));
+    I.append(btn('인물 그림체 고르기', () => sheet('sty'))); if (C.touch) I.append(seg('걷는 손', 'left', [['왼손', 0], ['오른손', 1]])); if (C.touch && navigator.vibrate) I.append(seg('진동', 'vib', onoff)); if (C.touch && document.documentElement.requestFullscreen) I.append(seg('전체 화면', 'full', onoff)); I.append(el('p', 'd', '수첩 대조를 켜면 흔적과 맞는 특징에는 줄을 긋고, 어긋나는 특징은 지워 준다.'), btn('돌아간다', up));
   }
 }
 

@@ -62,33 +62,25 @@ function brushTexture() {
   g.putImageData(d, 0, 0);
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
-export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { value: 0 }, uStl: { value: 0 }, uFlat: { value: 0 }, uBoil: { value: 1 } };
+export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { value: 0 }, uStl: { value: 0 } };
 
 // Photoscanned stone and wood (Poly Haven, CC0): colour, and a second image holding normal x, normal y, roughness.
 // The published copy names every file by its content (window.asset, written by the upload script), so that a phone never mixes an old file with a new one.
 if (globalThis.asset) T.DefaultLoadingManager.setURLModifier(globalThis.asset);
 export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Promise.all(['wall', 'floor', 'stone', 'wood'].map(async k => { const [a, b] = await Promise.all([L.loadAsync(`./models/${k}.jpg`), L.loadAsync(`./models/${k}_n.jpg`)]); for (const t of [a, b]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; } a.colorSpace = T.SRGBColorSpace; SURF[k] = [a, b]; })); }
 
-// The moving painting: every surface covered in visible strokes and specks of white that are laid afresh six times a second, a little beside where they were.
-const STROKES = (pal, own) => `if(uStl>3.5){float fr=floor(uT*6.)*uBoil;vec3 j=fract(sin(vec3(fr*12.9898,fr*78.233,fr*37.719))*43758.5453)-.5,pp=vO*uPk;vec4 q1=tri(pp*1.15+.5+j.yzx*.030,vON),q2=tri(pp*.80+.2+j.zxy*.012,vON);
-        ${own ? '' : `vec4 q0=tri(pp*.36+j*.022,vON);float st=q0.r*.60+q1.r*.40,L=dot(diffuseColor.rgb,vec3(.3,.5,.2));vec3 c;
-        ${pal ? 'c=mix(uP1,uP0,smoothstep(.24,.66,st*.85+L*.45));c=mix(c,uP2,smoothstep(.60,.70,q0.g)*smoothstep(.45,.62,q1.r)*.85);c*=.40+.85*smoothstep(.01,.16,L);' : 'c=max(vec3(0.),mix(vec3(L),diffuseColor.rgb,1.7))*(.30+2.5*st*st+.7*st)*1.45+vec3(.004);c*=.62/max(.62,max(c.r,max(c.g,c.b)));'}
-        diffuseColor.rgb=c;oR=mix(oR,.40+.35*q1.r,.75);oM=(oM<0.?metalness:oM)*.22;hgt+=.0022*(st-.5)/max(uPk,.3);pOff*=.5;`}
-        float sp=smoothstep(.45,.8,q2.b)*step(.42,q1.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.84,.76),sp*.9);emi+=diffuseColor.rgb*uFlat*(1.-.6*smoothstep(.25,.6,dot(diffuseColor.rgb,vec3(.33))));}`;
-
 // Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height), hG (how a height read from a picture changes from one pixel to the next) and emi (emission).
 // `pbr` names a photoscanned surface projected along the object's own axes: `ps` tiles per unit, `pn` normal strength, `turn` rotates it on floors.
 // `soft` blends the pattern where cloth turns from front to side, instead of cutting it.
 // `cap` holds back how bright a lamp's glint may get: running liquid would sparkle otherwise.
 // `lit` replaces how one lamp lights the surface: skin and hair do not take light the way stone does.
-// `pal`: what the moving-painting style (uStl 4) paints a surface with [colour, its shadow, a second colour in dabs]; without it the surface keeps its own colour, only louder. `pk`: strokes per metre there; `own`: it only adds flecks, the surface paints itself.
 // Older options: `s` scale of the wear pattern, `streak` its strength, `col2` a second colour in blotches, `fleck` dust.
 export function paintMat(o = {}) {
-  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, lit = '', cap = 0, pal = null, pk = pbr ? 1 : 3.2, own = 0, ...rest } = o;
+  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, lit = '', cap = 0, ...rest } = o;
   const m = new T.MeshStandardMaterial({ roughness: rough, metalness: metal, ...rest }), c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
-  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft, metal > .6, cap, !!pal, own, !!rest.transparent].join();
+  const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft, metal > .6, cap].join();
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector4(fleck, streak, relief, sheen) }, uPk: { value: pk } }, pal ? { uP0: { value: new T.Color(pal[0]) }, uP1: { value: new T.Color(pal[1]) }, uP2: { value: new T.Color(pal[2]) } } : {}); if (P) Object.assign(sh.uniforms, { uPA: { value: P[0] }, uPN: { value: P[1] }, uPS: { value: new T.Vector4(ps, pn, pg, turn) } });
+    Object.assign(sh.uniforms, U, uni, { uS: { value: s }, uC2: { value: c2 }, uK: { value: new T.Vector4(fleck, streak, relief, sheen) } }); if (P) Object.assign(sh.uniforms, { uPA: { value: P[0] }, uPN: { value: P[1] }, uPS: { value: new T.Vector4(ps, pn, pg, turn) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vON,vW;uniform float uT;${vhead}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert)
       .replace('#include <project_vertex>', `#include <project_vertex>
       vO=position; vON=normal; vec4 wq=vec4(transformed,1.);
@@ -97,7 +89,7 @@ export function paintMat(o = {}) {
       #endif
       vW=(modelMatrix*wq).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform float uBlood,uT,uS,uStl,uFlat,uBoil,uPk; ${pal ? 'uniform vec3 uP0,uP1,uP2;' : ''} uniform vec3 uC2; uniform vec4 uK; ${pbr ? 'uniform sampler2D uPA,uPN; uniform vec4 uPS; uniform mat3 normalMatrix;' : ''}
+      varying vec3 vO,vON,vW; uniform sampler2D uBr; uniform float uBlood,uT,uS; uniform vec3 uC2; uniform vec4 uK; ${pbr ? 'uniform sampler2D uPA,uPN; uniform vec4 uPS; uniform mat3 normalMatrix;' : ''}
       vec4 tri(vec3 p,vec3 n){vec3 a=abs(n),dx=dFdx(p),dy=dFdy(p);${soft == 2 ? 'a=a*a*a;a/=a.x+a.y+a.z;return textureGrad(uBr,p.xy,dx.xy,dy.xy)*a.z+textureGrad(uBr,p.zy+.23,dx.zy,dy.zy)*a.x+textureGrad(uBr,p.xz+.57,dx.xz,dy.xz)*a.y;' : soft ? 'float k=smoothstep(.32,.68,a.x/(a.x+a.z+1e-4));return mix(textureGrad(uBr,p.xy,dx.xy,dy.xy),textureGrad(uBr,p.zy+.23,dx.zy,dy.zy),k);' : ''}return a.y>a.x&&a.y>a.z?textureGrad(uBr,p.xz,dx.xz,dy.xz):a.x>a.z?textureGrad(uBr,p.zy,dx.zy,dy.zy):textureGrad(uBr,p.xy,dx.xy,dy.xy);}
       ${head}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -109,8 +101,7 @@ export function paintMat(o = {}) {
       ${col2 ? 'diffuseColor.rgb=mix(diffuseColor.rgb,uC2*(.4+diffuseColor.g+.4*diffuseColor.r),smoothstep(.45,.9,b2.g)*.75);' : ''}
       diffuseColor.rgb*=mix(1.,.62+.76*b1.r,uK.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.23),b1.b*uK.x*step(.45,b2.r));
-      {vec2 bq=(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41+(b1.rg-.5)*vec2(.012,.006),bz=vec2(textureSize(uBr,2)),bf;bq=bq*bz+.5;bf=fract(bq);bf=bf*bf*bf*(bf*(bf*6.-15.)+10.);vec4 bd=textureLod(uBr,(floor(bq)+bf-.5)/bz,2.);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.002,.003)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}
-      ${rest.transparent ? '' : STROKES(pal, own)}`)
+      {vec2 bq=(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41+(b1.rg-.5)*vec2(.012,.006),bz=vec2(textureSize(uBr,2)),bf;bq=bq*bz+.5;bf=fract(bq);bf=bf*bf*bf*(bf*(bf*6.-15.)+10.);vec4 bd=textureLod(uBr,(floor(bq)+bf-.5)/bz,2.);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.002,.003)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + lit)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(oR,.05,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(oM>=0.)metalnessFactor=oM;')
