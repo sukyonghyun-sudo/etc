@@ -17,7 +17,7 @@
 - 새 장소 네 곳은 앞쪽 탁자와 물건이 허리 아래를 가린다. 세트 안의 글자는 모두 영어, 게임 메뉴와 자막은 한국어
 - **1화 '오늘의 낱말: 안녕'**: 생방송 사고를 수습하는 블랙코미디. 플레이어는 인이어로 지시하는 연출자. 대사 113줄(모두 목소리 있음), 결정 다섯 번, 약 4분. 만 19세 확인 뒤 시작
   - 방법 네 가지: 웃긴다 / 덮는다 / 노래시킨다 / 사실대로 말한다. 같은 방법을 또 쓰면 '눈치'가 오르고, 여섯 칸이 차면 화면 조정(그 순간부터 다시 가능). 고른 일은 '다음 화로 따라가는 것'에 남는다
-  - 대본 `tools/ep1.py` → `game/ep1.json`, 소품 `tools/props.py` → `game/3d/props.json`, 진행 `game/show.js`, 목소리 `tools/voices.py 모델폴더 ep1 0/2` (나온 `tools/mouth_*.tmp`를 `game/mouth.json`에 합친다)
+  - 대본 `tools/ep1.py` → `game/ep1.json`, 소품 `tools/props.py` → `game/3d/props.json`, 진행 `game/show.js`, 목소리 `tools/voices.py 모델폴더 ep1 0/2` → `voice/e1`, 나온 `tools/mouth_*.tmp`를 `game/mouth.json`에 합친 뒤 `tools/reel.py e1`
 - 임시 대사 42줄과 여섯 목소리 (합성 음성을 인형별로 변조)
 
 ## 만드는 순서 (다시 찍을 때)
