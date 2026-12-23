@@ -85,10 +85,10 @@ def pick(out, wh):
         A = [M[os.path.basename(p)] for k in q if q[k][0] == w for p in T[k]]; C = np.array([a['c'] for a in A]); mu, sd = np.median(C, 0), C.std(0) + 1e-3; b = acting.WHO[w][1]
         for k in [k for k in q if q[k][0] == w]:
             S = []
-            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 - a['me'] + .22 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, 2.2 - a['rate']) + (a['rate'] > 13), p, a))
+            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 - a['me'] + .22 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, (2.2 if len(clean(q[k][2])) > 4 else 1.3) - a['rate']) + (a['rate'] > 13), p, a))
             if not S: again.append(k); continue
             z, p, a = min(S, key=lambda x: x[0]); best[k] = p
-            if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
+            if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < (1.7 if len(clean(q[k][2])) > 4 else .8): again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
             e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
             y = brisk(y, a['rate'] * r, q[k][1])
