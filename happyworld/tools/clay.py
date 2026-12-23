@@ -15,7 +15,7 @@ def ell(p, c, r):
     return k * (k - 1) / np.maximum(g, 1e-6)
 def ball(p, c, r): return np.linalg.norm(p - V(*c), axis=1) - r
 def cap(p, a, b, ra, rb=None):
-    a, b = V(*a), V(*b); rb = ra if rb is None else rb; ab = b - a; t = np.clip(((p - a) @ ab) / (ab @ ab), 0, 1)
+    a, b = V(*a), V(*b); rb = ra if rb is None else rb; ab = b - a; t = np.clip(((p - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
     return np.linalg.norm(p - a - t[:, None] * ab, axis=1) - (ra + (rb - ra) * t)
 def box(p, c, h, r=0.05):
     q = np.abs(p - V(*c)) - (V(*h) - r)
@@ -50,7 +50,7 @@ def onto(f, p, it=5):
     return p
 
 # ---------- meshes: dict(p, n, i, + per-vertex extras)
-def mesh(f, lo, hi, h, relax=3):
+def mesh(f, lo, hi, h, relax=3, keep=1.0):
     lo, hi = V(*lo), V(*hi); n = np.ceil((hi - lo) / h).astype(int) + 1
     ax = [lo[k] + np.arange(n[k]) * h for k in range(3)]; G = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
     d = np.concatenate([f(G[s:s + 400000]) for s in range(0, len(G), 400000)]).reshape(n)
@@ -60,6 +60,8 @@ def mesh(f, lo, hi, h, relax=3):
         for a, b in ((0, 1), (1, 2), (2, 0)):
             np.add.at(s, i[:, a], p[i[:, b]]); np.add.at(s, i[:, b], p[i[:, a]]); np.add.at(c, i[:, a], 1); np.add.at(c, i[:, b], 1)
         p = onto(f, p * .35 + .65 * s / c[:, None], 2)
+    if keep < 1:   # spend triangles where the face is, not on the back
+        import fast_simplification as fs; q, j = fs.simplify(p.astype('f4'), i.astype('i4'), 1 - keep, agg=4); p, i = onto(f, q.astype(float), 2), j.astype(np.int64)
     nrm = norm(grad(f, p)); fn = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]])
     if (fn * nrm[i[:, 0]]).sum() < 0: i = i[:, ::-1]
     return dict(p=p, n=nrm, i=i)
@@ -123,6 +125,10 @@ def running(f, P, ln=.13, gap=.07, r=.018, c=(1, 1, 1), jit=.02, h=.03):
     while k < len(P) - 3:
         l = max(3, int((ln * rng.uniform(.75, 1.2)) / s)); e = min(k + l, len(P) - 1); j = rng.normal(0, jit, (2, 3)); o.append(paint(stitch(f, P[k] + j[0], P[e] + j[1], r, h), V(*c) * rng.uniform(.86, 1.08))); k = e + max(1, int(gap * rng.uniform(.7, 1.4) / s))
     return join(o)
+def smooth(P, n=8):
+    P = np.array(P, float)
+    for _ in range(n): P[1:-1] = P[1:-1] * .4 + .3 * (P[:-2] + P[2:])
+    return P
 def whip(f, P, wide=.1, step=.13, r=.017, c=(1, 1, 1), slant=.5, h=.035, cross=False):
     """Stitches straddling a seam."""
     P = walk(lay(f, P), step); o = []; n = norm(grad(f, P)); t = norm(np.gradient(P, axis=0)); s = np.cross(n, t)

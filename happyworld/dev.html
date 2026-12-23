@@ -9,6 +9,7 @@ const rim=new T.SpotLight(0xffe2c0,+(q.get('rim')??330),0,.6,.7,2);rim.position.
 const bg=new T.Mesh(new T.PlaneGeometry(60,30),new T.MeshStandardMaterial({color:0xe9c9b0,roughness:1}));bg.position.set(0,0,-7);s.add(bg);const fl=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0xe2c4a4,roughness:.9}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
 const L=new Lens(r);L.size(W,H,W,H,4);const names=(q.get('p')??'bang').split(',');const D=[];for(let i=0;i<names.length;i++){const d=new Doll(await read(names[i]));d.position.x=(i-(names.length-1)/2)*3.1;d.rotation.y=+(q.get('ry')??0);s.add(d);D.push(d)}
 const y=+(q.get('y')??1.9),z=+(q.get('z')??9.5),yaw=+(q.get('yaw')??0);c.position.set(Math.sin(yaw)*z,y+ +(q.get('dy')??.6),Math.cos(yaw)*z);c.lookAt(+(q.get('x')??0),y,0);
+for(const d of D)for(const n of ['btnL','btnR'])d.B[n]?.scale.setScalar(1e-3);
 for(const p of (q.get('pose')??'').split(';')){const m=p.match(/(\w+)\.(rx|ry|rz|py|sx)=([-.\d]+)/);if(m)for(const d of D){const b=d.B[m[1]];if(!b)continue;m[2]=='py'?b.position.y+=+m[3]:m[2]=='sx'?b.scale.set(+m[3],+m[3],1):b.rotation[m[2][1]]=+m[3]}}
 await new Promise(f=>{const n=()=>performance.now()>9000||T.DefaultLoadingManager.done?f():setTimeout(n,50);T.DefaultLoadingManager.onLoad=()=>T.DefaultLoadingManager.done=1;n()});
 window.draw=()=>L.render(s,c,{foc:z-+(q.get('fo')??.9),blur:+(q.get('b')??.45),t:1});draw();window.READY=1;window.R=r;console.log('tris',r.info.render.triangles);

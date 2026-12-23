@@ -13,6 +13,10 @@ const K = {
   waffle: { t: 'waffle', s: 1.1, n: 1.6, r: .92, len: .008, st: 30, sl: .06, sh: .4 }, linen: { t: 'linen', s: 1.2, n: 1.5, r: .92, len: .008, st: 50, sl: .08, sh: .4 }, floral: { t: 'floral', s: .5, n: 1.2, r: .8, len: 0, st: 0, sh: .5 }, hessian: { t: 'hessian', s: .8, n: 1.8, r: .95, len: .012, st: 60, sl: .10, sh: .3 },
   knit: { t: 'knit', s: 1 / 8, n: 1.5, r: .95, len: .045, st: 230, sl: .16, sh: .7, uv: 1 }, curl: { t: 'curl', s: .8, n: 1.5, r: .95, len: .11, st: 520, sl: .24, sh: 1.0, lean: 2.4 },
   thread: { t: 0, n: 0, r: .78, sh: .5, ply: 1 }, wood: { t: 'wood', s: .55, n: .8, r: .62 }, paint: { t: 'brush', s: .5, n: .25, r: .30 }, plastic: { t: 0, r: .24 }, glass: { t: 0, r: .05 }, metal: { t: 0, r: .34, m: 1 }, brass: { t: 0, r: .30, m: 1 }, thimble: { t: 0, r: .36, m: 1, dim: 1 },
+  // people: painted heads and the cloths that pass for skin. face: take the painted face from the front.
+  mache: { t: 'brush', s: .55, n: .35, r: .46, face: 1, cc: .55, cr: .24 }, carved: { t: 'wood', s: .75, n: .55, r: .52, face: 1, cc: .35, cr: .34, mute: .55 }, gloss: { t: 0, r: .34, cc: .8, cr: .16 }, leather: { t: 'clay', s: .9, n: .8, r: .40, cc: .3, cr: .3 },
+  hair: { t: 0, r: .55, sh: .7 }, skinJ: { t: 'jersey', s: 1.7, n: 1.3, r: .92, len: .010, st: 26, sl: .05, sh: .55, face: 1, mute: .35 }, skinL: { t: 'linen', s: 1.6, n: 1.4, r: .92, len: .008, st: 26, sl: .05, sh: .4, face: 1, mute: .4 }, skinG: { t: 'gingham', s: 1.1, n: 1.2, r: .9, len: .008, st: 20, sl: .05, sh: .4, face: 1 },
+  skinK: { t: 'knit', s: 1 / 8, n: 1.25, r: .95, len: .012, st: 60, sl: .07, sh: .6, uv: 1, face: 1, mute: .3 }, skinV: { t: 'velvet', s: 1.1, n: 1.1, r: .85, len: .016, st: 24, sl: .06, sh: 1.0, face: 1, mute: .4 }, felt2: { t: 'felt', s: 1.4, n: 1.1, r: .95, len: .020, st: 200, sl: .06, sh: .8 },
   graph: { t: 0, img: 'graph', r: .9, us: 3.2 }, tape: { t: 0, img: 'tape', r: .42, us: 1, vs: -.62 }, tag: { t: 0, r: .8 }, clay: { t: 'clay', s: .5, n: .9, r: .42 }, card: { t: 'brush', s: .22, n: .5, r: .82 },
 };
 export const kinds = K;
@@ -21,7 +25,11 @@ const VH = `attribute vec4 col;attribute vec4 aux;varying vec3 vR,vRN;varying ve
 attribute vec4 tan4;varying float vS;
 #endif
 `;
-const FH = `varying vec3 vR,vRN;varying vec4 vC,vX;varying float vH;varying mat3 vM;varying vec2 vT;uniform sampler2D tC,tN,tF,tI;uniform float tS,nK,sheen,boil,lean,wet;uniform vec3 tint;float cav=1.,fT=0.;vec3 pN=vec3(0.);
+const FH = `varying vec3 vR,vRN;varying vec4 vC,vX;varying float vH;varying mat3 vM;varying vec2 vT;uniform sampler2D tC,tN,tF,tI;uniform float tS,nK,sheen,boil,lean,wet;uniform vec3 tint;
+#ifdef FACE
+uniform sampler2D tP;uniform vec3 fC,fB;uniform float fS;
+#endif
+float cav=1.,fT=0.;vec3 pN=vec3(0.);
 #ifdef STRAND
 varying float vS;
 #endif
@@ -40,6 +48,12 @@ const MAPF = `{
  c=dec(texture2D(tC,ux).rgb)*w.x+dec(texture2D(tC,uy).rgb)*w.y+dec(texture2D(tC,uz).rgb)*w.z;vec3 nx=texture2D(tN,ux).rgb,ny=texture2D(tN,uy).rgb,nz=texture2D(tN,uz).rgb;cav=nx.b*w.x+ny.b*w.y+nz.b*w.z;
  pN=vM*(vec3(0.,nx.y*2.-1.,nx.x*2.-1.)*w.x+vec3(ny.x*2.-1.,0.,ny.y*2.-1.)*w.y+vec3(nz.xy*2.-1.,0.)*w.z)*nK;
  #endif
+#endif
+#ifdef MUTE
+ c=mix(vec3(dot(c,vec3(.33))),vec3(1.),MUTE)*mix(c,vec3(1.),MUTE*.6);
+#endif
+#ifdef FACE
+ {vec2 f=(vR.xy-fC.xy)/fS+.5;float w=smoothstep(-.05,.30,vRN.z)*step(fC.z-fS*.35,vR.z)*step(abs(f.x-.5),.5)*step(abs(f.y-.5),.5);c*=mix(fB,pow(texture2D(tP,f).rgb,vec3(2.2)),w);}
 #endif
 #ifdef PLY
  {float p=vT.y*9.+vT.x*2.;float s=sin(p*6.283);cav=.55+.45*s;c*=.80+.26*s;}
@@ -70,9 +84,10 @@ void RE_Direct_Cloth(const in IncidentLight dl,const in vec3 P,const in vec3 N,c
 #define RE_Direct RE_Direct_Cloth
 `;
 export function make(kind, mode = '', o = {}) {
-  const k = K[kind], cloth = 'sh' in k, m = new T.MeshStandardMaterial({ roughness: o.r ?? k.r, metalness: k.m ?? 0, envMapIntensity: o.env ?? 1 }), D = m.defines = {};
-  if (k.t) D.WEAVE = 1; if (k.uv) D.BYUV = 1; if (k.ply) D.PLY = 1; if (k.dim) D.DIMPLE = 1; if (k.img || o.img) D.IMG = 1; if (mode) D[mode] = 1; if (cloth) D.CLOTH = 1; if (o.lm) D.BAKED = 1;
+  const k = K[kind], cloth = 'sh' in k, m = new T[k.cc ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: o.r ?? k.r, metalness: k.m ?? 0, envMapIntensity: o.env ?? 1, ...(k.cc ? { clearcoat: k.cc, clearcoatRoughness: k.cr } : {}) }), D = m.defines = {};
+  if (k.t) D.WEAVE = 1; if (k.uv) D.BYUV = 1; if (k.ply) D.PLY = 1; if (k.dim) D.DIMPLE = 1; if (k.img || o.img) D.IMG = 1; if (mode) D[mode] = 1; if (cloth) D.CLOTH = 1; if (o.lm) D.BAKED = 1; if (k.mute) D.MUTE = k.mute.toFixed(3); const F = k.face && o.face; if (F) D.FACE = 1;
   const u = m.userData.u = { len: { value: k.len ?? 0 }, tS: { value: o.s ?? k.s ?? 1 }, nK: { value: o.n ?? k.n ?? 0 }, sheen: { value: k.sh ?? 0 }, lean: { value: k.lean ?? 1 }, wet: { value: 0 }, tint: { value: new T.Color(1, 1, 1) }, boil: { value: 0 }, tC: { value: k.t ? tex(k.t + '_c') : null }, tN: { value: k.t ? tex(k.t + '_n') : null }, tF: { value: tex('fuzz', 'png') }, tI: { value: o.img ?? (k.img ? tex(k.img) : null) }, uvk: { value: new T.Vector2(k.us ?? 1, k.vs ?? 1) } };
+  if (F) Object.assign(u, { tP: { value: F.tex }, fC: { value: new T.Vector3(...F.c) }, fB: { value: new T.Vector3(...F.base) }, fS: { value: F.s } });
   if (mode === 'STRAND') m.side = T.DoubleSide; if (mode === 'SHELL') m.alphaToCoverage = true;
   if (kind === 'dome') { m.transparent = true; }
   m.onBeforeCompile = s => {
@@ -114,7 +129,7 @@ export function make(kind, mode = '', o = {}) {
 }`);
     if (mode === 'SHELL') s.vertexShader = s.vertexShader.replaceAll('NSH', String(G.shells));
   };
-  m.customProgramCacheKey = () => kind + mode + (o.img ? 'i' : '') + G.shells;
+  m.customProgramCacheKey = () => kind + mode + (o.img ? 'i' : '') + (F ? 'f' : '') + G.shells;
   return m;
 }
 export const strandy = k => K[k].st ?? 0;
