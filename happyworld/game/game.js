@@ -40,7 +40,7 @@ const PLACES = {
     { id: 'ticket', name: '번호표 기계', at: [3.1, 1.35, 4.5, 2.6, 2.6], text: '뽑지 말라고 적혀 있다. 한 장이 벌써 나와 있다.' }] } };
 let here = 'street', moving = false; const kept = {};
 const ORDER = ['band', 'chuk', 'nugu', 'yeong', 'bang', 'nubi'], WALL = 21.9;
-const set = Object.assign({ vol: .9, chat: .5, grain: true, time: true, adult: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, (() => { try { return JSON.parse(localStorage.getItem('hlw-set')) || {}; } catch { return {}; } })());
+const set = Object.assign({ vol: .9, chat: .5, film: false, time: true, adult: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, (() => { try { return JSON.parse(localStorage.getItem('hlw-set')) || {}; } catch { return {}; } })());
 const keep = () => { try { localStorage.setItem('hlw-set', JSON.stringify(set)); } catch { } };
 let P, LINES, MOUTH, stage, view, mode = 'title', target = null, cw = 1, ch = 1, now = 0, last = 0, pan = 0, ptr = { x: 0, y: 0, t: -99 }, drag = null, asked = new Set(), typing = null, showAll = false, paused = false, AC, bus, amb, clips = {}, nextMutter = 1.5, jolt = 0, lastKey = false;
 let who = {}, troupe; const spots = [], cam = { e: null, l: null, f: 16, b: 1, up: 0 };
@@ -206,7 +206,7 @@ const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { cons
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
   pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
-  if (!paused) { gossip(); direct(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.grain ? .014 : 0; paint(); place();
+  if (!paused) { gossip(); direct(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); place();
 }
 // ---------------------------------------------------------------- menus
 const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('grain').checked = set.grain; $('calm').checked = set.calm; $('time').checked = set.time; if (lastKey) $('go').focus(); };
@@ -219,7 +219,7 @@ $('again').onclick = () => programme(); $('retry').onclick = () => programme(sho
 $('home').onclick = () => { unboard(); if (mode === 'show') endShow('title'); if (target) leave(); for (const n of ORDER) hush(n); mode = 'title'; sink(true); pan = 0; $('hud').hidden = $('spots').hidden = true; $('title').hidden = false; requestAnimationFrame(() => $('title').classList.remove('up')); };
 $('travel').onclick = map; $('stay').onclick = unmap; $('trip').onclick = e => { if (e.target === $('trip')) unmap(); };
 $('look').onclick = () => { showAll = !showAll; $('look').setAttribute('aria-pressed', showAll); };
-for (const [i, k] of [['vol', 'value'], ['chat', 'value'], ['grain', 'checked'], ['calm', 'checked'], ['time', 'checked']]) $(i).oninput = e => { set[i] = k === 'value' ? +e.target.value : e.target.checked; still = 0; keep(); };
+for (const [i, k] of [['vol', 'value'], ['chat', 'value'], ['film', 'checked'], ['calm', 'checked'], ['time', 'checked']]) $(i).oninput = e => { set[i] = k === 'value' ? +e.target.value : e.target.checked; still = 0; keep(); };
 $('card').addEventListener('click', e => { if (typing && e.target.tagName !== 'BUTTON') typing.show(); });
 const G = $('game'); G.addEventListener('pointerdown', e => { lastKey = false; ptr = { x: e.clientX, y: e.clientY, t: now }; if (mode === 'play') drag = { x: e.clientX, p: pan, moved: false, id: e.pointerId }; });
 G.addEventListener('pointermove', e => { ptr = { x: e.clientX, y: e.clientY, t: now }; if (drag && (e.buttons || e.pointerType !== 'mouse')) { const d = e.clientX - drag.x; if (Math.abs(d) > 8) drag.moved = true; if (drag.moved && view) pan = drag.p - d / view.s; } });
