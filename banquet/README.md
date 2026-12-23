@@ -11,6 +11,7 @@
 - `hunt.js` 어둠 속 추격: 살인자의 시야와 청각, 숨 참기, 도주, 몸싸움
 - `film.js` 짧은 영상 엔진과 장면: 초대장과 도입(`opening`), 2막 샹들리에(`hunted`), 3막 화재(`burning`), 내 손에 쥐어진 칼(`framed`), 끝까지 고발하지 못한 밤(`lastWaltz`). 자막은 글 길이에 맞춰 머물고, 누르면 다음 장면으로 넘어갑니다
 - `ui.js`, `ui.css` 화면에 뜨는 것 전부: 타이틀, 수첩, 대화, 멈춤, 설정, 결말. 세로와 가로 배치가 따로 있습니다
+- `glass/` 타이틀의 스테인드글라스 창. 화면 비율에 따라 넷(`tall`, `mid`, `short`, 가로는 세 폭짜리 `wide`) 중 하나만 읽습니다. `make.py`가 그리며, 창 모양을 바꾸면 `ui.css`의 `#top` 숫자도 함께 바꿔야 합니다. 도입 영상에 뜨는 제목은 `index.html`의 `<template id="logo">`를 씁니다
 - `fonts/` 게임에 나오는 글자만 담은 Noto Serif KR. 글을 고쳐 새 글자가 생기면 다시 만들어야 합니다
 - `stage.js` 큰 장면: 떨어지는 샹들리에(`Lustre`), 화재(`Fire`), 새벽 문(`Dawn`), 닫히고 못 박히는 문(`Shut`), 정체가 드러나는 회상(`Recall`, 문서 3장을 읽으면 나옴)
 - `flesh.js` 사람 얼굴(`head()`), 못 박힌 반가면, 머리카락, 해골. 얼굴 3종(`models/flesh.glb`, 꼭짓점 구조가 같음)을 섞고 `kind`로 변형합니다: smile, sewn, lidless, twin, hollow, plain
