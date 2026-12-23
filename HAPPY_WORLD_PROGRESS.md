@@ -21,7 +21,9 @@
 
 ## 실행
 
-`happyworld/game/`을 아무 정적 서버로 열면 된다. 빌드 없음.
+저장소 맨 위의 `index.html` 하나에 게임 전체가 들어 있다. 두 번 눌러 열거나 아무 웹 주소에 올리면 된다.
+
+고칠 때는 `happyworld/game/`을 고친 뒤 `python3 happyworld/tools/onefile.py index.html`로 다시 묶는다. `happyworld/game/`은 정적 서버로 바로 열어도 된다.
 
 ## 폐기한 것
 
