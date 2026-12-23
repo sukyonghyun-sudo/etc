@@ -2,13 +2,42 @@ import { Stage, unpack } from './engine.js';
 import { Puppet, Troupe, BIT } from './puppets.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 // Things on the street that are not people. Boxes are on the 2400x1350 plate.
-const THINGS = [
+const STREET = [
   { id: 'door', name: '노란 문', box: [240, 0, 610, 540], text: '노란 문. 문고리만 반질반질하다. 잠겨 있다.' },
   { id: 'pot', name: '제라늄', box: [670, 170, 915, 540], text: '제라늄. 흙이 젖어 있다. 누가 방금 물을 줬다.' },
   { id: 'window', name: '창문', box: [1095, 0, 1440, 420], text: '커튼이 쳐져 있다. 안에서 텔레비전 소리가 난다.' },
   { id: 'board', name: '게시판', box: [1528, 152, 1836, 502], text: '아이들 그림. 제일 최근 것이 11년 전이다.' },
   { id: 'shop', name: '책방', box: [1970, 70, 2400, 720], text: '불은 켜져 있다. 책등에 제목이 하나도 없다.' }];
 const EYE = [.2, 4.35, 17], TILT = -Math.atan(.63 / 17), onWall = (x, y, z = -4.9) => { const F = 3186.67, d = EYE[2] - z; return [EYE[0] + (x - 1200) / F * d, EYE[1] - ((y - 675) / F - Math.tan(TILT)) * d, z]; };
+// The other sets on this stage. Things are [x0, y0, x1, y1, z] in the set itself; low: how deep the friends stand behind the counter.
+const LOW = { band: .55, nubi: -.48, chuk: .62, bang: -.34, yeong: -.36, nugu: .62 };
+const PLACES = {
+  street: { name: '벽돌 골목', things: STREET },
+  kitchen: { name: '부엌', low: LOW, things: [
+    { id: 'fridge', name: '냉장고', at: [-9.4, 1.6, -5.7, 8.4, -2.6], text: '냉장고. 안에 불이 켜져 있다고 여섯 명 모두 말한다. 아무도 열어 본 적은 없다.' },
+    { id: 'sky', name: '창문', at: [-3.0, 5.9, 1.2, 9.6, -4.9], text: '창밖은 그림이다. 오늘도 맑다.' },
+    { id: 'stew', name: '냄비', at: [2.2, 3.0, 3.7, 4.6, -3.6], text: '냄비. 뚜껑이 따뜻하다. 불은 꺼져 있다.' },
+    { id: 'plates', name: '접시', at: [2.4, 6.8, 9.2, 8.6, -4.5], text: '접시는 여섯 장이다. 그 위의 컵은 일곱 개다.' },
+    { id: 'cake', name: '케이크', at: [-1.6, 1.35, .15, 2.8, 2.4], text: '초가 하나 꽂혀 있다. 누구 생일이냐고 물으면 다들 웃는다.' }] },
+  classroom: { name: '교실', low: LOW, things: [
+    { id: 'board', name: '칠판', at: [-3.5, 4.9, 3.7, 8.5, -4.8], text: '6 빼기 1. 답을 쓰는 칸만 깨끗하다.' },
+    { id: 'garden', name: '창문', at: [-9.2, 4.4, -4.9, 9.4, -4.8], text: '나무 한 그루가 보인다. 바람이 불어도 가만히 있다.' },
+    { id: 'clock', name: '시계', at: [4.7, 6.7, 6.5, 8.5, -4.8], text: '열한 시. 수업이 끝나려면 아직 멀었다. 어제도 열한 시였다.' },
+    { id: 'bags', name: '사물함', at: [5.7, .2, 10.4, 3.5, -3.6], text: '가방이 여섯 개다. 이름표 하나는 비어 있다.' },
+    { id: 'globe', name: '지구본', at: [-1.35, 1.35, -.1, 2.75, 2.4], text: '한참을 돌려 봐도 여기는 나오지 않는다.' }] },
+  laundry: { name: '빨래방', low: LOW, things: [
+    { id: 'eyes', name: '가운데 세탁기', at: [.35, 1.2, 3.05, 4.7, -3.1], text: '돌지 않는 세탁기. 눈이 마주쳤다. 먼저 피한 건 이쪽이다.' },
+    { id: 'lsign', name: '간판', at: [-4.1, 6.8, 2.7, 8.5, -4.7], text: "'어머 깨끗해 빨래방'. 전구는 한 번도 나간 적이 없다." },
+    { id: 'price', name: '가격표', at: [4.2, 6.75, 6.9, 8.9, -4.8], text: '얼룩은 천 원, 비밀은 이천 원. 기억은 무료다.' },
+    { id: 'noclock', name: '시계', at: [-7.0, 6.9, -5.2, 8.6, -4.8], text: '바늘이 없다. 다 되면 알려 준다고 한다.' },
+    { id: 'basket', name: '빨래 바구니', at: [-1.65, 1.35, .25, 2.6, 2.4], text: '아직 젖어 있다. 전부 같은 사람 옷이다.' }] },
+  waiting: { name: '대기실', low: LOW, things: [
+    { id: 'door', name: '진료실', at: [-8.3, .6, -5.0, 7.4, -4.8], text: "'진료 중'. 안에서는 아무 소리도 나지 않는다." },
+    { id: 'number', name: '번호판', at: [-7.85, 7.7, -5.45, 8.9, -4.7], text: '지금 부르는 번호는 7번이다. 기다리는 사람은 여섯이다.' },
+    { id: 'posters', name: '포스터', at: [-4.15, 5.6, 3.3, 8.36, -4.8], text: '웃으면 낫습니다. 아프면 말하세요. 이미 다 나았어요.' },
+    { id: 'fish', name: '어항', at: [4.6, 4.3, 9.2, 7.3, -2.9], text: '종이 물고기 세 마리. 먹이는 매일 조금씩 줄어든다.' },
+    { id: 'ticket', name: '번호표 기계', at: [3.1, 1.35, 4.5, 2.6, 2.6], text: '뽑지 말라고 적혀 있다. 한 장이 벌써 나와 있다.' }] } };
+let here = 'street', moving = false; const kept = {};
 const ORDER = ['band', 'chuk', 'nugu', 'yeong', 'bang', 'nubi'], WALL = 21.9;
 const set = Object.assign({ vol: .9, chat: .5, grain: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, (() => { try { return JSON.parse(localStorage.getItem('hlw-set')) || {}; } catch { return {}; } })());
 const keep = () => { try { localStorage.setItem('hlw-set', JSON.stringify(set)); } catch { } };
@@ -41,12 +70,29 @@ async function friend(j, look, yarn, fine) { // buffers and dyes of one puppet
 async function load() {
   let done = 0; const bar = $('load').firstElementChild, all = 27, tick1 = x => { bar.style.width = ++done / all * 100 + '%'; return x; }, j = u => twice(() => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })).then(tick1), im = n => twice(() => picture(`3d/${n}.webp`)).then(tick1), small = Math.min(screen.width, screen.height) < 700, n = small ? 512 : 1024;
   const [L, lines, mouth, look, set, soft, studio] = await Promise.all([j('stage.json'), j('lines.json'), j('mouth.json'), j('3d/look.json'), j('3d/set.json'), j('3d/soft.json'), j('3d/studio.json')]); P = L; LINES = lines; MOUTH = mouth; const [lut, lit, sun, c0, c1, ...cl] = await Promise.all(['lut', 'light', 'sun', 'c_boucle', 'c_print', ...look.cloth].map(im)); const half = d => { const b = Uint8Array.from(atob(d), c => c.charCodeAt(0)); return new Uint16Array(b.buffer); };
-  const D = { look, lut, lit, sun, cloth: cl.map(i => weave(i, n)), dye: [c0, c1].map(i => ({ n, px: new Uint8Array(dots(i, n, n)) })), env: look.env.map(e => ({ w: e.w, h: e.h, px: half(e.d) })), pup: {} }; for (const [k, o] of [['set', set], ['soft', soft], ['studio', studio]]) { const [v, i] = await Promise.all([unpack(o.v), unpack(o.i)]); D[k] = { n: o.n, lamps: o.lamps, near: o.near, v, i: new Uint32Array(i.buffer) }; }
+  const D = { look, lut, lit, sun, cloth: cl.map(i => weave(i, n)), dye: [c0, c1].map(i => ({ n, px: new Uint8Array(dots(i, n, n)) })), env: look.env.map(e => ({ w: e.w, h: e.h, px: half(e.d) })), pup: {} }; for (const [k, o] of [['set', set], ['soft', soft], ['studio', studio]]) { const [v, i] = await Promise.all([unpack(o.v), unpack(o.i)]); D[k] = { n: o.n, lamps: o.lamps, near: o.near, v, i: new Uint32Array(i.buffer) }; } D.home = true; kept.street = { set: D.set, soft: D.soft, lit, sun, home: true };
   await Promise.all(ORDER.map(async k => { const [a, y] = await Promise.all([j(`3d/${k}.json`), im('yarn_' + k)]); D.pup[k] = await friend(a, look, y, small ? 0 : Math.round(26000 / Math.max(9, a.knots))); })); stage = new Stage($('cv'), D); if (small) { lv = 2; [stage.shells, stage.taps, res] = LV[2]; } await $('sign').decode().catch(() => { });
   for (const n of ORDER) who[n] = new Puppet(n, D.pup[n]); troupe = new Troupe(ORDER.map(n => who[n])); sink(true); troupe.hush = () => { for (const n of ORDER) hush(n); nextMutter = now + 2.6; if (amb) amb.gain.setTargetAtTime(.01, AC.currentTime, .05); }; troupe.wake = () => { if (amb) amb.gain.setTargetAtTime(.10, AC.currentTime, .4); }; troupe.bump = (p, q) => { jolt = 1; thud((q.X + p.X) / 12); };
   build(); $('load').hidden = true; $('sign').hidden = $('menu').hidden = false; requestAnimationFrame(tick);
 }
 const sink = on => { for (const n of ORDER) { const w = who[n]; w.sink = on ? { band: -.75, chuk: -.75, nugu: -.9, yeong: -.55, bang: -.6, nubi: -.25 }[n] : 0; if (!on) { w.play = null; w.wait = rnd(0, .25); w.hand('up'); w.kick({ ry: 3, arms: 5 }); w.look('you'); } } };   // under the sign they wait crouched
+// ---------------------------------------------------------------- the lights go out, the set changes, the lights come on
+async function props(k) { // what a set is made of; fetched once
+  if (kept[k]) return kept[k]; const j = u => twice(() => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), un = async o => { const [v, i] = await Promise.all([unpack(o.v), unpack(o.i)]); return { n: o.n, v, i: new Uint32Array(i.buffer) }; };
+  const [set, soft, lit, sun] = await Promise.all([j(`3d/${k}/set.json`).then(un), j(`3d/${k}/soft.json`).then(un), ...['light', 'sun'].map(n => twice(() => picture(`3d/${k}/${n}.webp`)))]); await Promise.all([lit.decode?.(), sun.decode?.()].map(q => q?.catch(() => { }))); return kept[k] = { set, soft, lit, sun, home: false };
+}
+let gel = { v: 0, to: 0 };
+async function travel(k) {
+  if (moving || k === here) return; moving = true; $('hud').hidden = $('spots').hidden = true; for (const n of ORDER) hush(n); nextMutter = now + 99; clack(-.4); gel.to = 1; const t = now;
+  try { const [R] = await Promise.all([props(k), new Promise(ok => setTimeout(ok, 620))]); here = k; stage.stand(R); for (const n of ORDER) { const w = who[n]; w.spot = [w.d.spot[0], PLACES[k].low?.[n] ?? w.d.spot[1], w.d.spot[2]]; w.play = null; w.wait = rnd(0, .3); w.look(pick(['you', 'sky', 'floor'])); w.kick({ ry: 2.4, arms: 4 }); } pan = 0; $('cv').setAttribute('aria-label', `${PLACES[k].name}. 손인형 여섯이 서 있다`); await new Promise(ok => setTimeout(ok, 260)); }
+  catch (e) { console.error(e); $('where').textContent = '세트를 불러오지 못했다. 다시 눌러 보자.'; }
+  clack(.4); gel.to = 0; moving = false; if (here === k) $('where').textContent = PLACES[k].name; $('where').classList.add('on'); setTimeout(() => $('where').classList.remove('on'), 2200); nextMutter = now + 1; if (mode === 'play') { $('hud').hidden = $('spots').hidden = false; }
+}
+function clack(x) { if (!AC) return; thud(x); setTimeout(() => thud(x * .5), 90); }   // the big switch
+function map() { // which set next
+  $('trip').hidden = false; paused = true; $('list').replaceChildren(...Object.entries(PLACES).map(([k, p]) => { const b = document.createElement('button'), i = new Image(), s = document.createElement('span'); s.textContent = p.name; i.alt = ''; twice(() => picture(`img/${k}.webp`)).then(q => { i.src = q.src; }, () => { }); b.append(i, s); b.disabled = k === here; if (k === here) b.setAttribute('aria-current', 'true'); b.onclick = () => { unmap(); travel(k); }; return b; })); $('list').querySelector('button:not(:disabled)').focus({ preventScroll: true });
+}
+const unmap = () => { $('trip').hidden = true; paused = false; };
 // ---------------------------------------------------------------- sound
 function audio() {
   if (AC) return AC.resume(); try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } bus = AC.createGain(); const c = AC.createDynamicsCompressor(); bus.connect(c); c.connect(AC.destination); street();
@@ -65,12 +111,12 @@ function gossip() { // nobody waits for anybody to finish
 }
 // ---------------------------------------------------------------- what can be pressed
 function build() {
-  const add = (o, name, act) => { const b = document.createElement('button'), t = document.createElement('div'); b.className = 'spot'; b.setAttribute('aria-label', name); t.className = 'tag'; t.textContent = name; $('spots').append(b); $('over').append(t); const s = { ...o, b, t, name, on: false }; b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') s.on = true; }); b.addEventListener('pointerleave', () => { s.on = false; }); b.addEventListener('focus', () => { s.on = b.matches(':focus-visible'); }); b.addEventListener('blur', () => { s.on = false; }); b.addEventListener('click', () => { if (!drag?.moved) act(); }); spots.push(s); };
-  for (const o of THINGS) { o.a = onWall(o.box[0], o.box[1]); o.b = onWall(o.box[2], o.box[3]); add({ ...o, dist: WALL }, o.name, () => inspect(o)); }
+  const add = (o, name, act) => { const b = document.createElement('button'), t = document.createElement('div'); b.className = 'spot'; b.setAttribute('aria-label', name); t.className = 'tag'; t.textContent = name; $('spots').append(b); $('over').append(t); const s = { ...o, b, t, name, on: false }; if (o.at?.[4] > 2) b.style.zIndex = 90; b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') s.on = true; }); b.addEventListener('pointerleave', () => { s.on = false; }); b.addEventListener('focus', () => { s.on = b.matches(':focus-visible'); }); b.addEventListener('blur', () => { s.on = false; }); b.addEventListener('click', () => { if (!drag?.moved) act(); }); spots.push(s); };
+  for (const [k, p] of Object.entries(PLACES)) for (const o of p.things) { if (o.box) { o.a = onWall(o.box[0], o.box[1]); o.b = onWall(o.box[2], o.box[3]); } else { const [x0, y0, x1, y1, z] = o.at; o.a = [x0, y1, z]; o.b = [x1, y0, z]; } add({ ...o, place: k, dist: o.at ? 16.9 - o.at[4] : WALL }, o.name, () => inspect(o)); }
   for (const n of ORDER) { const w = who[n]; add({ id: n, who: n }, LINES[n].name, () => meet(n)); w.cap = document.createElement('div'); w.cap.className = 'mut'; $('over').append(w.cap); }
 }
 function place() {
-  const free = mode === 'play' && !target, at = p => stage.at(p, cw, ch); for (const s of spots) { let x0, y0, x1, y1; if (s.who) { const w = who[s.who], c = at(w.head.slice(12, 15)), t = at(w.crown), k = cw / view.w * P.foc / c[2]; x0 = c[0] - k * .95; x1 = c[0] + k * .95; y0 = Math.min(t[1], c[1] - k * .8); y1 = Math.min(c[1] + k * 2.6, ch + 200); s.b.style.zIndex = Math.round(100 - c[2] * 4); } else { const a = at(s.a), b = at(s.b); [x0, y0, x1, y1] = [a[0], a[1], b[0], b[1]]; }
+  const free = mode === 'play' && !target, at = p => stage.at(p, cw, ch); for (const s of spots) { if (s.place) { const off = s.place !== here; s.b.hidden = off; if (off) { s.t.classList.remove('on'); continue; } } let x0, y0, x1, y1; if (s.who) { const w = who[s.who], c = at(w.head.slice(12, 15)), t = at(w.crown), k = cw / view.w * P.foc / c[2]; x0 = c[0] - k * .95; x1 = c[0] + k * .95; y0 = Math.min(t[1], c[1] - k * .8); y1 = Math.min(c[1] + k * 2.6, ch + 200); s.b.style.zIndex = Math.round(100 - c[2] * 4); } else { const a = at(s.a), b = at(s.b); [x0, y0, x1, y1] = [a[0], a[1], b[0], b[1]]; }
     s.b.style.transform = `translate(${x0}px,${y0}px)`; s.b.style.width = x1 - x0 + 'px'; s.b.style.height = y1 - y0 + 'px'; const mid = (x0 + x1) / 2, on = free && mid > 0 && mid < cw && y0 < ch && (s.on || showAll); s.t.classList.toggle('on', on); if (on) { const w = s.t.offsetWidth; s.t.style.transform = `translate(${clamp((x0 + x1) / 2 - w / 2, 6, cw - w - 6)}px,${clamp(s.who ? y0 - 34 : y0 + (y1 - y0) * .45, 8 + (cw < 700 ? 60 : 0), ch - 44)}px)`; } }
   for (const n of ORDER) { const w = who[n]; if (!w.cap.classList.contains('on')) continue; const [x, y] = at(w.crown), a = w.cap.offsetWidth, hud = x + a / 2 > cw - 215 ? 70 : 6, up = spots.find(s => s.who === n).t.classList.contains('on') ? 40 : 0; w.cap.style.visibility = x > -10 && x < cw + 10 ? '' : 'hidden'; w.cap.style.transform = `translate(${clamp(x - a / 2, 4, Math.max(4, cw - a - 4))}px,${clamp(y - up - w.cap.offsetHeight - 10, hud, ch * .7)}px)`; }
 }
@@ -86,7 +132,7 @@ function line(n, k, text) {
   panel(L.name, text, [...left.map(([a, i]) => [a[0], () => { asked.add(i); line(n, 'a' + i, a[1]); }]), ['그만하기', leave, 'end']], t);
 }
 function inspect(o) { target = { thing: o }; mode = 'talk'; $('hud').hidden = true; $('spots').hidden = true; const cx = (o.a[0] + o.b[0]) / 2; for (const n of ORDER) { hush(n); who[n].cue(Math.abs(who[n].X - cx) < 4.4 ? BIT.away(who[n], () => target?.thing) : BIT.glance(who[n], troupe)); } panel(o.name, o.text, [['돌아가기', leave, 'end']], o.text.length * .045); }
-function leave() { if (target?.who) { const w = who[target.who]; hush(target.who); w.held = false; w.cue(BIT.wave(w)); } troupe.star = null; if (typing) { clearInterval(typing.id); typing = null; } const was = target; target = null; mode = 'play'; $('talk').hidden = true; $('hud').hidden = false; $('spots').hidden = false; nextMutter = now + .8; if (lastKey && was) spots.find(s => s.id === (was.who || was.thing.id))?.b.focus(); }
+function leave() { if (target?.who) { const w = who[target.who]; hush(target.who); w.held = false; w.cue(BIT.wave(w)); } troupe.star = null; if (typing) { clearInterval(typing.id); typing = null; } const was = target; target = null; mode = 'play'; $('talk').hidden = true; $('hud').hidden = false; $('spots').hidden = false; nextMutter = now + .8; if (lastKey && was) spots.find(s => s.id === (was.who || was.thing.id) && (!s.place || s.place === here))?.b.focus(); }
 // ---------------------------------------------------------------- the camera, on somebody's shoulder
 function shot(dt) {
   view = stage.fit(cw, ch); const F = P.foc, room = Math.max(0, (P.w - view.w) / 2 - 8); let e = [...EYE], l = [.2, 3.72, 0], f = 16.2, b = 1, up = 0;
@@ -107,7 +153,7 @@ function pace(ms) { // smooth movement matters more than fine fluff: step down u
 const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { const w = who[n]; return { name: n, bones: w.bones, lag: w.lag, drift: w.drift, balls: w.balls, at: w.at }; }), now); };
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
-  pace(ms0); stage.resize(res); if (!paused) { gossip(); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.grain ? .014 : 0; paint(); place();
+  pace(ms0); stage.resize(res); if (!paused) { gossip(); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.grain ? .014 : 0; gel.v += clamp(gel.to - gel.v, -dt * 2.4, dt * 1.9); stage.dim = gel.v * .985; paint(); place();
 }
 // ---------------------------------------------------------------- menus
 const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('grain').checked = set.grain; $('calm').checked = set.calm; if (lastKey) $('go').focus(); };
@@ -115,15 +161,16 @@ const unboard = () => { paused = false; AC?.resume(); $('pause').hidden = true; 
 const begin = () => { audio(); $('title').classList.add('up'); mode = 'play'; if (!set.calm && cam.e) dolly = { t: now, e: [...cam.e], l: [...cam.l] }; sink(false); nextMutter = now + 2.4; setTimeout(() => { $('title').hidden = true; if (mode === 'play') { $('hud').hidden = false; $('spots').hidden = false; } }, set.calm ? 0 : 2300); };
 $('start').onclick = begin; $('opt').onclick = () => board('설정', false); $('stop').onclick = () => board('멈춤', true); $('go').onclick = unboard;
 $('home').onclick = () => { unboard(); if (target) leave(); for (const n of ORDER) hush(n); mode = 'title'; sink(true); pan = 0; $('hud').hidden = $('spots').hidden = true; $('title').hidden = false; requestAnimationFrame(() => $('title').classList.remove('up')); };
+$('travel').onclick = map; $('stay').onclick = unmap; $('trip').onclick = e => { if (e.target === $('trip')) unmap(); };
 $('look').onclick = () => { showAll = !showAll; $('look').setAttribute('aria-pressed', showAll); };
 for (const [i, k] of [['vol', 'value'], ['chat', 'value'], ['grain', 'checked'], ['calm', 'checked']]) $(i).oninput = e => { set[i] = k === 'value' ? +e.target.value : e.target.checked; keep(); };
 $('card').addEventListener('click', e => { if (typing && e.target.tagName !== 'BUTTON') typing.show(); });
 const G = $('game'); G.addEventListener('pointerdown', e => { lastKey = false; ptr = { x: e.clientX, y: e.clientY, t: now }; if (mode === 'play') drag = { x: e.clientX, p: pan, moved: false, id: e.pointerId }; });
 G.addEventListener('pointermove', e => { ptr = { x: e.clientX, y: e.clientY, t: now }; if (drag && (e.buttons || e.pointerType !== 'mouse')) { const d = e.clientX - drag.x; if (Math.abs(d) > 8) drag.moved = true; if (drag.moved && view) pan = drag.p - d / view.s; } });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (drag) { const d = drag; setTimeout(() => { if (drag === d) drag = null; }, 0); } });
-addEventListener('keydown', e => { if (['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) lastKey = true; if (e.key === 'Escape') { if (!$('pause').hidden) unboard(); else if (target) leave(); else if (mode === 'play') board('멈춤', true); } else if (!$('pause').hidden) return; else if (target && /^[1-9]$/.test(e.key)) $('ask').children[e.key - 1]?.click(); else if (target && typing && (e.key === 'Enter' || e.key === ' ')) { typing.show(); e.preventDefault(); } else if (target && /Arrow(Up|Down)/.test(e.key)) { const a = [...$('ask').children], i = a.indexOf(document.activeElement); a[(i + (e.key === 'ArrowDown' ? 1 : a.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % a.length]?.focus(); e.preventDefault(); } else if (mode === 'play' && !target && /Arrow(Left|Right)/.test(e.key)) pan += e.key === 'ArrowLeft' ? -120 : 120; });
+addEventListener('keydown', e => { if (['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) lastKey = true; if (e.key === 'Escape') { if (!$('trip').hidden) unmap(); else if (!$('pause').hidden) unboard(); else if (target) leave(); else if (mode === 'play') board('멈춤', true); } else if (!$('pause').hidden) return; else if (target && /^[1-9]$/.test(e.key)) $('ask').children[e.key - 1]?.click(); else if (target && typing && (e.key === 'Enter' || e.key === ' ')) { typing.show(); e.preventDefault(); } else if (target && /Arrow(Up|Down)/.test(e.key)) { const a = [...$('ask').children], i = a.indexOf(document.activeElement); a[(i + (e.key === 'ArrowDown' ? 1 : a.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % a.length]?.focus(); e.preventDefault(); } else if (mode === 'play' && !target && /Arrow(Left|Right)/.test(e.key)) pan += e.key === 'ArrowLeft' ? -120 : 120; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) AC?.suspend(); else if (!paused) AC?.resume(); });
 window.claude?.hot?.snapshot?.(() => ({ mode: mode === 'title' ? 'title' : 'play' }));
 load().then(() => { const go = d => { if (d?.mode === 'play') { $('title').classList.add('up'); $('title').hidden = true; mode = 'play'; sink(false); $('hud').hidden = $('spots').hidden = false; addEventListener('pointerdown', audio, { once: true }); } }; window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data); }).catch(e => { console.error(e); $('load').hidden = true; $('fail').hidden = false; $('fail').textContent = e.message === 'webgl2' ? '이 브라우저에서는 화면을 그릴 수 없습니다. 최신 크롬이나 사파리로 열어 주세요.' : '파일을 불러오지 못했습니다. 새로고침해 주세요. (' + e.message + ')'; });
-window.__hlw = { set res(v) { res = v; }, who, get troupe() { return troupe; }, get stage() { return stage; }, BIT, cam, meet, leave, get mode() { return mode; }, get now() { return now; }, // for the test rig: advance and draw without waiting for the clock
+window.__hlw = { set res(v) { res = v; }, who, get troupe() { return troupe; }, get stage() { return stage; }, BIT, cam, meet, leave, travel, PLACES, get here() { return here; }, get gel() { return gel; }, get moving() { return moving; }, get mode() { return mode; }, get now() { return now; }, // for the test rig: advance and draw without waiting for the clock
   step(s, draw = true) { const was = paused; paused = false; const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { now += 1 / 60; gossip(); troupe.update(1 / 60, now, set.calm); shot(1 / 60); } paused = was; if (draw) { paint(); place(); } }, paint, set paused(v) { paused = v; }, set frozen(v) { frozen = v; paused = v; }, size(w, h, r) { const b = $('game').getBoundingClientRect(); cw = b.width; ch = b.height; stage.resize(r || 1); } };
