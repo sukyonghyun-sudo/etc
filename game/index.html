@@ -1688,7 +1688,7 @@ function toll(f = 98, vol = 0.16, dur = 5, wet = 0.5, bus) { snd('toll', vol * 4
 const sfx = {
   whoosh: (p = 1, lead) => p < 0.9 ? snd('whooshH', 0.75, 1, 0.08, undefined, 0, lead) : snd('whoosh', 0.6, Math.min(1.25, p), 0.06, undefined, 0, lead),   // blade through air: the heavy cut has its own deeper take
   swing: () => sfx.whoosh(1),
-  eSwing: w => snd(w[0], w[1], w[2], 0.1), eSlam: w => snd(w[0], w[1], w[2], 0.2),   // an enemy's blade through the air, and its blow on the stones
+  eSwing: (w, lead) => snd(w[0], w[1], w[2], 0.1, undefined, 0, lead), eSlam: w => snd(w[0], w[1], w[2], 0.2),   // an enemy's blade through the air, and its blow on the stones
   hit: h => h ? snd('hitH', 0.9, 1, 0.18, undefined, 0, 0) : snd('hit', IMP_OLD ? 0.7 : 0.85, 1, 0.12, undefined, 0, 0),   // sword into armour
   roll: () => snd('roll', 0.5, 1, 0.05),
   thud: () => snd('thud', 0.6, 1, 0.1),
@@ -2022,7 +2022,9 @@ class Actor {
     // summed under 1 and the rest pose showed through (bloat walk -> Swell, hands 9 m/s)
     const ow = [], w0 = back ? Xo.outs.find(x => x[0] === a)[1] * (1 - sm(0, 1, Xo.t / Xo.d)) : 0;
     if (Xo) { this._xf = null; for (const [x] of Xo.outs) if (x !== a && x !== o) { if (E && x.getEffectiveWeight() > 0.002) ow.push([x, x.getEffectiveWeight()]); else x.stop(); } }
-    if (o && o !== a) { if (E) { o.stopFading(); a.stopFading(); ow.push([o, Xo ? o.getEffectiveWeight() : 1]); a.setEffectiveWeight(w0); this._xf = { outs: ow, to: a, w0, t: 0, d: fade }; } else { for (const [x] of ow) x.stop(); a.crossFadeFrom(o, fade, false); } } else for (const [x] of ow) x.stop(); a.play(); this.cur = a; this.curName = n; }
+    if (o && o !== a) { if (E) { const wo = o.getEffectiveWeight(), mid = !Xo && this !== player && FOOT && wo < 0.999;   // 12-23 (K33): an eased switch made while a plain one is still running (blow -> idle -> the step back): the idle was put to full weight in one frame, hips 9 cm. Every body keeps the weight it has
+        if (mid) for (const x of this.mx._actions) if (x !== a && x !== o && x.enabled && this.mx._isActiveAction(x) && x.getEffectiveWeight() > 0.002) { x.stopFading(); ow.push([x, x.getEffectiveWeight()]); }
+        o.stopFading(); a.stopFading(); ow.push([o, Xo || mid ? wo : 1]); a.setEffectiveWeight(w0); this._xf = { outs: ow, to: a, w0, t: 0, d: fade }; } else { for (const [x] of ow) x.stop(); a.crossFadeFrom(o, fade, false); } } else for (const [x] of ow) x.stop(); a.play(); this.cur = a; this.curName = n; }
   // 12-13 (K9): three's cross-fade is a straight line in weight, so the body moves at a constant speed for the whole fade and stops dead at its end (knight
   // idle -> Attack3: hips 6 m/s for 6 frames, then 0.9). ease: the weights follow a smoothstep instead (slow in, slow out).
   xfTick(dt) { const X = this._xf; X.t += dt; const w = sm(0, 1, X.t / X.d); X.to.setEffectiveWeight(X.w0 + (1 - X.w0) * w); for (const [x, w1] of X.outs) x.setEffectiveWeight(w1 * (1 - w)); if (w >= 1) { for (const [x] of X.outs) x.stop(); this._xf = null; } }
@@ -2735,9 +2737,12 @@ class Actor {
         if (best > 0.01) { _wq.setFromAxisAngle(ax, best); this._rotQ(b, _wq); } } } }
   // 12-13 (user 23:57 / 00:38, DARK_FANTASY_ENEMY_ATTACK_SPEC.md): an animator's push on the generated attacks. While a plain melee attack runs, every upper-body
   // bone's turn away from the pose the attack started in is scaled by AMP[kind] (1.15-1.7): a higher, deeper wind-up and a longer follow-through out of the same clip.
+  // 12-23 (K33): the push is measured from the kind's standing pose, not from the pose the attack started in. Since the foes walk between blows that would be
+  // some moment of a stride; the pushes were tuned from the standing pose.
+  ampRef() { if (!FOOT || !this.T || !this.T.idle) return null; if (this.tp.ampI === undefined) { const c = this.clip(this.T.idle), M = c && new Map(c.tracks.map(t => [t.name, t])); this.tp.ampI = c ? this.ampL.map(b => { const t = M.get(b.name + '.quaternion'); return t ? new THREE.Quaternion().fromArray(t.values, 0) : b.quaternion.clone(); }) : null; } return this.tp.ampI && this.tp.ampI.map(q => q.clone()); }
   atkAmp(dt) { const K = ATK_OLD ? 0 : AMP[this.nm], on = K && this.alive && now - (this.ampT ?? -9) < 0.05; this.ampW = Math.max(0, Math.min(1, (this.ampW || 0) + (on ? 6 : -4) * dt));
     if (!this.ampW) { this.ampB = null; this.ampE = null; return; } if (!this.ampL) { this.ampL = []; this.model.traverse(o => { if (o.isBone && /spine|chest|shoulder|clavicle|arm|elbow/i.test(o.name) && !/ik|hand|finger|_end/i.test(o.name)) this.ampL.push(o); }); }
-    if (!this.ampB) { this.ampB = this.ampL.map(b => b.quaternion.clone()); this.ampE = this.ampL.map(() => new THREE.Quaternion()); } const k = 1 + (K - 1) * this.ampW * (this.ampF ?? 1), mx = 9 * Math.max(dt, 1 / 240);
+    if (!this.ampB) { this.ampB = this.ampRef() || this.ampL.map(b => b.quaternion.clone()); this.ampE = this.ampL.map(() => new THREE.Quaternion()); } const k = 1 + (K - 1) * this.ampW * (this.ampF ?? 1), mx = 9 * Math.max(dt, 1 / 240);
     for (let i = 0; i < this.ampL.length; i++) { const b = this.ampL[i]; _aq.copy(this.ampB[i]).invert().multiply(b.quaternion); if (_aq.w < 0) _aq.set(-_aq.x, -_aq.y, -_aq.z, -_aq.w); const a = 2 * Math.acos(Math.min(1, _aq.w)); if (a < 1e-4) continue;
       const sn = Math.sin(a / 2); _av.set(_aq.x / sn, _aq.y / sn, _aq.z / sn); if (!this._px.includes(b)) this._save(b); const x = EPOP_OLD ? a * k : a * (1 + (k - 1) * (1 - sm(1.2, Math.PI, a))); if (EPOP_OLD) { b.quaternion.copy(this.ampB[i]).multiply(_aq.setFromAxisAngle(_av, Math.min(x, 3.0))); continue; }
       // 12-13 (K9, genemypop): scaling five chained bones at once made the hand outrun the clip by up to 4x in single frames (knight Attack2 9 -> 37 m/s,
@@ -3391,7 +3396,7 @@ function mbThink(e, d, dt) { const M = e.mb, t = e.mbT, f = e.hp / e.maxHp; for 
     e.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.35)); feed(iga(M.n) + ' 격노했습니다', '#ff8a6a'); if (e.mbId === 'ghoulking') mbSummon(e, 3); }
   if (e.mbId === 'ghoulking') { if (t.a <= 0 && d > 3.8 && d < 10) { t.a = e.enraged ? 3.6 : 5.2; const to = player.pos.clone(), dd = to.clone().sub(e.pos).setY(0), L = dd.length();
       e.ak = { mb: 'pounce', wind: 0.5, air: 0.6, rec: 0.6 }; e.hd = false; e.air = 0; e.leapFrom = e.pos.clone(); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, L - 1.2)); collide(e.leapTo, e.rad);
-      e.set('atk'); e.play(e.T.idle, true, 0.12, 0.5); sfx.groan(); return true; } return false; }
+      e.set('atk'); if (FOOT && e.clip('jump')) e.play('jump', false, 0.12, 1, true); else e.play(e.T.idle, true, 0.12, 0.5); sfx.groan(); return true; } return false; }
   if (e.mbId === 'abbot') {
     if (t.b <= 0 && d < 3.4) { t.b = 5; const o = e.pos.clone(); let p = null; for (let i = 0; i < 12 && !p; i++) { const a = RS() * 6.283, r = 7 + RS() * 2, q = V3(player.pos.x + Math.cos(a) * r, 0, player.pos.z + Math.sin(a) * r); if (Math.hypot(q.x, q.z) < ARENA - 2) p = q; }
       if (p) { collide(p, e.rad); ash(o.clone().add(V3(0, 1.5, 0)), 40); burst(o.clone().add(V3(0, 1.4, 0)), 24, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 0.8, 1); flash(o.clone().add(V3(0, 1.5, 0)), 0xff3020, 18, 0.3); sfx.cast();
@@ -3405,10 +3410,10 @@ function mbThink(e, d, dt) { const M = e.mb, t = e.mbT, f = e.hp / e.maxHp; for 
   if (e.mbId === 'exec') { if (t.a <= 0 && d > 4 && d < 13) { t.a = e.enraged ? 3.8 : 6; e.ak = { mb: 'charge', wind: e.enraged ? 0.6 : 0.8, run: 1.0, rec: 0.75 }; e.hd = false; e.air = 0; e.set('atk'); e.play(e.T.idle, true, 0.15, 0.6); sfx.stomp(); puff(e.pos, 6, 1.4, 0.7); return true; } return false; }
   return false; }
 function mbAct(e, A, dt, d) { const T = e.T, t = e.stT, roll = k => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK * k);
-  if (A.mb === 'pounce') { const T1 = A.wind, T2 = A.wind + A.air;
+  if (A.mb === 'pounce') { const T1 = A.wind, T2 = A.wind + A.air, pj = FOOT && e.curName === 'jump'; if (pj && e.cur) { e.cur.timeScale = 0; e.cur.time = pncT(t, { T1, T2, T3: T2 + A.rec }); }
     if (t < T1) { e.faceTo(player.pos, dt, 6); e.leanT.set(-0.2 * sm(0, T1, t), 0, 0); const dd = player.pos.clone().sub(e.leapFrom).setY(0), L = dd.length(); e.leapTo.copy(e.leapFrom).addScaledVector(dd.normalize(), clamp(L - 1.2, 0, 10)); collide(e.leapTo, e.rad); }
-    else if (t < T2) { if (!e.air) { e.air = 1; e.play('Run', true, 0.08, 1.4); puff(e.pos, 6, 1.4, 0.7); sfx.whoosh(1); } const k = (t - T1) / A.air; e.pos.lerpVectors(e.leapFrom, e.leapTo, sm(0, 1, k)); e.lift.position.y = Math.sin(k * Math.PI) * 1.7; e.leanT.set(0.32, 0, 0); }
-    else { if (!e.hd) { e.hd = true; e.lift.position.y = 0; const p = e.pos.clone().addScaledVector(e.fwd(), 0.5); dustWave(p, 2.4, 14, 0.14); debris(p, 16); cracks(p, 3); puff(p, 12, 2.2); kick(0.45, 0.04); sfx.boom(); e.play('bite', false, 0.06, 1.2);
+    else if (t < T2) { if (!e.air) { e.air = 1; if (!pj) e.play('Run', true, 0.08, 1.4); puff(e.pos, 6, 1.4, 0.7); sfx.whoosh(1); } const k = (t - T1) / A.air; e.pos.lerpVectors(e.leapFrom, e.leapTo, sm(0, 1, k)); e.lift.position.y = Math.sin(k * Math.PI) * (pj ? 0.7 : 1.7); e.leanT.set(pj ? 0.16 : 0.32, 0, 0); }
+    else { if (!e.hd) { e.hd = true; e.lift.position.y = 0; const p = e.pos.clone().addScaledVector(e.fwd(), 0.5); dustWave(p, 2.4, 14, 0.14); debris(p, 16); cracks(p, 3); puff(p, 12, 2.2); kick(0.45, 0.04); sfx.boom(); if (!pj) e.play('bite', false, 0.06, 1.2);
         if (player.pos.distanceTo(p) < 2.8) hurtPlayer(roll(1.25), e.pos); }
       e.leanT.set(0, 0, 0); if (t > T2 + A.rec) { e.set('chase'); e.cd = 0.5; } } return; }
   if (A.mb === 'charge') { const T1 = A.wind, T2 = A.wind + A.run;
@@ -4169,6 +4174,7 @@ function windW(W, Th) { if (!WIND || Q.has('atkold')) return W; const k = W.join
 const TAUNT = Q.get('taunt') === '0' ? null : { ghoul: { n: 'roar', d: 1.88, sp: 1.25, s: 'roar' } };
 const KWIND = Q.get('knwind') !== '0', KWW = (Q.get('kww') || '0.64,0.04').split(',').map(Number);
 if (KWIND && !Q.has('atkold')) { AW.knight = [KWW[0], 0.52, 0.8, 0.57, 0.15, 0.26, 3.6]; for (const i of [0, 2]) ET.knight.atks[i].rec = KWW[1]; }
+if (!Q.has('footold')) { for (const [k, sp] of [['digger', 1.2], ['hanged', 1.2], ['choir', 1.15], ['bloat', 1.12], ['warden', 1.36]]) ET[k].atks[0].sp = sp; ET.ghoul.atks.push({ n: 'attack_3', sp: 1.15, hit: 0.5, end: 0.98 }); }   // K33: these stood with the arms up for half a second and more; the ghoul's two-handed rake was in the model, unused
 /* EPOP_OLD: declared at the top (Actor.play and groundFix read it) */   // 12-13 (K9): hc = the clip time where the blow has gone through (shown at the hit-stop), recovery eases out into guard; ?epopold = before
 // 12-13 (K9, genemypop): the attack warp used to bend CLIP TIME, but a clip does not move evenly (the knight's Attack3 hand goes 0.4 m/s in the wind-up and 39 m/s
 // in the cut), so squeezing time made one-frame jumps wherever a fast stretch was squeezed. The warp now bends POSE TRAVEL: how far the hands and hips have moved
@@ -4186,6 +4192,35 @@ const pdSeg = (P, t0, t1, f) => { const a = pdS(P, t0); return pdT(P, a + (pdS(P
 const atkWarpP = (P, u, W, H, Hc) => u < W[0] ? pdSeg(P, 0, W[1] * H, sm(0, W[0], u)) : u < W[2] ? pdSeg(P, W[1] * H, W[3] * H, (u - W[0]) / (W[2] - W[0])) : pdSeg(P, W[3] * H, Hc, Math.pow((u - W[2]) / (1 - W[2]), 1.7));   // the cut runs on to Hc
 const atkWarp = (u, W) => u < W[0] ? W[1] * (1 - (1 - u / W[0]) ** 2) : u < W[2] ? W[1] + (W[3] - W[1]) * (u - W[0]) / (W[2] - W[0]) : W[3] + (1 - W[3]) * Math.pow((u - W[2]) / (1 - W[2]), 1.7);
 const WHIRL_ARM = Q.get('whirlarm') !== '0', WA = (Q.get('whirlarm') && Q.get('whirlarm') !== '0' && Q.get('whirlarm') !== '1' ? Q.get('whirlarm') : '22,40,0,0.86').split(',').map(Number);   // arm deg below level, blade deg below level, free arm deg below level (0 = left as it is), how far the sword is let out through the fist (m)
+/* 12-23 K33 footwork (user: "몬스터들 공격이나, 움직임이런것들 ... 트리플a급으로"): every foe used to walk into the hero, strike with its body through his and then
+   stand still against him until the next blow. Now each keeps a fighting distance: it comes no nearer than gap, steps back to ring after a blow facing him, stalks
+   round him there (body turned a little into the walk) with short halts, and goes in again when its wait is over. The waits, the damage and the number that may
+   strike at once are unchanged. v = the walk clip's ground speed at time scale 1 (m/s), s = stalking speed. Cosmetic choices use Math.random, not the seeded RS. ?footold = before */
+const FOOT = !Q.has('footold'), ATKCAP = IS_TOUCH ? 3 : 4;
+const FW = { templar: { gap: 1.3, ring: 2.3, v: 1.25, s: 1.1 }, ghoul: { gap: 1.45, ring: 2.5, n: 'walk', v: 0.92, s: 1.3 }, knight: { gap: 1.7, ring: 2.8, v: 2.39, s: 1.2 }, boss: { gap: 2.3, ring: 3.6, v: 3.05, s: 1.4 }, bellringer: { gap: 1.15, ring: 2.3, v: 0.64, s: 0.75 }, warden: { gap: 1.5, ring: 2.5, v: 0.8, s: 0.85 },
+  eater: { gap: 1.2, ring: 2.4, v: 1.25, s: 1.3 }, bloat: { gap: 1.5, ring: 2.2, v: 1.55, s: 0.85 }, flagellant: { gap: 1.6, ring: 2.7, v: 1.84, s: 1.1 }, choir: { gap: 1.7, ring: 2.7, v: 1.3, s: 0.75 }, digger: { gap: 1.65, ring: 2.8, v: 1.73, s: 1.0 }, hanged: { gap: 1.25, ring: 2.4, v: 1.7, s: 1.0 } };
+const fwK = e => e.mb ? 1 + (e.mb.s - 1) * 0.6 : 1, fwGap = e => FOOT && FW[e.kind] ? FW[e.kind].gap * fwK(e) : e.T.reach * 0.55, fwGo = e => FOOT && FW[e.kind] ? Math.max(e.T.reach, fwGap(e) + 0.15) + 0.3 : e.T.reach;
+function footwork(e, d, dt) { const F = FW[e.kind], T = e.T; if (!FOOT || !F) return false; const ring = F.ring * fwK(e) + (e.fwV ?? (e.fwV = Math.random() * 0.6)), free = e.boss || e.mb || ATKN < ATKCAP;
+  if (free && e.cd <= Math.max(0, (d - fwGo(e)) / e.spd) + 0.08 || d > ring + (e.fw ? 1.1 : 0.3)) { e.fw = 0; return false; }   // its wait is over (or it is not there yet): the walk in
+  const TA = TAUNT && TAUNT[e.kind], tw = TA ? TA.d / TA.sp : 0; if (TA && now - (e.tauntT ?? -9) < tw - 0.2) { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.faceTo(player.pos, dt, 6); return true; }
+  if (!e.fw) { e.fw = 1; e.fwT = 0; e.fwM = ''; e.fwS = Math.random() < 0.5 ? -1 : 1; }
+  e.fwT -= dt; if (e.fwT <= 0 || e.fwM === 'back' && d >= ring) { const was = e.fwM; if (d < ring - 0.45 && was !== 'back') { e.fwM = 'back'; e.fwT = 1.4; } else if (was === 'walk' || was === 'back' && Math.random() < 0.5) { e.fwM = 'stand'; e.fwT = 0.25 + Math.random() * 0.55; if (TA && e.tauntOk && e.cd > tw + 0.15 && e.clip(TA.n)) { e.tauntOk = false; e.tauntT = now; e.vel.set(0, 0, 0); e.play(TA.n, false, 0.22, TA.sp, true); snd(TA.s, 0.32, 0.9 + (e.mb ? -0.2 : 0), 0.4); return true; } }
+    else { e.fwM = 'walk'; e.fwT = 0.8 + Math.random() * 1.1; if (Math.random() < 0.3) e.fwS = -e.fwS; } }
+  const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), sp = Math.min(F.s * fwK(e), e.spd); let m = 0, yaw = a, v = 0;
+  if (e.fwM === 'back') { m = a + Math.PI + e.fwS * 0.35; v = Math.min(sp * 1.35, e.spd); } else if (e.fwM === 'walk') { m = a + e.fwS * (1.4 - clamp(d - ring, -0.6, 0.6) * 0.8); yaw = a + e.fwS * 0.7; v = sp; }
+  _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 7)); e.pos.addScaledVector(e.vel, dt); e.turn(yaw, dt, 5); e.leanT.set(v ? walkLean(e) * 0.5 : 0, 0, 0);
+  if (v) e.play(F.n || T.walk, true, 0.22, (e.fwM === 'back' ? -1 : 1) * clamp(e.vel.length() / F.v, 0.35, 1.9), true); else e.play(T.idle, true, 0.25, T.idleSp || 1, true);
+  return true; }
+const _fwV = V3();
+// the ghoul's pounce (its own jump clip): from 3.2-6.2 m it crouches, springs and comes down claws first; counts as one of those that may strike at once
+const PNC = { T1: 0.44, T2: 0.92, T3: 1.32 };
+function pncGo(e) { evAt = now; e.ak = { pnc: true }; e.hd = false; e.lg = false; e.glint = false; e.ws = false; e.fw = 0; e.vel.set(0, 0, 0); e.leapFrom = e.pos.clone(); e.leapTo = e.pos.clone(); e.pn = 5 + Math.random() * 5; e.cd = 1.5 + Math.random(); e.set('atk'); ATKN++; e.play('jump', false, 0.12, 1, true); sfx.groan(); }
+const pncT = (t, P) => t < P.T1 ? 0.04 + 0.38 * sm(0, P.T1, t) : t < P.T2 ? 0.42 + 0.92 * (t - P.T1) / (P.T2 - P.T1) : 1.34 + 0.48 * sm(0, P.T3 - P.T2, t - P.T2);
+function pncAct(e, dt) { const t = e.stT, P = PNC, c = e.cur; if (c && e.curName === 'jump') { c.timeScale = 0; c.time = pncT(t, P); }
+  if (t < P.T1) { if (t < P.T1 - 0.1) { e.faceTo(player.pos, dt, 7); const D = player.pos.clone().sub(e.leapFrom).setY(0), L = D.length(); e.leapTo.copy(e.leapFrom).addScaledVector(D.normalize(), clamp(L - 1.15, 0, 5.6)); collide(e.leapTo, e.rad); } if (!e.glint && t > 0.16) { e.glint = true; glowFX(e.pos.clone().addScaledVector(e.fwd(), 0.5).setY(1), new THREE.Color(0.75, 0.22, 0.06), 0.38, 0.2); } e.leanT.set(0, 0, 0); return; }
+  if (t < P.T2) { if (!e.lg) { e.lg = true; puff(e.pos, 5, 1.4, 0.6); sfx.eSwing(['whoosh', 0.42, 0.9, 0.12]); } e.pos.lerpVectors(e.leapFrom, e.leapTo, (t - P.T1) / (P.T2 - P.T1)); e.leanT.set(0.16, 0, 0); return; }
+  if (!e.hd) { e.hd = true; const p = e.pos.clone().addScaledVector(e.fwd(), 0.8); dustWave(p, 1.1, 8, 0.1); puff(p, 5, 1.3, 0.6); debris(p, 4, 0.6); if (p.distanceTo(player.pos) < 7) kick(0.14, 0); sfx.thud(); if (p.distanceTo(player.pos) < 1.35) hurtPlayer(Math.floor((e.T.dmg[0] + RS() * (e.T.dmg[1] - e.T.dmg[0])) * e.dmgK), e.pos); }
+  e.leanT.set(0, 0, 0); if (t > P.T3) e.set('chase'); }
 const _hwq = new THREE.Quaternion(), _hwq2 = new THREE.Quaternion(), _hwq3 = new THREE.Quaternion(), _hwm0 = new THREE.Matrix4(), _hwm1 = new THREE.Matrix4(), _hwm2 = new THREE.Matrix4(), _hwa = V3(), _hwb = V3(), _hwc = V3(), _hwd = V3(), _hwe = V3(), _hwf = V3(), _hwg = V3();
 // the Forgotten Knight's sword arm, free arm, trunk and sword joint; in the sword joint's frame, the sword's tip (the mesh point furthest from the hand) and its line from pommel to tip
 function whirlBones(a) { const f = re => { let o = null; a.model.traverse(b => { if (!o && b.isBone && re.test(b.name)) o = b; }); return o; }; let mesh = null; a.model.traverse(o => { if (!mesh && o.isSkinnedMesh && /^Greatsword/i.test(o.name)) mesh = o; });
@@ -4195,7 +4230,12 @@ function whirlBones(a) { const f = re => { let o = null; a.model.traverse(b => {
 const orbs = [];
 // 12-21 (user DM 12-13 15:21: the gallery must show exactly the motion of real play): how a blow, the boss's leap and his whirl START, taken out of
 // updateEnemy unchanged so that the gallery starts them with the same lines (galMonPlay) and then runs updateEnemy itself.
-function atkGo(e) { e.tauntN = (e.tauntN || 0) + 1; e.tauntOk = e.tauntN % 2 === 1; e.glint = false; e.afz = 0; e.hd = false; e.ws = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); }
+/* 12-23 K33: a breath or a growl as the blow is drawn back, and the tread of the heavy ones. ?msndold = before */
+const MSND = !Q.has('msndold'), ESV = { ghoul: ['groan', 0.26, 1.4, 0.5], eater: ['groan', 0.24, 1.6, 0.5], templar: ['groan', 0.16, 1.05, 0.35], knight: ['groan', 0.24, 0.78, 0.6], boss: ['roar', 0.3, 0.72, 0.45], bellringer: ['groan', 0.18, 0.9, 0.5], warden: ['groan', 0.28, 0.66, 0.6], bloat: ['groan', 0.34, 0.58, 0.7], flagellant: ['groan', 0.24, 1.2, 0.5], digger: ['groan', 0.22, 0.95, 0.5], hanged: ['creak', 0.3, 1.1, 0.6] },
+  ETR = { knight: [0.85, 'step', 0.3, 0.72], boss: [1.25, 'stomp', 0.4, 0.8], warden: [0.62, 'stomp', 0.22, 0.95], bloat: [0.7, 'stomp', 0.2, 0.8], choir: [0.75, 'stomp', 0.26, 0.72] }; let evAt = -9, etAt = -9;   // sample, volume, pitch, chance / metres a step, sample, volume, pitch
+function eVoice(e) { const V = MSND && ESV[e.kind]; if (!V || now - evAt < 0.4 || Math.random() > V[3]) return; evAt = now; snd(V[0], V[1] * clamp(1.3 - e.pos.distanceTo(player.pos) / 12, 0.2, 1), V[2] * (0.94 + Math.random() * 0.12) * (e.mb ? 0.85 : 1), 0.25); }
+function eTread(e) { const R = MSND && ETR[e.kind], q = e.trP || (e.trP = e.pos.clone()); const m = Math.hypot(e.pos.x - q.x, e.pos.z - q.z); q.copy(e.pos); if (!R || m > 0.5 || e.st !== 'chase') return; if ((e.trD = (e.trD || 0) + m) < R[0] * (e.mb ? e.mb.s : 1)) return; e.trD = 0; const d = e.pos.distanceTo(player.pos); if (d > 13 || now - etAt < 0.07) return; etAt = now; snd(R[1], R[2] * (1 - d / 14), R[3] * (0.95 + Math.random() * 0.1), 0.12); if (e.boss && d < 9) kick(0.05, 0); }
+function atkGo(e) { eVoice(e); e.tauntN = (e.tauntN || 0) + 1; e.tauntOk = e.tauntN % 2 === 1; e.glint = false; e.afz = 0; e.hd = false; e.ws = false; e.lg = false; e.set('atk'); e.play(e.ak.n, false, EPOP_OLD ? 0.1 : 0.16, e.ak.sp * (e.enraged ? 1.15 : 1), true); if (e.ak.heavy) telegraph(e); }
 function leapGo(e) { e.ws = false; const L = e.T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); }
 function whirlGo(e) { e.ak = { whirl: true, dur: 2.6 }; e.wt = 0.3; e.set('atk'); e.play(e.T.whirl.n, true, 0.15, e.T.whirl.sp); e.cd = 3; }
 const walkLean = e => e.kind === 'ghoul' ? 0.13 : 0.05;
@@ -4232,10 +4272,10 @@ function updateEnemy(e, dt) {
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
   for (const o of enemies) { if (o === e || !o.alive || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
-  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
+  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, e.st === 'chase' || e.st === 'atk' ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { const fk = EPOP_OLD ? 1 : sm(0, 1, e.flK = Math.min(1, (e.flK || 0) + dt * 2.5)); e.lift.position.y = (0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15) * fk; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06 * fk; }   // 12-13 (K9): it rose 0.44 m in one frame when the spawn ended; now over 0.4 s
-  const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
-  if (e.st === 'atk') { const A = e.ak; if (A.mb) { mbAct(e, A, dt, d); return; }
+  eTread(e); const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
+  if (e.st === 'atk') { const A = e.ak; e.fw = 0; if (A.pnc) { pncAct(e, dt); return; } if (A.mb) { mbAct(e, A, dt, d); return; }
     if (A.eat) { eaterAct(e, A, dt, d); return; }
     if (A.bloat) { bloatAct(e, A, dt, d); return; }
     if (A.flag) { flagAct(e, A, dt, d); return; }
@@ -4245,11 +4285,12 @@ function updateEnemy(e, dt) {
     if (A.bell) { e.faceTo(player.pos, dt, 3); e.vel.multiplyScalar(Math.exp(-dt * 10)); const t = e.stT * A.sp; while (e.tn < A.toll.length && t >= A.toll[e.tn]) { e.tn++; bellToll(e, e.tn === A.toll.length); } if (t >= A.end) e.set('chase'); return; }
     if (A.whirl) { // boss: spinning advance with periodic cuts
       e.faceTo(player.pos, dt, 2); const dir = player.pos.clone().sub(e.pos).setY(0); if (dir.length() > 1.2) e.pos.addScaledVector(dir.normalize(), dt * 1.6);
-      e.wt = (e.wt || 0) - dt; if (e.wt <= 0) { e.wt = 0.42; sfx.swing?.(); ringFX(e.pos, new THREE.Color(1.8, 0.3, 0.12), 1.2, 3.2, 0.25, 0.02); if (d < 3.0) hurtPlayer(Math.floor(dmgRoll() * 0.45), e.pos); }
+      const wB = FOOT && e._waB; if (wB) { if (e.stT < dt * 1.5) e.wsg = 0; _fwV.copy(wB.tip).applyMatrix4(wB.sw.matrixWorld).sub(e.pos); const wa = Math.atan2(_fwV.x, _fwV.z) - Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), wd = Math.atan2(Math.sin(wa), Math.cos(wa)); if ((e.waK || 0) > 0.4) { if (e.wsg && wd * e.wsg < 0 && Math.abs(wd) + Math.abs(e.wsg) < 3) { if (window.__WHL) window.__WHL.push(+e.stT.toFixed(2)); sfx.eSwing(['whooshH', 0.5, 1.2, 0.05]); ringFX(e.pos, new THREE.Color(1.8, 0.3, 0.12), 1.2, 3.2, 0.25, 0.02); if (d < 3.6) hurtPlayer(Math.floor(dmgRoll() * 0.6), e.pos); } e.wsg = wd; } }   /* K33: he is cut when the blade passes him, not on a timer */
+      else if ((e.wt = (e.wt || 0) - dt) <= 0) { e.wt = 0.42; sfx.swing?.(); ringFX(e.pos, new THREE.Color(1.8, 0.3, 0.12), 1.2, 3.2, 0.25, 0.02); if (d < 3.0) hurtPlayer(Math.floor(dmgRoll() * 0.45), e.pos); }
       if (e.stT > A.dur) { e.set('chase'); e.cd = 1.6; } return; }
     if (A.leap && e.stT < A.hit / A.sp) { const k = sm(0.15, A.hit / A.sp, e.stT); e.pos.lerpVectors(e.leapFrom, e.leapTo, k); }
     e.faceTo(player.pos, dt, e.stT < A.hit / A.sp * 0.7 ? 5 : 0.8);
-    if (!A.leap) { const hu = e.stT / (A.hit / A.sp); if (e.boss) { if (hu > 0.35 && hu < 1 && d > T.reach * 0.55) e.pos.addScaledVector(e.fwd(), 2.6 * dt); }   // steps into the blow
+    if (!A.leap) { const hu = e.stT / (A.hit / A.sp); if (e.boss) { if (hu > 0.35 && hu < 1 && d > fwGap(e)) e.pos.addScaledVector(e.fwd(), 2.6 * dt); }   // steps into the blow
       else { const W = AW[e.kind] || AW.templar, Th = A.hit / A.sp, Te = A.end / A.sp, c = e.cur; e.ampT = now; e.ampF = EPOP_OLD || !AMP_STRIKE ? (e.stT < Th ? 1 : 1 - sm(0, 1, (e.stT - Th) / (Te - Th))) : hu < 1 ? 1 - sm(W[2] - 0.12, 1, hu) : sm(1, 1.35, hu) * (1 - sm(0, 1, (e.stT - Th) / (Te - Th)));   /* K21: the push lets go through the cut and comes back for the follow-through */ if (e.stT < dt * 1.5) { e.glint = false; e.afz = 0; }
         if (e.afz > 0 && !ATK_OLD) { e.afz -= dt; e.stT -= dt * 0.92; }   // the blow lands: the attacker hangs in it for a few frames (hit-stop), then follows through
         if (!ATK_OLD && !e.glint && hu >= W[0] && hu < 1) { e.glint = true;   /* 12-13 07:30 (K9): this flag was named gl, the same name as the ground lift (groundFix), so the glint set the lift to true = 1 m: the body jumped up a metre in a frame and sank back */ const sb = strikerOf(e, A); if (sb) { const gp = V3().setFromMatrixPosition(sb.matrixWorld); glowFX(gp, new THREE.Color(0.75, 0.22, 0.06), A.heavy ? 0.55 : 0.38, 0.2); } }   // a dull ember glint at the top of the wind-up: the blow is coming (no floor markers)
@@ -4258,8 +4299,8 @@ function updateEnemy(e, dt) {
           const Wp = windW(W, Th); c.time = Math.min(c.getClip().duration - 0.01, PT ? (hu < 1 ? atkWarpP(PT, hu, Wp, A.hit, Hc) : pdSeg(PT, Hc, A.end, ur * ur * (3 - 2 * ur))) : hu < 1 ? Hc * atkWarp(hu, Wp) : Hc + (A.end - Hc) * (EPOP_OLD ? Math.pow(ur, 1.5) : ur * ur * (3 - 2 * ur))); }   // after the impact: stuck in the blow for a moment, then the recovery
         e.leanT.set(EPOP_OLD ? (hu < W[2] ? -W[4] * sm(0, W[0], hu) : hu < 1.3 ? W[5] : 0) : hu < 1 ? -W[4] * sm(0, W[0], hu) + (W[4] + W[5]) * sm(W[2], 1, hu) : W[5] * (1 - sm(1.3, 1.6, hu)), 0, 0);   // 12-13 (K9): the lean into the blow is carried through the cut instead of flipping in one frame
         if (hu >= W[2] && !e.lg) { e.lg = true; puff(e.pos, 2, 1.0, 0.5); }
-        if (hu < 1 && d > T.reach * 0.55) e.pos.addScaledVector(e.fwd(), (hu < W[2] ? 0.5 : W[6]) * dt); } }   // creeps in during the wind-up, lunges with the strike
-    if (ESND && !e.hd && !e.ws) { const w = ESW[e.kind]; if (w && e.stT > A.hit / A.sp - w[3] / w[2]) { e.ws = true; sfx.eSwing(w); } }   // started early, so that it is loudest as the blow lands
+        if (hu < 1 && d > fwGap(e)) e.pos.addScaledVector(e.fwd(), (hu < W[2] ? 0.5 : W[6]) * dt); } }   // creeps in during the wind-up, lunges with the strike
+    if (ESND && !e.hd && !e.ws) { const w = ESW[e.kind]; const lf = A.hit / A.sp - e.stT; if (w && lf < (MSND ? w[3] / w[2] + 0.04 : w[3] / w[2])) { e.ws = true; sfx.eSwing(w, MSND ? Math.max(0, lf - 0.02) : undefined); } }   // started early, so that it is loudest as the blow lands
     if (!e.hd && e.stT > A.hit / A.sp) { e.hd = true;
       if (A.heavy || A.leap) { const p = e.pos.clone().addScaledVector(e.fwd(), A.leap ? 0.6 : e.boss ? 2.4 : e.mb ? 2.1 : 1.6); const R = e.boss ? (A.leap ? 4.2 : 3.4) : e.mb ? 3.1 : 2.4;
         ringFX(p, new THREE.Color(2.2, .5, .2), .5, R + 0.6, .5); puff(p, e.boss ? 16 : 8, e.boss ? 3 : 2); kick(e.boss ? .75 : .35, .05); sfx.boom();
@@ -4282,9 +4323,11 @@ function updateEnemy(e, dt) {
     e.castIn = d < 12 ? e.cd : 9; if (e.cd <= 0 && d < 12) { e.cd = 3.8 + RS() * 1.5;   /* 12-12 23:2x: was 2.4-3.4 s (fireballs everywhere) */ e.castAt = now; e.castIn = 9; const from = CASTARM && e._castP ? e._castP.clone() : e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
     e.play(T.idle, true, 0.2, T.idleSp || 1); return; }
-  const reach = T.reach;
+  const reach = fwGo(e);
+  if (FOOT && e.kind === 'ghoul' && !e.mb) { e.pn = (e.pn ?? 1 + Math.random() * 5) - dt; if (e.pn <= 0 && d > 3.2 && d < 6.2 && ATKN < ATKCAP && e.clip('jump')) { pncGo(e); return; } }
   if (e.boss && e.cd <= 0 && d > 4.5 && d < 11) { leapGo(e); return; }
   if (e.boss && e.cd <= 0 && d < 3.4 && RS() < (e.enraged ? 0.45 : 0.25)) { whirlGo(e); return; }
+  if (footwork(e, d, dt)) return;
   if (d > reach) { e.faceTo(player.pos, dt, 8); const dir = player.pos.clone().sub(e.pos); dir.y = 0;
       // wedged behind a prop: step round it to one side, then the other; if that keeps failing, come back in from 9 m on the same bearing so a wave can always end
       e.stkT = (e.stkT || 0) + dt; if (e.stkT > 1.1) { if (e.stkX !== undefined && Math.hypot(e.pos.x - e.stkX, e.pos.z - e.stkZ) < 0.3) { e.stkN = (e.stkN || 0) + 1; e.sideS = e.stkN & 1 ? 1 : -1; e.sideT = 1.3;
