@@ -28,12 +28,34 @@ def ed(a, b):
         p, d[0] = d[0], i
         for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
     return d[-1]
+clean = lambda s: re.sub(r'[^가-힣]', '', said(s))
+jamo = lambda s: ''.join(chr(0x1100 + (ord(c) - 0xAC00) // 588) + chr(0x1161 + (ord(c) - 0xAC00) % 588 // 28) + (chr(0x11A7 + (ord(c) - 0xAC00) % 28) if (ord(c) - 0xAC00) % 28 else '') for c in clean(s))
+def ears(wh):
+    global EAR, Q
+    from faster_whisper import WhisperModel; EAR = WhisperModel(wh, device='cpu', compute_type='int8', cpu_threads=1); Q = script()
+def hear(p):
+    import librosa, pyworld as pw
+    k = os.path.basename(p).split('~')[0]; w, sr = librosa.load(p, sr=16000); s, _ = EAR.transcribe(w, language='ko', beam_size=3); h = ''.join(x.text for x in s); y, _ = librosa.effects.trim(w, top_db=36); f0, _ = pw.harvest(y.astype('f8'), sr); v = f0[f0 > 0]; c = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=20)[1:].mean(1); g = jamo(Q[k][2])
+    return os.path.basename(p), dict(h=h, cer=ed(g, jamo(h)) / max(1, len(g)), f0=float(np.median(v)) if len(v) > 4 else 0, c=c.tolist(), s=len(y) / sr, rate=len(clean(Q[k][2])) / (len(y) / sr))
+SLOW = dict(lull=2.4, laugh=0, sing=3.4, groan=2.6, cold=4.2, dry=4.4, confess=4.4, shy=4.4, bored=4.4, sly=4.3, smug=4.6, warm=4.6, hush=5, dizzy=4.4)
+def brisk(y, rate, mood):   # nobody on this street ever stops talking: long gaps close up and the slow lines are hurried, without touching the pitch
+    import librosa, subprocess
+    keep = int(44100 * (.62 if mood in ('cold', 'dry', 'confess', 'shy') else .34)); iv = librosa.effects.split(y, top_db=36); out = []; end = 0; fade = 441
+    for i, (a, b) in enumerate(iv):
+        gap = a - end if i else 0
+        if gap > keep: z = keep // 2; out += [y[end:end + z] * np.r_[np.ones(z - fade), np.linspace(1, 0, fade)], y[a - z:a] * np.r_[np.linspace(0, 1, fade), np.ones(z - fade)]]
+        elif gap: out.append(y[end:a])
+        out.append(y[a:b]); end = b
+    y = np.concatenate(out) if out else y; t = float(np.clip(SLOW.get(mood, 5.3) / max(rate, .5), 1, 1.30))
+    return y if t < 1.03 else np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', '-af', f'rubberband=tempo={t}:transients=smooth:formant=preserved' if RB else f'atempo={t}', '-f', 'f32le', '-ac', '1', '-'], input=y.astype('<f4').tobytes(), capture_output=True, check=True).stdout, '<f4').copy()
 def pick(out, wh):
-    import librosa, pyworld as pw; from faster_whisper import WhisperModel
-    q = script(); f = f'{out}/heard.json'; M = json.load(open(f)) if os.path.exists(f) else {}; T = {k: sorted(glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav')) for k in q}; new = [p for v in T.values() for p in v if os.path.basename(p) not in M]; m = WhisperModel(wh, device='cpu', compute_type='int8', cpu_threads=int(os.environ.get('TH', 4))) if new else None; clean = lambda s: re.sub(r'[^가-힣]', '', said(s))
-    jamo = lambda s: ''.join(chr(0x1100 + (ord(c) - 0xAC00) // 588) + chr(0x1161 + (ord(c) - 0xAC00) % 588 // 28) + (chr(0x11A7 + (ord(c) - 0xAC00) % 28) if (ord(c) - 0xAC00) % 28 else '') for c in clean(s))
-    for p in new:
-        k = os.path.basename(p).split('~')[0]; w, sr = librosa.load(p, sr=16000); s, _ = m.transcribe(w, language='ko', beam_size=3); h = ''.join(x.text for x in s); y, _ = librosa.effects.trim(w, top_db=36); f0, _ = pw.harvest(y.astype('f8'), sr); v = f0[f0 > 0]; c = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=20)[1:].mean(1); g = jamo(q[k][2]); M[os.path.basename(p)] = dict(h=h, cer=ed(g, jamo(h)) / max(1, len(g)), f0=float(np.median(v)) if len(v) > 4 else 0, c=c.tolist(), s=len(y) / sr, rate=len(clean(q[k][2])) / (len(y) / sr))
+    global RB; import subprocess; RB = 'rubberband' in subprocess.run(['ffmpeg', '-hide_banner', '-filters'], capture_output=True, text=True).stdout
+    import librosa
+    q = script(); f = f'{out}/heard.json'; M = json.load(open(f)) if os.path.exists(f) else {}; T = {k: sorted(glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav')) for k in q}; new = [p for v in T.values() for p in v if os.path.basename(p) not in M]
+    if new:
+        from multiprocessing import get_context
+        with get_context('spawn').Pool(min(len(new), int(os.environ.get('EARS', 4))), ears, (wh,)) as P:
+            for i, (n, r) in enumerate(P.imap_unordered(hear, new), 1): M[n] = r; i % 20 or (json.dump(M, open(f, 'w'), ensure_ascii=False), print('heard', i, '/', len(new), flush=True))
     json.dump(M, open(f, 'w'), ensure_ascii=False); again = []; mouth = {}; best = {}
     for w in acting.WHO:   # how each of them usually sounds
         A = [M[os.path.basename(p)] for k in q if q[k][0] == w for p in T[k]]; C = np.array([a['c'] for a in A]); mu, sd = np.median(C, 0), C.std(0) + 1e-3; b = acting.WHO[w][1]
@@ -45,6 +67,7 @@ def pick(out, wh):
             if a['cer'] > .12 or abs(np.log2(max(a['f0'], 40) / b)) > .75 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
             e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = np.clip((b / max(a['f0'], 40)) ** .35, .86, 1.16) if a['f0'] else 1   # leaning on the tape: nudges a stray take back toward the usual throat
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
+            y = brisk(y, a['rate'] * r, q[k][1])
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
             h = 44100 // FPS; E = np.array([np.sqrt((y[max(0, i - h // 2):i + h] ** 2).mean()) for i in range(0, len(y), h)]); E = E / (np.percentile(E, 93) + 1e-9); lo = np.array([E[max(0, i - 4):i + 5].min() for i in range(len(E))]); E = np.clip((E - lo * .72) * 1.5, 0, 1); o = np.round(E * 9).astype(int); o[-2:] = 0; mouth[k] = ''.join(map(str, o)); os.makedirs(f'{R}/voice/{e}', exist_ok=True); sf.write(f'{R}/voice/{e}/{k}.mp3', np.r_[np.zeros(400), y, np.zeros(2600)].astype('f4'), 44100)
     if len(mouth) == len(q):
