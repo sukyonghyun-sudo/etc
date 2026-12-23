@@ -19,7 +19,7 @@ export const OPENING = {
   back: ['불이 켜지자 그는 겉옷을 벗고 신사들 사이로 돌아갔다.', '사람이 죽었는데도 아무도 춤을 멈추지 않았다.', '저들 가운데 누가 그 삼베를 썼는지 찾아야 한다.'],
 };
 // The first page of the notebook: what has happened, and what there is to do.
-export const TASK = ['수첩 첫 장', '아델 부인이 이름을 말하기 전에 죽었다.\n하나. 삼베로 얼굴을 가린 살인자는 신사 열 사람 가운데 하나다.\n둘. 음악이 멈출 때마다 한 사람이 더 죽는다. 여덟 명이 죽으면 끝이다.\n셋. 시신에 남은 흔적이 살인자의 모습을 알려 준다.\n넷. 거짓말을 했고, 흔적과도 맞는 신사를 고발한다.', '먼저 아델 부인의 시신부터 살핀다.'];
+export const TASK = ['수첩 첫 장', '아델 부인이 이름을 말하기 전에 죽었다.\n하나. 살인자는 신사 열 사람 가운데 단 한 명이다. 삼베로 얼굴을 가렸다.\n둘. 음악이 멈출 때마다 한 사람이 더 죽는다. 여덟 명이 죽으면 끝이다.\n셋. 시신에 남은 흔적이 살인자의 모습을 알려 준다.\n넷. 거짓말을 했고, 흔적과도 맞는 신사를 고발한다.', '먼저 아델 부인의 시신부터 살핀다.'];
 
 export const nth = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟'][n];
 export const HUNTED = {
@@ -142,6 +142,8 @@ export const TAGS = ['요한, 열세 살. 동생들 신발 끈을 매 준다.', 
 export const tag = n => `손목에 낡은 이름표가 묶여 있다. “${TAGS[n]}” 뒷면은 다른 사람의 글씨다. “문 앞, ${['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째'][n]} 자리.”`;
 
 // Five notes held in the teeth of five skulls, written by someone who watches from above. The last one is signed.
+// Two crimes, kept apart: said once, when enough papers have been read to see that all ten had a hand in the first.
+export const TWO = '서류에는 신사 열 사람의 이름이 모두 있다. 그러나 오늘 밤 사람을 죽이는 자는 단 한 명이다.';
 export const BELL = { lead: '해골의 이 사이에 쪽지가 물려 있다.', sign: ['종지기의 마지막 쪽지', '“스무 해 전 눈밭에서 손이 탄 아이를 종탑에 숨겼습니다. 개들이 밤새 문을 긁었지요. 그 아이가 오늘 등불을 들고 다시 이곳에 왔습니다. 많이 컸구나. 이번에는 네가 문을 열 차례다.”'] };
 
 // Why he did it. One is true each night. [accusation line, confession, what it meant]

@@ -9,7 +9,7 @@ import { setLod } from './lod.js';
 import { BEAT } from './motion.js';
 import { Prints } from './detail.js';
 import { setFlesh } from './flesh.js';
-import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, FRAMED, CAUGHT, nth, tag } from './story.js';
+import { FOLK, BELL, MOTIVES, ACTS, END, LAST, TASK, TWO, FRAMED, CAUGHT, nth, tag } from './story.js';
 import { opening, hunted, burning, framed, lastWaltz, ending, showLetter, readT } from './film.js';
 import * as UI from './ui.js';
 import { start as startHunt, update as hunt, mash, LEVEL } from './hunt.js';
@@ -149,7 +149,7 @@ function accuse(g) {
   // Everything known about him, laid out: what he said, who says otherwise, and what the dead tore from the killer.
   menu(`“${folk(g).deny}”`, [['살인자로 고발한다', () => verdict(g), 4], ['더 알아본다', closeAll, 3]]); $('ops').prepend(UI.proof(st, G, g));
   // The price of being quick is said before it is paid: stop him now, or let more die and learn the whole of that night.
-  $('see').textContent = st.docs.length < 4 ? `읽은 문서 ${st.docs.length}장. 네 장을 읽기 전에 잡으면 그날 밤의 진실은 묻힌다.` : `세 번 틀리면 당신이 죽는다. 지금까지 ${st.wrong}번 틀렸다.`;
+  $('see').textContent = st.docs.length < 4 ? `읽은 문서 ${st.docs.length}장. 네 장을 읽기 전에 잡으면 그날 밤의 진실은 묻힌다.` : `오늘 밤의 살인자는 단 한 명이다. 세 번 틀리면 당신이 죽는다. 지금까지 ${st.wrong}번 틀렸다.`;
 }
 function verdict(g) { closeAll(); const right = g == st.killer; if (!right) st.wrong++; execute(g, right); }
 
@@ -265,7 +265,7 @@ function examine(g) {
 }
 // A paper held up to the lantern. The world waits.
 function paper(t, d, foot = '') { document.exitPointerLock?.(); mv.x = mv.y = 0; for (const k in K) K[k] = 0; st.doc = 1; $('dt').textContent = t; $('dd').textContent = ''; for (const l of d.split('\n')) { const p = document.createElement('p'), m = /^(하나|둘|셋|넷)\. (.+)$/.exec(l); if (m) { const b = document.createElement('b'); b.textContent = m[1]; p.append(b, m[2]); p.className = 'i'; } else p.textContent = l; $('dd').append(p); } $('df').textContent = foot; document.documentElement.classList.add('talking'); $('doc').classList.remove('off'); $('doc').firstElementChild.scrollTop = 0; prompt(''); $('say').classList.add('off'); music.hit('paper'); }
-$('dx').onclick = () => { st.doc = 0; document.documentElement.classList.remove('talking'); $('doc').classList.add('off'); UI.unread(st); save(); if (st.after) { const f = st.after; st.after = null; return f(); } if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) recall(); };
+$('dx').onclick = () => { st.doc = 0; document.documentElement.classList.remove('talking'); $('doc').classList.add('off'); UI.unread(st); save(); if (st.after) { const f = st.after; st.after = null; return f(); } if (!st.recalled && st.docs.length > 2 && st.mode == 'play' && st.phase == 'dance' && st.left > 2) return recall(); if (st.docs.length > 3 && st.mode == 'play' && !st.past.includes(TWO)) { st.past.push(TWO); say(TWO, 9000); save(); } };
 function recall() { st.recalled = 1; closeAll(); st.mode = 'recall'; st.evt = null; st.near = null; SET.recall = new Recall(C); $('hud').classList.add('cine'); prompt('건너뛰기'); }
 function act() { if (st.fight) return mash(C); if (st.doc) return $('dx').onclick(); if (st.film) return st.film.skip(); if (st.mode == 'recall') return SET.recall.skip(); if (st.mode == 'slain') { if (st.mob.btn) st.mob.t = Math.max(st.mob.t, SL.end - 1.6); return; } if (st.mode == 'mob' && st.mob.btn && st.mob.t < EX.stop) { st.mob.t = Math.max(st.mob.t, EX.stop - .3); return; } const n = st.near; if (st.mode != 'play' || !n || st.phase == 'freeze' || st.talk || st.book) return; n.dead ? examine(n) : talk(n); }
 // Whoever has nothing left to ask need not wait for the music.
