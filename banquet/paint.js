@@ -70,9 +70,10 @@ export const SURF = {}; export async function loadSurf(L, aniso = 8) { await Pro
 // Physically lit material. Hooks: `body` edits diffuseColor and may set oR (roughness), oM (metalness), hgt (bump height) and emi (emission).
 // `pbr` names a photoscanned surface projected along the object's own axes: `ps` tiles per unit, `pn` normal strength, `turn` rotates it on floors.
 // `soft` blends the pattern where cloth turns from front to side, instead of cutting it.
+// `lit` replaces how one lamp lights the surface: skin and hair do not take light the way stone does.
 // Older options: `s` scale of the wear pattern, `streak` its strength, `col2` a second colour in blotches, `fleck` dust.
 export function paintMat(o = {}) {
-  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, ...rest } = o;
+  const { s = .5, col2 = null, fleck = .3, streak = .85, head = '', body = '', vhead = '', vert = '', uni = {}, rough = .72, metal = 0, pbr = null, ps = .5, pn = 1, pg = 2.4, turn = 0, relief = .5, sheen = 0, flesh = 0, soft = 0, lit = '', ...rest } = o;
   const m = new T.MeshStandardMaterial({ roughness: rough, metalness: metal, ...rest }), c2 = new T.Color(col2 ?? rest.color ?? '#ffffff');
   const P = pbr ? SURF[pbr] : null, key = [pbr ? 1 : 0, !!col2, sheen > 0, flesh > 0, soft, metal > .6].join();
   m.onBeforeCompile = sh => {
@@ -98,6 +99,7 @@ export function paintMat(o = {}) {
       diffuseColor.rgb*=mix(1.,.62+.76*b1.r,uK.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.23),b1.b*uK.x*step(.45,b2.r));
       {vec2 bq=(abs(vON.y)>.7?vW.xz*.16:vec2((vW.x+vW.z)*.30,vW.y*.055))+.41+(b1.rg-.5)*vec2(.012,.006),bz=vec2(textureSize(uBr,2)),bf;bq=bq*bz+.5;bf=fract(bq);bf=bf*bf*bf*(bf*(bf*6.-15.)+10.);vec4 bd=textureLod(uBr,(floor(bq)+bf-.5)/bz,2.);float bl=smoothstep(.0,.035,bd.g-(.99-.40*uBlood))*step(.01,uBlood);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.002,.003)*(.5+.8*b1.r),bl);if(oR<0.)oR=roughness*(.80+.36*b1.r);oR=mix(oR,.13,bl);pOff*=1.-.7*bl;}`)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>\n' + lit)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(oR,.05,1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif(oM>=0.)metalnessFactor=oM;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -110,6 +112,6 @@ export function paintMat(o = {}) {
       outgoingLight=min(outgoingLight,vec3(40.));
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => key + head + body + vert;
+  m.customProgramCacheKey = () => key + head + body + vert + lit;
   return m;
 }

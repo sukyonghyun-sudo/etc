@@ -1,11 +1,10 @@
 // Spending triangles only where they can be seen: lighter lists over the same points for people far off and for every shadow.
 import * as T from 'three';
 
-const L = {}; // models/lod.bin: four counts, then the lists for man, lady and head
-export function setLod(buf) { const n = new Uint16Array(buf, 0, 4); let o = 8; ['man', 'lady', 'head'].forEach((k, i) => { L[k] = new T.BufferAttribute(new Uint16Array(buf, o, n[i]), 1); o += n[i] * 2; }); }
 const a = new T.Vector3(), b = new T.Vector3(), FAR = 5.4; // metres away through a lens of 90 degrees
-export function thin(m, k) {
-  const lo = L[k]; if (!lo) return; let full = null; const down = g => { if (g.index != lo && g.index) { full = g.index; g.index = lo; } }, back = g => { if (full) { g.index = full; full = null; } };
+// `lo`: the shorter list of triangles.
+export function thin(m, lo) {
+  if (!lo) return; let full = null; const down = g => { if (g.index != lo && g.index) { full = g.index; g.index = lo; } }, back = g => { if (full) { g.index = full; full = null; } };
   m.onBeforeRender = (r, s, c, g) => { a.setFromMatrixPosition(m.matrixWorld); b.setFromMatrixPosition(c.matrixWorld); if (c.isPerspectiveCamera && a.distanceTo(b) * Math.tan(c.fov * .00873) > FAR) down(g); }; m.onAfterRender = (r, s, c, g) => back(g);
   m.onBeforeShadow = (r, o, c, sc, g) => down(g); m.onAfterShadow = (r, o, c, sc, g) => back(g);
 }
