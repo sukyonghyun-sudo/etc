@@ -114,7 +114,7 @@ def classroom():
 
 def laundry():
     pink, cream, teal, wood, wh = paint((.52, .26, .24), .25), paint((.60, .52, .38), .25), paint((.10, .26, .26), .3), paint((.36, .20, .09), .3), sheen((.66, .63, .56)); wall(C('brick', 'peeling_painted_wall', (.50, .30, .27), .16, .5, .03, sheen=0, dirt=.12)); floor(C('stone', 'peeling_painted_wall', (.28, .32, .30), .2, .5, .03, sheen=0, dirt=.3)); [side(C('brick', 'peeling_painted_wall', (.44, .26, .23), .16, .5, .03, sheen=0), 14 * s, s) for s in (-1, 1)]
-    tiled(tiles('l', (224, 216, 200), (206, 122, 112), (150, 134, 122), seed=6), 'ltile', -12.8, 12.8, -2.6, 6.3, Z + .04, 3.2); block((-14, 6.3, Z), (14, 6.5, Z + .2), teal)
+    tiled(tiles('l', (224, 216, 200), (206, 122, 112), (150, 134, 122), seed=6), 'ltile', -12.8, 12.8, -2.6, 6.3, Z + .04, 3.2); [block((a, 6.3, Z), (b, 6.5, Z + .2), teal) for a, b in ((-14, -7.12), (-5.08, 4.05), (7.05, 14))]
     chrome, dk = sheen((.55, .55, .54), .10), stoop.mat('drum', (.018, .020, .024), rough=.10, spec=.6, coat=1); cl = [(.42, .06, .05), (.09, .22, .36), (.56, .34, .05), (.50, .44, .34), (.14, .30, .18), (.36, .16, .34)]
     for i in range(6):   # washers, two high; something is going round in each
         for j in range(2):
