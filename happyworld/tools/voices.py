@@ -1,11 +1,11 @@
-"""Records every line of the show with feeling: a designed Korean voice for each friend, told line by line how to say it (acting.py), plus a mouth track at 30 fps, 0 shut .. 9 wide.
+"""Records every line of the show with feeling: a designed Korean voice for each friend, kept for good in voice/ref, told line by line how to say it (acting.py), plus a mouth track at 30 fps, 0 shut .. 9 wide.
 python tools/voices.py <Qwen3-TTS-12Hz-1.7B-VoiceDesign folder> <work folder> take [seed] [names...]   records what has no take yet for this seed
 python tools/voices.py - <work folder> pick <faster-whisper folder>   listens back to every take, keeps the best of each line, writes voice/ and game/mouth.json; says which lines to do again
 then tools/reel.py e1 and tools/reel.py talk.   (Qwen3-TTS: Apache-2.0)"""
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1; R = os.path.join(H, '..'); FPS = 30
-READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3분': '삼 분', '2분': '이 분'}   # how a figure is said
+READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분'}   # how a figure is said
 def script():
     q = dict(ep1.spoken()); J = json.load(open(f'{R}/game/lines.json'))
     for w, d in J.items():
@@ -15,12 +15,17 @@ def said(t):
     for a, b in READ.items(): t = t.replace(a, b)
     return t
 def tag(k, q): import hashlib; return f"{k}~{hashlib.md5('|'.join(q[k]).encode()).hexdigest()[:6]}"   # a changed line is a new line
-def take(model, out, seed, only):
-    import torch, time; from qwen_tts import Qwen3TTSModel
-    torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); q = script(); os.makedirs(out, exist_ok=True); L = [k for k in q if (not only or k in only) and not os.path.exists(f'{out}/{tag(k, q)}.{seed}.wav')]; L.sort(key=lambda k: len(q[k][2])); B = int(os.environ.get('BATCH', 6)); t0 = time.time(); s = 0
+class Late:   # the model asks twice: is there a speaker vector (no), is there a recording to go on from (yes)
+    n = 0
+    def __bool__(s): s.n += 1; return s.n % 2 == 0
+def take(model, out, seed, only):   # everybody has one voice, kept in voice/ref: the model hears it first and carries on in it, told how this line feels
+    import torch, time, librosa; from qwen_tts import Qwen3TTSModel
+    torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); m.model.generate_speaker_prompt = lambda p: [None] * len(p['icl_mode']); q = script(); os.makedirs(out, exist_ok=True); L = [k for k in q if (not only or k in only) and not os.path.exists(f'{out}/{tag(k, q)}.{seed}.wav')]; L.sort(key=lambda k: len(q[k][2])); B = int(os.environ.get('BATCH', 6)); t0 = time.time(); s = 0
+    T = json.load(open(f'{R}/voice/ref/said.json')); C = {w: m.model.speech_tokenizer.encode([librosa.load(f'{R}/voice/ref/{w}.flac', sr=24000)[0]], sr=24000).audio_codes[0] for w in T}; tk = m._tokenize_texts
     for j in range(0, len(L), B):
-        b = L[j:j + B]; torch.manual_seed(seed * 1000 + 7); a, sr = m.generate_voice_design(text=[said(q[k][2]) for k in b], language=['Korean'] * len(b), instruct=[f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}." for k in b], max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3))
-        for k, w in zip(b, a): sf.write(f'{out}/{tag(k, q)}.{seed}.wav', w, sr); s += len(w) / sr
+        b = L[j:j + B]; W = [q[k][0] for k in b]; torch.manual_seed(seed * 1000 + 7); P = dict(ref_code=[C[w] for w in W], ref_spk_embedding=[torch.zeros(1)] * len(b), x_vector_only_mode=[False] * len(b), icl_mode=[Late() for _ in b])
+        c, _ = m.model.generate(input_ids=tk([m._build_assistant_text(said(q[k][2])) for k in b]), instruct_ids=tk([m._build_instruct_text(f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}.") for k in b]), ref_ids=tk([m._build_ref_text(said(T[w])) for w in W]), voice_clone_prompt=P, languages=['Korean'] * len(b), non_streaming_mode=False, **m._merge_generate_kwargs(max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3)))
+        for k, w, x in zip(b, W, c): r = C[w].to(x.device); a, sr = m.model.speech_tokenizer.decode([{'audio_codes': torch.cat([r, x])}]); a = a[0][int(len(r) / (len(r) + len(x)) * len(a[0])):]; sf.write(f'{out}/{tag(k, q)}.{seed}.wav', a, sr); s += len(a) / sr
         print(j + len(b), '/', len(L), round(s), 's of sound in', round(time.time() - t0), 's', flush=True)
 def ed(a, b):
     d = list(range(len(b) + 1))
@@ -61,11 +66,11 @@ def pick(out, wh):
         A = [M[os.path.basename(p)] for k in q if q[k][0] == w for p in T[k]]; C = np.array([a['c'] for a in A]); mu, sd = np.median(C, 0), C.std(0) + 1e-3; b = acting.WHO[w][1]
         for k in [k for k in q if q[k][0] == w]:
             S = []
-            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 + .45 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, 2.2 - a['rate']) + (a['rate'] > 13), p, a))
+            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 + .22 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, 2.2 - a['rate']) + (a['rate'] > 13), p, a))
             if not S: again.append(k); continue
             z, p, a = min(S, key=lambda x: x[0]); best[k] = p
-            if a['cer'] > .12 or abs(np.log2(max(a['f0'], 40) / b)) > .75 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
-            e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = np.clip((b / max(a['f0'], 40)) ** .35, .86, 1.16) if a['f0'] else 1   # leaning on the tape: nudges a stray take back toward the usual throat
+            if a['cer'] > .12 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
+            e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
             y = brisk(y, a['rate'] * r, q[k][1])
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
