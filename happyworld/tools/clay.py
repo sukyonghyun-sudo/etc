@@ -177,7 +177,7 @@ class Pack:
     def put(s, a): 
         while len(s.b) % 4: s.b.append(0)
         o = len(s.b); s.b += a.tobytes(); return o
-    def add(s, name, bones, parts):
+    def add(s, name, bones, parts, hair=()):
         J = [b[0] for b in bones]; P = dict(bones=[dict(n=b[0], p=(J.index(b[1]) if b[1] else -1), at=[round(float(x), 4) for x in b[2]]) for b in bones], parts=[])
         lo = np.min([m['p'].min(0) for _, m, _ in parts], 0) - 1e-3; hi = np.max([m['p'].max(0) for _, m, _ in parts], 0) + 1e-3; P['lo'] = [float(x) for x in lo]; P['hi'] = [float(x) for x in hi]; G = {}
         for mat, m, w in parts:
@@ -193,7 +193,10 @@ class Pack:
         for mat, g in G.items():
             N = g['b']; wide = N > 65535; i = np.concatenate(g['i']).ravel(); d = dict(mat=mat, n=N, k=int(i.size), wide=wide)
             for k in 'pncxjw': d['nn' if k == 'n' else k] = s.put(np.concatenate(g[k]))
-            uv = np.concatenate(g['uv']); d['uv'] = s.put(uv) if np.abs(uv).max() > 0 else -1; d['i'] = s.put(i.astype('<u4' if wide else '<u2')); P['parts'].append(d)
+            uv = np.concatenate(g['uv']); d['uv'] = s.put(uv) if np.abs(uv).max() > 0 else -1; d['i'] = s.put(i.astype('<u4' if wide else '<u2')); 
+            P['parts'].append(d)
+        P['hair'] = []
+        for h in hair: g = h['g']; a, b = g.reshape(-1, 3).min(0), g.reshape(-1, 3).max(0); P['hair'].append(dict(n=g.shape[0], k=g.shape[1], lo=a.tolist(), hi=b.tolist(), g=s.put(np.round((g - a) / (b - a) * 65535).astype('<u2')), c=s.put(np.round(np.sqrt(np.clip(h['c'], 0, 1)) * 255).astype('u1')), per=h['n'], w=h['w'], s=h['s'], f=h['f'], tip=h['tip'], bone=J.index(h['bone'])))
         s.head['puppets'][name] = P; print(f"{name:8s} bones {len(J):2d} parts {len(parts):2d} verts {sum(x['n'] for x in P['parts']):6d} tris {sum(x['k'] for x in P['parts']) // 3:6d}", flush=True)
     def save(s, path):
         h = json.dumps(s.head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(path, 'wb').write(struct.pack('<4sI', b'HLW1', len(h)) + h + bytes(s.b)); print(path, (len(h) + len(s.b)) // 1024, 'KB')

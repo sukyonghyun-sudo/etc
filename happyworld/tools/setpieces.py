@@ -1,7 +1,7 @@
 """The studio set, built like a real one: ply, card, lolly sticks, matchboxes, thread spools. y up, 1 = 10 cm. Front of the stage is +z."""
 import numpy as np
 from clay import *
-from puppets import rx, ry, rz, lathe, card, ribbon, dye
+from human import rx, ry, rz, lathe, card, ribbon, dye, grime
 R = np.random.default_rng(11)
 WALL = (.985, .80, .56); MINT = (.52, .80, .68); SKY = (.46, .74, .92); PINK = (.95, .55, .55); BUTTER = (.98, .82, .42); WHITE = (.94, .91, .84); WOODC = (.90, .70, .45); BLUE = (.25, .46, .72); CORAL = (.92, .36, .24)
 
@@ -168,13 +168,10 @@ def build(font):
     for k, (X, Y, w, h) in enumerate(((-.62, 5.55, .92, 1.15), (.52, 5.95, .80, 1.0), (.50, 4.85, .74, .74), (1.55, 5.75, .95, 1.2), (2.45, 5.05, .72, .9), (2.42, 6.35, .72, .9))):
         t = rz(R.normal(0, .03)); fc = [(.90, .66, .30), (.55, .36, .22), PINK, (.30, .55, .55), (.62, .36, .50), (.85, .80, .70)][k]
         for sx in (-1, 1): A(('paint', move(board(.10, h + .1, .09, .02, fc), V(X, Y, -4.92) + t @ V(sx * w / 2, 0, 0), t))); A(('paint', move(board(w + .1, .10, .09, .02, fc), V(X, Y, -4.92) + t @ V(0, sx * h / 2, 0), t)))
-        A(('linen', move(board(w, h, .03, .004, (.96, .92, .80)), (X, Y, -4.955), t))); z = -4.93
-        if k == 0: A(('felt', move(flat([(-.26, -.40), (.26, -.40), (.27, .0), (.18, .30), (0, .38), (-.18, .30), (-.27, .0)], .04, (.94, .37, .22)), (X, Y, z), t))); fx = [(-.09, .16), (.10, .15)]
-        if k == 1: A(('tweed', move(board(.38, .62, .04, .02, (.50, .58, .47)), (X, Y - .06, z), t))); fx = [(-.09, .10), (.09, .09)]
-        if k == 2: A(('gingham', move(flat(star(1, .23, .23, k=24), .04, (.95, .55, .58)), (X, Y - .03, z), t))); A(('cord', move(flat([(-.05, 0), (.05, 0), (.06, .22), (-.05, .22)], .03, (.55, .72, .62)), (X - .14, Y + .12, z), rz(.4)))); fx = [(-.09, .02), (.09, .01)]
-        if k == 3: A(('knit', wuv(move(flat([(-.15, -.50), (.15, -.50), (.15, .10), (.24, .14), (.24, .30), (0, .42), (-.15, .34)], .04, (.10, .44, .44)), (X, Y, z), t)))); fx = [(-.04, .26), (.10, .27)]
-        if k == 4: A(('velvet', move(flat([(-.28, -.32), (.28, -.32), (.20, .05), (.13, .26), (0, .33), (-.13, .26), (-.20, .05)], .04, (.40, .15, .24)), (X, Y, z), t))); fx = [(-.06, .10), (.07, .10)]
-        if k < 5: [A(('plastic', move(paint(sphere(.035, a=10, b=8), (.03, .03, .03)), V(X, Y, z + .03) + t @ V(a_, b_, 0)))) for a_, b_ in fx]
+        A(('linen', move(board(w, h, .03, .004, (.96, .92, .80)), (X, Y, -4.955), t)))
+        q = move(card([(-w * .43, -h * .44), (w * .43, -h * .44), (w * .43, h * .44), (-w * .43, h * .44)], .012), (X, Y, -4.925), t)
+        # a photograph of each of them. The sixth frame holds the grey card.
+        u = np.array([((v @ np.array([1, 0]) / (w * .86) + .5), v @ np.array([0, 1]) / (h * .88) + .5) for v in ((q['p'] - V(X, Y, -4.925)) @ t)[:, :2]]); q['uv'] = np.stack([(np.clip(u[:, 0], 0, 1) * .98 + .01 + k) / 6, np.clip(u[:, 1], 0, 1)], 1); A(('photo', paint(q, (1, 1, 1))))
     # ---- sofa: stuffed corduroy, sagging where she sits
     sx0 = V(4.6, 0, -2.75)
     def sf(p):
@@ -251,3 +248,10 @@ def strip(xs, ys, base, z, c, t=.05):
 def strip2(q, t, c):
     """Outline that is not star-shaped (the moon): pair opposite points."""
     q = np.asarray(q); n = len(q); h = n // 2; a = q[:26]; b = q[26:][::-1]; b = np.stack([np.interp(np.linspace(0, 1, 26), np.linspace(0, 1, len(b)), b[:, k]) for k in (0, 1)], 1); G = np.stack([np.c_[a, a[:, 0] * 0 + t / 2], np.c_[b, b[:, 0] * 0 + t / 2]]); return cloth(G, None, c, t)
+
+if __name__ == '__main__':
+    import sys, time, pickle; t = time.time(); G, P = build(sys.argv[1]); pickle.dump((G, P), open(sys.argv[2], 'wb')); C = {}
+    for g, L in G.items():
+        for m, q in L: C[(g, m)] = C.get((g, m), 0) + len(q['i'])
+        print(g, sum(len(q['i']) for _, q in L), len(L), {k[1]: v for k, v in C.items() if k[0] == g})
+    print({k: sum(len(q['i']) for _, q in v[2]) for k, v in P.items()}, round(time.time() - t, 1), 's')

@@ -1,6 +1,7 @@
 """Builds the five friends and the visitor's hand: people, but made. python tools/puppets.py [name ...] -> models/<name>.bin + tex/face_<name>.webp"""
 import sys, numpy as np
 from human import *
+from mup import Mup
 import clay
 R0 = np.random.default_rng(23)
 INK = (.02, .018, .02); SKIN = (.93, .56, .38)
@@ -28,26 +29,24 @@ def spine(y0, y1): return lambda p: dict(chest=ss(y0, y1, p[:, 1]), hip=1 - ss(y
 
 # ============================================================ 방글이: painted papier-mache. The smile is paint.
 def bang():
-    P = Pack(); parts = []; H = Head((0, 3.20, .06), .60, w=.80, jw=.60, slot=True, cheek=.05, lid=((.40, .33, -.03), (.36, .35, .02)), curve=.24, op=.005, sk=.10, mw=.37, lip=.040, nw=.100, nl=.12, neck=.35, brow=.03, lump=.010, ear=1.05, chin=.20)
-    img = H.paint('bang', (.88, .52, .34), False, blush=(.86, .16, .13), blushA=.62, lips=(.62, .045, .05), brow=((.035, .02, .015), .060, [(.14, .30), (.25, .395), (.41, .435), (.58, .365), (.67, .28)], .012), lash=((.03, .02, .02), 11, 9, .095), crack=.85, shadow=.28)
-    h = H.finish(H.mesh(H.fhead), H.fhead); j = H.finish(H.mesh(H.fjaw, lo=(-.6, -1.3, -.1), hi=(.6, -.3, 1.2)), H.fjaw); parts += [('mache', H.put(h), H.W), ('mache', H.put(j), 'jaw')] + H.eyes(iris=(.20, .22, .20), white=(.86, .82, .70), size=.58, sd=1)
-    scalp = lambda p: ell(p, (0, .17, -.14), (.82, .80, .87)); q, n = scatter(scalp, (0, .17, -.14), (.82, .80, .87), 330, lambda q: (q[:, 2] < .42 + .1 * np.sin(q[:, 0] * 9)) & (q[:, 1] > -.55 + .9 * ss(-.2, .5, q[:, 2])) & (q[:, 1] > .1 + .9 * (q[:, 2] - .25)) & ((np.abs(q[:, 0]) < .74) | (q[:, 1] > .10) | (q[:, 2] < -.2)))
-    cap_ = mesh(lambda p: smax(scalp(p) - .05 + .04 * noise(p, 6, 3), .02 - np.maximum(p[:, 1] - .36 - .9 * (p[:, 2] - .25), 0) * (p[:, 2] > -.2) - np.maximum(-.15 - p[:, 2], 0) * (p[:, 1] > -.5), .05), (-1.1, -.8, -1.2), (1.1, 1.15, .9), .05, 1); dye(cap_, (.10, .045, .02), 1); cap_['fz'] = np.full(len(cap_['p']), .8); parts.append(('curl', H.put(cap_), 'head'))
-    fr = np.array([V(x, .74 + .10 * np.cos(x * 2.2) + .03 * np.sin(x * 23), .42 + .1 * np.cos(x * 2)) for x in np.linspace(-.62, .62, 34)]); fr = onto(scalp, fr); fd = np.array([V(x * .55 + .25 * np.sin(x * 31), .10 + .22 * np.sin(x * 17), 1.0) for x in fr[:, 0]])
-    parts.append(('hair', H.put(join([locks(q, n * V(1, .6, 1) + V(0, .12, .12), .36, (.32, .14, .055), .015, 4, .070, 1.05, .75, .036, 9, .35, 4), locks(fr, fd, .27, (.34, .15, .06), .014, 4, .065, .95, .75, .032, 9, .3, 5)])), 'head'))
+    P = Pack(); SK = (.93, .40, .19); H = Mup((0, 3.20, .08), w=.80, h=.72, d=.66, jowl=1.05, my=-.10, mw=.70, rise=.22, D=.56, eye=(.215, .30, .235), nose=(.150, 1.08, .95), ny=.075, cheek=.05)
+    parts = H.build('fleece', SK, tongue=(.93, .17, .33), nosecol=(.95, .20, .26), pupil=.29, blush=.40) + H.ears('fleece', SK, x=.80, y=.08, r=.20) + H.fingers()
+    line = lambda q: q[:, 1] - np.maximum(.44 + .06 * np.sin(q[:, 0] * 7), .50 - 1.6 * np.maximum(-q[:, 2] + .30, 0)) + .10 * ss(.25, .5, np.abs(q[:, 0])) * (q[:, 2] > 0)
+    Q, N = H.scalp(lambda q: line(q) > 0, 700, 5); G = H.comb(Q, N, lambda p, n: V(0, .10, .25) + n * .8 + .5 * np.stack([noise(p, 4, 3), noise(p, 4, 5), noise(p, 4, 7)], 1), lambda q: .36 + .10 * noise(q, 3, 2), .052, 3.0, .05, 15, .30, 7, .1, .35, .6); wigs = [H.wig(G, (.20, .060, .018), 11, .0050, .030, .014)] + H.brows((.16, .05, .018), .30, (.07, .34), .07, .10, .13, 60, .055)
+    cp = mesh(lambda q: smax(smax(H.shell(q) - .055 + .03 * noise(q, 7, 3), -(line(q) - .03), .05), -.5 - q[:, 1], .03), (-1.1, -.7, -1), (1.1, 1.2, 1), .04, 1); parts.append(('curl', H.put(dye(cp, (.13, .040, .013), 1)), 'head')); cp['fz'] = np.full(len(cp['p']), .5)
     bf = lambda p: smin(smin(ell(p, (0, 2.03, .02), (.60, .52, .40)), ell(p, (0, 1.55, .05), (.56, .46, .43)), .3), cap(p, (-.44, 2.34, 0), (.44, 2.34, 0), .17), .14) + .025 * noise(p, 1.8, 2) + .012 * np.sin(p[:, 1] * 11 + 3 * p[:, 0]) * ss(1.9, 1.5, p[:, 1]); cf = lambda p: smax(bf(p), 1.22 - p[:, 1] + .02 * np.sin(p[:, 0] * 14), .05)
     m = mesh(cf, (-.95, 1.1, -.7), (.95, 2.75, .8), .04); shade(m, cf, .9); dye(m, (.93, .33, .20), 1, .10); m['fz'] = .7 + .3 * noise(m['p'], 2, 3); grime(m, .38, 1.1); W = spine(1.4, 1.9); parts.append(('felt', m, W)); S = [running(cf, [(x, 1.32 + .02 * np.sin(x * 9), .9) for x in np.linspace(-.5, .5, 16)], .09, .05, .013, (.98, .86, .62)), running(cf, [(.055, y, .9) for y in np.linspace(1.3, 2.38, 16)], .09, .05, .012, (.98, .86, .62)), whip(cf, [(-.50, y, .02) for y in np.linspace(1.35, 2.3, 10)], .05, .11, .014, (.62, .17, .10), .3)]
     for y in (1.52, 1.82, 2.12): z = H.front(cf, -.07, y); parts += [('plastic', move(paint(button(.105, .055), (.95, .72, .16)), (-.07, y, z + .02)), W), ('thread', move(button_thread(.105, .055, (.9, .3, .2)), (-.07, y, z + .035)), W)]
     k, rim = applique(cf, (.30, 1.62, .45), (.15, .14), (.3, 0, 1), .03, wob=.04); dye(k, (.96, .84, .58), 3); parts.append(('felt', k, W)); S.append(whip(cf, np.vstack([rim, rim[:1]]), .03, .07, .010, (.62, .17, .10), .1, .05)); parts.append(('thread', join(S), W))
     for s in (-1, 1): parts.append(('linen', move(paint(card(np.array([(0, .02), (.26, .10), (.30, -.05), (.10, -.19)]) * V(s, 1), .025), (.96, .92, .82)), (0, 2.50, .40), rx(-.42)), 'chest')); kf = lambda p, s=s: smax(ell(p, (s * .155, 2.42, .47), (.155, .11, .06)), -ell(p, (s * .17, 2.42, .54), (.08, .025, .05)), .03); k = mesh(kf, (min(0, s * .4) - .03, 2.25, .36), (max(0, s * .4) + .03, 2.6, .6), .026, 1); dye(k, (.18, .42, .46), 3); k['fz'] = np.full(len(k['p']), .4); parts.append(('velvet', k, 'chest'))
     k = mesh(lambda p: ell(p, (0, 2.42, .49), (.05, .065, .05)), (-.1, 2.3, .4), (.1, 2.52, .58), .02, 1); parts.append(('velvet', dye(k, (.14, .34, .38), 3), 'chest'))
-    bones = [('hip', None, (0, 1.30, 0)), ('chest', 'hip', (0, 1.55, 0)), ('neck', 'chest', (0, 2.42, -.02))] + H.bones()
+    bones = [('hip', None, (0, 1.30, 0)), ('chest', 'hip', (0, 1.55, 0)), ('neck', 'chest', (0, 2.42, -.02))] + H.bones() + H.brow_bones()
     for s, n in ((-1, 'L'), (1, 'R')):
         A = [V(s * .56, 2.32, 0), V(s * .76, 1.80, .02), V(s * .80, 1.28, .16)]; mt, m, sf = sleeve(A, [.175, .15, .145], cf, 'felt', (.93, .33, .20), 3 + s); parts += [(mt, m, armw(A, n)), ('thread', whip(sf, [A[2] + V(np.cos(t) * .17, .06, np.sin(t) * .17) for t in np.linspace(0, 6.28, 12)], .03, .07, .011, (.98, .86, .62), .2), armw(A, n))]
-        hf, lo, hi = hand(A[2] + V(0, -.02, .02), (s * .04, -1, .12), s, .88, .32); k = mesh(hf, lo, hi, .021, 1); shade(k, hf, .8, .12); k['c'] = np.ones_like(k['p']) * V(1.0, .97, .95); parts.append(('mache', grime(k, .4, -9), 'hand' + n)); bones += arm_bones(A, n)
+        hf, lo, hi = mitt(A[2] + V(0, -.02, .02), (s * .04, -1, .12), s, .92, .32); k = mesh(hf, lo, hi, .026, 1); shade(k, hf, .8, .15); dye(k, SK, 2, .05); parts.append(('fleece', grime(k, .3, -9), 'hand' + n)); bones += arm_bones(A, n)
         G = [V(s * .27, 1.28, .02), V(s * .30, .78, .04), V(s * .30, .30, .0)]; mt, m, tf = sleeve([G[0], V(s * .29, .95, .03), V(s * .295, .72, .04)], [.27, .245, .25], cf, 'cord', (.86, .60, .20), 5 + s, wr=.012); parts.append((mt, m, legw(G, n)))
         kf = lambda p: cap(p, G[1] + V(0, .05, 0), G[2], .135, .115); k = mesh(kf, tuple(G[2] - V(.2, .2, .2)), tuple(G[1] + V(.2, .2, .2)), .04, 1); st = np.floor(k['p'][:, 1] / .085) % 2; k['c'] = np.where(st[:, None] > 0, V(.94, .90, .80), V(.20, .45, .50)); k['uv'] = np.stack([np.arctan2(k['p'][:, 0] - G[1][0], k['p'][:, 2] - .03) / 6.283 * 5, k['p'][:, 1] / .13], 1); k['fz'] = np.full(len(k['p']), .5); parts.append(('knit', shade(k, tf, .8, .3), legw(G, n))); parts += [(a, b, 'foot' + n) for a, b in shoe((s * .30, .17, .0), s, (.34, .13, .06), 1.12)]; bones += leg_bones(G, n)
-    P.add('bang', bones, parts); P.head['puppets']['bang']['face'] = img; return P
+    P.add('bang', bones, parts, wigs); return P
 
 # ============================================================ 반듯 선생: carved from one block, dressed in tweed
 def band():

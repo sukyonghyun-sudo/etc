@@ -134,6 +134,15 @@ def hand(W, D, side, k=.9, curl=.25, spread=1.0, n=None):
             x = -.098 + .066 * i; L = (.20, .235, .225, .165)[3 - i]; a = V(x, -.29, 0); c = curl * (1.1 - .1 * i); b = a + V(x * .25 * spread, -L * .5 * np.cos(c), L * .5 * np.sin(c)); e = b + V(x * .12 * spread, -L * .5 * np.cos(c * 2.2), L * .5 * np.sin(c * 2.2)); d = smin(d, smin(cap(q, a, b, .036, .034), cap(q, b, e, .034, .030), .012), .018)
         d = smin(d, smin(cap(q, (-.10, -.10, .02), (-.185, -.22, .06), .046, .038), cap(q, (-.185, -.22, .06), (-.20, -.33, .085), .038, .032), .015), .03); return d * k
     lo = V(*W) - .62 * k; return f, tuple(lo), tuple(V(*W) + .62 * k)
+def mitt(W, D, side, k=1.0, curl=.25, seed=1):
+    """A puppet's hand: three fat fingers and a thumb, foam under fleece."""
+    M = frame(norm(-V(*D)), (0, 0, 1)); B = np.stack([M[:, 0], M[:, 2], np.cross(M[:, 0], M[:, 2])], 1)
+    if B[2, 2] < 0: B[:, 2] *= -1; B[:, 0] *= -1
+    def f(p):
+        q = (p - V(*W)) @ B / k; q = q * V(side, 1, 1); d = smin(ell(q, (0, -.17, 0), (.165, .19, .10)), cap(q, (0, .12, 0), (0, -.06, 0), .10), .08)
+        for i in range(3): x = -.095 + .10 * i; L = (.21, .24, .19)[2 - i]; a = V(x, -.28, 0); c = curl * (1.1 - .1 * i); b = a + V(x * .35, -L * .5 * np.cos(c), L * .5 * np.sin(c)); e = b + V(x * .2, -L * .5 * np.cos(c * 2.2), L * .5 * np.sin(c * 2.2)); d = smin(d, smin(cap(q, a, b, .064, .062), cap(q, b, e, .062, .056), .02), .03)
+        d = smin(d, smin(cap(q, (-.10, -.12, .02), (-.215, -.20, .06), .072, .064), cap(q, (-.215, -.20, .06), (-.25, -.31, .085), .064, .058), .02), .04); return d * k + .006 * noise(p, 6, seed)
+    return f, tuple(V(*W) - .68 * k), tuple(V(*W) + .68 * k)
 def lathe(prof, k=24):
     prof = np.asarray(prof, float); a = np.linspace(0, 2 * np.pi, k + 1); p = np.stack([prof[:, None, 0] * np.cos(a), prof[:, None, 0] * np.sin(a), np.repeat(prof[:, 1:2], k + 1, 1)], -1).reshape(-1, 3); uv = np.stack(np.broadcast_arrays(a[None] / 2 / np.pi, np.linspace(0, 1, len(prof))[:, None]), -1).reshape(-1, 2); return normals(dict(p=p, n=p * 0, i=quads(len(prof), k + 1, True), uv=uv))
 def card(q, t=.02):
