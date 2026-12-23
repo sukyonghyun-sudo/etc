@@ -52,7 +52,7 @@ def geranium(at, r=.55, n=70, heads=7, c=(.62, .030, .035), seed=1):
     for i in range(heads):
         a = g.uniform(0, 6.28); h = at + V(np.cos(a) * r * g.uniform(.1, .8), r * g.uniform(.85, 1.35), np.sin(a) * r * .7 + .1); obj(tube(np.stack([at, (at + h) / 2 + V(.03, 0, 0), h]), .012, 6), mat('stem', (.10, .16, .04)), 'stem')
         for j in range(26): d = norm(g.normal(0, 1, 3) + V(0, .5, .2)); p = h + d * .115; b = move(sphere(1.0, a=8, b=5), p, frame(d), s=(.045, .045, .014)); b['c'] = np.ones_like(b['p']) * V(*c) * g.uniform(.7, 1.3); H.append(b)
-    obj(join(H), mat('petal', attr='col', rough=.6, sss=.2), 'petal')
+    if H: obj(join(H), mat('petal', attr='col', rough=.6, sss=.2), 'petal')
 def pot(at, r=.45, h=.75, c=(.36, .125, .055)):
     t = np.array([[.70, 0], [.74, .02], [.93, .80], [1.06, .80], [1.08, .98], [1.0, 1.0], [.92, .98], [.86, .84]]) * V(r, h); a = np.linspace(0, 2 * np.pi, 49)[:-1]; P = np.concatenate([np.stack([np.cos(a) * q, a * 0 + y, np.sin(a) * q], 1) for q, y in t]) + V(*at); i = []
     for j in range(len(t) - 1):
@@ -63,7 +63,7 @@ def build():
     te, pl, oc, sg = paint(TEAL, .55), paint(PLUM, .45), paint(OCHRE, .50), paint(SAGE, .5); wood = paint((.33, .17, .07), .35)
     # landing, steps, door
     block((-12, 3.55, Z), (-1.4, 4.35, -2.7), te); [beam((-12, 4.38, Z + .15 + i * .46), (-1.3, 4.38, Z + .15 + i * .46), .44, .09, oc, up=(0, 1, 0)) for i in range(5)]; block((-12, -2.6, Z), (-1.6, 3.55, -2.95), paint((.13, .20, .17), .5))
-    for i in range(6): y = 3.75 - i * .72; x = -1.4 + i * .55; block((x - .9, -2.6, -4.7), (x + .55, y - .1, -2.6), te if i % 2 else pl); beam((x + .20, y, -4.7), (x + .20, y, -2.5), .80, .10, oc)
+    for i in range(6): y = 3.75 - i * .72; x = -1.4 + i * .55; block((x - .9, -2.6, -4.7), (x + .55, y - .1, -2.66 - .02 * i), te if i % 2 else pl); beam((x + .20, y, -4.7), (x + .20, y, -2.5), .80, .10, oc); block((x - .32, -2.6, -2.62 - .012 * i), (x + .55, y - .08, -2.54 - .012 * i), sg if i % 2 else te)
     block((-6.35, 4.4, Z), (-4.05, 11, Z + .16), oc); [block((a, b, Z + .16), (a + .86, b + c, Z + .22), oc, .05) for a in (-6.15, -5.12) for b, c in ((4.8, 1.6), (6.7, 3.2))]; k = move(sphere(.11), V(-4.36, 6.75, Z + .36)); obj(k, mat('brass', (.30, .19, .07), rough=.35, spec=.6), 'knob', cols=False); block((-4.44, 6.45, Z + .16), (-4.28, 7.05, Z + .20), mat('plate', (.10, .07, .04), rough=.5))
     for x, w, m in ((-6.95, .55, te), (-4.0, .22, oc), (-3.75, .85, te)): block((x, 4.4, Z), (x + w, 12, Z + .32), m, .04)
     [beam((-3.65 + i * .16, 4.5, Z + .34), (-3.65 + i * .16, 12, Z + .34), .07, .07, te if i % 2 else sg, up=(0, 0, 1)) for i in range(5)]
@@ -76,19 +76,20 @@ def build():
     block((-.55, 4.05, Z + .10), (2.0, 4.62, Z + .85), oc, .03); geranium((.05, 4.80, Z + .5), .50, 80, 6, (.62, .10, .14), 3); geranium((1.2, 4.82, Z + .5), .55, 90, 7, (.62, .10, .14), 4); geranium((1.95, 4.35, Z + .55), .42, 60, 1, (.6, .1, .14), 5)
     # notice board
     b = (2.55, 4.85, 4.45, 6.95); block((b[0], b[1], Z), (b[2], b[3], Z + .10), cloth('cork', 'jersey_melange', (.33, .20, .10), .8, .4, con=.5, sheen=0)); [block(l, h, wood, .03) for l, h in (((b[0] - .12, b[1] - .12, Z), (b[2] + .12, b[1] + .06, Z + .26)), ((b[0] - .12, b[3] - .06, Z), (b[2] + .12, b[3] + .14, Z + .26)), ((b[0] - .12, b[1], Z), (b[0] + .07, b[3], Z + .26)), ((b[2] - .07, b[1], Z), (b[2] + .12, b[3], Z + .26)), (((b[0] + b[2]) / 2 - .06, b[1], Z), ((b[0] + b[2]) / 2 + .06, b[3], Z + .24)))]
-    for i, (x, y, w, a) in enumerate(((2.72, 6.0, .55, .03), (2.70, 5.05, .58, -.04), (3.12, 5.55, .30, .06), (3.70, 6.05, .56, -.03), (3.62, 5.42, .42, .05), (3.98, 5.0, .38, -.22))): h = w * 1.27; q = np.array([(0, 0), (w, 0), (w, h), (0, h)]) @ rz(a)[:2, :2].T; quad([(x + e, y + f, Z + .13) for e, f in q], picture(drawing(i), f'd{i}'))
+    for i, (x, y, w, a) in enumerate(((2.72, 6.0, .55, .03), (2.70, 5.05, .58, -.04), (3.12, 5.55, .30, .06), (3.70, 6.05, .56, -.03), (3.62, 5.42, .42, .05), (3.98, 5.0, .38, -.22))): h = w * 1.27; q = np.array([(0, 0), (w, 0), (w, h), (0, h)]) @ rz(a)[:2, :2].T; quad([(x + e, y + f, Z + .13 + .012 * i) for e, f in q], picture(drawing(i), f'd{i}'))
     # the shop
     z = -4.2; block((4.55, -2.6, Z), (5.05, 12, z + .25), oc, .04); [beam((4.65 + i * .15, -2, z + .27), (4.65 + i * .15, 12, z + .27), .06, .06, paint((.52, .36, .13), .5), up=(0, 0, 1)) for i in range(3)]; block((5.05, -2.6, z - .1), (11, 3.05, z + .08), te); [block((a, .4, z + .08), (a + 1.2, 2.7, z + .15), sg, .04) for a in (6.6, 8.0, 9.4)]; block((5.05, 3.0, z - .1), (11, 3.25, z + .30), te, .03); block((5.05, 7.55, z - .1), (11, 7.95, z + .25), te, .03); [block((a, 3.2, z - .1), (a + w, 7.6, z + .18), te, .03) for a, w in ((5.05, .22), (6.35, .26), (8.25, .16), (10.2, .2))]; block((5.27, -2, z - .30), (6.35, 7.6, z - .22), pl)
-    warm = mat('shopwall', (.42, .27, .13), rough=.9); block((5, -2, -8.0), (12, 9, -7.9), warm); block((5, 2.8, -8), (12, 3.0, z), wood); r = random.Random(4)
+    block((4.9, 7.9, z - .2), (12, 12, z + .1), paint((.30, .20, .10), .4)); warm = mat('shopwall', (.16, .095, .045), rough=.9); block((5, -2, -8.0), (12, 9, -7.9), warm); block((5, 2.8, -8), (12, 3.0, z), wood); r = random.Random(4)
     for y in (3.4, 4.5, 5.6, 6.6):
         block((6.6, y - .08, -7.9), (11, y, -7.0), wood); x = 6.7
         while x < 10.8: w = r.uniform(.10, .26); h = r.uniform(.45, .85); block((x, y, -7.7), (x + w, y + h, -7.2), mat('bk', [(.40, .10, .07), (.10, .22, .30), (.50, .36, .10), (.14, .26, .14), (.5, .45, .36)][r.randint(0, 4)], rough=.7), .01); x += w + r.choice((.01, .01, .3))
-    l = bpy.data.lights.new('shop', 'AREA'); l.size = 3; l.energy = 420; l.color = (1, .76, .48); o = bpy.data.objects.new('shop', l); col.objects.link(o); o.location = Y(V(8.2, 8.0, -5.6)[None])[0]
+    l = bpy.data.lights.new('shop', 'AREA'); l.size = 3; l.energy = 210; l.color = (1, .76, .48); o = bpy.data.objects.new('shop', l); col.objects.link(o); o.location = Y(V(8.2, 8.0, -5.6)[None])[0]
     t = np.linspace(0, 1, 12); [quad([(6.7 + 3.4 * a - .13, 7.1 - .5 * np.sin(np.pi * a), z - .15), (6.7 + 3.4 * a + .01, 6.76 - .5 * np.sin(np.pi * a), z - .15), (6.7 + 3.4 * a + .01, 6.76 - .5 * np.sin(np.pi * a), z - .15), (6.7 + 3.4 * a + .13, 7.1 - .5 * np.sin(np.pi * a), z - .15)], mat('flag', [(.50, .12, .10), (.46, .33, .08), (.10, .26, .30), (.42, .38, .30)][i % 4], rough=.8)) for i, a in enumerate(t)]
     gl = mat('glass', (1, 1, 1), rough=.02, spec=.5); gl.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1; gl.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.05
     # awning
     aw = Image.new('RGB', (800, 200), (214, 200, 168)); d = ImageDraw.Draw(aw); [d.rectangle([i * 80, 0, i * 80 + 38, 200], fill=(188, 160, 108)) for i in range(10)]; am = picture(aw, 'awn'); quad([(5.4, 8.0, -1.9), (12, 8.0, -1.9), (12, 10.2, z), (5.4, 10.2, z)], am); n = 22; [quad([(5.4 + .3 * i, 7.62 - .0, -1.88), (5.7 + .3 * i, 7.62, -1.88), (5.7 + .3 * i, 8.02, -1.9), (5.4 + .3 * i, 8.02, -1.9)], mat('val', (.60, .52, .38) if i % 2 else (.44, .32, .15), rough=.9)) for i in range(n)]
     # pots
     pot((-2.35, 4.45, -3.2), .55, .95); geranium((-2.35, 5.75, -3.2), .72, 150, 8, seed=8); pot((-7.0, .1, -.6), .75, 1.25); geranium((-7.0, 1.95, -.6), .85, 160, 6, (.70, .22, .26), 9); pot((-5.25, -.9, .4), .5, .8); geranium((-5.2, .45, .4), .62, 120, 4, (.6, .2, .25), 11); geranium((2.9, 3.35, -4.2), .60, 170, 0, seed=12); geranium((3.7, 3.1, -4.3), .5, 130, 0, seed=13); pot((7.6, 1.5, -2.9), .42, .6, (.20, .15, .13)); geranium((7.6, 2.45, -2.9), .5, 100, 5, (.40, .12, .30), 14); geranium((9.2, 2.6, -2.9), .6, 120, 9, (.60, .33, .05), 15); block((8.4, 1.3, -3.4), (10.3, 2.3, -2.4), wood)
-    # the rail in front, where the hands go
+    global FRONT; k = set(bpy.data.objects)   # the rail in front, where the hands go
     post(-.62, -2.6, .62, 2.35, te, .62); rail((-.30, .92, 2.30), (7.6, 2.92, 1.55), 24, 2.4, oc, [pl, oc, sg, pl, te], w=.42, bal=.17); beam((4.05, -2, 1.88), (4.05, 1.86, 1.88), .40, .40, pl, up=(0, 0, 1))
+    FRONT = set(bpy.data.objects) - k

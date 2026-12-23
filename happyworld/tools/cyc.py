@@ -3,7 +3,7 @@ python tools/cyc.py <who> <out.png> [key=value ...]"""
 import sys, os, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy, mathutils
 from mup import *
-O = {k: v for k, v in (a.split('=') for a in sys.argv[3:] if '=' in a)}; T0 = time.time()
+O = {k: v for k, v in (a.split('=') for a in sys.argv[2:] if '=' in a)}; T0 = time.time()
 def log(*a): print(f'[{time.time() - T0:5.1f}]', *a, flush=True)
 Y = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)   # y-up to Blender's z-up
 sc = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; col = sc.collection

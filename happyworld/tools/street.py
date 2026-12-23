@@ -30,11 +30,11 @@ def nap(m, dens, L, r, mt, seed=1, keep=None, clump=.017, amt=.11, up=.60):
     P = np.stack([q - N * .003 + d * l * s_ + e * l * s_ * s_ * .75 for s_ in t], 1); C = C * (1 + amt * h + g.normal(0, .06, n))[:, None]; C = C * (1 - .10 * np.clip(h, 0, 1)[:, None]) + .10 * np.clip(h, 0, 1)[:, None] * C.max(1, keepdims=True); return curves(P, r * g.uniform(.7, 1.3, n), mt, C, tip=.45)
 def yarn(G, R_, n, mt, r=.0016, turns=9, fuzzy=.012, plies=3, seed=1, tip=1.0, col=None, cv=.18, fray=.0):
     """Twisted yarn: plies wound round every guide, each ply a bundle of fibres, plus a halo of loose ones."""
-    g = np.random.default_rng(seed); m, k = G.shape[:2]; T = norm(np.gradient(G, axis=1)); a = norm(np.cross(T, V(.31, .22, .92))); b = np.cross(T, a); t = np.linspace(0, 1, k)[None, None, :]; pl = np.arange(n) % plies; ph = pl * 2 * np.pi / plies + g.uniform(0, 6.28, (m, 1)); ph = ph[..., None] + t * turns * 6.283 * g.uniform(.8, 1.2, (m, 1, 1)); w = np.ones((1, 1, k)) * (1 - (1 - tip) * t) * (1 + fray * t ** 3)
+    yq = og('yq', 1); n = max(6, int(n * yq)); r = r * yq ** -.5; g = np.random.default_rng(seed); m, k = G.shape[:2]; T = norm(np.gradient(G, axis=1)); a = norm(np.cross(T, V(.31, .22, .92))); b = np.cross(T, a); t = np.linspace(0, 1, k)[None, None, :]; pl = np.arange(n) % plies; ph = pl * 2 * np.pi / plies + g.uniform(0, 6.28, (m, 1)); ph = ph[..., None] + t * turns * 6.283 * g.uniform(.8, 1.2, (m, 1, 1)); w = np.ones((1, 1, k)) * (1 - (1 - tip) * t) * (1 + fray * t ** 3)
     x = R_ * .56 * np.cos(ph) + g.normal(0, R_ * .24, (m, n, 1)); y = R_ * .56 * np.sin(ph) + g.normal(0, R_ * .24, (m, n, 1)); P = G[:, None] + a[:, None] * (x * w)[..., None] + b[:, None] * (y * w)[..., None]; P = P.reshape(m * n, k, 3); C = None
     if col is not None: C = np.repeat(np.broadcast_to(V(*col), (m, 3)) * g.uniform(1 - cv, 1 + cv, (m, 1)), n, 0) * g.uniform(.82, 1.18, (m * n, 1))
     curves(P, r, mt, C, tip=.8)
-    if fuzzy: q = g.integers(0, m * k, m * 26); j, i = q // k, q % k; s0 = G[j, i]; d = norm(g.normal(0, 1, (len(q), 3)) + T[j, i] * .5); l = fuzzy * g.uniform(.6, 1.8, (len(q), 1)) + R_ * .7; e = g.normal(0, .6, (len(q), 3)); curves(np.stack([s0 + d * l * u + e * l * u * u * .6 for u in np.linspace(0, 1, 4)], 1), r * .6, mt, None if col is None else np.broadcast_to(V(*col), (m, 3))[j] * 1.1, tip=.4)
+    if fuzzy: q = g.integers(0, m * k, int(m * 26 * yq)); j, i = q // k, q % k; s0 = G[j, i]; d = norm(g.normal(0, 1, (len(q), 3)) + T[j, i] * .5); l = fuzzy * g.uniform(.6, 1.8, (len(q), 1)) + R_ * .7; e = g.normal(0, .6, (len(q), 3)); curves(np.stack([s0 + d * l * u + e * l * u * u * .6 for u in np.linspace(0, 1, 4)], 1), r * .6, mt, None if col is None else np.broadcast_to(V(*col), (m, 3))[j] * 1.1, tip=.4)
 # ------------------------------------------------ heads
 class Puppet:
     def __init__(s, C, skin, w=.78, h=.95, d=.70, jowl=1.06, my=-.32, mw=.60, rise=.055, D=.40, ex=.29, ey=.20, er=.178, ery=.95, slant=-.05, ny=-.03, nose=(.20, 1.0, .92), nc=None, pupil=.40, lids=.55, lidc=None, ears=(.80, .02, .20), roll=0, yaw=0, nod=0, blush=.18, tongue=(.62, .17, .20), lining=(.34, .016, .028), neck=.30, cheek=.035, lash=0, lump=.010, freck=0, look=(0, 0), open_=1.0, lens_=None):
@@ -207,11 +207,52 @@ def trousers(c, key='denim_fabric_05'):
     f = lambda p: smin(smin(ell(p, (0, .95, 0), (.60, .45, .44)), cap(p, (-.27, .7, 0), (-.32, -3.2, 0), .30, .26), .15), cap(p, (.27, .7, 0), (.32, -3.2, 0), .30, .26), .10) + .02 * noise(p, 2.5, 3); m = mesh(f, (-.9, -3.4, -.7), (.9, 1.3, .7), .05, 1); m['c'] = np.ones_like(m['p']); obj(m, cloth('trousers', key, c, .55, .9, .03, con=1.8), 'trousers')
 SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35)); POSE = dict(nugu=('belly', 'low'))
 TR = dict(band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
+BL = os.environ.get('BL', '/tmp/claude-0/s/767805560935/scratchpad/bl')
+def bake(n, tag='a', **kw):
+    """Dresses one friend and puts them away whole, ready to be stood in front of a camera."""
+    k = set(bpy.data.objects); globals()[n](**kw); trousers(TR[n]) if n in TR else 0; bpy.data.libraries.write(f'{BL}/{n}_{tag}.blend', set(bpy.data.objects) - k, fake_user=False, compress=False); log('put away', n, tag, round(os.path.getsize(f'{BL}/{n}_{tag}.blend') / 1e6), 'MB')
+def fetch(n, tag, at):
+    with bpy.data.libraries.load(f'{BL}/{n}_{tag}.blend', link=False) as (a, b): b.objects = a.objects
+    F = {}
+    for i in list(bpy.data.images):   # everybody shares one roll of each cloth
+        q = os.path.basename(i.filepath)
+        if not q: continue
+        if q in F and F[q].colorspace_settings.name == i.colorspace_settings.name: i.user_remap(F[q]); bpy.data.images.remove(i)
+        else: F.setdefault(q, i)
+    for o in b.objects: col.objects.link(o); o.location = mathutils.Vector(Y(V(*at)[None])[0])
+    return b.objects
 def group(who=None):
+    for w in O.get('who', 'band,nubi,chuk,bang,yeong,nugu').split(','): n, _, t = w.partition(':'); fetch(n, t or 'a', SPOT[n]); log('===', n)
+def group_live(who=None):
     for n in (who or O.get('who', 'band,nubi,chuk,bang,yeong,nugu')).split(','):
         k = set(bpy.data.objects); globals()[n](**(dict(pose_=POSE[n]) if n in POSE else {})); trousers(TR[n]) if n in TR else 0; log('=====', n)
         for o in set(bpy.data.objects) - k: o.location = mathutils.Vector(Y(V(*SPOT[n])[None])[0])
-if __name__ == '__main__' and sys.argv[1] == 'steps':
-    import stoop; stoop.build(); log('stoop'); O.get('who') != 'none' and group(); px = int(og('px', 1344)); day((.2, 4.35, 17), (.2, 3.72, 0), 47.8, (px, int(px * 9 / 16)), int(og('spp', 24)), f=og('f', 2.8), turn=og('turn', 2.4)); shoot(sys.argv[2])
+PX = {}; TONE = dict(band=(.16, .16, .22), nubi=(.40, .28, .12), chuk=(.16, .07, .05), bang=(.45, .22, .06), yeong=(.62, .40, .30), nugu=(.09, .18, .22))
+CAM = dict(cam=(.2, 4.35, 17), look=(.2, 3.72, 0), lens=47.8)
+def crop(P, wh, pad=.03):
+    """Only expose the part of the frame that these points fill."""
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    bpy.context.view_layer.update(); q = np.array([wv(sc, sc.camera, mathutils.Vector(p))[:2] for p in P]); a, b = q.min(0) - pad, q.max(0) + pad; r = sc.render; a, b = np.clip(a, 0, 1), np.clip(b, 0, 1); r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = a[0], a[1], b[0], b[1]
+def layer(n, tag, out):
+    """bg | rail | a friend: everybody is on set and throws light and shadow, only n is exposed."""
+    import stoop; k = set(bpy.data.objects); stoop.build(); S = set(bpy.data.objects) - k; me = []
+    for w in O.get('who', 'band,nubi,chuk,bang,yeong,nugu').split(','):
+        o = fetch(w, tag if w == n else 'a', SPOT[w])
+        if w == n: me = list(o)
+        else:
+            for x in list(o):
+                if x.type == 'CURVES' or len(x.data.vertices) < 1200: bpy.data.objects.remove(x)
+                else: x.modifiers.clear(); x.visible_camera = False; x.data.materials.clear(); x.data.materials.append(PX.setdefault(w, mat('proxy', TONE[w], rough=.95)))
+    px = int(og('px', 1344)); wh = (px, int(px * 9 / 16)); day(CAM['cam'], CAM['look'], CAM['lens'], wh, int(og('spp', 16)), f=og('f', 2.8), turn=og('turn', 2.4)); sc.render.film_transparent = n != 'bg'
+    for o in S: o.visible_camera = (n == 'bg' and o not in stoop.FRONT) or (n == 'rail' and o in stoop.FRONT)
+    sc.render.image_settings.color_mode = 'RGBA'
+    if me: crop([o.matrix_world @ mathutils.Vector(c) if False else mathutils.Vector(c) + o.location for o in me if o.type == 'MESH' or og('hair', 1) for c in o.bound_box], wh)
+    log('set', n); shoot(out)
+if __name__ == '__main__' and sys.argv[1] == 'layer':
+    n, _, t = sys.argv[2].partition(':'); layer(n, t or 'a', sys.argv[3])
+elif __name__ == '__main__' and sys.argv[1] == 'bake':
+    n, _, t = sys.argv[2].partition(':'); bake(n, t or 'a', **(dict(pose_=POSE[n]) if n in POSE else {}))
+elif __name__ == '__main__' and sys.argv[1] == 'steps':
+    sc.cycles.debug_use_compact_bvh = True; import stoop; stoop.build(); log('stoop'); O.get('who') != 'none' and group(); px = int(og('px', 1344)); day((.2, 4.35, 17), (.2, 3.72, 0), 47.8, (px, int(px * 9 / 16)), int(og('spp', 24)), f=og('f', 2.8), turn=og('turn', 2.4)); shoot(sys.argv[2])
 elif __name__ == '__main__':
     globals()[sys.argv[1]](); log('built'); px = int(og('px', 640)); y = og('y', 3.3); wallplane(); day((og('cx', 0), y + og('cy', .1), og('z', 11)), (og('tx', 0), y, 0), og('lens', 120), (px, int(px * og('asp', 1))), int(og('spp', 24))); shoot(sys.argv[2])
