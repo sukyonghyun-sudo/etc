@@ -13,6 +13,8 @@
 - 쇠꼬챙이: 양 손목에 강철 막대. 실로 감아 묶고 조금 휘청거리며, 끝은 항상 바닥 아래에 있어 보이지 않는다
 - 다리 가리기: 앞쪽 낮은 담과 꽃 상자, 난간 뒤 판자가 허리 아래를 가린다. 밴드·척척박사·누구는 조금 내려 세웠다
 - 촬영 스튜디오: 시작 화면은 조명 봉, 소프트박스, 방송 카메라, 털 마이크, 무대 뼈대가 보이는 전경. '시작'을 누르면 카메라가 무대로 밀고 들어간다. 카메라 뷰파인더에는 실제 장면이 나온다
+- 장소 다섯: 벽돌 골목, 부엌, 교실, 빨래방, 대기실. 화면 위 '장소' 단추로 고르면 조명이 꺼지고, 세트가 바뀐 뒤 다시 켜진다. 장소마다 살펴볼 물건이 다섯 개씩 있다
+- 새 장소 네 곳은 앞쪽 탁자와 물건이 허리 아래를 가린다. 세트 안의 글자는 모두 영어, 게임 메뉴와 자막은 한국어
 - 임시 대사 42줄과 여섯 목소리 (합성 음성을 인형별로 변조)
 
 ## 만드는 순서 (다시 찍을 때)
@@ -22,6 +24,7 @@
 3. `tools/street.py sign 글꼴 결과.png`
 4. `tools/live.py look|yarn|pup|set|expose|develop` 로 옷감 질감, 털실, 인형 여섯, 빛을 구운 세트를 만들고 `tools/live.py gather game/3d` 로 모은 뒤 `tools/pile.py`로 플리스 털 무늬 `nap.webp`를 다시 만든다 (모으기가 옛 무늬를 덮어쓰기 때문)
    스튜디오와 앞쪽 담은 `tools/studio.py game/3d/studio.json`, 인형 높이와 앞쪽 꽃은 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
+   새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`
 5. `tools/voices.py 모델폴더` → `game/snd`, `game/mouth.json`
 
 ## 실행

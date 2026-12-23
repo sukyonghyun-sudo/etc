@@ -27,9 +27,9 @@ const PLACES = {
     { id: 'globe', name: '지구본', at: [-1.35, 1.35, -.1, 2.75, 2.4], text: '한참을 돌려 봐도 여기는 나오지 않는다.' }] },
   laundry: { name: '빨래방', low: LOW, things: [
     { id: 'eyes', name: '가운데 세탁기', at: [.35, 1.2, 3.05, 4.7, -3.1], text: '돌지 않는 세탁기. 눈이 마주쳤다. 먼저 피한 건 이쪽이다.' },
-    { id: 'lsign', name: '간판', at: [-4.1, 6.8, 2.7, 8.5, -4.7], text: "'어머! 깨끗한 빨래방'. 전구는 한 번도 나간 적이 없다." },
-    { id: 'price', name: '가격표', at: [4.2, 6.75, 6.9, 8.9, -4.8], text: '얼룩은 1달러, 비밀은 2달러. 기억은 무료다.' },
-    { id: 'noclock', name: '시계', at: [-7.0, 6.9, -5.2, 8.6, -4.8], text: '바늘이 없다. 다 되면 알려 준다고 한다.' },
+    { id: 'lsign', name: '간판', at: [-4.1, 5.85, 2.7, 7.6, -4.7], text: "'어머! 깨끗한 빨래방'. 전구는 한 번도 나간 적이 없다." },
+    { id: 'price', name: '가격표', at: [4.2, 5.85, 6.9, 8.0, -4.8], text: '얼룩은 1달러, 비밀은 2달러. 기억은 무료다.' },
+    { id: 'noclock', name: '시계', at: [-7.0, 6.1, -5.2, 7.8, -4.8], text: '바늘이 없다. 다 되면 알려 준다고 한다.' },
     { id: 'basket', name: '빨래 바구니', at: [-1.65, 1.35, .25, 2.6, 2.4], text: '아직 젖어 있다. 전부 같은 사람 옷이다.' }] },
   waiting: { name: '대기실', low: LOW, things: [
     { id: 'door', name: '진료실', at: [-8.3, .6, -5.0, 7.4, -4.8], text: "'진료 중'. 안에서는 아무 소리도 나지 않는다." },
@@ -135,6 +135,7 @@ function inspect(o) { target = { thing: o }; mode = 'talk'; $('hud').hidden = tr
 function leave() { if (target?.who) { const w = who[target.who]; hush(target.who); w.held = false; w.cue(BIT.wave(w)); } troupe.star = null; if (typing) { clearInterval(typing.id); typing = null; } const was = target; target = null; mode = 'play'; $('talk').hidden = true; $('hud').hidden = false; $('spots').hidden = false; nextMutter = now + .8; if (lastKey && was) spots.find(s => s.id === (was.who || was.thing.id) && (!s.place || s.place === here))?.b.focus(); }
 // ---------------------------------------------------------------- the camera, on somebody's shoulder
 function shot(dt) {
+  gel.v += clamp(gel.to - gel.v, -dt * 2.4, dt * 1.9); stage.dim = gel.v * .985;
   view = stage.fit(cw, ch); const F = P.foc, room = Math.max(0, (P.w - view.w) / 2 - 8); let e = [...EYE], l = [.2, 3.72, 0], f = 16.2, b = 1, up = 0;
   if (mode === 'title') { const s = set.calm ? 0 : 1; e = [.6 + Math.sin(now * .11) * 1.8 * s, 7.4 + Math.sin(now * .09) * .5 * s, 46.5 + Math.sin(now * .13) * .8 * s]; l = [.3 + Math.sin(now * .11) * .3, 4.7, 0]; f = 44; }   // from the studio floor, behind the cameras
   else if (target) {
@@ -153,7 +154,7 @@ function pace(ms) { // smooth movement matters more than fine fluff: step down u
 const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { const w = who[n]; return { name: n, bones: w.bones, lag: w.lag, drift: w.drift, balls: w.balls, at: w.at }; }), now); };
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
-  pace(ms0); stage.resize(res); if (!paused) { gossip(); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.grain ? .014 : 0; gel.v += clamp(gel.to - gel.v, -dt * 2.4, dt * 1.9); stage.dim = gel.v * .985; paint(); place();
+  pace(ms0); stage.resize(res); if (!paused) { gossip(); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.grain ? .014 : 0; paint(); place();
 }
 // ---------------------------------------------------------------- menus
 const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('grain').checked = set.grain; $('calm').checked = set.calm; if (lastKey) $('go').focus(); };
