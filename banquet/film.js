@@ -39,7 +39,7 @@ function faceShot(g, n) {
 let F0; const hv = new T.Vector3();
 // When and where, set in the upper corner; and the name of the thing, on black.
 const place = (a, b) => { const N = $('nm'); N.firstElementChild.textContent = a; N.lastElementChild.textContent = b; N.classList.add('pl'); N.classList.remove('off'); }, unplace = () => { const N = $('nm'); if (N.classList.contains('pl')) N.classList.add('off'); };
-const mark = on => { let m = $('mark'); if (!m) { m = document.createElement('div'); m.id = 'mark'; m.append(document.querySelector('#logo svg').cloneNode(true)); $('hud').append(m); } m.className = on ? 'on' : ''; };
+const mark = on => { let m = $('mark'); if (!m) { m = document.createElement('div'); m.id = 'mark'; m.append($('logo').content.cloneNode(true)); $('hud').append(m); } m.className = on ? 'on' : ''; };
 // The doormen's hammers.
 let HAM; const hammers = B => HAM ??= B.map(b => { const g = new T.Group(), w = new T.Mesh(new T.CylinderGeometry(.013, .016, .34, 10), paintMat({ color: '#6a4528', s: 5, streak: .5, fleck: 0, rough: .7 })), h = new T.Mesh(new T.CylinderGeometry(.026, .026, .13, 12).rotateX(Math.PI / 2), paintMat({ color: '#50525a', s: 5, streak: .2, fleck: 0, rough: .35, metal: .9 })); w.position.y = .10; h.position.y = .26; g.add(w, h); w.castShadow = h.castShadow = true; b.put(g, true, false, 0); g.visible = false; return g; });
 

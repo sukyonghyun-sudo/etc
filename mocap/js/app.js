@@ -5,6 +5,7 @@ import { toBVH, toFBX, toGLB, toJSON, sceneToGLB } from './export.js';
 import { bakeRetarget } from './retarget.js';
 import { fkBuffers } from './rig.js';
 import { zip } from './zip.js';
+import { INTENTS } from './intent.js';
 import { SAMPLES, sampleTrack } from './samples.js';
 
 const $ = id => document.getElementById(id), video = $('video'), over = $('over'), tl = $('tl');
@@ -39,7 +40,7 @@ const hist = () => { $('undo').disabled = !undo.length; $('redo').disabled = !re
 $('undo').onclick = () => { if (undo.length) { redo.push(snap()); restore(undo.pop()); hist(); } }; $('redo').onclick = () => { if (redo.length) { undo.push(snap()); restore(redo.pop()); hist(); } };
 
 // ---- solve pipeline ----
-function resolve() { if (!raw()) return; S.solved = solve(raw(), S.params, S.contacts); refresh(); }
+function resolve() { if (!raw()) return; S.solved = solve(raw(), S.params, S.contacts); refresh(); intentList(); }
 function refresh() {
   if (!S.solved) return; const n = S.solved.n; if (S.trim) S.trim = [Math.min(S.trim[0], n - 1), Math.min(S.trim[1], n - 1)];
   S.view = finish(S.solved, S.params, S.edits, S.trim); V.setClip(S.view); show(S.f); editList(); drawTL();
@@ -134,7 +135,7 @@ let sig, liveL = null, liveC = null;
 function live(t, i) {
   if (!t || !t.ok[i]) return; const a = Math.max(0, i - 11), n = i - a + 1; if (n < 5) return; const cut = (x, k) => x.subarray(a * k, (i + 1) * k);
   try {
-    const c = solve({ ...t, n, world: cut(t.world, 99), image: cut(t.image, 66), vis: cut(t.vis, 33), ok: cut(t.ok, 1), hands: { L: cut(t.hands.L, 63), R: cut(t.hands.R, 63) }, handOk: { L: cut(t.handOk.L, 1), R: cut(t.handOk.R, 1) } }, { ...S.params, lengths: liveL, footLock: 0 });
+    const c = solve({ ...t, n, world: cut(t.world, 99), image: cut(t.image, 66), vis: cut(t.vis, 33), ok: cut(t.ok, 1), hands: { L: cut(t.hands.L, 63), R: cut(t.hands.R, 63) }, handOk: { L: cut(t.handOk.L, 1), R: cut(t.handOk.R, 1) } }, { ...S.params, lengths: liveL, footLock: 0, intent: 0 });
     liveL ||= { ...c.rig.L }; c.root = c.root.map((v, k) => k % 3 === 1 ? v : 0); const o = (n - 1) * c.rig.bones.length * 4, q = c.q; // ease toward each new estimate; the newest frame is always the shakiest
     if (liveC && liveC.q.length === q.length - o) for (let b = 0; b < liveC.q.length; b += 4) { let d = 0, l = 0; for (let k = 0; k < 4; k++) d += liveC.q[b + k] * q[o + b + k]; const w = .3 + .5 * Math.min(1, Math.acos(Math.min(1, Math.abs(d))) / .25); for (let k = 0; k < 4; k++) { q[o + b + k] = liveC.q[b + k] * (1 - w) * (d < 0 ? -1 : 1) + q[o + b + k] * w; l += q[o + b + k] ** 2; } l = Math.sqrt(l) || 1; for (let k = 0; k < 4; k++) q[o + b + k] /= l; }
     const y = (n - 1) * 3 + 1; if (liveC) c.root[y] = liveC.y * .6 + c.root[y] * .4; liveC = { q: q.slice(o), y: c.root[y] };
@@ -146,9 +147,9 @@ $('run').onclick = async () => {
   if (S.busy) return; const a = Math.max(0, +$('from').value || 0), b = Math.min(video.duration, +$('to').value || video.duration); if (b - a < .1) { toast('끝 시간이 시작 시간보다 뒤여야 합니다.'); return; }
   problem(''); pause(); S.busy = true; sig = {}; $('run').disabled = true; $('busy').hidden = false; $('bMsg').textContent = '준비 중'; $('bBar').value = 0; liveL = liveC = null; const old = S.tracks; S.solved = S.view = null;
   try {
-    const { extract } = await tracker(), nf = S.nativeFps > 11 && S.nativeFps < 250 ? S.nativeFps : 30, pick = $('fps').value, fps = pick === 'auto' ? nf / Math.ceil(nf / 31) : +pick || nf; // auto: a whole fraction of the video's own rate, so no picture repeats
-    const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, from: a, to: b, signal: sig,
-      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
+    const { extract } = await tracker(), nf = S.nativeFps > 11 && S.nativeFps < 250 ? S.nativeFps : 30, pick = $('fps').value, fps = pick === 'auto' ? nf / Math.ceil(nf / (S.params.combat ? 61 : 31)) : +pick || nf; // auto: a whole fraction of the video's own rate, so no picture repeats; strikes need up to 60
+    const tr = await extract(video, { quality: $('quality').value, people: +$('people').value, fingers: $('doHands').checked, fps, sharp: S.params.combat, from: a, to: b, signal: sig,
+      onProgress: p => { $('bBar').value = p.p; $('bMsg').textContent = p.stage === 'model' ? p.text : p.stage === 'turn' ? `뒤집히거나 누운 자세를 여러 각도로 다시 보는 중 ${p.i} / ${p.n}` : p.stage === 'fill' ? `놓친 프레임 확대해서 다시 찾는 중 ${p.i} / ${p.n}` : `${p.i} / ${p.n} 프레임, 약 ${Math.ceil(p.eta)}초 남음${p.delegate === 'CPU' ? ' (CPU 처리)' : ''}`; }, onFrame: (i, t) => { S.tracks = t; S.who = 0; S.f = i; drawOver(); live(t[0], i); } });
     if (!tr) { S.tracks = old; toast('추출을 중지했습니다.'); return; }
     if (!tr.length) { S.tracks = []; problem('영상에서 사람을 찾지 못했습니다. 사람이 더 크게 보이는 구간을 고른 뒤 움직임 추출을 다시 눌러 주세요.'); return; }
     S.tracks = tr; S.who = 0; S.edits = []; S.contacts = null; S.trim = null; S.f = 0; undo.length = redo.length = 0; hist(); S.params.upperOnly = legsVisible(raw()) < .45; who(); panel(); report(); V.snap = true; resolve(); play();
@@ -166,6 +167,7 @@ function report() {
 
 // ---- clean-up panel ----
 const F = [
+  ['h', '동작 이해'], ['r', 'intent', '동작에 맞게 보정', 0, 100, 1, '%', '걷기, 점프 같은 동작을 알아보고 그 동작답게 고칩니다'], ['c', 'combat', '격투·액션 동작 찾기'], ['s', 'hilt', '무기 쥐는 법', [['auto', '알아서 판단'], ['two', '양손으로 쥠'], ['none', '한 손 또는 맨손']]], ['i'],
   ['h', '노이즈'], ['r', 'smooth', '떨림 제거', 0, 100, 1, '%', '멈춘 곳은 강하게, 빠른 동작은 약하게 알아서 조절합니다'], ['r', 'snap', '동작 절도', 0, 100, 1, '%', '높일수록 멈추는 자세가 딱 고정됩니다'], ['r', 'depthFix', '깊이 과장 보정', 0, 100, 5, '%', '앞으로 숙거나 무릎이 굽어 보이는 오차를 줄입니다'], ['c', 'mirror', '좌우 반전'], ['c', 'fingers', '손가락 동작 사용'],
   ['h', '발과 바닥'], ['r', 'footLock', '발 고정', 0, 100, 1, '%'], ['r', 'contactSens', '접지 민감도', 10, 120, 1, ''], ['c', 'floor', '바닥에 맞추기'], ['b', '접지 수정 되돌리기'],
   ['h', '이동과 카메라'], ['s', 'root', '이동', [['full', '영상대로 이동'], ['inplace', '제자리']]], ['r', 'pitch', '카메라 기울기 보정', -35, 35, .5, '°'], ['r', 'fov', '카메라 화각', 25, 100, 1, '°'], ['c', 'upperOnly', '상반신만 사용'],
@@ -176,6 +178,7 @@ function panel() {
   const p = $('p-clean'); p.replaceChildren();
   for (const [t, k, label, a, b, s, u, tip] of F) {
     if (t === 'h') { const h = document.createElement('h2'); h.textContent = k; p.append(h); continue; }
+    if (t === 'i') { const d = document.createElement('div'); d.id = 'intents'; p.append(d); continue; }
     if (t === 'e') { const d = document.createElement('div'); d.id = 'edits'; p.append(d); continue; }
     if (t === 'b') { const x = document.createElement('button'); x.textContent = k; x.onclick = () => { if (S.contacts) { push(); S.contacts = null; resolve(); } }; p.append(x); continue; }
     const l = document.createElement('label'); let i;
@@ -184,7 +187,13 @@ function panel() {
     else { i = document.createElement('select'); a.forEach(([v, n]) => i.append(new Option(n, v))); i.value = S.params[k]; i.onchange = () => { push(); S.params[k] = i.value; V.snap = true; resolve(); }; l.append(label, i); }
     i.id = 'c-' + k; p.append(l);
   }
-  editList();
+  editList(); intentList();
+}
+let seen = '';
+function intentList() {
+  const d = $('intents'); if (!d) return; const it = S.solved?.intents || [], ty = [...new Set(it.map(s => s.type))], key = JSON.stringify([ty, S.params.intentOff, S.params.intent > 0, ty.map(t => it.filter(s => s.type === t).length)]); if (key === seen && d.childElementCount) return; seen = key;
+  if (!ty.length) { const m = document.createElement('p'); m.textContent = S.params.intent > 0 ? '알아본 동작이 없어 떨림만 정리했습니다.' : '꺼져 있습니다.'; d.replaceChildren(m); return; }
+  d.replaceChildren(...ty.map(t => { const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'), c = it.filter(x => x.type === t).length, sm = document.createElement('small'); l.className = 'chk'; i.type = 'checkbox'; i.checked = !(S.params.intentOff || []).includes(t); i.onchange = () => { push(); S.params.intentOff = i.checked ? (S.params.intentOff || []).filter(x => x !== t) : [...(S.params.intentOff || []), t]; resolve(); }; s.textContent = INTENTS[t][0] + (c > 1 ? ` ${c}번` : ''); sm.textContent = INTENTS[t][1]; s.append(sm); l.append(i, s); return l; }));
 }
 function editList() {
   const d = $('edits'); if (!d) return; if (!S.edits.length) { d.textContent = '3D 화면의 포즈 수정을 켜고 관절을 돌리면 여기에 쌓입니다.'; return; }
@@ -220,12 +229,14 @@ over.onclick = e => { if (S.tracks.length < 2 || S.busy) return; const b = over.
 const LB = 74; let lanes;
 function drawTL() {
   const w = tl.clientWidth, h = tl.clientHeight, k = Math.min(2, devicePixelRatio); if (!w) return; if (tl.width !== Math.round(w * k) || tl.height !== Math.round(h * k)) { tl.width = Math.round(w * k); tl.height = Math.round(h * k); }
-  const x = tl.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); x.font = '13px "IBM Plex Sans KR",system-ui,sans-serif'; x.textBaseline = 'middle'; const rh = (h - 20) / 4; lanes = { ruler: [0, 20], conf: [20, rh], L: [20 + rh, rh], R: [20 + rh * 2, rh], edit: [20 + rh * 3, rh] };
-  [['conf', '신뢰도'], ['L', '왼발 접지'], ['R', '오른발 접지'], ['edit', '포즈 수정']].forEach(([l, t]) => { x.fillStyle = C.dim; x.fillText(t, 0, lanes[l][0] + rh / 2); x.fillStyle = C.line; x.globalAlpha = .45; x.fillRect(LB, lanes[l][0] + 2, w - LB, rh - 4); x.globalAlpha = 1; });
+  const x = tl.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); x.font = '13px "IBM Plex Sans KR",system-ui,sans-serif'; x.textBaseline = 'middle'; const rh = (h - 20) / 5; lanes = { ruler: [0, 20], act: [20, rh], conf: [20 + rh, rh], L: [20 + rh * 2, rh], R: [20 + rh * 3, rh], edit: [20 + rh * 4, rh] };
+  [['act', '동작'], ['conf', '신뢰도'], ['L', '왼발 접지'], ['R', '오른발 접지'], ['edit', '포즈 수정']].forEach(([l, t]) => { x.fillStyle = C.dim; x.fillText(t, 0, lanes[l][0] + rh / 2); x.fillStyle = C.line; x.globalAlpha = .45; x.fillRect(LB, lanes[l][0] + 2, w - LB, rh - 4); x.globalAlpha = 1; });
   if (!S.solved || !raw()) return; const r = raw(), n = S.solved.n, X = f => LB + f / n * (w - LB), cw = Math.max(1, (w - LB) / n);
   const sec = n / r.fps, st = [.1, .25, .5, 1, 2, 5, 10, 30, 60].find(s => s / sec * (w - LB) > 56) || 120; x.fillStyle = C.dim; for (let s = 0; s <= sec; s += st) { const px = X(s * r.fps); x.fillRect(px, 13, 1, 6); if (px < w - 30) x.fillText(+s.toFixed(2) + '초', px + (s ? 4 : 12), 9); }
   x.fillStyle = C.dim; for (let f = 0; f < n; f++) { let v = 0; if (r.ok[f]) { for (const j of [13, 14, 15, 16, 25, 26, 27, 28]) v += r.vis[f * 33 + j] / 8; } const y = lanes.conf[0] + rh - 2; if (v < .5) { x.fillStyle = C.act; x.fillRect(X(f), y - Math.max(3, v * (rh - 4)), cw + .5, Math.max(3, v * (rh - 4))); x.fillStyle = C.dim; } else x.fillRect(X(f), y - v * (rh - 4), cw + .5, v * (rh - 4)); }
   for (const s of ['L', 'R']) { x.fillStyle = s === 'L' ? C.left : C.right; for (let f = 0; f < n; f++) if (S.solved.contacts[s][f]) x.fillRect(X(f), lanes[s][0] + 2, cw + .5, rh - 4); }
+  // the action names: standing at the back, then long ones, shorter ones on top
+  for (const s of [...S.solved.intents].sort((p, q) => (q.type === 'stand') - (p.type === 'stand') || (q.b - q.a) - (p.b - p.a))) { const px = X(s.a), pw = X(s.b + 1) - px - 1, y = lanes.act[0] + 1, nm = INTENTS[s.type][0]; x.fillStyle = C.panel; x.fillRect(px - 1, y, pw + 2, rh - 2); x.fillStyle = C.ink; x.globalAlpha = s.off ? .3 : 1; x.fillRect(px, y, pw, rh - 2); x.globalAlpha = 1; x.fillStyle = C.panel; if (x.measureText(nm).width < pw - 8) x.fillText(nm, px + 5, y + rh / 2 - 1); }
   for (const e of S.edits) { x.fillStyle = C.ink; x.globalAlpha = .3; if (e.radius) x.fillRect(X(e.frame - e.radius), lanes.edit[0] + rh / 2 - 2, X(e.radius * 2) - LB, 4); x.globalAlpha = 1; const px = X(e.frame + .5), py = lanes.edit[0] + rh / 2; x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px + 6, py); x.lineTo(px, py + 6); x.lineTo(px - 6, py); x.fill(); }
   const [a, b] = range(); x.fillStyle = C.panel; x.globalAlpha = .72; x.fillRect(LB, 20, X(a) - LB, h); x.fillRect(X(b + 1), 20, w, h); x.globalAlpha = 1; x.fillStyle = C.ink; for (const [p, d] of [[X(a), 1], [X(b + 1), -1]]) { x.fillRect(p - (d < 0 ? 3 : 0), 0, 3, h); x.fillRect(p - (d < 0 ? 9 : 0), 0, 9, 14); }
   x.fillStyle = C.act; x.fillRect(X(S.f + .5) - 1, 0, 2, h);

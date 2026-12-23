@@ -21,6 +21,14 @@ function gait(t, { T, v, duty, lift, bob, low, lean, swing, elbow }) {
     L: { p: V(HIP * .8, L.y, L.z), pitch: L.pitch }, R: { p: V(-HIP * .8, R.y, R.z), pitch: R.pitch },
     aL: arm(1, -swing * sw + .05, .13, elbow - .25 * sw), aR: arm(-1, swing * sw + .05, .13, elbow + .25 * sw) };
 }
+// Arm directions that put the hand at a point given in world axes from the hip centre.
+function reach(s, T, yaw, out = .5) {
+  const back = v => rot(v, 0, -yaw, 0), t = back(T.clone()).sub(V(s * SH, TORSO, 0)), D = min(UA + FA - .004, max(.12, t.length())), d = t.normalize(), p = V(s * out, -1, -.3); p.addScaledVector(d, -p.dot(d)).normalize();
+  const c = (UA * UA + D * D - FA * FA) / (2 * UA * D), u = d.clone().multiplyScalar(c).addScaledVector(p, Math.sqrt(max(0, 1 - c * c))); return [u, d.multiplyScalar(D).addScaledVector(u, -UA).normalize()];
+}
+const hit = (t, at, go, stay, back) => ease((t - at + go) / go) * (1 - ease((t - at - stay) / back)), path = (t, ks) => { let i = 0; while (i < ks.length - 2 && t > ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1], w = ease((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => mix(v, b[j + 1], w)); };
+const fight = () => ({ L: { p: V(.1, 0, .2), pitch: 0, yaw: .15 }, R: { p: V(-.13, 0, -.24), pitch: 0, yaw: -.8 } });
+
 const still = { L: { p: V(.12, 0, 0), pitch: 0, yaw: .15 }, R: { p: V(-.12, 0, 0), pitch: 0, yaw: -.15 } };
 
 export const SAMPLES = {
@@ -40,6 +48,41 @@ export const SAMPLES = {
     const ft = x => ({ p: V(x, foot, 0), pitch: pit, yaw: x > 0 ? .12 : -.12 });
     return { hip: V(0, y, -lean * .22), yaw: 0, lean, twist: 0, roll: 0, L: ft(.13), R: ft(-.13), aL: arm(1, a, .2, e), aR: arm(-1, a, .2, e) };
   }],
+  punch: ['주먹 지르기', 4.8, t0 => {
+    const t = t0 % 2.4, j = hit(t, .6, .14, .05, .24), c = hit(t, 1.2, .16, .06, .3), yaw = -.5 - .12 * j + .85 * c, tw = -.05 - .1 * j + .2 * c, b = .008 * sin(t0 * TAU / .8), G = V(.07, .56 + b, .3).lerp(V(.02, .56, .75), j), H = V(-.07, .55 + b, .24).lerp(V(0, .56, .8), c), f = fight(); f.R.pitch = -.5 * c; f.R.yaw = -.8 + .5 * c;
+    return { ...f, hip: V(0, STAND - .075 + b, .03 * j + .07 * c), yaw, lean: .1 + .06 * c, twist: tw, roll: 0, aL: reach(1, G, yaw + tw), aR: reach(-1, H, yaw + tw) };
+  }],
+  kick: ['발차기', 4.8, t0 => {
+    const t = t0 % 2.4, [x, y, z, p] = path(t, [[0, -.13, 0, -.24, 0], [.5, -.13, 0, -.24, 0], [.74, -.09, .42, .12, -.2], [.9, -.05, .82, .92, 1.1], [.97, -.05, .82, .92, 1.1], [1.16, -.09, .42, .14, -.1], [1.5, -.13, 0, -.24, 0], [2.4, -.13, 0, -.24, 0]]), k = min(1, y / .8), yaw = -.45 + .45 * k, f = fight();
+    f.R = { p: V(x, y, z), pitch: p, yaw: -.8 * (1 - k) }; f.L.yaw = .15 + .3 * k; const g = V(.09, .54, .3), h = V(-.08, .53, .24);
+    return { ...f, hip: V(.05 * k, STAND - .07 + .045 * k, .02 + .13 * k), yaw, lean: .1 - .3 * k, twist: 0, roll: 0, aL: reach(1, g, yaw), aR: reach(-1, h, yaw) };
+  }],
+  slash: ['검 베기', 4.8, t0 => {
+    const t = t0 % 2.4, [a, r, sd] = path(t, [[0, -28, .42, 0], [.4, -28, .42, 0], [.95, 118, .36, .02], [1.1, 118, .36, .02], [1.3, -48, .47, 0], [1.6, -48, .47, 0], [2.1, -28, .42, 0], [2.4, -28, .42, 0]]), [s] = path(t, [[0, 0], [1.05, 0], [1.3, 1], [1.6, 1], [2.1, 0], [2.4, 0]]), A = a * PI / 180, at = q => V(sd, .4 + q * sin(A), .04 + q * cos(A)), yaw = -.12;
+    return { L: { p: V(.12, 0, -.2), pitch: -.35, yaw: .1 }, R: { p: V(-.1, 0, .18), pitch: 0, yaw: -.05 }, hip: V(0, STAND - .05 - .05 * s, .07 * s), yaw, lean: .05 + .13 * s, twist: 0, roll: 0, aL: reach(1, at(r - .13), yaw, .8), aR: reach(-1, at(r), yaw, .8) };
+  }],
+  spin: ['회전 베기', 4.8, t0 => {
+    const t = t0 % 2.4, [tw, low, out] = path(t, [[0, 0, 0, 0], [.35, 0, 0, 0], [.7, .75, 1, .35], [1.0, .1, .6, 1], [1.35, -.35, .5, 1], [1.7, -.2, .3, .3], [2.1, 0, 0, 0], [2.4, 0, 0, 0]]), u = ease((t - .62) / .72), up = sin(PI * min(1, max(0, (t - .62) / .72)));
+    const g = [V(-.35, -.55, .6).normalize(), V(.5, .5, .6).normalize()], h = [V(-1, .02 - .25 * (1 - out), .25).normalize(), V(-1, .05, .3).normalize()], w = arm(1, .3, .35, 1.2);
+    return { L: { p: V(.11, 0, .12), pitch: -.45 * up, yaw: .1 }, R: { p: V(-.13, .1 * up, -.2 + .12 * up), pitch: -.3 * up, yaw: -.5 }, hip: V(.03 * up, STAND - .06 - .05 * low, 0), yaw: 0, lean: .08 + .06 * low, twist: tw, roll: 0, aL: w, aR: g.map((v, i) => v.lerp(h[i], out).normalize()), turn: -TAU * u, pivot: V(.11, 0, .15) };
+  }],
+  dodge: ['옆으로 피하기', 4.4, t0 => {
+    const t = t0 % 2.2, one = (t, d) => { const q = min(1, max(0, (t - .25) / .42)), c = ease((t - .02) / .2) * (1 - ease((t - .26) / .12)), l = ease((t - .6) / .1) * (1 - ease((t - .75) / .3)); const x = ease(q * .8 + .1 * (q > 0) + .1 * q * q), a = i => { const p = min(1, max(0, (t - .22 - i) / .34)); return [d * .95 * ease(p), .13 * sin(PI * p)]; }; return { x: d * .95 * x, c, l, k: sin(PI * q) * d, lead: a(0), trail: a(.09) }; };
+    const A = one(t, 1), B = one(t - 1.1, -1), x = A.x + B.x, dn = max(A.c, A.l, B.c, B.l), L = [A.lead[0] + B.trail[0], A.lead[1] + B.trail[1]], R = [A.trail[0] + B.lead[0], A.trail[1] + B.lead[1]], k = A.k + B.k, yaw = -.25, g = V(.08, .54, .3), h = V(-.08, .53, .26);
+    return { L: { p: V(.17 + L[0], L[1], .1), pitch: -2.2 * L[1], yaw: .2 }, R: { p: V(-.17 + R[0], R[1], -.12), pitch: -2.2 * R[1], yaw: -.5 }, hip: V(x, STAND - .1 - .13 * dn + .05 * Math.abs(k), 0), yaw, lean: .14 + .14 * dn, twist: 0, roll: -.2 * k, aL: reach(1, g, yaw), aR: reach(-1, h, yaw) };
+  }],
+  roll: ['구르기', 5.2, t0 => {
+    const c = Math.floor(t0 / 2.6), t = t0 - c * 2.6, u = min(1, max(0, (t - .72) / .75)), q = u + .06 * sin(TAU * u), z = 1.45 * (c + ease(u) * .6 + u * .4), [d, l] = path(t, [[0, 0, .05], [.25, 0, .05], [.72, 1, .95], [1.45, 1, .95], [2, 0, .05], [2.6, 0, .05]]);
+    const up = sin(PI * u), y = mix(STAND - .02, .36, d), a = s => arm(s, mix(.1, 1.45 - .35 * up, d), .12, mix(.3, .4 + .9 * up, d));
+    return { L: { p: V(.12, 0, z + .03), pitch: -.5 * d, yaw: .12 }, R: { p: V(-.12, 0, z - .03), pitch: -.5 * d, yaw: -.12 }, hip: V(0, y, z - .16 * d), yaw: 0, lean: l + .5 * up, twist: 0, roll: 0, headTip: .3 * up, aL: a(1), aR: a(-1), tip: TAU * q, down: true };
+  }],
+  fall: ['쓰러졌다 일어나기', 5.6, t => {
+    // knocked back, lies still, sits up, gets to the feet
+    const [tip, y, lean, a, e, b] = path(t, [[0, 0, STAND - .02, .05, .1, .3, .14], [.5, 0, STAND - .02, .05, .1, .3, .14], [.72, -.35, STAND - .12, -.12, 1.1, .5, .5], [1.12, -1.5, .84, .06, 1.2, .3, .9], [1.3, -1.5, .84, .02, .2, .25, 1], [2.5, -1.5, .84, .02, .2, .25, 1], [3.2, -1.5, .74, 1.25, .7, .3, .2], [3.9, -.1, .36, 1.0, 1.0, .4, .2], [4.7, 0, STAND - .02, .05, .1, .3, .14], [5.6, 0, STAND - .02, .05, .1, .3, .14]]), D = y;
+    const back = ease((t - 2.5) / 1.4), z = D * sin(tip) * (1 - back) - .15 * back * (t < 4.7 ? 1 - ease((t - 3.9) / .8) : 0);
+    const F = s => ({ p: V(s * .13, 0, z + .02 * s), pitch: 0, yaw: s * .15 });
+    return { L: F(1), R: F(-1), hip: V(0, y, z), yaw: 0, lean, twist: 0, roll: 0, aL: arm(1, a, b, e), aR: arm(-1, a, b, e), tip, down: true };
+  }],
   dance: ['춤', 6.4, t => {
     const B = t / .8, b = B * PI, side = sin(b), bounce = Math.abs(cos(b)), k = ease((B % 4 - 2) / .5) * (1 - ease((B % 4 - 3.5) / .5));
     const ft = s => { const u = max(0, -s * side) ** 1.5; return { p: V(s * .19, .02 * u, 0), pitch: -.5 * u, yaw: s * .3 }; };
@@ -55,7 +98,7 @@ export function sampleTrack(key) {
   const z0 = fn(0).hip.z, span = fn(secs).hip.z - z0;
   for (let i = 0; i < n; i++) {
     const P = fn(i / fps), pt = [], put = (k, v) => { pt[k] = v; }, body = v => rot(v, P.lean, P.yaw + P.twist, P.roll).add(P.hip), pelvis = v => rot(v, 0, P.yaw, P.roll * .6).add(P.hip);
-    const hy = P.yaw * .3, head = v => rot(v, .04, hy, (P.headRoll || 0)).add(neck), neck = body(V(0, TORSO + .06, .01));
+    const hy = P.yaw * .3, head = v => rot(v, .04 + (P.headTip || 0) + (P.down ? P.lean * .8 : 0), hy, (P.headRoll || 0)).add(neck), neck = body(V(0, TORSO + .06, .01));
     put(0, head(V(0, .125, .115))); for (const [s, a] of [[1, 1], [-1, 4]]) { put(a, head(V(s * .015, .165, .1))); put(a + 1, head(V(s * .032, .167, .095))); put(a + 2, head(V(s * .05, .165, .085))); put(s > 0 ? 7 : 8, head(V(s * .075, .145, 0))); put(s > 0 ? 9 : 10, head(V(s * .025, .085, .1))); }
     for (const [s, S, A] of [[1, 'L', 'aL'], [-1, 'R', 'aR']]) {
       const d = s > 0 ? 0 : 1, turn = v => rot(v.clone(), P.lean * .3, P.yaw + P.twist, 0), [u, l] = P[A].map(turn), sh = body(V(s * SH, TORSO, 0)), el = sh.clone().addScaledVector(u, UA), wr = el.clone().addScaledVector(l, FA);
@@ -67,6 +110,10 @@ export function sampleTrack(key) {
       const piv = F.pitch < 0 ? .12 : -.058, an = F.p.clone().addScaledVector(flat, piv).addScaledVector(fw, -piv).addScaledVector(up, ANK);
       const dv = an.clone().sub(hp), D = min(TH + SN - .002, dv.length()); dv.normalize(); const c = (TH * TH + D * D - SN * SN) / (2 * TH * D), q = Math.acos(min(1, max(-1, c))), kd = flat.clone().addScaledVector(dv, -flat.dot(dv)).normalize();
       put(23 + d, hp); put(25 + d, hp.clone().addScaledVector(dv, TH * cos(q)).addScaledVector(kd, TH * sin(q))); put(27 + d, an); put(29 + d, an.clone().addScaledVector(up, -ANK).addScaledVector(fw, -.058)); put(31 + d, an.clone().addScaledVector(up, -ANK).addScaledVector(fw, .182));
+    }
+    if (P.tip || P.turn || P.down) { // whole-body turns: tumble about the hips, spin about the standing foot, then rest on whatever touches the floor
+      const pv = P.pivot || P.hip; for (const p of pt) { if (P.tip) p.sub(P.hip).applyAxisAngle(V(1, 0, 0), P.tip).add(P.hip); if (P.turn) { p.x -= pv.x; p.z -= pv.z; p.applyAxisAngle(V(0, 1, 0), P.turn); p.x += pv.x; p.z += pv.z; } }
+      if (P.down) { let lo = 9; pt.forEach((p, k) => { lo = min(lo, p.y - (k < 11 ? .07 : k < 13 ? .09 : k < 15 ? .04 : k < 23 ? .02 : k < 25 ? .1 : k < 27 ? .05 : k < 29 ? .05 : 0)); }); for (const p of pt) p.y -= lo; }
     }
     const m = pt[23].clone().add(pt[24]).multiplyScalar(.5);
     for (let k = 0; k < 33; k++) { const p = pt[k], z = CZ + (span > 1 ? span : 0) - (p.z - z0); o.world.set([p.x - m.x, m.y - p.y, m.z - p.z], (i * 33 + k) * 3); o.image.set([.5 + f * p.x / z / W, .5 + f * (CY - p.y) / z / H], (i * 33 + k) * 2); }

@@ -502,5 +502,5 @@ const st0 = location.search.includes('skip');
     HD = new Hands(S, cam, M, touch); HD.give(X.mine); X.dry = (x, z) => ground(x, z) > -.1; if (SET?.dawn) base(SET.dawn.s.material); size(); reset(); X.cloak(G[0], 1); tickWorld(0, 1); lamps(.01); probe(); UI.portraits(r, S, G, pts[0]);
     r.compile(S, cam); READY = true; $('go').disabled = false; $('go').firstElementChild.textContent = '초대에 응한다'; $('cont').hidden = !UI.store.get('night'); UI.init(C); window.GAME = { save, begin, title, UI, cur: curtain, lose, st: () => st, execute, die, act, murder, talk, book, verdict, closeAll, X, me, step, G, H, shards, cam, P, rules, HD, S, pts, sun, LAMP, sky, SET, C, examine, card, part, reckon, startHunt, recall, music }; window.READY = true;
     last = performance.now(); if (!location.search.includes('hold')) requestAnimationFrame(frame); else step(.01);
-  } catch (e) { console.error(e); $('go').firstElementChild.textContent = '열지 못했습니다'; document.querySelector('#logo .tag').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }
+  } catch (e) { console.error(e); $('go').firstElementChild.textContent = '열지 못했습니다'; $('top').classList.add('err'); document.querySelector('#top .tag').textContent = '이 브라우저에서 3D 화면을 열지 못했습니다. 새로고침하거나 다른 브라우저로 열어 주세요.'; }
 })();
