@@ -1,6 +1,7 @@
 """Records every line of the show with feeling: a designed Korean voice for each friend, kept for good in voice/ref, told line by line how to say it (acting.py), plus a mouth track at 30 fps, 0 shut .. 9 wide.
 python tools/voices.py <Qwen3-TTS-12Hz-1.7B-VoiceDesign folder> <work folder> take [seed] [names...]   records what has no take yet for this seed
 python tools/voices.py - <work folder> pick <faster-whisper folder>   listens back to every take, keeps the best of each line, writes voice/ and game/mouth.json; says which lines to do again
+python tools/voices.py <Qwen3-TTS-12Hz-1.7B-Base folder> <work folder> same   how much each take is still the person in voice/ref; pick reads it
 then tools/reel.py e1 and tools/reel.py talk.   (Qwen3-TTS: Apache-2.0)"""
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
@@ -27,13 +28,29 @@ def take(model, out, seed, only):   # everybody has one voice, kept in voice/ref
         c, _ = m.model.generate(input_ids=tk([m._build_assistant_text(said(q[k][2])) for k in b]), instruct_ids=tk([m._build_instruct_text(f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}.") for k in b]), ref_ids=tk([m._build_ref_text(said(T[w])) for w in W]), voice_clone_prompt=P, languages=['Korean'] * len(b), non_streaming_mode=False, **m._merge_generate_kwargs(max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3)))
         for k, w, x in zip(b, W, c): r = C[w].to(x.device); a, sr = m.model.speech_tokenizer.decode([{'audio_codes': torch.cat([r, x])}]); a = a[0][int(len(r) / (len(r) + len(x)) * len(a[0])):]; sf.write(f'{out}/{tag(k, q)}.{seed}.wav', a, sr); s += len(a) / sr
         print(j + len(b), '/', len(L), round(s), 's of sound in', round(time.time() - t0), 's', flush=True)
+def same(model, out):   # is it still the person in voice/ref? each take against everybody's own recording
+    import torch, librosa; from qwen_tts import Qwen3TTSModel
+    torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model; q = script(); f = f'{out}/same.json'; M = json.load(open(f)) if os.path.exists(f) else {}
+    def E(p): y, _ = librosa.effects.trim(librosa.load(p, sr=24000)[0], top_db=40); return torch.nn.functional.normalize(m.extract_speaker_embedding(audio=y, sr=24000).float().flatten(), dim=0)
+    C = {w: E(f'{R}/voice/ref/{w}.flac') for w in acting.WHO}
+    for k in q:
+        for p in glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav'):
+            n = os.path.basename(p)
+            if n not in M: e = E(p); M[n] = {w: round(float(e @ C[w]), 3) for w in C}
+    json.dump(M, open(f, 'w')); print(len(M), 'takes compared')
 def ed(a, b):
     d = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
         p, d[0] = d[0], i
         for j, y in enumerate(b, 1): p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
     return d[-1]
-clean = lambda s: re.sub(r'[^가-힣]', '', said(s))
+def figures(m):   # the listener writes 123만원 where the script says 백이십삼만 원
+    n = int(m.group(0)); o = ''
+    for u, name in ((10 ** 4, '만'), (1000, '천'), (100, '백'), (10, '십'), (1, '')):
+        d, n = divmod(n, u)
+        if d: o += ('' if d == 1 and u > 1 else ''.join('영일이삼사오육칠팔구'[int(c)] for c in str(d))) + name
+    return o or '영'
+clean = lambda s: re.sub(r'[^가-힣]', '', re.sub(r'\d+', figures, said(s).replace('PD', '피디').replace('cm', '센티미터')))
 jamo = lambda s: ''.join(chr(0x1100 + (ord(c) - 0xAC00) // 588) + chr(0x1161 + (ord(c) - 0xAC00) % 588 // 28) + (chr(0x11A7 + (ord(c) - 0xAC00) % 28) if (ord(c) - 0xAC00) % 28 else '') for c in clean(s))
 def ears(wh):
     global EAR, Q
@@ -61,15 +78,17 @@ def pick(out, wh):
         from multiprocessing import get_context
         with get_context('spawn').Pool(min(len(new), int(os.environ.get('EARS', 4))), ears, (wh,)) as P:
             for i, (n, r) in enumerate(P.imap_unordered(hear, new), 1): M[n] = r; i % 20 or (json.dump(M, open(f, 'w'), ensure_ascii=False), print('heard', i, '/', len(new), flush=True))
-    json.dump(M, open(f, 'w'), ensure_ascii=False); again = []; mouth = {}; best = {}
+    json.dump(M, open(f, 'w'), ensure_ascii=False); again = []; mouth = {}; best = {}; f = f'{out}/same.json'; ME = json.load(open(f)) if os.path.exists(f) else {}
+    for k in q:
+        for p in T[k]: n = os.path.basename(p); a = M[n]; g = jamo(q[k][2]); a['cer'] = ed(g, jamo(a['h'])) / max(1, len(g)); d = ME.get(n); w = q[k][0]; a['me'] = min(0, d[w] - .972) * 9 + min(0, d[w] - max(d[x] for x in d if x != w)) * 9 if d else 0   # 0 when it is plainly them
     for w in acting.WHO:   # how each of them usually sounds
         A = [M[os.path.basename(p)] for k in q if q[k][0] == w for p in T[k]]; C = np.array([a['c'] for a in A]); mu, sd = np.median(C, 0), C.std(0) + 1e-3; b = acting.WHO[w][1]
         for k in [k for k in q if q[k][0] == w]:
             S = []
-            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 + .22 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, 2.2 - a['rate']) + (a['rate'] > 13), p, a))
+            for p in T[k]: a = M[os.path.basename(p)]; S.append((a['cer'] * 3 - a['me'] + .22 * abs(np.log2(max(a['f0'], 40) / b)) + .16 * np.sqrt((((np.array(a['c']) - mu) / sd) ** 2).mean()) + 2 * max(0, 2.2 - a['rate']) + (a['rate'] > 13), p, a))
             if not S: again.append(k); continue
             z, p, a = min(S, key=lambda x: x[0]); best[k] = p
-            if a['cer'] > .12 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
+            if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < 1.7: again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
             e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
             y = brisk(y, a['rate'] * r, q[k][1])
@@ -78,4 +97,4 @@ def pick(out, wh):
     if len(mouth) == len(q):
         for e in ('e1', 'talk'): [os.remove(p) for p in glob.glob(f'{R}/voice/{e}/*.mp3') if os.path.basename(p)[:-4] not in q]
     json.dump(mouth, open(f'{R}/game/mouth.json', 'w')); print(len(mouth), 'lines of', len(q), round(sum(map(len, mouth.values())) / FPS), 's; again:', ' '.join(again))
-if __name__ == '__main__': take(sys.argv[1], sys.argv[2], int(sys.argv[4]) if sys.argv[4:] else 1, sys.argv[5:]) if sys.argv[3] == 'take' else pick(sys.argv[2], sys.argv[4])
+if __name__ == '__main__': same(sys.argv[1], sys.argv[2]) if sys.argv[3] == 'same' else take(sys.argv[1], sys.argv[2], int(sys.argv[4]) if sys.argv[4:] else 1, sys.argv[5:]) if sys.argv[3] == 'take' else pick(sys.argv[2], sys.argv[4])

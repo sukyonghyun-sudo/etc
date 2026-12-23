@@ -23,7 +23,7 @@
   - 모델은 이웃과의 차이만 저장(`tools/pack.py`, 되돌리면 한 바이트도 다르지 않다. **모델을 다시 만들면 마지막에 꼭 실행**). 천 그림 계산은 그래픽 카드가 한다
   - 목소리는 `voice/`에 원본, 게임에는 `tools/reel.py e1|talk`로 묶은 것만. 1화 목소리는 곧 나올 대사만 풀어 둔다
   - 느린 기기에서 내려간 화질은 안정되면 다시 올라가 본다
-- 골목 대사 54줄과 1화 대사 203줄, 여덟 목소리. 줄마다 감정이 하나씩 정해져 있다(`tools/acting.py`의 `HOW`)
+- 골목 대사 54줄과 1화 대사 209줄, 여덟 목소리. 줄마다 감정이 하나씩 정해져 있다(`tools/acting.py`의 `HOW`)
 - **감정 연기**: 대사의 감정에 따라 몸의 기울기, 손, 박자, 떨림이 달라진다(`game/puppets.js`의 `MOOD` 21종). 농담이 떨어지면 남은 인형이 한 박자 늦게 카메라를 보거나 헉 하고 물러난다
 - **모든 것이 천**: 난간, 계단, 화분, 꽃, 책, 냄비, 케이크, 전화기까지 플리스·펠트·뜨개로 만들고 박음질했다(`tools/felt.py`). 벽돌과 전구만 그대로. 가까운 세트에도 인형과 같은 털과 천 무늬를 화면에서 덧입힌다
 - **손에 잡힐 듯한 천**: 플리스 털을 평소 거리에서도 보일 만큼 길고 굵게 세웠다. 눈과 눈썹 둘레는 짧게 깎았다. 눈동자와 속눈썹은 검은 펠트를 오려 붙였고, 눈썹은 가발과 같은 털실을 짧게 심었다. 주근깨는 천에 물들였고 잎과 꽃도 펠트다. 털실은 어느 방향에서 봐도 둥글고, 잔보풀이 일고, 가위로 자른 끝은 풀려 있다
@@ -40,7 +40,7 @@
 4. `tools/live.py look|yarn|pup|set|expose|develop` 로 옷감 질감, 털실, 인형 여섯, 빛을 구운 세트를 만들고 `tools/live.py gather game/3d` 로 모은 뒤 `tools/pile.py`로 플리스 털 무늬 `nap.webp`를 다시 만든다 (모으기가 옛 무늬를 덮어쓰기 때문)
    스튜디오와 촬영 장비는 `tools/studio.py game/3d/studio.json`, 인형 높이는 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
    새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`
-5. 목소리: `tools/voices.py 모델폴더 녹음폴더 take 1`로 녹음(없는 것만), `tools/voices.py - 녹음폴더 pick 받아쓰기모델`로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만들고, `tools/reel.py e1`과 `talk`로 묶는다. 고르기에서 다시 하라고 나온 줄은 번호를 2, 3으로 바꿔 더 녹음한다
+5. 목소리: 여덟 명의 기준 목소리는 `voice/ref/*.flac`(읽은 글은 `said.json`)이고 바꾸지 않는다. `tools/voices.py VoiceDesign폴더 녹음폴더 take 1 [이름…]`은 기준 목소리를 먼저 들려주고 줄마다 감정을 지시해 녹음한다(없는 것만). `tools/voices.py Base폴더 녹음폴더 same`은 기준 목소리와 같은 사람인지 재고, `tools/voices.py - 녹음폴더 pick 받아쓰기모델`은 글자·목소리·속도로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만든 뒤 다시 할 줄을 알려 준다. 그다음 `tools/reel.py e1`, `tools/reel.py talk`
 
 ## 실행
 
