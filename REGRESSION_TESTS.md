@@ -91,3 +91,4 @@
 | R67 | `node game/tools/qa/gherogrip.js` · `MODE=live node game/tools/qa/gherogrip.js` (env V=0,5,9,12; 두 개씩 나눠 동시에) (12-23 K24) | **주먹이 손잡이 위에 있나**: 손가락 가운데 → 손잡이 중심선(off), 폼멜에서의 위치(along), 가드까지(room). 동작 9가지 / 실전 900프레임 | 오른손 bad 없음(실전 철퇴·낫의 slide −7 cm는 손잡이 안이라 괜찮음), 쌍검 왼손 bad 없음, 두손 무기 왼손은 구르기 1~28프레임만 bad, 오류 0 |
 | R68 | `node game/tools/qa/gswitch.js "&seatold"` (12-23) | 예전 모습 스위치를 켜도 시작·전투가 되는지(네 무기, 기사+보스 상대) | nan 0, errors 0. 12-23 확인: dualflowold, seatold, settleold, bossfist=0, esndold |
 | R69 | `node game/tools/qa/gduarms.js` (12-23 K28) | 쌍검 5연타·스킬 1~3·달리기·대기의 모든 프레임: 손목·팔꿈치가 어깨선 뒤로 갔나, 팔꿈치가 135° 미만으로 굽었나 (구르기는 판정에서 뺌) | PASS, 오류 0 |
+| R70 | `V=0,5,9 node game/tools/qa/gtwarms.js [query]` (12-23 K29·K30·K31) | 대검·철퇴·낫 1~3타와 크게 맞기: 맞는 순간 팔꿈치, 어깨선 뒤로 간 손, 손·가슴·발의 한 프레임 튐 | 앞팔 ≥ 160°, behind 0, 튐 0, 오류 0 |

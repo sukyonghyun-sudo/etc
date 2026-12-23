@@ -13,7 +13,7 @@ async function open({ query = '?fixed&hq', width = 1280, height = 720, page = pr
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => { errs.push(e.message); console.log('ERR:', e.message.slice(0, 300)); }); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) console.log('CERR:', m.text().slice(0, 200)); });
   await p.addInitScript(() => localStorage.setItem('av_zoom', '0.85'));
-  const t0 = Date.now(); await p.goto('http://av.test/' + page + query); await p.waitForFunction(() => window.__ready, null, { timeout: 300000 }); console.log('ready in', ((Date.now() - t0) / 1000).toFixed(1), 's');
+  const t0 = Date.now(); await p.goto('http://av.test/' + page + query, { timeout: 180000 }); await p.waitForFunction(() => window.__ready, null, { timeout: 300000 }); console.log('ready in', ((Date.now() - t0) / 1000).toFixed(1), 's');
   // 12-12: when play starts at once the loading cover holds the game clock until the post-load garbage collection has run (<= 1.5 s); wait for it to lift
   if (cover) await p.waitForFunction(() => { const l = document.getElementById('load'); return !l || l.style.opacity === '0'; }, null, { timeout: 30000 });
   const step = (n, dt = 1 / 30) => p.evaluate(([n, dt]) => window.__step(n, dt), [n, dt]);
