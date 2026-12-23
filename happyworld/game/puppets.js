@@ -1,12 +1,13 @@
 // The hands inside. One arm goes up the sleeve and into the head: the wrist nods it, the thumb drops the jaw, the elbow leans the whole friend.
-// The other hand works a thin rod on one wrist. Everything else hangs, and finds out late.
-import { M, V } from './engine.js';
+// The other hand works two steel rods, one bent into each palm, from under the floor. Everything else hangs, and finds out late.
+import { M, V, RINGS } from './engine.js';
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // A performer's arm never jumps and never quite stops: `hand` is how fast the arm itself can follow a thought (cycles a second), the first two numbers are the foam and cloth on top of it.
 //            [cycles per second, damping, hand]
 const JOINT = { rx: [1.7, .72, .95], ry: [2.3, .58, 1.5], rz: [1.6, .8, .85], lean: [1.7, .58, 1.0], twist: [1.8, .7, 1.0], bow: [1.9, .62, 1.1], yaw: [3.1, .78, 1.45], pitch: [3.4, .62, 1.8], roll: [2.4, .58, 1.1], hy: [4.2, .5, 3.2], jaw: [12, .85, 8] };
 // where a hand is held, from the middle of the chest: right side; mirrored for the left. [x, y, z, firmness, which way the fingers point]
 const HOLD = { hang: null, loose: [1.02, 1.16, .34, .25], out: [1.42, 1.96, .66, 1, .5, .3, .8], wave: [1.26, 2.86, .50, 1, .1, 1, .1], up: [1.02, 3.32, .34, 1, .1, 1, 0], hip: [.70, 1.28, .30, 1, -.8, -.4, .3], belly: [.26, 1.44, .74, 1, -1, 0, .1], point: [.92, 2.16, 1.02, 1, .2, .1, 1], cheek: [.62, 2.92, .86, 1, -.5, .8, -.1], beg: [.42, 1.96, .92, 1, -.2, .7, .6], limp: null, brow: [.52, 3.72, .82, 1, -.7, .5, 0], over: [1.30, 2.45, .55, 1, .8, 0, .4] };
+const PIT = -4.6;   // where the hands are: below the floor, always out of sight
 const RATE = 30, NECK = [0, 2.74, .02], WAIST = [0, 1.15, 0], FOOT = [0, -.6, 0];
 export class Puppet {
   constructor(n, d) {
@@ -44,13 +45,21 @@ export class Puppet {
       const hc2 = hc; for (let it = 0; it < 4; it++) { clear(P[0], tc, .70, 1.5); clear(P[1], tc, .68, 1.6); clear(P[2], tc, .60, 1.6); clear(P[1], hc2, 1.0, 1); clear(P[2], hc2, .90, 1); for (const o of this.near || []) if (Math.abs(o.balls[0] - sh[0]) < 2.6) { const c = [o.balls[0], o.balls[1], o.balls[2]], b = [o.balls[4], o.balls[5], o.balls[6]]; clear(P[1], c, 1.06, 1); clear(P[2], c, 1.0, 1); clear(P[1], b, .82, 1.3); clear(P[2], b, .74, 1.3); } tie([...sh], P[0], A.Lu, 0); tie(P[0], P[1], A.Lf, .5); tie(P[1], P[2], A.Lh, .35); const fd = V.sub(P[1], P[0]), l = V.len(fd), g = V.add(P[1], fd, A.Lh / l); for (let c = 0; c < 3; c++) P[2][c] += (g[c] - P[2][c]) * .05; }
       let c = V.norm(V.sub(P[0], sh)); P[0] = V.add(sh, c, A.Lu); let R0 = M.mul(M.swing(M.dir(chest, A.du), c), this.turnOf(chest)); const f = V.norm(V.sub(P[1], P[0])); P[1] = V.add(P[0], f, A.Lf); const R1 = M.mul(M.swing(M.dir(R0, A.df), f), R0), g = V.norm(V.sub(P[2], P[1])); P[2] = V.add(P[1], g, A.Lh); const R2 = M.mul(M.swing(M.dir(R1, A.dh), g), R1), join = (o, R, r) => M.mul(M.mul(M.tr(o[0], o[1], o[2]), R), M.tr(-r[0], -r[1], -r[2])), b = k === 'l' ? 4 : 7; put(b, join(sh, R0, A.sh)); put(b + 1, join(P[0], R1, A.el)); put(b + 2, join(P[1], R2, A.wr)); const hb = k === 'l' ? 13 : 15; put(hb, join(sh, M.half(this.turnOf(chest), R0), A.sh)); put(hb + 1, join(P[0], M.half(R0, R1), A.el));
     }
+    this.steel(h);
     // hair: a heavy mop that arrives after the head does
     const up = this.inv(head, [0, 1, 0]), j = this.J, wx = j.pitch.v, wy = j.yaw.v, wz = j.roll.v, vx = j.rx.v, vy = j.ry.v + j.hy.v * .5, tgt = [-wx * .055 - up[2] * .25 - vy * .02, -wy * .060, -wz * .055 + up[0] * .25 + vx * .035]; for (let c = 0; c < 3; c++) { this.wv[c] += ((clamp(tgt[c], -.7, .7) - this.w[c]) * 260 - 9 * this.wv[c]) * h; this.w[c] += this.wv[c] * h; this.lag[c] = clamp(this.w[c], -.75, .75); } this.drift[0] = -vx * .12; this.drift[1] = -vy * .12; this.drift[2] = 0;
     if (this.n === 'nubi') for (const T of this.tails) { const o = M.at(head, T.o), L = .55; if (!T.p || first) { T.p = V.add(o, M.dir(head, T.d0), L); T.q = [...T.p]; } const v = V.sub(T.p, T.q), rest = V.add(o, M.dir(head, T.d0), L), d = Math.exp(-h * 2.6); T.q = [...T.p]; for (let c = 0; c < 3; c++) T.p[c] += v[c] * d + ((rest[c] - T.p[c]) * 70 + (c === 1 ? -9 : 0)) * h * h; const e = V.norm(V.sub(T.p, o)); T.p = V.add(o, e, L); const R = M.mul(M.swing(M.dir(head, T.d0), e), this.turnOf(head)); put(T.s < 0 ? 10 : 11, M.mul(M.mul(M.tr(o[0], o[1], o[2]), R), M.tr(-T.o[0], -T.o[1], -T.o[2]))); }
   }
   turnOf(m) { const r = new Float32Array(m); r[12] = r[13] = r[14] = 0; return r; }
   inv(m, d) { return [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]; }
-  rod() { const A = this.A[this.good], w = A.p[1], S = this.spot; return [w, [w[0] * .55 + (S[0] + A.s * .9) * .45, S[1] - 2.2, w[2] + .25]]; }
+  steel(h) { // the rods; the end of each is held under the floor, wherever the wrist goes
+    for (const A of [this.A.l, this.A.r]) {
+      const W = A.p[1], g = V.norm(V.sub(A.p[2], A.p[1])), S = this.spot, base = [S[0] + (W[0] - S[0]) * .34 + A.s * .10, PIT, S[2] + .80 + (W[2] - S[2]) * .45], palm = V.add(W, g, .13), d = V.norm(V.sub(base, W)), kn = V.add(W, d, .24), q = V.add(W, d, .02);
+      const R = A.rod ||= { pt: new Float32Array(RINGS.length * 3), b: [0, 0, 0], bv: [0, 0, 0], w: [...W] }, v = V.sub(W, R.w).map(x => clamp(x / h, -14, 14)); R.w = [...W]; for (let c = 0; c < 3; c++) { const pull = c === 1 ? 0 : -v[c] * .030; R.bv[c] += ((pull - R.b[c]) * 900 - 11 * R.bv[c]) * h; R.b[c] = clamp(R.b[c] + R.bv[c] * h, -.28, .28); }   // it whips, and rings for a moment
+      const far = V.len(V.sub(base, kn)), sag = [A.s * .055 + R.b[0], 0, .05 + R.b[2]]; RINGS.forEach(([s], i) => { let p; if (s < .42) { const u = 1 - s / .42, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), e = u * u; p = [0, 1, 2].map(c => kn[c] * a + q[c] * b + palm[c] * e); } else { const m = s < 1 ? s - .42 : .58 + (s - 1) * (far - .58), u = m / far, k = 4 * u * (1 - u) * (1.45 - .9 * u); p = [kn[0] + d[0] * m + sag[0] * k, kn[1] + d[1] * m, kn[2] + d[2] * m + sag[2] * k]; } R.pt.set(p, i * 3); });
+    }
+  }
+  rods() { return [this.A.l.rod.pt, this.A.r.rod.pt]; }
   get crown() { return M.at(this.head, [0, this.d.size[1] * 1.12, 0]); }
 }
 // ---------------------------------------------------------------- bits
@@ -90,5 +99,5 @@ export class Troupe {
     for (let i = 0; i < this.row.length; i++) for (let k = i + 1; k < this.row.length; k++) { const a = this.row[i], b = this.row[k], d = V.sub([...b.balls.slice(0, 3)], [...a.balls.slice(0, 3)]), l = V.len(d); if (l < 1.95) { const f = (1.95 - l) * 46 * dt, s = Math.sign(d[0]) || 1; a.J.rx.v -= s * f; b.J.rx.v += s * f; a.J.lean.v += s * f * .5; b.J.lean.v -= s * f * .5; } }   // foam heads push each other away
     for (const p of this.all) { p.near ||= this.others(p); if (p.held && !p.play) p.cue(BIT.face(p), true); if (!p.play && this.still <= 0) { if (p.wait <= 0) { const l = this.loud(p); p.cue(l && Math.random() < .34 ? BIT[pick(['nod', 'shake', 'laugh', 'glance'])](p, this) : BIT[pick(TASTE[p.n].split(' ').filter(b => !(this.star && (b === 'shove' || b === 'flail'))))](p, this)); } } p.update(dt, t, this.still > 0, calm); }
   }
-  get rods() { return this.all.map(p => p.rod()); }
+  get rods() { return this.all.flatMap(p => p.rods()); }
 }
