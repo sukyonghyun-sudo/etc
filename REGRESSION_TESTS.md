@@ -84,3 +84,4 @@
 | R60 | `node game/tools/qa/gcontact.js [photoDir|-] [kind]` (env WK=gs,mace,scythe,dual, Q, PIN=1 = 첫 접촉까지 적을 1.6 m에 붙잡음: 배교자처럼 물러나는 적용) (12-23 C-4) | 무기·타마다 칼이 몸에 닿는 순간(설계 타격 프레임과 차이), 닿는 높이, 칼 이동 방향 vs 밀림 방향 각도, 몸 경직 프레임 | 차이 ±0.1 s 안, 밀림 각도 45° 아래(낫·파수병 방패·마무리 타 제외), 오류 0 |
 | R58 | `node game/tools/qa/gbossrun.js <outDir> [query]` (12-23 C-6) | 보스 등장→싸움→분노→사망 한 판 30 fps + 상태·동작 기록 | 분노 배너·RAGE 기록, Death 동작, 다음 웨이브, 오류 0 |
 | R62 | `node game/tools/qa/gdualelbow.js [query]` (12-23 쌍검 팔 뻗기) | 쌍검 1~5타 타격 순간 양팔 팔꿈치 각도·어깨~손 거리 | 베는 팔 팔꿈치 ≥ 105°(대검 124~134°), 어깨~손 ≥ 0.44 m, 오류 0 |
+| R63 | `node game/tools/qa/gdualpop.js [query]` (env TRACE=a-b) (12-23 쌍검) | 쌍검 연속 5타와 대기 복귀의 손 튐(60 fps), 1~5타 각각 앞 적 3마리 명중 수 | 양손 튐 0, 명중 3 3 3 3 3, 오류 0 |

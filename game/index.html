@@ -2118,11 +2118,13 @@ class Actor {
     // 12-11 (user: the arms must go out to their full length): 96 % of an arm's length is still an elbow bent 30 degrees, and only the right arm was held to it. Now BOTH
     // arms are S.xr of their length: the right hand lies on the circle where the sphere round the right shoulder meets the sphere round the left shoulder moved by the
     // hilt's hand-to-hand offset, at the point of that circle farthest along S.hd.
-    _sh.copy(S.h); if (DU && DU_ARM && S.hdA && S._hdB && S.dL) { const cutL = curAtk(this).hand === 'L', hR = cutL ? S._hdB : S.hdA, hL = cutL ? S.hdA : S._hdB, xR = cutL ? S.xr2 : S.xr, xL = cutL ? S.xr : S.xr2, kR = (cutL ? S.xk2 : S.xk) * k, kL = (cutL ? S.xk : S.xk2) * k;
+    _sh.copy(S.h); S.hLp = null; if (DU && DU_ARM && S.cut && S.dL) { const cutL = S.cut === 'L', hR = cutL ? S._hdB : S.hdA, hL = cutL ? S.hdA : S._hdB, xR = cutL ? S.xr2 : S.xr, xL = cutL ? S.xr : S.xr2, kR = (cutL ? S.xk2 : S.xk) * k, kL = (cutL ? S.xk : S.xk2) * k;
       /* 12-23 09:3x (user DM 09:12 "the dual blades look awful - throw the arms right out and strike hard"): the dual hands were put 0.6 m out from a fixed point by the feet, so
          with the trunk turned and leant into the cut they ended at the chest with the elbows folded (the greatsword's arms are measured from the shoulders as they stand, xk).
-         Now each cutting hand goes out from its own shoulder along its swing heading to xr of the arm's length (97 % at the impact); the guarding hand is left by the hip. ?dualarmold: as before. */
-      if (xR > 0) _sh.lerp(_dlT.copy(hR).normalize().multiplyScalar(xR * rR).add(_ts), kR); if (xL > 0) S.hL.lerp(_dlT.copy(hL).normalize().multiplyScalar(xL * rL).add(_tc), kL); }
+         Now each cutting hand goes out from its own shoulder along its swing heading to xr of the arm's length (97 % at the impact); the guarding hand keeps its own place.
+         S.cut: the hand that cuts in the strike being posed, kept with its targets. (Read from curAtk it changed hands the moment the combo went back to 0 while the last strike
+         was still fading out: the right hand jumped 0.9 m in one frame.) S.hLp: the left target of this frame; S.hL itself is not touched, it is reused through the fade. ?dualarmold: as before. */
+      if (xR > 0) _sh.lerp(_dlT.copy(hR).normalize().multiplyScalar(xR * rR).add(_ts), kR); if (xL > 0) S.hLp = (S._hLp || (S._hLp = V3())).copy(S.hL).lerp(_dlT.copy(hL).normalize().multiplyScalar(xL * rL).add(_tc), kL); }
     if (xk > 0) { _tx.setFromMatrixPosition(_t3).sub(_tz.setFromMatrixPosition(_t2)).multiply(_pv2).applyQuaternion(_tq2); _td.copy(_tc).sub(_tx);
       _tz.copy(_td).sub(_ts); const Dn = _tz.length() || 1e-4; _tz.multiplyScalar(1 / Dn); const ra = S.xr * rR, rb = S.xr * rL, hh = (Dn * Dn + ra * ra - rb * rb) / (2 * Dn), q2 = ra * ra - hh * hh;
       _tp.copy(S.hd).addScaledVector(_tz, -S.hd.dot(_tz)); const l2 = _tp.lengthSq(); if (SW_POP) { if (l2 < 0.04) _tp.copy(_tf).addScaledVector(_tz, -_tf.dot(_tz)); }
@@ -2137,21 +2139,21 @@ class Actor {
     _t4.compose(_tj, _tq2, _pv2);
     for (const [rel, sh, rr] of (DU ? [[_t2, _ts, rR]] : [[_t2, _ts, rR], [_t3, _tc, rL]])) { _tp.setFromMatrixPosition(_t5.multiplyMatrices(_t4, rel)).sub(sh); const D = _tp.length(); if (D > rr) { _tj.addScaledVector(_tp, -(D - rr) / D); _t4.compose(_tj, _tq2, _pv2); } }   // never farther than the arms reach
     _pv1.lerp(_tj, k); if (SW_POP) _tq.slerp(_tq2, k); else swSlerp(this, _tq, _tq2, k); _t4.compose(_pv1, _tq, _pv2); this._setWorld(sw, _t4);
-    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]), 0.999);
+    _t5.multiplyMatrices(_t4, _t2); this._setWorld(t.palmR, _t5); _tw.setFromMatrixPosition(_t5); if (DU) (this._gpR || (this._gpR = V3())).copy(_tw).sub(this.pos); this._reach(t.upperarmR, t.armR, eR, _tw, _tp.copy(_tl).multiplyScalar(THR.poleR[0]).addScaledVector(UPV, THR.poleR[1]).addScaledVector(_tf, THR.poleR[2]), 0.999);
     if (DU) { this.dualL(r, S, k, eL, rL, _pv2, THR.poleL, 0.999); return; }
     _t5.multiplyMatrices(_t4, _t3); this._setWorld(t.palmL, _t5); _tw.setFromMatrixPosition(_t5); this._reach(t.upperarmL, t.armL, eL, _tw, _tp.copy(_tl).multiplyScalar(THR.poleL[0]).addScaledVector(UPV, THR.poleL[1]).addScaledVector(_tf, THR.poleL[2]), 0.999); }
   /* 12-23 dual blades: the left hand onto its own sword. Its frame (S.dL, S.xL: the blade's line and edge, S.hL: the wrist) comes from the strike's second path (swingPose);
      with none (guard, skills) it is the right sword's frame as posed this frame, mirrored across the middle of the chest. It is eased from where the clip has the left hand
      by k, kept within the arm's reach, the wrist put on it and the arm solved to it. */
   dualL(r, S, k, eL, rL, _sc, pole, rk) { const t = r.tk, jL = WPN.jL, sc = _dlSc; _t3.fromArray(gripL('dual')); r.sword.updateWorldMatrix(true, false); r.sword.matrixWorld.decompose(_dlV, _dlQ2, sc);   // (the sword's own scale: the caller's was overwritten by the right arm's solve)
-    if (S && S.dL) { _dlD.copy(S.dL); _dlX.copy(S.xL); _dlH.copy(S.hL); }
+    if (S && S.dL) { _dlD.copy(S.dL); _dlX.copy(S.xL); _dlH.copy(S.hLp || S.hL); }
     else { r.sword.updateWorldMatrix(true, false); const E = r.sword.matrixWorld, nm = _dlS.copy(_tc).sub(_ts).normalize(), mir = v => v.addScaledVector(nm, -2 * v.dot(nm));   /* across the chest as it stands (the shoulders), not the feet's facing */ _dlX.setFromMatrixColumn(E, 0); _dlD.setFromMatrixColumn(E, 1); mir(_dlX); mir(_dlD);
       t.palmR.updateWorldMatrix(true, false); _dlC.copy(_ts).add(_tc).multiplyScalar(0.5); _dlH.setFromMatrixPosition(t.palmR.matrixWorld).sub(_dlC); mir(_dlH).add(_dlC); }
     _dlD.normalize(); _dlX.addScaledVector(_dlD, -_dlX.dot(_dlD)).normalize(); if (DUAL_FLIP) _dlX.negate(); _dlZ.crossVectors(_dlX, _dlD).normalize(); _dlQ.setFromRotationMatrix(_dlM.makeBasis(_dlX, _dlD, _dlZ));
     _dlP.setFromMatrixPosition(_t3).multiply(sc).applyQuaternion(_dlQ); _dlO.copy(_dlH).sub(_dlP);   // the left sword's own origin, so its grip lands on the wrist's place
     _dlM.compose(_dlO, _dlQ, sc); _dlP.setFromMatrixPosition(_dlW.multiplyMatrices(_dlM, _t3)).sub(_tc); { const D = _dlP.length(); if (D > rL) _dlO.addScaledVector(_dlP, -(D - rL) / D); }   // never farther than the arm reaches
     jL.updateWorldMatrix(true, false); jL.matrixWorld.decompose(_dlV, _dlQ2, _dlS); _dlV.lerp(_dlO, k); _dlQ2.slerp(_dlQ, k); _dlM.compose(_dlV, _dlQ2, sc);
-    _dlW.multiplyMatrices(_dlM, _t3); this._setWorld(t.palmL, _dlW); _dlP.setFromMatrixPosition(_dlW); this._reach(t.upperarmL, t.armL, eL, _dlP, _dlC.copy(_tl).multiplyScalar(pole[0]).addScaledVector(UPV, pole[1]).addScaledVector(_tf, pole[2]), rk); }
+    _dlW.multiplyMatrices(_dlM, _t3); this._setWorld(t.palmL, _dlW); _dlP.setFromMatrixPosition(_dlW); if (S && S.dL) (this._gpL || (this._gpL = V3())).copy(_dlP).sub(this.pos); this._reach(t.upperarmL, t.armL, eL, _dlP, _dlC.copy(_tl).multiplyScalar(pole[0]).addScaledVector(UPV, pole[1]).addScaledVector(_tf, pole[2]), rk); }
   // The generated two-handed clips put the left hand 13-25 cm off the hilt (the source body is not the hero's). When the clip has it near, the wrist is moved onto the idle
   // two-handed grip (THR.gL, in the sword's frame) and the arm is solved to it, bending the elbow the way the clip already bends it. A hand the clip lets go of stays free.
   poseGripL(r, wk = 1, dt = 0) { const t = r.tk, sw = r.sword, eL = t.armL.children[0]; this.root.updateMatrixWorld(true); t.palmL.matrixWorld.decompose(_tp, _tq, _td);
@@ -2879,7 +2881,7 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
   SW_A.fromArray(W.a).normalize(); SW_B.fromArray(W.b).addScaledVector(SW_A, -SW_B.dot(SW_A)).normalize();
   const pl = (al, out) => out.copy(SW_A).multiplyScalar(Math.cos(al)).addScaledVector(SW_B, Math.sin(al));
   let al, ext, wA = 1, ph;   // ph: 0 → 1 through the wind-up, 1 → 2 through the cut, 2 → 3 through the carry-through
-  if (at < tB0) { const u = at / tB0; wA = 1 - Math.pow(1 - u, 2.6); al = W.aw * D; ext = W.ew; ph = u; }
+  if (at < tB0) { const u = at / tB0; wA = DU_ARM && a.sw2 && !W.spin ? sm(0, 1, u) : 1 - Math.pow(1 - u, 2.6); al = W.aw * D; ext = W.ew; ph = u; }   /* dual (12-23): the blade is lifted evenly from where it was held back, not most of the way in its first frame (0.38 m) */
   else if (at < hit) { const s = (at - tB0) / W.tB; al = W.aw * D * (1 - Math.pow(s, 1.8)); ext = W.ew + (W.eh - W.ew) * s * s; ph = 1 + s; }
   else { const s = Math.min(1, (at - hit) / W.tC), e = 1 - Math.pow(1 - s, W.pC || 2.5); al = W.af * D * e; ext = W.eh + (W.ef - W.eh) * e; ph = 2 + s;
     if (W.pC && at > hit + W.tC) { const r = sm(0, 0.5, at - hit - W.tC); al *= 1 - 0.4 * r; ext += (W.ew - ext) * 0.3 * r; } }   // ?swing2: no dead hold after the carry-through, the blade drifts back up toward the guard
@@ -2921,12 +2923,14 @@ function swingPose(Pl, a, at) { const W = a.sw, hit = a.hit, tB0 = hit - W.tB, D
     if (at < t0) { const u = Math.max(0, at) / t0; w2 = 1 - Math.pow(1 - u, 2.6); al2 = W2.aw * D; ex2 = W2.ew; }
     else if (at < hit) { const q = (at - t0) / W2.tB; al2 = W2.aw * D * (1 - Math.pow(q, 1.8)); ex2 = W2.ew + (W2.eh - W2.ew) * q * q; }
     else { const q = Math.min(1, (at - hit) / W2.tC), e = 1 - Math.pow(1 - q, W2.pC || 2.5); al2 = W2.af * D * e; ex2 = W2.eh + (W2.ef - W2.eh) * e; }
+    if (DU_ARM && W2.nohit) w2 = sm(0, 1, at / hit);   /* the free hand has the furthest to go now (from across the body to behind it): an even move up to the impact, not the wind-up's quick lift (0.42 m in one frame) */
     pl(al2, SW_V); pl(al2 + Math.PI / 2, SW_X); pl(al2 * W2.cock, SW_HD); toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S._hdB || (S._hdB = V3())); { const X2 = W2.xr || [0.6, 0.97, 0.9], q2p = at < t0 ? 0 : at < hit ? 1 + (at - t0) / W2.tB : 2 + Math.min(1, (at - hit) / W2.tC); S.xr2 = W2.nohit ? 0 : q2p < 1 ? X2[0] : q2p < 2 ? X2[0] + (X2[1] - X2[0]) * sm(0, 0.4, q2p - 1) : X2[1] + (X2[2] - X2[1]) * sm(0.5, 1, q2p - 2); S.xk2 = at < t0 ? w2 : 1; }   /* dual arms: the other path's heading and reach (DU_ARM) */ SW_H.fromArray(W2.pv).addScaledVector(SW_HD, ex2); SW_H.y -= drop; { const c = Math.cos(yaw), sn = Math.sin(yaw), x = SW_H.x, z = SW_H.z; SW_H.x = c * x + sn * z; SW_H.z = -sn * x + c * z; }
     if (w2 < 1 && F2) { swFrameMix(F2, w2); SW_H.lerp(F2.h, 1 - w2); }
     if (!S._dL) { S._dL = V3(); S._xL = V3(); S._hL = V3(); } S.dL = S._dL; S.xL = S._xL; S.hL = S._hL;
     toWorld(ry, SW_V.x, SW_V.y, SW_V.z, _spD); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, _spX); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, _spH).add(Pl.pos); _spH.y += hv;
     if (a.hand === 'L') { S.dL.copy(S.d); S.xL.copy(S.x); S.hL.copy(S.h); S.d.copy(_spD); S.x.copy(_spX); S.h.copy(_spH); } else { S.dL.copy(_spD); S.xL.copy(_spX); S.hL.copy(_spH); } }
   else S.dL = null;
+  S.cut = a.sw2 ? a.hand : null;
   return S; }
 const _spV = V3(), _spD = V3(), _spX = V3(), _spH = V3();
 
@@ -3581,6 +3585,9 @@ function swBegin(Pl) { const r = Pl.rig; if (Pl.curName !== IDLE_CLIP) Pl.play(I
   if (WPN.kind === 'dual' && WPN.jL) { WPN.jL.updateWorldMatrix(true, false); const mL = WPN.jL.matrixWorld.elements, L = F.L || (F.L = { d: V3(), x: V3(), h: V3() }); toHero(ry, SW_V.set(mL[4], mL[5], mL[6]).normalize(), L.d); toHero(ry, SW_V.set(mL[0], mL[1], mL[2]).normalize(), L.x); toHero(ry, SW_V.setFromMatrixPosition(r.tk.palmL.matrixWorld).sub(Pl.pos), L.h); } else F.L = null;   // (dual blades: where the left sword starts from)
   const chained = Pl.swK > 0.5 && Pl.swS; { const S = Pl.swS, f = !S || SW_POP ? 0 : chained ? 1 : sm(0, 1, Pl.swK || 0); F.yaw = f * (S ? S.yaw || 0 : 0); F.tw = f * (S ? S.tw || 0 : 0); F.drop = f * (S ? S.drop || 0 : 0); F.pit = f * (S ? S.pit || 0 : 0); F.f = f; }   // the hips, waist, chest and the sink of the last strike, carried into this one's wind-up (they snapped back in one frame: pelvis 14 cm, hips 15 degrees)
   if (HERO_ST && HERO_ST.trunk) F.hp = F.f * (Pl.swS ? Pl.swS.hp || 0 : 0);   /* ?stance=d: the hips' lean carried into the next wind-up too */
+  /* dual blades, chained (12-23): each hand starts from where the last strike put it (its target), not from the palm bone. The wrist solve turns the fist round the handle after
+     that (up to 19 cm at the palm); starting from the turned palm it was turned a second time, a 0.2 m hitch at the start of every strike in the chain. */
+  if (DU_ARM && chained && F.L && Pl._gpR && Pl._gpL && Pl.swS.cut) { toHero(ry, SW_V.copy(Pl._gpR), F.h); toHero(ry, SW_V.copy(Pl._gpL), F.L.h); }
   Pl.swFeet = { L: (chained ? Pl.swS.fL : V3().setFromMatrixPosition(r.tk.footL.matrixWorld)).clone(), R: (chained ? Pl.swS.fR : V3().setFromMatrixPosition(r.tk.footR.matrixWorld)).clone() }; }
 // Whirlwind (2026-12-11 overhaul): posed like the strikes. The body coils the other way first (chest and blade wound back to the left), unwinds into the first cut as the
 // spin starts, turns a little over two turns a second with the blade held level at full reach in front of the right shoulder and the chest a little ahead of the hips,
@@ -3598,7 +3605,7 @@ function whirlPose(Pl, t, dt, tl) { const D = Math.PI / 180, F = Pl.swFrom, C = 
   const ha = L[0] * L[5] * D; SW_HD.set(Math.sin(ha), -0.1, Math.cos(ha)).normalize(); const drop = C.drop * (t < C.T0 ? 0.5 * wA : SW_POP || t >= C.T0 + C.ramp ? 1 : 0.5 + 0.5 * sm(0, 1, (t - C.T0) / C.ramp));   // 12-13: it went from half to all of the sink in one frame at the end of the wind-up (pelvis 7.7 cm); now over the unwinding   // in the spin the arms point almost along the blade: both straight out, the blade carrying on from them
   SW_H.fromArray(C.pv).addScaledVector(SW_HD, L[2]); SW_H.y -= drop;
   if (wA < 1 && F) { if (SW_POP) { SW_V.lerp(F.d, 1 - wA).normalize(); SW_X.lerp(F.x, 1 - wA).normalize(); } else swFrameMix(F, wA); SW_H.lerp(F.h, 1 - wA); }
-  const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); S.xk = t < C.T0 ? wA : 1; S.xr = L[4]; S.gy = L[6]; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd);   // arms held out from the shoulders (see poseSwing)
+  const S = Pl.swS || (Pl.swS = { d: V3(), x: V3(), h: V3(), fL: V3(), fR: V3(), hd: V3() }); if (DU_ARM) S.cut = S.dL = null; /* (12-23 dual blades: not the left hand of the strike before) */ S.xk = t < C.T0 ? wA : 1; S.xr = L[4]; S.gy = L[6]; toWorld(ry, SW_HD.x, SW_HD.y, SW_HD.z, S.hd);   // arms held out from the shoulders (see poseSwing)
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   S.tw = L[3] * (t < C.T0 ? wA : 1); S.yaw = 0; S.drop = drop; S.pit = 0.08;
   const W = Pl.wFeet || (Pl.wFeet = {}); for (const k of ['L', 'R']) { const o = C.feet[k], f = W[k] || (W[k] = { p: V3(), from: V3(), s: -1 }); if (!f.on) { f.on = true; f.s = -1; f.p.copy(Pl.swFeet[k]); }
