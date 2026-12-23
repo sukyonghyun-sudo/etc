@@ -1,0 +1,13 @@
+# HAPPY LITTLE WORLD — 자산 목록과 출처
+
+| 자산 | 출처 | 조건 |
+|---|---|---|
+| 인형 여섯, 계단 골목, 간판 | `tools/street.py`, `tools/stoop.py`로 직접 제작 | 자체 제작 |
+| 꽃무늬 천 `tex/print_*.webp` | 직접 그림 | 자체 제작 |
+| 천·벽돌·나무 표면, 화분·관목, 하늘 조명 | Poly Haven | CC0 (표기 의무 없음) |
+| 목소리 `game/snd` | Supertonic 3 한국어 음성 합성 후 변조 | OpenRAIL-M. 출시 전에 사용 조건 재확인 |
+| 간판 글자 | Jua (Google Fonts) | SIL OFL |
+| 화면 글자 | Do Hyeon, Gowun Dodum (Google Fonts) | SIL OFL |
+| 골목 공기 소리, 부딪히는 소리 | 게임 안에서 생성 | 자체 제작 |
+
+실존 방송이나 기존 작품의 캐릭터·음악·대사는 쓰지 않았다.

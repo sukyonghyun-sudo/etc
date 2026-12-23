@@ -93,3 +93,17 @@ def build():
     global FRONT; k = set(bpy.data.objects)   # the rail in front, where the hands go
     post(-.62, -2.6, .62, 2.35, te, .62); rail((-.30, .92, 2.30), (7.6, 2.92, 1.55), 24, 2.4, oc, [pl, oc, sg, pl, te], w=.42, bal=.17); beam((4.05, -2, 1.88), (4.05, 1.86, 1.88), .40, .40, pl, up=(0, 0, 1))
     FRONT = set(bpy.data.objects) - k
+
+def sign(font):
+    """The name of the show, on the board that comes down from above."""
+    te, oc, pl, cr = paint((.055, .150, .135), .45), paint((.56, .30, .055), .35), paint((.26, .045, .040), .4), paint((.72, .60, .38), .3)
+    block((-5.0, -2.05, -.25), (5.0, 2.05, 0), te, .05); [block(a, b, oc, .04) for a, b in (((-5.2, 1.95, -.32), (5.2, 2.2, .14)), ((-5.2, -2.2, -.32), (5.2, -1.95, .14)), ((-5.2, -2.2, -.32), (-4.95, 2.2, .14)), ((4.95, -2.2, -.32), (5.2, 2.2, .14)))]
+    f = bpy.data.fonts.load(font); g = np.random.default_rng(5); M = [cr, oc, cr, pl2 := paint((.50, .10, .07), .3)]
+    for row, (txt, size, y, sp) in enumerate((('HAPPY', 2.05, .42, 1.42), ('LITTLE WORLD', 1.45, -1.36, .865))):
+        n = len(txt); w = [(.55 if c in ' ' else .62 if c == 'I' else 1.16 if c == 'W' else 1) * sp for c in txt]; x = -sum(w) / 2
+        for i, c in enumerate(txt):
+            if c != ' ':
+                t = bpy.data.curves.new('t', 'FONT'); t.body = c; t.font = f; t.size = size; t.extrude = .11; t.bevel_depth = .022; t.bevel_resolution = 2; t.align_x = 'CENTER'; o = bpy.data.objects.new('t', t); col.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); v = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', v); r = me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); r.data.foreach_set('vector', v + np.tile(g.uniform(-9, 9, 3).astype('f4'), len(me.vertices))); me.materials.clear(); me.materials.append(M[int(g.integers(3)) if i else 0] if row else M[(i * 3) % 4]); q = bpy.data.objects.new('t', me); col.objects.link(q); q.rotation_euler = (np.pi / 2, float(g.normal(0, .045)), 0); q.location = (x + w[i] / 2, -.13, y - size * .30 + .28 + float(g.normal(0, .03)))
+            x += w[i]
+    sc_ = mat('screw', (.30, .22, .12), rough=.35, spec=.6); [obj(move(sphere(.085), V(x, y, .15), s=(1, 1, .5)), sc_, 'screw', cols=False) for x in (-5.07, 5.07) for y in (-2.07, 2.07)]
+    rope = paint((.40, .30, .18), .1); [obj(tube(np.stack([V(x + .03 * np.sin(k * 40), 2.1 + 7 * k, -.1) for k in np.linspace(0, 1, 60)]), .06, 10), rope, 'rope', cols=False) for x in (-3.7, 3.7)]

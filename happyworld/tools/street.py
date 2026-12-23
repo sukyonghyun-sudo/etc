@@ -42,7 +42,7 @@ class Puppet:
         s.fl = cloth('fleece', 'polar_fleece', attr='col', scale=.55, bump=.35, dist=.02, con=1.1, sheen=.08, sss=.12); s.fib = mat('fib', attr='col', rough=.9, spec=.08); s.w, s.er = w, er
         m = mesh(H.f, (-1.15, -1.25, -1), (1.15, 1.3, 1.1), .024, 2); p = m['p']; ins = H.inside(p); J = H.jaw(p); base = s.skin * (1 + .06 * fbm(p, 1.3, 3))[:, None]; ck = sum(np.exp(-(((p[:, 0] - x * mw * 1.05) / .22) ** 2 + ((p[:, 1] - my - .16) / .18) ** 2)) for x in (-1, 1)) * (p[:, 2] > 0) * blush; base = base * (1 - ck[:, None]) + s.skin * V(1.15, .72, .72) * ck[:, None]
         # little creases where the glove folds, and the grime of years around the lips
-        g = H.gape(p); base = base * (1 - .22 * np.exp(-(np.abs(g) / .05) ** 2) * (1 - ins))[:, None]; m['c'] = base; ang = (1 - open_) * .34; piv = V(0, my + .02, H.zb); Q = rx(-ang); shut = lambda q, w_: q + ((q - piv) @ Q.T + piv - q) * w_[:, None]; keep = 1.0 - ins; pos = shut(p, J)
+        g = H.gape(p); base = base * (1 - .22 * np.exp(-(np.abs(g) / .05) ** 2) * (1 - ins))[:, None]; m['c'] = base; ang = (1 - open_) * np.arctan2(D * 1.02, H.zf - H.zb); piv = V(0, my + .02, H.zb); Q = rx(-ang); shut = lambda q, w_: q + ((q - piv) @ Q.T + piv - q) * w_[:, None]; keep = 1.0 - ins; pos = shut(p, J)
         E = []
         for sd, nm in ((-1, 'L'), (1, 'R')):   # eyes: half ping-pong balls let into the fleece
             c, r = H.E[nm]; q = np.linspace(0, 6.283, 25)[:-1]; W = np.concatenate([np.stack([c[0] + np.cos(q) * r * k, c[1] + np.sin(q) * r * k, q * 0 + 1.6], 1) for k in (.35, .7, 1.0)])
@@ -52,17 +52,21 @@ class Puppet:
         b = normals(dict(p=pos, n=m['n'], i=m['i'][~tri])); b['c'] = np.ones_like(p) * V(*lining) * (.25 + .75 * ss(H.zb, H.zf * .7, p[:, 2]))[:, None]; felt = cloth('mouth', 'polar_fleece', attr='col', scale=.9, bump=.2, con=.7, sheen=.1); s.add(b, felt)
         ym = my + .02; fl = lambda x, z: ym + (H.lens(x / (.62 + .38 * np.clip((z - H.zb) / (H.zf - H.zb), 0, 1)))[1] - ym) * np.clip((z - H.zb) / (H.zf - H.zb), 0, 1.2) ** .85
         tw = mw * .42; tg = lambda q: smax(ell(np.stack([q[:, 0], q[:, 2] * 0, q[:, 2]], 1), (0, 0, H.zf * .26), (tw, 1, H.zf * .50)), np.abs(q[:, 1] - (fl(q[:, 0] * .4, q[:, 2]) + .045 + .02 * ss(0, tw, np.abs(q[:, 0])) - .022 * np.exp(-(q[:, 0] / .014) ** 2) + .02 * ss(H.zf * .5, H.zf * .1, q[:, 2]))) - .030, .035); t = mesh(tg, (-.5, -1.1, H.zb), (.5, .2, H.zf + .1), .020, 2); r0 = t['p'].copy(); t['p'] = shut(t['p'], np.ones(len(t['p']))); t['c'] = np.ones_like(t['p']) * V(*tongue); s.add(t, felt, rest=r0, nap=(60000, .008, .0009))
+        if og('bad', 0):
+            tm = mat('tooth', attr='col', rough=.18, spec=.5, sss=.25, coat=.4); rm = mat('realskin', attr='col', rough=.42, spec=.4, sss=.25)
+            for _, q, _b in H.teeth(n=int(mw * 17), c=(.74, .66, .46), size=.080): s.add(q, tm)
+            for _, q, _b in H.fingers((.60, .29, .20)): s.add(q, rm)
         r, sx, sy = nose; nf = lambda q: ell(q, H.noseat + V(0, 0, r * .50), (r * sx, r * sy, r * .88)) + .006 * noise(q, 5, 3); n = mesh(nf, tuple(H.noseat - .5), tuple(H.noseat + .6), .022, 2); n['c'] = np.ones_like(n['p']) * V(*nc); s.add(n, s.fl, nap=(300000, .0115, .00085))
         white = mat('eye', (.80, .79, .76), rough=.30, spec=.45, sss=.15, coat=.25); black = mat('pupil', (.004, .004, .005), rough=.35, spec=.3)
         for sd, c, F, r, dep in E:
-            e = move(sphere(1.0, a=56, b=24, z0=0), s=(r, r * ery, dep)); s.add(move(e, c, F), white); pr = r * pupil; ox, oy = np.clip(-sd * .16 + look[0], -.5, .5) * r, np.clip(-.05 + look[1], -.45, .45) * r; pu = sphere(1.0, a=48, b=8, z0=0); q2 = pu['p'][:, :2] * pr + V(ox, oy); pu['p'] = np.c_[q2, dep * np.sqrt(np.clip(1 - (q2[:, 0] / r) ** 2 - (q2[:, 1] / r / ery) ** 2, 0, 1)) + .003 + .004 * pu['p'][:, 2]]; s.add(move(normals(pu), c, F), black)
-            cut = lids if np.isscalar(lids) else lids[0 if sd < 0 else 1]; l = sphere(1.0, a=72, b=34, z0=-.1); q = l['p'].copy(); th = .10
-            lf = lambda q: smax(smax(ell(q, (0, 0, 0), (r * 1.13, r * ery * 1.13, dep * 1.13)), -ell(q, (0, 0, 0), (r * 1.01, r * ery * 1.01, dep * 1.02)), .008), -(q[:, 1] - (cut * r * ery - .14 * q[:, 0] * sd)), .012); l = mesh(lf, (-r * 1.3, -r * .6, -.06), (r * 1.3, r * 1.3, dep * 1.35), .013, 1); l['c'] = np.ones_like(l['p']) * (V(*lidc) if lidc else s.skin * .92); s.add(move(l, c, F), s.fl, nap=(280000, .009, .0008))
+            e = move(sphere(1.0, a=56, b=24, z0=0), s=(r, r * ery, dep)); s.add(move(e, c, F), white); pr = r * pupil * og('pu', 1); ox, oy = np.clip(-sd * .16 + look[0], -.5, .5) * r, np.clip(-.05 + look[1], -.45, .45) * r; pu = sphere(1.0, a=48, b=8, z0=0); q2 = pu['p'][:, :2] * pr + V(ox, oy); pu['p'] = np.c_[q2, dep * np.sqrt(np.clip(1 - (q2[:, 0] / r) ** 2 - (q2[:, 1] / r / ery) ** 2, 0, 1)) + .003 + .004 * pu['p'][:, 2]]; og('lid', 0) < -1 or s.add(move(normals(pu), c, F), black)
+            cut = (lids if np.isscalar(lids) else lids[0 if sd < 0 else 1]) if 'lid' not in O else og('lid', 0); l = sphere(1.0, a=72, b=34, z0=-.1); q = l['p'].copy(); th = .10
+            lf = lambda q: smax(smax(ell(q, (0, 0, 0), (r * 1.13, r * ery * 1.13, dep * 1.13)), -ell(q, (0, 0, 0), (r * 1.01, r * ery * 1.01, dep * 1.02)), .008), -(q[:, 1] - (cut * r * ery - .14 * q[:, 0] * sd)), .012); l = mesh(lf, (-r * 1.3, -r * 1.3, -.06), (r * 1.3, r * 1.3, dep * 1.35), .013, 1); l['c'] = np.ones_like(l['p']) * (V(*lidc) if lidc else s.skin * .92); s.add(move(l, c, F), s.fl, nap=(280000, .009, .0008))
             if lash: a = np.linspace(.35, 1.25, lash); Bq = np.stack([sd * np.cos(a) * r * 1.02, np.sin(a) * r * ery * 1.02 * .9, a * 0 + .05], 1); d = norm(np.stack([sd * np.cos(a) * 1.1, np.sin(a) * .7, a * 0 + .5], 1)); q = np.linspace(0, 1, 7); La = np.stack([Bq + d * .085 * u + V(0, .035, .0) * u * u for u in q], 1); La = (La.reshape(-1, 3) @ F.T + c).reshape(La.shape); curves(s.put(La), .0065, black, tip=.15, name='lash')
             x, y, er_ = ears; ef = lambda q: smax(ell(q, (sd * (x + .07), y, -.08), (er_ * .82, er_ * 1.05, er_ * .55)), -ell(q, (sd * (x + .10), y, .06), (er_ * .45, er_ * .62, er_ * .32)), .05); m2 = mesh(ef, (min(sd * (x - .3), sd * (x + .45)), y - .4, -.45), (max(sd * (x - .3), sd * (x + .45)), y + .4, .3), .024, 2); m2['c'] = np.ones_like(m2['p']) * s.skin * (1 - .25 * np.exp(-(np.linalg.norm(m2['p'] - V(sd * (x + .10), y, .06), axis=1) / .12) ** 2))[:, None]; s.add(m2, s.fl, nap=(280000, .0125, .00085))
         if freck: g_ = np.random.default_rng(3); fm = mat('freck', (.42, .13, .03), rough=.9); [s.add(move(sphere(1.0, a=14, b=6), o, frame(norm(grad(H.shell, o[None]))[0]), s=(.017, .017, .010)), fm) for x in (-1, 1) for o in onto(H.shell, V(x * .40, my + .36, .8) + g_.normal(0, 1, (freck, 3)) * V(.075, .045, 0), 12) + V(0, 0, .012)]
         # the neck is the sleeve the arm goes up
-        if neck: nk = mesh(lambda q: cap(q, (s.C[0], s.C[1] - h * .55, s.C[2] - .10), (0, 2.45, .02), neck, neck * .92) + .012 * noise(q, 4, 5), (-.6, 2.2, -.6), (.6, s.C[1] - .2, .6), .035, 2); nk['c'] = np.ones_like(nk['p']) * s.skin * .92; obj(nk, s.fl, 'neck'); nap(nk, 280000, .0125, .00085, s.fib, 8)
+        if neck: nk = mesh(lambda q: cap(q, (s.C[0], s.C[1] - h * .55, s.C[2] - .10), (0, 2.45, .02), neck, neck * .92) + .012 * noise(q, 4, 5), (-.6, 2.2, -.6), (.6, s.C[1] - .2, .6), .035, 2); nk['c'] = np.ones_like(nk['p']) * s.skin * .92; obj(nk, s.fl, 'neck'); nap(nk, 280000, .0125, .00085, s.fib, 8).name = 'neckfuzz'
         log('head')
     def put(s, G): return G @ s.R.T + s.C
     def add(s, m, mt, rest=None, nap=None, keep=None):
@@ -96,8 +100,8 @@ def stitches(P, mt, L=.030, gap=.016, r=.0035):
     """Running stitch along a line of points."""
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; a = np.arange(0, d[-1] - L, L + gap); at = lambda t: np.stack([np.interp(t, d, P[:, k]) for k in range(3)], 1); curves(np.stack([at(a), at(a + L * .5) + V(0, 0, .003), at(a + L)], 1), r, mt, tip=1.0, name='st')
 class Torso:
-    def __init__(B, A, wide=1.0, top=2.66):
-        B.A = {s: a[0] for s, a in A.items()}; w = wide; B.t = lambda p: smin(smin(ell(p, (0, 1.80, .0), (.60 * w, .66, .42 * w)), ell(p, (0, 1.10, .02), (.62 * w, .70, .48 * w)), .3), smin(cap(p, (-.44 * w, 2.22, 0), (.44 * w, 2.22, 0), .18), cap(p, (0, 2.2, 0), (0, 2.75, 0), .215), .12), .14); B.a = lambda p: np.minimum(chain(p, B.A[-1], [.158, .132, .115], .05), chain(p, B.A[1], [.158, .132, .115], .05)); B.body = mesh(lambda p: smax(smin(B.t(p), B.a(p), .06), .40 - p[:, 1], .02), (-1.7, .3, -.9), (1.7, 3, 1.1), .05, 2)
+    def __init__(B, A, wide=1.0, top=2.66, lite=False):
+        B.A = {s: a[0] for s, a in A.items()}; w = wide; B.t = lambda p: smin(smin(ell(p, (0, 1.80, .0), (.60 * w, .66, .42 * w)), ell(p, (0, 1.10, .02), (.62 * w, .70, .48 * w)), .3), smin(cap(p, (-.44 * w, 2.22, 0), (.44 * w, 2.22, 0), .18), cap(p, (0, 2.2, 0), (0, 2.75, 0), .215), .12), .14); B.a = lambda p: np.minimum(chain(p, B.A[-1], [.158, .132, .115], .05), chain(p, B.A[1], [.158, .132, .115], .05)); B.body = None if lite else mesh(lambda p: smax(smin(B.t(p), B.a(p), .06), .40 - p[:, 1], .02), (-1.7, .3, -.9), (1.7, 3, 1.1), .05, 2)
     def end(B, p, o): return np.max([np.where(np.linalg.norm(p - B.A[s][2], axis=1) < .34, (p - B.A[s][2]) @ norm(B.A[s][2] - B.A[s][1]) + o, -.6) for s in (-1, 1)], 0)
     def shell(B, off, flare=0): return lambda p: smin(B.t(p) - off - flare * ss(1.9, .8, p[:, 1]), B.a(p) - off + .005, .10)
     def garment(B, name, mt, off=.075, open_=None, bottom=.62, neck=(.30, 2.60), cuff=.06, flare=0, st=None, h=.036, sleeves=True, vneck=0, **k):
@@ -121,8 +125,8 @@ class Torso:
         obj(m, mt, 'rib')
     def collar(B, mt, th=.024, **k): q = obj(lapels(**k), mt, 'collar'); z = q.modifiers.new('t', 'SOLIDIFY'); z.thickness = th; z = q.modifiers.new('s', 'SUBSURF'); z.render_levels = 1
 def pose(L, R_):
-    P = dict(down=lambda s: [V(s * .52, 2.18, 0), V(s * .90, 1.62, .08), V(s * .72, 1.24, .52)], belly=lambda s: [V(s * .52, 2.18, 0), V(s * .92, 1.60, .16), V(s * .46, 1.34, .72)], wave=lambda s: [V(s * .52, 2.18, 0), V(s * .98, 1.72, .20), V(s * 1.16, 2.02, .62)], clasp=lambda s: [V(s * .52, 2.16, 0), V(s * .86, 1.62, .18), V(s * .30, 1.36, .76)], rail=lambda s: [V(s * .52, 2.18, 0), V(s * .90, 1.66, .20), V(s * .40, 1.84, .98)] if s < 0 else [V(s * .52, 2.18, 0), V(s * .90, 1.70, .20), V(s * .56, 1.98, .98)], low=lambda s: [V(s * .52, 2.18, 0), V(s * .86, 1.52, .20), V(s * .50, 1.02, .92)])
-    D = dict(down=lambda s: V(-s * .25, -.75, .60), belly=lambda s: V(-s * .92, -.20, .10), wave=lambda s: V(s * .10, .98, .12), clasp=lambda s: V(-s * .80, -.45, .35), rail=lambda s: V(-s * .30, -.42, .85), low=lambda s: V(-s * .10, -.50, .85)); return {s: (P[n](s), D[n](s), n) for s, n in zip((-1, 1), (L, R_))}
+    P = dict(open=lambda s: [V(s * .52, 2.18, 0), V(s * 1.00, 1.74, .06), V(s * 1.24, 1.20, .26)], down=lambda s: [V(s * .52, 2.18, 0), V(s * .90, 1.62, .08), V(s * .72, 1.24, .52)], belly=lambda s: [V(s * .52, 2.18, 0), V(s * .92, 1.60, .16), V(s * .46, 1.34, .72)], wave=lambda s: [V(s * .52, 2.18, 0), V(s * .98, 1.72, .20), V(s * 1.16, 2.02, .62)], clasp=lambda s: [V(s * .52, 2.16, 0), V(s * .86, 1.62, .18), V(s * .30, 1.36, .76)], rail=lambda s: [V(s * .52, 2.18, 0), V(s * .90, 1.66, .20), V(s * .40, 1.84, .98)] if s < 0 else [V(s * .52, 2.18, 0), V(s * .90, 1.70, .20), V(s * .56, 1.98, .98)], low=lambda s: [V(s * .52, 2.18, 0), V(s * .86, 1.52, .20), V(s * .50, 1.02, .92)])
+    D = dict(open=lambda s: V(s * .30, -.92, .25), down=lambda s: V(-s * .25, -.75, .60), belly=lambda s: V(-s * .92, -.20, .10), wave=lambda s: V(s * .10, .98, .12), clasp=lambda s: V(-s * .80, -.45, .35), rail=lambda s: V(-s * .30, -.42, .85), low=lambda s: V(-s * .10, -.50, .85)); return {s: (P[n](s), D[n](s), n) for s, n in zip((-1, 1), (L, R_))}
 metal = lambda c=(.42, .36, .28), r=.35: mat('metal', c, rough=r, spec=.6)
 def setmetal(m, v=1.0): m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = v; return m
 # ================================================================ the friends
@@ -201,16 +205,26 @@ def day(cam, look, lens, wh, spp, f=4.0, focus=0, hdr='braustuble_alley', turn=2
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; e = N.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f'{HD}/h/{hdr}.hdr'); c = N.new('ShaderNodeTexCoord'); m = N.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, og('turn', turn)); L.new(c.outputs['Generated'], m.inputs[0]); L.new(m.outputs[0], e.inputs[0]); L.new(e.outputs[0], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = og('env', 1.0)
     l = bpy.data.lights.new('sky', 'AREA'); l.shape = 'RECTANGLE'; l.size, l.size_y = 9, 6; l.energy = 1500 * sun * og('key', 1); l.color = (1, .955, .89); o = bpy.data.objects.new('sky', l); col.objects.link(o); at = lambda q: mathutils.Vector(Y(V(*q)[None])[0]); o.location = at((-7, 11, 9)); o.rotation_euler = (at(look) - o.location).to_track_quat('-Z', 'Y').to_euler()
     k = bpy.data.cameras.new('c'); k.lens = lens; o = bpy.data.objects.new('c', k); col.objects.link(o); o.location = at(cam); o.rotation_euler = (at(look) - at(cam)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; k.dof.use_dof = True; k.dof.focus_distance = (at(look) - at(cam)).length - .7 + focus; k.dof.aperture_fstop = f / 10
-    r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = wh; r.image_settings.file_format = 'PNG'; y = sc.cycles; y.samples = spp; y.use_adaptive_sampling = True; y.adaptive_threshold = .03; y.max_bounces = 6; y.diffuse_bounces = 3; y.glossy_bounces = 2; y.transmission_bounces = 2; y.transparent_max_bounces = 8; y.caustics_reflective = y.caustics_refractive = False; y.sample_clamp_indirect = 4; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_prefilter = 'ACCURATE'; sc.cycles_curves.shape = 'RIBBONS'; v = sc.view_settings; v.view_transform = O.get('vt', 'AgX'); v.look = O.get('lk', 'AgX - Medium High Contrast') if v.view_transform == 'AgX' else 'None'; v.exposure = og('ev', .35); r.threads_mode = 'FIXED'; r.threads = 4
+    r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = wh; r.image_settings.file_format = 'PNG'; y = sc.cycles; y.samples = spp; y.use_adaptive_sampling = True; y.adaptive_threshold = .03; y.max_bounces = 6; y.diffuse_bounces = 3; y.glossy_bounces = 2; y.transmission_bounces = 2; y.transparent_max_bounces = 8; y.caustics_reflective = y.caustics_refractive = False; y.sample_clamp_indirect = 4; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_prefilter = 'ACCURATE'; sc.cycles_curves.shape = 'RIBBONS'; v = sc.view_settings; v.view_transform = O.get('vt', 'AgX'); v.look = O.get('lk', 'AgX - Medium High Contrast') if v.view_transform == 'AgX' else 'None'; v.exposure = og('ev', .50); r.threads_mode = 'FIXED'; r.threads = 4
 def wallplane(): p = V([-14, -2, -6], [14, -2, -6], [14, 14, -6], [-14, 14, -6]); m = dict(p=p, n=p * 0 + V(0, 0, 1), i=np.array([[0, 1, 2], [0, 2, 3]])); obj(m, cloth('brick', 'factory_brick', None, .16, .8, .06, sheen=0), 'brick', smooth=False)
 def trousers(c, key='denim_fabric_05'):
     f = lambda p: smin(smin(ell(p, (0, .95, 0), (.60, .45, .44)), cap(p, (-.27, .7, 0), (-.32, -3.2, 0), .30, .26), .15), cap(p, (.27, .7, 0), (.32, -3.2, 0), .30, .26), .10) + .02 * noise(p, 2.5, 3); m = mesh(f, (-.9, -3.4, -.7), (.9, 1.3, .7), .05, 1); m['c'] = np.ones_like(m['p']); obj(m, cloth('trousers', key, c, .55, .9, .03, con=1.8), 'trousers')
 SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35)); POSE = dict(nugu=('belly', 'low'))
 TR = dict(band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
 BL = os.environ.get('BL', '/tmp/claude-0/s/767805560935/scratchpad/bl')
+class HeadDone(Exception): pass
 def bake(n, tag='a', **kw):
     """Dresses one friend and puts them away whole, ready to be stood in front of a camera."""
-    k = set(bpy.data.objects); globals()[n](**kw); trousers(TR[n]) if n in TR else 0; bpy.data.libraries.write(f'{BL}/{n}_{tag}.blend', set(bpy.data.objects) - k, fake_user=False, compress=False); log('put away', n, tag, round(os.path.getsize(f'{BL}/{n}_{tag}.blend') / 1e6), 'MB')
+    k = set(bpy.data.objects); global log; say = log
+    def log(*a):
+        say(*a)
+        if a[0] == 'hair':   # everything so far but the neck turns with the head
+            for o in set(bpy.data.objects) - k: o['head'] = not o.name.startswith('neck')
+            if int(og('body', 0)): [bpy.data.objects.remove(o) for o in set(bpy.data.objects) - k if o['head']]
+            if int(og('head', 0)): [bpy.data.objects.remove(o) for o in set(bpy.data.objects) - k if not o['head']]; raise HeadDone
+    try: globals()[n](**kw); trousers(TR[n]) if n in TR else 0
+    except HeadDone: pass
+    log = say; bpy.data.libraries.write(f'{BL}/{n}_{tag}.blend', set(bpy.data.objects) - k, fake_user=False, compress=False); log('put away', n, tag, round(os.path.getsize(f'{BL}/{n}_{tag}.blend') / 1e6), 'MB')
 def fetch(n, tag, at):
     with bpy.data.libraries.load(f'{BL}/{n}_{tag}.blend', link=False) as (a, b): b.objects = a.objects
     F = {}
@@ -233,25 +247,74 @@ def crop(P, wh, pad=.03):
     """Only expose the part of the frame that these points fill."""
     from bpy_extras.object_utils import world_to_camera_view as wv
     bpy.context.view_layer.update(); q = np.array([wv(sc, sc.camera, mathutils.Vector(p))[:2] for p in P]); a, b = q.min(0) - pad, q.max(0) + pad; r = sc.render; a, b = np.clip(a, 0, 1), np.clip(b, 0, 1); r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = a[0], a[1], b[0], b[1]
-def layer(n, tag, out):
-    """bg | rail | a friend: everybody is on set and throws light and shadow, only n is exposed."""
-    import stoop; k = set(bpy.data.objects); stoop.build(); S = set(bpy.data.objects) - k; me = []
-    for w in O.get('who', 'band,nubi,chuk,bang,yeong,nugu').split(','):
+WIDE = dict(band=.96, nubi=.92, chuk=1.02, yeong=.92, nugu=.98); NECK = dict(band=2.75, nubi=2.68, chuk=2.70, bang=2.72, yeong=2.68, nugu=2.80)
+def limbs(n):
+    import inspect; return pose('open', 'open') if O.get('pose') == 'open' else pose(*(POSE.get(n) or inspect.signature(globals()[n]).parameters['pose_'].default))
+def unstitch(me, n, keep):
+    """Takes the arms off at the shoulder so that they can swing. keep: 0 the trunk, -1 | 1 one arm. Returns what is left."""
+    import bmesh; B = Torso(limbs(n), WIDE.get(n, 1.0), lite=True); back = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1).astype(float)
+    def part(p):   # which arm a point is on, how sure, and how far down the upper arm
+        a = np.stack([chain(p, B.A[k], [.158, .132, .115], .05) for k in (-1, 1)]); t = B.t(p); k = a.argmin(0) * 2 - 1; u = np.array([(p - B.A[i][0]) @ (B.A[i][1] - B.A[i][0]) / np.sum((B.A[i][1] - B.A[i][0]) ** 2) for i in (-1, 1)]); return k, a.min(0) - t, np.where(k < 0, u[0], u[1])
+    def ok(p):
+        k, d, u = part(p); return (d > 0) | (u < .40) if keep == 0 else (k == keep) & (d < .05) & (u > .02)
+    out = []
+    for o in me:
+        nm = o.name.split('.')[0]; c = np.array(o.bound_box); mid = back(c.mean(0)[None])[0]; big = np.ptp(c[:, 0])
+        if nm.startswith('neck') or nm in ('trousers', 'static', 'patch', 'collar', 'btn'): use = keep == 0
+        elif nm == 'hand' or (o.type == 'CURVES' and big < .85 and min(np.linalg.norm(mid - B.A[i][2]) for i in (-1, 1)) < .45): use = keep == (1 if mid[0] > (B.A[1][2][0] + B.A[-1][2][0]) / 2 else -1)
+        elif nm == 'rib' and big < .6: k, d, u = part(mid[None]); use = keep == (int(k[0]) if d[0] < .1 else 0)
+        elif o.type == 'CURVES':
+            h = o.data; q = np.empty(len(h.points) * 3, 'f4'); h.attributes['position'].data.foreach_get('vector', q); f = np.array([x.first_point_index for x in h.curves]) if len(h.curves) < 4000 else np.arange(len(h.curves)) * (len(h.points) // len(h.curves)); bad = np.nonzero(~ok(back(q.reshape(-1, 3)[f])))[0]; use = len(bad) < len(h.curves)
+            if use and len(bad): h.remove_curves(indices=[int(j) for j in bad])
+        else:
+            v = np.empty(len(o.data.vertices) * 3, 'f4'); (o.data.attributes['rest'].data.foreach_get('vector', v) if 'rest' in o.data.attributes else o.data.vertices.foreach_get('co', v)); g = ok(back(v.reshape(-1, 3))); b = bmesh.new(); b.from_mesh(o.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[x for x in b.verts if not g[x.index]], context='VERTS'); b.to_mesh(o.data); b.free(); use = g.any()
+        out.append(o) if use else bpy.data.objects.remove(o)
+    return out
+def shootz(out, near, far):
+    """The same exposure again, but every surface glows by how close it is."""
+    m = bpy.data.materials.new('z'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); c = N.new('ShaderNodeCameraData'); r = N.new('ShaderNodeMapRange'); e = N.new('ShaderNodeEmission'); o = N.new('ShaderNodeOutputMaterial'); r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = far, near; L.new(c.outputs['View Z Depth'], r.inputs['Value']); L.new(r.outputs[0], e.inputs['Color']); L.new(e.outputs[0], o.inputs[0]); old = {}
+    for x in bpy.data.objects:
+        if x.type in ('MESH', 'CURVES') and x.visible_camera and len(x.data.materials): old[x] = list(x.data.materials); [x.data.materials.__setitem__(i, m) for i in range(len(x.data.materials))]
+    y, r_, v = sc.cycles, sc.render, sc.view_settings; keep = (y.samples, y.use_denoising, r_.resolution_percentage, v.view_transform, v.look, v.exposure, r_.image_settings.color_depth, y.max_bounces); y.samples, y.use_denoising, r_.resolution_percentage, y.max_bounces = 6, False, 25, 0; v.look = 'None'; v.view_transform = 'Raw'; v.exposure = 0; r_.image_settings.color_depth = '16'; shoot(out)
+    y.samples, y.use_denoising, r_.resolution_percentage, v.view_transform, v.look, v.exposure, r_.image_settings.color_depth, y.max_bounces = keep
+    for x, k in old.items(): [x.data.materials.__setitem__(i, q) for i, q in enumerate(k)]
+def layer(n, tag, out, part=None):
+    """bg | rail | a friend: everybody is on set and throws light and shadow, only n is exposed.
+    part: head | trunk | arm-1 | arm1. views: head turns in degrees, each saved as <out>_<deg>.png with its distance map _z; z=only skips the picture."""
+    import stoop; k = set(bpy.data.objects); stoop.build(); S = set(bpy.data.objects) - k; me = []; hd = []; alone = part and part != 'head'   # limbs travel, so nobody else's shadow may stick to them
+    if alone: S -= set(stoop.FRONT); [bpy.data.objects.remove(o) for o in list(stoop.FRONT)]
+    for w in [n] if alone else O.get('who', 'band,nubi,chuk,bang,yeong,nugu').split(','):
         o = fetch(w, tag if w == n else 'a', SPOT[w])
-        if w == n: me = list(o)
+        if w == n:
+            me = list(o)
+            if part == 'head': [setattr(x, 'visible_camera', False) for x in me if not x.get('head')]; b = fetch(w, 'a', SPOT[w]) if not any(not x.get('head') for x in me) else []; [bpy.data.objects.remove(x) if x.get('head') or x.type == 'CURVES' else setattr(x, 'visible_camera', False) for x in list(b)]; me = [x for x in me if x.get('head')]
+            elif part:   # the head is held up out of the way, so that light reaches the neck
+                hd = [x for x in me if x.get('head')]; me = [x for x in me if not x.get('head')]
+                if not hd: b = list(fetch(w, 'a', SPOT[w])); hd = [x for x in b if x.get('head') and x.type == 'MESH']; [bpy.data.objects.remove(x) for x in b if x not in hd]
+                for x in hd: x.visible_camera = False; x.location.z += .42
+                me = unstitch(me, n, dict(trunk=0).get(part) if part == 'trunk' else int(part[3:]))
         else:
             for x in list(o):
                 if x.type == 'CURVES' or len(x.data.vertices) < 1200: bpy.data.objects.remove(x)
                 else: x.modifiers.clear(); x.visible_camera = False; x.data.materials.clear(); x.data.materials.append(PX.setdefault(w, mat('proxy', TONE[w], rough=.95)))
     px = int(og('px', 1344)); wh = (px, int(px * 9 / 16)); day(CAM['cam'], CAM['look'], CAM['lens'], wh, int(og('spp', 16)), f=og('f', 2.8), turn=og('turn', 2.4)); sc.render.film_transparent = n != 'bg'
-    for o in S: o.visible_camera = (n == 'bg' and o not in stoop.FRONT) or (n == 'rail' and o in stoop.FRONT)
-    sc.render.image_settings.color_mode = 'RGBA'
-    if me: crop([o.matrix_world @ mathutils.Vector(c) if False else mathutils.Vector(c) + o.location for o in me if o.type == 'MESH' or og('hair', 1) for c in o.bound_box], wh)
-    log('set', n); shoot(out)
-if __name__ == '__main__' and sys.argv[1] == 'layer':
-    n, _, t = sys.argv[2].partition(':'); layer(n, t or 'a', sys.argv[3])
+    for o in S: o.visible_camera = not alone and ((n == 'bg' and o not in stoop.FRONT) or (n == 'rail' and o in stoop.FRONT))
+    sc.render.image_settings.color_mode = 'RGBA'; log('set', n, part or '')
+    if not me: shoot(out); return
+    at = mathutils.Vector(Y(V(*SPOT[n])[None])[0]); pv = mathutils.Vector((0, -.05, NECK[n])); cam, f = V(*CAM['cam']), norm(V(*CAM['look']) - V(*CAM['cam'])); dist = (V(*SPOT[n]) + V(0, NECK[n], .05) - cam) @ f
+    for a in ([float(x) for x in O['views'].split(',')] if 'views' in O else [None]):
+        if a is not None:
+            R = mathutils.Matrix.Rotation(np.radians(a), 3, 'Z')
+            for o in me: o.rotation_euler = (0, 0, np.radians(a)); o.location = at + pv - R @ pv
+        bpy.context.view_layer.update(); crop([o.matrix_world @ mathutils.Vector(c) for o in me for c in o.bound_box], wh); q = out if a is None else out.replace('.png', f'_{int(a)}.png')
+        if O.get('z') != 'only' and not (a == 0 and og('skip0', 0)): shoot(q)
+        shootz(q.replace('.png', '_z.png'), dist - 1.8, dist + 1.8)
+if __name__ == '__main__' and sys.argv[1] == 'sign':
+    import stoop; stoop.sign(sys.argv[2]); px = int(og('px', 1500)); day((0, .55, 22), (0, .75, 0), 62, (px, int(px * .56)), int(og('spp', 24)), f=9); sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; shoot(sys.argv[3])
+elif __name__ == '__main__' and sys.argv[1] == 'layer':
+    n, _, t = sys.argv[2].partition(':'); layer(n, t or 'a', sys.argv[3], O.get('part'))
 elif __name__ == '__main__' and sys.argv[1] == 'bake':
-    n, _, t = sys.argv[2].partition(':'); bake(n, t or 'a', **(dict(pose_=POSE[n]) if n in POSE else {}))
+    n, _, t = sys.argv[2].partition(':'); bake(n, t or 'a', **(dict(pose_=('open', 'open')) if O.get('pose') == 'open' else dict(pose_=POSE[n]) if n in POSE else {}))
 elif __name__ == '__main__' and sys.argv[1] == 'steps':
     sc.cycles.debug_use_compact_bvh = True; import stoop; stoop.build(); log('stoop'); O.get('who') != 'none' and group(); px = int(og('px', 1344)); day((.2, 4.35, 17), (.2, 3.72, 0), 47.8, (px, int(px * 9 / 16)), int(og('spp', 24)), f=og('f', 2.8), turn=og('turn', 2.4)); shoot(sys.argv[2])
 elif __name__ == '__main__':
