@@ -73,16 +73,22 @@ const RC = [0]; for (const [i, l] of RECALL.entries()) RC.push(RC[i] + Math.max(
 export class Recall {
   constructor(C) { this.C = C; const st = C.st(); this.t = 0; this.n = -1; this.k = 0; this.f0 = st.fire; this.hand = 0; this.me = false; this.B = C.G().filter(g => g.beast).map(g => ({ g, p: g.o.position.clone(), r: g.o.rotation.y })); C.music.rate = .72; C.music.hit('knock'); }
   update(dt) {
-    const { C } = this, { cam, P, music, me } = C, st = C.st(), t = this.t += dt, u = P.u, n = t < RC[1] ? 0 : t < RC[2] ? 1 : t < RC[3] ? 2 : 3, k = t - RC[n], L = RC[n + 1] - RC[n], q = ss(k / L, 0, 1);
-    if (n != this.n) { this.n = n; C.say(RECALL[n], 0); if (n == 3) { this.home(); music.hit('stop'); C.big('나였다', 3400); } } u.fade.value = n < 3 ? Math.max(1 - k * 1.7, ss(k, L - .45, L)) : Math.max(0, 1 - k * 1.7); u.dof.value = n < 3 ? .8 : Math.max(0, 1 - ss(k, 2.8, 4.4));
+    const { C } = this, { cam, P, music, me } = C, st = C.st(), t = this.t += dt, u = P.u, E = RECALL.length - 1, n = Math.min(E, RC.findLastIndex(a => t >= a)), k = t - RC[n], L = RC[n + 1] - RC[n], q = ss(k / L, 0, 1);
+    if (n != this.n) { this.n = n; C.say(RECALL[n], 0); if (n == 3) this.out(true); if (n == E) { this.home(); music.hit('stop'); C.big('나였다', 3400); } } u.fade.value = n < E ? Math.max(n == 4 ? 0 : 1 - k * 1.7, n == 3 ? 0 : ss(k, L - .45, L)) : Math.max(0, 1 - k * 1.7); u.dof.value = n < E ? .8 : Math.max(0, 1 - ss(k, 2.8, 4.4));
     if (n < 2) { st.fire = n ? .55 : .9; this.B.forEach(({ g }, i) => { g.o.visible = n == 1; g.o.position.set(i ? 1.75 : -1.75, 0, 18.7); g.o.rotation.set(0, Math.PI, 0); }); }
     if (n == 0) { const T = [.7, 1.16, 1.62, 3.0, 3.46, 3.92][this.k]; if (t > T) { this.k++; this.hand = 1; st.mash = 1; st.shake = .34; music.thud(music.ac.currentTime, 1.2, 320); } this.hand *= Math.exp(-dt * .8); st.mash = (st.mash || 0) * Math.exp(-dt * 8); look(cam, .10 * Math.sin(t * 2.1), .96 + .02 * Math.sin(t * 5), 18.3 + .5 * q, .05, 2.2 - .5 * q, 21, .05 * Math.sin(t * 1.3)); u.foc.value = 2; }
     if (n == 1) { this.hand = 0; look(cam, .5 - .8 * q, .92, 14.9 + .9 * q, 0, 1.55, 19, -.03); u.foc.value = 3.8 - .8 * q; }
     if (n == 2) { st.fire = 0; const a = C.G().filter(g => g.mate && !g.dead && !g.mate.dead)[0], p = a ? a.o.position : { x: 0, z: 4 }, l = Math.hypot(p.x, p.z - 2) || 1; look(cam, p.x - p.x / l * 2.7, .95, p.z - (p.z - 2) / l * 2.7, p.x, 1.35 + .1 * q, p.z, .03); u.foc.value = 2.7; }
-    if (n == 3) { me.pitch = near(me.pitch, -.16, dt * 3); u.foc.value = .55 + 3 * ss(k, 2.2, 4.2); }
-    if (t > RC[4]) { u.fade.value = u.dof.value = 0; return true; } return false;
+    // Outside, in the snow, going away from it: they knock so that nobody hears him run.
+    if (n == 3 || n == 4) {
+      const D = C.SET.shut, e = t - RC[3], z = D.z + 1.05 + 1.2 * ss(e, 0, RC[5] - RC[3]); st.fire = 1; u.burn.value = .32; C.SET.dawn.moon(D.z, 44); if ((this.kn = (this.kn ?? .9) - dt) < 0) { this.kn = (this.b = (this.b || 0) + 1) % 3 ? .5 : 1.25; st.pj = 1; music.hit('door'); music.thud(music.ac.currentTime, Math.max(.35, 1.1 - e * .06), 320); }
+      st.pj = (st.pj || 0) * Math.exp(-dt * 8); D.set(1, 3, st.pj); look(cam, .16 * Math.sin(e * 2.6), 1.02 + .05 * Math.abs(Math.sin(e * 2.6)), z, 0, 1.5, D.z, .03 * Math.sin(e * 2.6)); u.foc.value = z - D.z;
+    }
+    if (n == E) { me.pitch = near(me.pitch, -.16, dt * 3); u.foc.value = .55 + 3 * ss(k, 2.2, 4.2); }
+    if (t > RC[E + 1]) { u.fade.value = u.dof.value = 0; return true; } return false;
   }
   next() { if (this.t - RC[this.n] > .8) this.t = Math.max(this.t, RC[this.n + 1] - .4); }
-  home() { if (this.me) return; const { C } = this; this.me = true; this.hand = 0; C.st().fire = this.f0; C.st().mash = 0; C.music.rate = 1; this.B.forEach(({ g, p, r }) => { g.o.visible = true; g.o.position.copy(p); g.o.rotation.set(0, r, 0); g.ft = null; }); }
-  skip() { this.home(); this.n = 3; this.t = RC[4]; this.C.say(RECALL[3], 5000); }
+  out(on) { if (!!this.o == on) return; this.o = on; const { C } = this; for (const g of C.G()) g.o.visible = !on; this.hand = 0; if (!on) { C.SET.shut.o.visible = false; C.SET.dawn.set(0); C.P.u.burn.value = 0; C.st().pj = 0; } }
+  home() { if (this.me) return; const { C } = this; this.out(false); this.me = true; this.hand = 0; C.st().fire = this.f0; C.st().mash = 0; C.music.rate = 1; this.B.forEach(({ g, p, r }) => { g.o.visible = true; g.o.position.copy(p); g.o.rotation.set(0, r, 0); g.ft = null; }); }
+  skip() { this.home(); this.n = RECALL.length - 1; this.t = RC[this.n + 1]; this.C.say(RECALL[this.n], 5000); }
 }
