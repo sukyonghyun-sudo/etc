@@ -23,7 +23,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .mut.on { opacity: 1; }
 /* title */
 #title { position: absolute; inset: 0; display: grid; justify-items: center; align-content: end; padding: 0 20px calc(7vh + var(--sab)); gap: 12px; }
-#sign { position: absolute; left: 50%; top: 0; width: min(800px, 94vw, 104vh); transform: translate(-50%, -13%); transform-origin: 50% -30%; transition: transform .9s cubic-bezier(.6, -.2, .7, .4); filter: drop-shadow(0 26px 30px #0009); }
+#sign { position: absolute; left: 50%; top: 0; width: min(640px, 92vw, 74vh); transform: translate(-50%, -13%); transform-origin: 50% -30%; transition: transform .9s cubic-bezier(.6, -.2, .7, .4); filter: drop-shadow(0 26px 30px #0009); }
 #title.up #sign { transform: translate(-50%, -125%); }
 #title.up .menu { opacity: 0; transition: opacity .2s; }
 .menu { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; width: min(440px, 88vw); }
@@ -49,7 +49,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .row { display: grid; grid-template-columns: 7.2em 1fr; align-items: center; gap: 12px; min-height: 44px; } .row input[type=range] { width: 100%; accent-color: var(--ochre); height: 28px; } .row input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--ochre); }
 @media (min-width: 760px) { #ask { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; } }
 @media (max-width: 620px) { #say { font-size: 18px; } #ask button { font-size: 17px; } #card { padding: 14px 16px; } }
-@media (max-height: 480px) { #title { padding-bottom: 12px; } #sign { width: min(520px, 112vh); } #say { min-height: 1.6em; font-size: 18px; } #ask { grid-template-columns: 1fr 1fr; } #card { padding: 11px 16px 12px; } }
+@media (max-height: 480px) { #title { padding-bottom: 12px; } #sign { width: min(520px, 78vh); } #say { min-height: 1.6em; font-size: 18px; } #ask { grid-template-columns: 1fr 1fr; } #card { padding: 11px 16px 12px; } }
 @media (prefers-reduced-motion: reduce) { #sign, .tag, .mut { transition: none; } #talk.in { animation: none; } }
 </style>
 </head>

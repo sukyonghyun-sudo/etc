@@ -4,6 +4,7 @@
 |---|---|---|
 | 인형 여섯, 계단 골목, 간판 | `tools/street.py`, `tools/stoop.py`로 직접 제작 | 자체 제작 |
 | 게임용 3D 자료 `game/3d` | 위 원본을 `tools/live.py`로 변환 | 자체 제작 (옷감 질감은 Poly Haven CC0 기반) |
+| 스튜디오 `game/3d/studio.json` (카메라, 조명, 마이크, 상자) | `tools/studio.py`로 직접 제작 | 자체 제작. 실제 상표 없음 |
 | 꽃무늬 천 `tex/print_*.webp` | 직접 그림 | 자체 제작 |
 | 천·벽돌·나무 표면, 화분·관목, 하늘 조명 | Poly Haven | CC0 (표기 의무 없음) |
 | 목소리 `game/snd` | Supertonic 3 한국어 음성 합성 후 변조 | OpenRAIL-M. 출시 전에 사용 조건 재확인 |
