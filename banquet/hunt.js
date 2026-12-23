@@ -16,7 +16,7 @@ export const LEVEL = n => n >= 6 ? 2 : n >= 3 ? 1 : 0;
 export function start(C, chase = false) {
   const st = C.st(), lv = LEVEL(st.dead), p = C.X.shadow.position; st.air = 1; st.gasp = 0; C.X.shadow.visible = true;
   st.hunt = { t: 0, lv, dur: [9, 15, 20][lv], x: p.x, z: p.z, y: p.y, h: C.X.shadow.rotation.y, v: 0, mode: 'seek', gx: p.x, gz: p.z, wait: .6, lost: 0, flash: rnd(1.5, 3), word: rnd(2, 4), scrape: .5, stun: 0, seen: 0 };
-  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!(st.tip ??= {}).hunt) { st.tip.hunt = 1; C.say('그가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 ' + (C.touch ? '둥근 버튼을 꾹 눌러 숨을 참아라.' : '스페이스를 눌러 숨을 참아라.'), 7500); }
+  C.music.tense = 1; if (chase) { st.sus = 100; } else if (!(st.tip ??= {}).hunt) { st.tip.hunt = 1; C.say('살인자가 돌아가지 않는다. 기둥 뒤에 숨거나, 굳은 손님들 틈에 꼼짝 말고 서 있어라. 가까이 오면 ' + (C.touch ? '둥근 버튼을 꾹 눌러 숨을 참아라.' : '스페이스를 눌러 숨을 참아라.'), 7500); }
 }
 function goal(C, o) { // somewhere to search: often near the player, never exactly right
   const { me } = C, e = o.lv == 2 ? 3 : 4.4; if (Math.random() < .62) { o.gx = me.x + rnd(-e, e); o.gz = me.z + rnd(-e, e); } else { const c = columns[Math.random() * columns.length | 0]; o.gx = c[0] + rnd(-1.6, 1.6); o.gz = c[1] + rnd(-1.6, 1.6); }
@@ -54,7 +54,7 @@ export function update(C, dt) {
   if (o.mode == 'chase') {
     if (o.seen || !still && d < 5) { o.gx = me.x + (me.vx || 0) * .18; o.gz = me.z + (me.vz || 0) * .18; o.lost = 0; } else o.lost += dt; st.sus = Math.max(st.sus, 60);
     o.wind = Math.max(0, (o.wind || 0) - dt); const D = o.wind ? (o.v = near(o.v, 0, dt * 9), o.h += wrap(to - o.h) * Math.min(1, dt * 7), 9) : walk(C, o, (3.25 + .28 * o.lv + (d > 6 ? .45 : 0)) * (o.y < -.3 ? .52 : 1), dt); st.shake = Math.max(st.shake || 0, .22 * Math.max(0, 1 - d / 5));
-    if (o.lost > 2.3 || D < .5 && !o.seen) { o.mode = 'seek'; o.wait = 1.6; st.sus = 48; music.tense = 1; C.say('그가 당신을 놓쳤다. 움직이지 마라.', 2600); }
+    if (o.lost > 2.3 || D < .5 && !o.seen) { o.mode = 'seek'; o.wait = 1.6; st.sus = 48; music.tense = 1; C.say('살인자가 당신을 놓쳤다. 움직이지 마라.', 2600); }
     if (d < 1.02 && los && !o.wind) grab(C, o);
   } else if (o.stun > 0) { o.stun -= dt; o.v = near(o.v, 0, dt * 6); o.x -= Math.sin(o.h) * dt * 2.6 * Math.max(0, o.stun - 1.9); o.z -= Math.cos(o.h) * dt * 2.6 * Math.max(0, o.stun - 1.9); }
   else {
@@ -77,7 +77,7 @@ function fight(C, dt) {
   me.yaw += wrap(a + Math.PI - me.yaw) * Math.min(1, dt * 11); me.pitch = near(me.pitch, .10 + .05 * Math.sin(f.t * 9), dt * 8); X.kn.position.y = near(X.kn.position.y, 1 + .9 * M.clamp(.35 + press * .75 - u * .8 + .05 * Math.sin(f.t * 21), 0, 1), dt * 8); st.shake = Math.max(st.shake || 0, .16 + .22 * f.k); if (Math.random() < dt * 1.6) st.flash = Math.max(st.flash, .7);
   if (f.n >= f.need) {
     st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.wounds = (st.wounds || 0) + 1; st.gore = Math.max(st.gore, .62); C.HD.bl.value = Math.min(1, C.HD.bl.value + .4); o.mode = 'seek'; o.stun = 4.4; o.wait = 1.8; st.sus = 10; o.dur = Math.min(o.dur, o.t + 7 + 2.5 * o.lv); o.numb = 8; music.tense = 1; music.hit('gore'); music.hit('shove');
-    const E = st.c.evidence.slice(2).filter(e => !st.ev.includes(e[1])), e = E[Math.random() * E.length | 0], [hat] = X.killerId; if (e) { C.learn('ev', e[1]); const m = /가면/.test(e[1]) ? TORN.face : /연미복/.test(e[1]) ? TORN.coat : TORN.hat[hat]; C.say(`뿌리쳤다. ${m}. 살인자의 흔적: ${e[1]}. 달아나라.`, 5200); } else C.say('뿌리쳤다. 달아나라.', 3000);
+    const E = st.c.evidence.slice(2).filter(e => !st.ev.includes(e[1])), e = E[Math.random() * E.length | 0], [hat] = X.killerId; if (e) { C.learn('ev', e[1]); const m = /가면/.test(e[1]) ? TORN.face : / 옷$/.test(e[1]) ? TORN.coat : TORN.hat[hat]; C.say(`뿌리쳤다. ${m}. 살인자의 흔적: ${e[1]}. 달아나라.`, 5200); } else C.say('뿌리쳤다. 달아나라.', 3000);
   } else if (f.t > f.dur && st.c.motive == 1 && !st.spared) { st.spared = 1; st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); st.sus = 0; o.mode = 'seek'; o.stun = 5; o.wait = 9; o.numb = 9; o.dur = o.t + 4.4; music.tense = 0; music.hit('stop'); C.learn('past', SPARE[1]); C.say(SPARE[0], 7000);
   } else if (f.t > f.dur) { st.fight = null; X.grab = false; st.mash = 0; C.big('', 1); C.lose('hunted'); }
 }

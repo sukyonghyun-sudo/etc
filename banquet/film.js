@@ -47,7 +47,7 @@ let HAM; const hammers = B => HAM ??= B.map(b => { const g = new T.Group(), w = 
 
 // The way in: the door that was nailed, the dance that went on, a letter, a hall, a door nailed again, ten faces, and the only one who wanted to speak.
 export function opening(C) {
-  F0 = C; const st = C.st(), g = st.first, { me, X, music, P, cam } = C, u = P.u, B = C.G().filter(q => q.beast), lords = C.G().filter(q => q.lord && !q.beast), H = hammers(B), D = C.SET.shut; g.f0 ??= g.f; g.f = () => [AX, 0, 13.4, 0]; g.o.position.set(AX, 0, 13.4); g.o.rotation.set(0, 0, 0); g.ft = null;
+  F0 = C; const st = C.st(), g = st.first, { me, X, music, P, cam } = C, u = P.u, B = C.G().filter(q => q.beast), lords = C.G().filter(q => q.lord && !q.beast), ten = C.G().filter(q => q.seat), H = hammers(B), D = C.SET.shut; g.f0 ??= g.f; g.f = () => [AX, 0, 13.4, 0]; g.o.position.set(AX, 0, 13.4); g.o.rotation.set(0, 0, 0); g.ft = null;
   const hall = () => lamp(C, 0, 6.6, 13.8, 60), seen = on => C.G().forEach(o => { o.o.visible = on; });
   const die = F => { if (F.dead) return; F.dead = 1; g.f = g.f0; C.die(g, 'head'); };
   const wake = F => { if (F.awake) return; F.awake = 1; die(F); X.shadow.visible = false; X.fig.gore.value = Math.min(X.fig.gore.value, .1); st.black = 0; st.gore = 0; st.speak = null; music.on = true; hall(); music.hit('match'); Object.assign(me, { x: -1.3, z: 17.0 }); me.yaw = Math.atan2(me.x - AX - .3, me.z - 13.4); };
@@ -74,12 +74,12 @@ export function opening(C) {
     { say: O.enter, pov: 1, dof: .25, on() { place('1889년 12월 22일 밤', '스무 해 뒤, 성 아그네스 대성당'); hall(); music.hit('creak'); }, cam(F, q, k) { if (k > 5) unplace(); const z = 19.1 - 3.4 * q; me.sp = 1.1; me.bob = k * 4.4; cam.position.set(.2 * Math.sin(k * .5), 1.62 + .02 * Math.abs(Math.sin(k * 2.2)), z); cam.rotation.set(-.04, .10 * Math.sin(k * .4), 0, 'YXZ'); u.foc.value = 5; }, off() { unplace(); me.sp = 0; me.bob = 0; } },
     { say: O.nail, fov: [60, 40], dof: .7, on(F) { nail = 0; lamp(C, -1.7, 2.9, HZ - 2.5, 19); H.forEach(h => { h.visible = true; }); B.forEach(b => { b.arms(false); b.fist(true, true); b.ft = null; }); hammering(() => F.k); }, cam(F, q, k) { if (cam.aspect < 1) look(cam, -2.7 + .4 * q, 1.7, HZ - 3.3 + .2 * q, -.62, 1.42, HZ - .8, -.02); else look(cam, -2.75 + .7 * q, 1.66, HZ - 2.75 - .1 * q, .15, 1.52, HZ - .8, -.02); u.foc.value = 2.5; const n = Math.floor(blow(0, k) + .27) + Math.floor(blow(1, k) + .27); if (n > nail) { nail = n; st.shake = .16; music.thud(music.ac.currentTime, 1.1, 900); music.hit('door'); } }, off() { st.shake = 0; st.ball = null; H.forEach(h => { h.visible = false; }); B.forEach(b => { b.fist(true, false); b.up = 1; b.low = 0; b.ft = null; }); } },
     { say: O.lords, fov: [70, 42], on() { hall(); }, cam(F, q) { if (cam.aspect < 1) { const e = ss(q, 0, 1); look(cam, .9 - .7 * e, 5.6 - 3.3 * e, 20.0 - 2.6 * e, -.2, .5 + .6 * e, 8.5 - 2.5 * e, .02); } else look(cam, -4.5 + 2.5 * q, 3.4 - 1.2 * q, -9.2 + 2.2 * q, .4, .8, 3, .03); u.foc.value = cam.aspect < 1 ? 7 : 9; } },
-    ...lords.map(faceShot),
+    ...ten.map(faceShot),
     { say: O.adele, fov: [52, 36], on() { lamp(C, AX + 1.5, 2.7, 15.3, 17); st.speak = g; }, cam(F, q) { const e = ss(q, 0, 1); look(cam, AX + .45 - .4 * e, 1.62, 16.1 - 1.0 * e, AX, 1.58, 13.4); u.foc.value = 2.6 - 1.0 * e; } },
     // The music stops, everyone turns to her, and she gets as far as the first word.
     { say: O.name, lead: 1.35, hold: 1, len: 5.1, hard: 1, fov: [52, 36], on() { music.on = false; music.hit('stop'); music.hit('knock'); st.black = 1; st.gaze = o => o != g ? [AX, 13.4] : null; X.shadow.visible = true; X.shadow.position.set(AX + .1, 0, 11.4); X.shadow.rotation.set(0, 0, 0); X.fig.ft = null; X.kn.position.y = 1.2; X.fig.far.value.set(-2, -1); }, off() { st.gaze = null; X.fig.far.value.set(1.25, 2.9); }, cam(F, q, t) {
       look(cam, AX + .05, 1.62, 15.1, AX, 1.60, 13.4); u.foc.value = 1.6; const K = 3.7, s = ss(t, 1.2, 2.8); if (t > 3.1) st.speak = null; X.shadow.position.z = 11.4 + 1.25 * s; X.kn.position.y = 1.2 + .75 * ss(t, 2.5, 3.1) - 1.0 * ss(t, K - .12, K); const L = [1.1, 2.4, K, 4.6]; F.fl ??= 0; if (F.fl < 4 && t > L[F.fl]) { F.fl++; st.flash = 1.1; music.hit('thunder'); if (F.fl == 2) music.hit('shriek'); } if (t > K && !F.dead) { die(F); C.say('', 1); st.gore = .9; st.shake = 1.1; } } },
-    // Who did it, plainly: a man under a cloth, and then ten gentlemen under none.
+    // Who did it, plainly: a cloak with somebody in it, and then ten people without one.
     { say: O.cloth, lead: .5, hard: 1, fov: [54, 38], dof: .5, on(F) { die(F); C.say('', 1); st.black = 1; X.shadow.visible = true; X.kn.position.y = .95; st.flash = 1; music.hit('thunder'); F.fl = 1.6; X.fig.far.value.set(-2, -1); lamp(C, AX - 1.2, 3.4, 8.6, 46); }, off() { X.fig.far.value.set(1.25, 2.9); }, cam(F, q, k, dt) {
       if ((F.fl -= dt) < 0) { F.fl = 1.7; st.flash = 1; music.hit('thunder'); } const e = ss(k, 0, F.s.len); st.gore = Math.max(0, .5 - k * .4); X.shadow.position.set(AX + .1, 0, 12.65 + .25 * e); X.shadow.rotation.y = .1 * Math.sin(k * .8); const E = ss(k, F.s.lead + F.s.R[0] - .4, F.s.len); X.fig.face.getWorldPosition(hv); const hy = hv.y; look(cam, AX + .6 - .35 * e, 1.5 + (hy - 1.5) * E, 15.4 - .5 * e - .95 * E, AX + .1, 1.5 + (hy - 1.46) * E, 12.7, .05 * E); u.foc.value = cam.position.z - 12.8 - .25 * e; } },
     { len: 4.2, hold: 1, hard: 1, open: 1, on() { mark(true); st.gore = 0; music.hit('knock'); }, off() { mark(false); }, cam() { u.fade.value = 1; } },
@@ -130,9 +130,9 @@ export function framed(C) {
   ]);
 }
 
-// Eight are dead and he was never named. The music has stopped; he takes off the linen and asks for one more dance.
+// Eight are dead and the killer was never named. The music has stopped; the linen comes off, and there is one more dance. A gentleman leads the player; a lady is led.
 export function lastWaltz(C) {
-  const st = C.st(), { cam, P, me, music, X } = C, u = P.u, G = C.G(), man = st.killer, you = G.you, cx = 0, cz = -10.9, cp = waltz(() => [cx, cz], 0, 0), R0 = 3.1, live = G.filter(g => !g.dead && !g.beast && g != man), face = v.clone(); let kt = 0, mode = 0, beat = 0, cut = 0; st.dead = Math.max(st.dead, 8);
+  const st = C.st(), { cam, P, me, music, X } = C, u = P.u, G = C.G(), man = st.killer, you = G.you, cx = 0, cz = -10.9, cp = waltz(() => [cx, cz], 0, 0), R0 = 3.1, led = man.lord, live = G.filter(g => !g.dead && !g.beast && g != man), face = v.clone(); let kt = 0, mode = 0, beat = 0, cut = 0; st.dead = Math.max(st.dead, 8);
   X.shadow.visible = false; man.o.visible = true; man.arms(false); if (man.cup) man.cup.visible = false; Object.assign(me, { x: cx, z: cz + .2, yaw: Math.PI, pitch: 0, sp: 0 });
   live.forEach((g, i) => { const a = (i + .5) / live.length * 6.283; g.o.position.set(cx + Math.sin(a) * R0, 0, cz + Math.cos(a) * R0 * .92); g.o.rotation.set(0, a + Math.PI, 0); g.ft = null; g.att = 0; if (g.cup) g.cup.visible = false; });
   const put = (g, a) => { g.o.position.set(a[0], a[1], a[2]); g.o.rotation.set(0, a[3], 0, 'YXZ'); }, tempo = () => kt * .62;
@@ -140,20 +140,20 @@ export function lastWaltz(C) {
   st.ball = (g, dt) => {
     if (g == man) {
       if (mode == 0) { const z = cz + 2.75 - 1.75 * ss(kt, .6, 3.4); g.o.position.set(cx, 0, z); g.o.rotation.set(0, Math.PI, 0); g.pose(kt > 3.6 && kt < 6.4 ? 'bow' : 'idle', st.t, 0, dt); }
-      else { g.hold = 1; g.ahead = d => cp.at(tempo() + d * .62, 0, true); put(g, cp.at(tempo(), 0, true)); if (mode == 2) { g.hold = Math.max(0, 1 - kt * 3); g.arms(true); g.up = ss(kt, .3, 1.2) * (1 - ss(kt, 1.62, 1.74)); g.pose('stab', st.t, 0, dt); } else { g.arms(false); g.pose('waltz', tempo(), mode == 1 ? 0 : null, dt); } }
+      else { g.hold = 1; g.ahead = d => cp.at(tempo() + d * .62, 0, led); put(g, cp.at(tempo(), 0, led)); if (mode == 2) { g.hold = Math.max(0, 1 - kt * 3); g.arms(true); g.up = ss(kt, .3, 1.2) * (1 - ss(kt, 1.62, 1.74)); g.pose('stab', st.t, 0, dt); } else { g.arms(false); g.pose('waltz', tempo(), mode == 1 ? 0 : null, dt); } }
       return g.sh.visible = true;
     }
     if (!live.includes(g)) return false; g.sh.visible = true; g.pose('unison', st.t, 0, dt); return true;
   };
   const step = () => { const b = Math.floor(tempo() / .46); if (b != beat) { beat = b; music.foot('stone', b % 3 ? .35 : .7, 0, 1); if (b % 3 == 0) music.hit('heart'); } };
   const end = () => { st.ball = null; you.o.visible = false; you.led = false; you.behead(false); man.arms(false); man.hold = 0; man.ahead = null; man.ft = null; st.speak = null; };
-  const eye = (k, back) => { kt = k; const a = cp.at(tempo(), 0, false); man.head.getWorldPosition(face); const dx = a[0] - face.x, dz = a[2] - face.z, l = Math.hypot(dx, dz) || 1, D = l + back; look(cam, face.x + dx / l * D, 1.60 + .02 * Math.sin(tempo() / .46 * 2.09), face.z + dz / l * D, face.x, face.y - .06, face.z, .05 * Math.sin(tempo() * 1.1)); u.foc.value = D; me.x = cam.position.x; me.z = cam.position.z; lamp(C, cam.position.x + dz / l * .5, 2.05, cam.position.z - dx / l * .5, 3.2); };
+  const eye = (k, back) => { kt = k; const a = cp.at(tempo(), 0, !led); man.head.getWorldPosition(face); const dx = a[0] - face.x, dz = a[2] - face.z, l = Math.hypot(dx, dz) || 1, D = l + back; look(cam, face.x + dx / l * D, 1.60 + .02 * Math.sin(tempo() / .46 * 2.09), face.z + dz / l * D, face.x, face.y - .06, face.z, .05 * Math.sin(tempo() * 1.1)); u.foc.value = D; me.x = cam.position.x; me.z = cam.position.z; lamp(C, cam.position.x + dz / l * .5, 2.05, cam.position.z - dx / l * .5, 3.2); };
   return new Film(C, [
     { say: WALTZ.ask, pov: 1, fov: [62, 46], dof: .5, on() { mode = 0; music.on = false; music.hit('stop'); st.speak = null; }, cam(F, q, k) { kt = k; man.head.getWorldPosition(face); look(cam, cx, 1.6, cz - .55, face.x, face.y - .22, face.z); u.foc.value = Math.max(.8, face.z - cz + .55); lamp(C, cx + .9, 2.5, cz + .3, 9); } },
     { say: WALTZ.dance, fov: [58, 42], dof: .85, on() { mode = 1; st.speak = man; beat = 0; kt = 0; man.ft = null; man.o.position.set(cx, 0, cz); }, cam(F, q, k) { eye(k, .34); step(); } },
     { hold: 1, len: 2.5, hard: 1, fov: [58, 42], dof: .85, on(F) { mode = 2; kt = 0; cut = 0; st.speak = null; music.hit('stop'); }, cam(F, q, k) { eye(k, .5); if (k > 1.66 && !cut) { cut = 1; st.gore = 1; st.shake = 1.2; st.blood = 1; music.hit('chop'); music.hit('kill'); X.burst(cam.position.x, 1.5, cam.position.z, 200, 2.6); } if (k > 2) u.fade.value = 1; } },
-    { say: WALTZ.after, lead: 1.4, tail: 1, len: 14, hard: 1, open: 1, fov: [60, 44], dof: .6, on() { mode = 3; kt = 0; beat = 0; man.ft = you.ft = null; you.led = true; you.hold = 1; you.o.visible = true; you.behead(true); you.gore.value = 1; st.gore = .3; lamp(C, cx - 1.4, 2.6, cz + 1.9, 13); }, cam(F, q, k, dt) {
-      kt = k; you.ahead = d => cp.at(tempo() + d * .62, 0, false); put(you, cp.at(tempo(), 0, false)); you.pose('waltz', tempo(), null, dt); step(); look(cam, cx + .35, .17, cz + 2.75, cx, .98 + .08 * q, cz, .62 - .1 * q); u.foc.value = 2.7; st.gore = Math.min(st.gore, .3); u.lid.value = Math.max(k < .9 ? 1 - ss(k, .1, .9) : 0, ss(k, 10.6, 13.4)); if (k > 13.6) u.fade.value = 1; }, off: end },
+    { say: WALTZ.after, lead: 1.4, tail: 1, len: 14, hard: 1, open: 1, fov: [60, 44], dof: .6, on() { mode = 3; kt = 0; beat = 0; man.ft = you.ft = null; you.led = led; you.hold = 1; you.o.visible = true; you.behead(true); you.gore.value = 1; st.gore = .3; lamp(C, cx - 1.4, 2.6, cz + 1.9, 13); }, cam(F, q, k, dt) {
+      kt = k; you.ahead = d => cp.at(tempo() + d * .62, 0, !led); put(you, cp.at(tempo(), 0, !led)); you.pose('waltz', tempo(), null, dt); step(); look(cam, cx + .35, .17, cz + 2.75, cx, .98 + .08 * q, cz, .62 - .1 * q); u.foc.value = 2.7; st.gore = Math.min(st.gore, .3); u.lid.value = Math.max(k < .9 ? 1 - ss(k, .1, .9) : 0, ss(k, 10.6, 13.4)); if (k > 13.6) u.fade.value = 1; }, off: end },
   ]);
 }
 

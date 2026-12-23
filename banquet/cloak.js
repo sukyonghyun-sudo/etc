@@ -14,8 +14,8 @@ const fold = (a, y, k) => 1 + k * (.55 * Math.cos(a * 9 + 1.3 + y * .5) + .30 * 
 
 export function cloakGeometry(J, ix) {
   const P = [], I = [], W = [], S = [], put = (p, w, s = [0, 0, 0]) => { P.push(...p); const q = w.filter(e => e[1] > .004).sort((a, b) => b[1] - a[1]).slice(0, 4), t = q.reduce((v, e) => v + e[1], 0); while (q.length < 4) q.push(['pe', 0]); W.push(q.map(e => [ix(e[0]), e[1] / t])); S.push(...s); return P.length / 3 - 1; };
-  // A tube of rings: `at(j, a)` gives a point and its bones.
-  const tube = (rows, n, at) => { const o = P.length / 3; for (let j = 0; j <= rows; j++) for (let i = 0; i < n; i++) put(...at(j / rows, i / n * TAU)); for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = o + j * n + i, b = o + j * n + (i + 1) % n, c = a + n, d = b + n; I.push(a, c, b, b, c, d); } };
+  // A tube of rings: `at(j, a)` gives a point and its bones; `flip` for rings that run the other way round, so the outside stays the outside.
+  const tube = (rows, n, at, flip) => { const o = P.length / 3; for (let j = 0; j <= rows; j++) for (let i = 0; i < n; i++) put(...at(j / rows, i / n * TAU)); for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = o + j * n + i, b = o + j * n + (i + 1) % n, c = a + n, d = b + n; flip ? I.push(a, b, c, b, d, c) : I.push(a, c, b, b, c, d); } };
   const oval = ([w, f, b], a, e) => { const s = Math.sin(a), c = Math.cos(a), k = Math.pow(Math.pow(Math.abs(s), e) + Math.pow(Math.abs(c), e), -1 / e); return [s * k * w, .012 + c * k * (c > 0 ? f - .012 : .012 - b)]; };
   tube(34, 108, (t, a) => {
     const y = 1.60 - 1.57 * Math.pow(t, .92), [x, z] = oval(GOWN(y), a, 2.35 - .35 * ss(1.3 - y, 0, .5)), k = fold(a, y, .085 * Math.pow(ss(1.45 - y, 0, 1.45), 1.3)), X = x * k, Z = z * k;
@@ -34,7 +34,7 @@ export function cloakGeometry(J, ix) {
       const up = t < .42, u = up ? t / .42 : (t - .42) / .58, m = ss(t, .30, .56), d = dir[0].clone().lerp(dir[1], m).normalize(), c = up ? A.clone().lerp(E, u) : E.clone().addScaledVector(dir[1], u * end), r = (up ? .040 + .066 * ss(u, 0, .30) - .018 * ss(u, .3, 1) : .088 + .062 * u * u) * fold(a, t, .05 + .05 * t), p = ring(c, d, r, a, up ? 0 : .30 * u), e = ss(t, .33, .51), w = up ? ss(u, .0, .35) : 1;
       let q = [0, 0, 0]; if (!up) { const v = E.clone().addScaledVector(dir[1], .05 + u * end * .16 - .10 * u * u), h = ring(v, dir[1], .092 + .052 * u, a, 0); q = [h.x - p.x, h.y - p.y, h.z - p.z]; }
       return [[p.x, p.y, p.z], [[s + 's', (1 - w) * .6], ['sp', (1 - w) * .4], [s + 'u', w * (1 - e)], [s + 'f', w * e]], q];
-    });
+    }, 1);
   }
   // The hood: rings from a soft point behind the crown forward over the brow, open at the face.
   const C = [0, 1.752, .046], HN = 56, HR = 24;
@@ -42,7 +42,7 @@ export function cloakGeometry(J, ix) {
     const c = Math.cos(a), s = Math.sin(a), th = Math.min(1, t / .56) * Math.PI / 2, f = Math.max(0, (t - .56) / .44), r = Math.sin(th) * (1 - .10 * f * f), z0 = -.178 * Math.cos(th), rim = .035 + .125 * ss(s, -.85, .55), up = s > 0 ? .182 : .215;
     let x = c * r * .150, y = s * r * up, z = z0 + f * rim; const pt = Math.exp(-((t - .30) ** 2) / .020) * Math.max(0, s) ** 2; y += .034 * pt - .016 * f * f * Math.max(0, s); z -= .030 * pt; x *= 1 + .10 * ss(-s, .1, .9) + .012 * Math.cos(a * 11 + 1) * r; // a little wider where it lies on the shoulders
     const Y = C[1] + y, w = ss(Y, 1.565, 1.70); return [[C[0] + x, Y, C[2] + z], [['hd', w], ['sp', 1 - w]]];
-  });
+  }, 1);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aSl', new T.Float32BufferAttribute(S, 3)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(W.flatMap(w => w.map(e => e[0])), 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(W.flatMap(w => w.map(e => e[1])), 4)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 // Black wool, dull, soaked at the hem. `up`: how far each sleeve has slid (left, right); `U` carries the sway and the blood.

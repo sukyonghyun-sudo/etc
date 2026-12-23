@@ -136,7 +136,7 @@ export class Shade extends Guest {
 // Turns a finished material into a silhouette between two distances from the eye.
 function shadowed(m, far, rim) {
   if (!m.onBeforeCompile || m.userData.shadowed) return; m.userData.shadowed = 1; const f = m.onBeforeCompile, k = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => (k?.() ?? '') + 'shadowed';
-  m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uFar = far; sh.uniforms.uRim = rim; sh.fragmentShader = 'uniform vec2 uFar;uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{float q=smoothstep(uFar.x,uFar.y,length(vViewPosition)),e;vec3 sn=normalize(vNormal)*faceDirection;e=max(0.,dot(sn,normalize(vec3(-.42,.62,-.66))));outgoingLight=mix(outgoingLight,min(outgoingLight*.035,vec3(.02))+uRim*(e*e*3.+.05*pow(1.-abs(dot(sn,normalize(vViewPosition))),3.)),q);}
+  m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); sh.uniforms.uFar = far; sh.uniforms.uRim = rim; sh.fragmentShader = 'uniform vec2 uFar;uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{float q=smoothstep(uFar.x,uFar.y,length(vViewPosition)),e;vec3 sn=normalize(vNormal)*faceDirection;e=max(0.,dot(sn,normalize(vec3(-.42,.62,-.66))));outgoingLight=mix(outgoingLight,min(outgoingLight*.035,vec3(.02))+uRim*(e*e*3.+.05*pow(1.-abs(dot(sn,normalize(vViewPosition))),3.))*(gl_FrontFacing?1.:.16),q);}
 #include <opaque_fragment>`); };
 }
 // Jewels. On a bare neck they lie on the skin; over a high collar, on the cloth. `r(a, y)`: how far out the skin is; `f(x, y)`: how far forward the cloth.

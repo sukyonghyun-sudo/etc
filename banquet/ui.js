@@ -1,6 +1,6 @@
 // Everything flat: the prompt, the goal, the notebook, the pause sheet, settings, endings, and the portraits in the notebook.
 import * as T from 'three';
-import { FOLK, END, TAGS, SIGNS, THINGS, SOULS } from './story.js';
+import { FOLK, END, TAGS, SIGNS, WHY, THINGS, SOULS } from './story.js';
 import { HAT, FACE, COAT, HAND, SCENT, josa } from './case.js';
 
 export const $ = i => document.getElementById(i);
@@ -27,15 +27,15 @@ const SK = '<svg viewBox="0 0 32 38"><path d="M16 2C6 2 2 9 3 17c.4 4 3 5 4 8l1 
 export function skulls(n) { const g = $('got'); g.innerHTML = SK.repeat(5); for (let i = 0; i < n; i++) g.children[i].classList.add('y'); }
 
 // Which stories cannot both be true, among those already heard?
-export function clash(st, G) { const out = {}; for (const g of G) { const c = g.lord && !g.beast && st.claims[g.i] ? st.c.P[g.i].claim : null; if (c != null && st.claims[c] && st.c.P[c].claim != g.i) out[g.i] = c; } return out; }
+export function clash(st, G) { const out = {}; for (const g of G) { const c = g.seat && st.claims[g.i] ? st.c.P[g.i].claim : null; if (c != null && st.claims[c] && st.c.P[c].claim != g.i) out[g.i] = c; } return out; }
 
 // What to do next, in one line, with an arrow when it is a place.
 export function goal(st, G) {
-  const body = G.filter(g => g.dead && !g.seen && g.dt > 2)[0], lords = G.filter(g => g.lord && !g.beast), men = lords.filter(g => !g.dead), told = lords.filter(g => st.claims[g.i]).length;
+  const body = G.filter(g => g.dead && !g.seen && g.dt > 2)[0], lords = G.filter(g => g.seat), men = lords.filter(g => !g.dead), told = lords.filter(g => st.claims[g.i]).length;
   if (st.dead > 6) return { t: '음악이 멈추기 전에 살인자를 고발한다' };
   if (body) return { t: `${body.name}의 시신을 살핀다`, at: body.fx.pool.position };
-  if (Object.keys(clash(st, G)).length) return { t: st.ev.length < 2 ? '시신을 더 살펴 살인자의 모습을 알아낸다' : '거짓말한 신사 가운데 흔적과 맞는 사람을 고발한다' };
-  if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `신사들에게 알리바이를 묻는다 (${told}/${lords.length})` };
+  if (Object.keys(clash(st, G)).length) return { t: st.ev.length < 2 ? '시신을 더 살펴 살인자의 모습을 알아낸다' : '거짓말한 사람 가운데 흔적과 맞는 사람을 고발한다' };
+  if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `용의자에게 알리바이를 묻는다 (${told}/${lords.length})` };
   if (st.got < 5) return { t: `입에 쪽지를 문 해골을 찾는다 (${st.got}/5)` };
   return { t: '수첩을 펴고 살인자를 가려낸다' };
 }
@@ -50,7 +50,7 @@ export const refresh = () => { gt = ''; gN = 0; };
 
 // The notebook
 const TABS = [['sus', '용의자'], ['ev', '흔적'], ['hear', '들은 말'], ['doc', '문서']]; let tab = 'sus', seen = {};
-const facts = st => { const no = {}; for (const w of st.ws) { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w); if (m) { const s = { 머리: '', 가면: ' 가면', 옷: ' 연미복' }[m[1]]; no[m[2] + s] = no[m[3] + s] = 1; } } return { yes: st.ev, no, dance: st.ws.includes('춤추는 자') ? 1 : st.ws.includes('춤추지 않는 자') ? 0 : null }; };
+const facts = st => { const no = {}; for (const w of st.ws) { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w); if (m) { const s = { 머리: '', 가면: ' 가면', 옷: ' 옷' }[m[1]]; no[m[2] + s] = no[m[3] + s] = 1; } } return { yes: st.ev, no, dance: st.ws.includes('춤추는 사람') ? 1 : st.ws.includes('춤추지 않는 사람') ? 0 : null }; };
 const SW = { face: ['#efe8da', '#2b2730', '#cf9d3e', '#b01c25'], coat: ['#3a5fd6', '#bb1b2a', '#3c9149', '#8240c4', '#a19d95'] };
 const count = st => ({ sus: 0, ev: st.ev.length + st.ws.length, hear: st.hear.length, doc: st.docs.length + st.past.length });
 export function unread(st) { const c = count(st), s = st.read || {}; $('nb').classList.toggle('new', Object.keys(c).some(k => c[k] > (s[k] || 0))); }
@@ -60,32 +60,33 @@ export function book(st, G, t = tab) {
   P.textContent = ''; P.dataset.t = t; ({ sus, ev, hear, doc })[t](P, st, G); P.scrollTop = top; $('book').classList.remove('off');
 }
 const none = t => el('p', 'no', t), list = L => { const u = el('ul', 'li'); for (const t of L) { const m = /^([^:.]{2,12}?)(?:: |의 말\. )(.+)$/s.exec(t); u.append(m ? el('li', '', el('b', '', m[1]), document.createTextNode(' ' + m[2])) : el('li', '', t)); } return u; };
-// The case against one man, in sentences: his alibi, and each trace of the killer held against him.
+// The case against one suspect, in sentences: the alibi, and each trace of the killer held against it.
 export function proof(st, G, g) {
   const F = facts(st), q = st.c.P[g.i], [h, f, c] = g.id, bad = clash(st, G)[g.i], nm = i => G[i].name, who = q.claim, aid = OPT.aid, O = el('div', 'proof'), row = (k, cls, t) => O.append(el('p', aid ? cls : '', el('b', '', k), el('span', '', t)));
   if (!st.claims[g.i]) row('알리바이', '', '아직 묻지 않았다.'); else if (who == null) row('알리바이', '', '혼자 있었다고 한다. 본 사람은 따로 찾아야 한다.');
-  else if (bad != null) row('알리바이', 'y', `거짓말이다. ${josa(nm(who), '은', '는')} 그와 함께 있지 않았다고 한다.`); else if (st.claims[who]) row('알리바이', 'n', `${josa(nm(who), '과', '와')} 함께 있었다. 두 사람의 말이 맞는다.`); else row('알리바이', '', `${josa(nm(who), '과', '와')} 함께 있었다고 한다. ${nm(who)}에게는 아직 묻지 않았다.`);
-  if (st.hear.some(t => t.includes(josa(g.name, '은', '는') + ' 커튼 뒤에'))) row('증언', 'n', '한 부인이 그와 커튼 뒤에 함께 있었다고 한다.');
-  const T = [HAT[h], FACE[f] + ' 가면', COAT[c] + ' 연미복', HAND[q.hand] + '잡이', SCENT[q.scent] + ' 냄새'], hit = st.ev.filter(e => T.includes(e)), miss = st.ev.filter(e => !T.includes(e)), no = T.filter(t => F.no[t]); if (F.dance != null) (!!F.dance == !!g.dancing ? hit : miss).push(F.dance ? '춤추는 자' : '춤추지 않는 자');
+  else if (bad != null) row('알리바이', 'y', `거짓말이다. ${josa(nm(who), '은', '는')} 함께 있지 않았다고 한다.`); else if (st.claims[who]) row('알리바이', 'n', `${josa(nm(who), '과', '와')} 함께 있었다. 두 사람의 말이 맞는다.`); else row('알리바이', '', `${josa(nm(who), '과', '와')} 함께 있었다고 한다. ${nm(who)}에게는 아직 묻지 않았다.`);
+  if (st.hear.some(t => t.includes(josa(g.name, '은', '는') + ' 커튼 뒤에'))) row('증언', 'n', `${josa(nm(st.c.mistress), '이', '가')} 커튼 뒤에 함께 있었다고 한다.`);
+  const T = [HAT[h], FACE[f] + ' 가면', COAT[c] + ' 옷', HAND[q.hand] + '잡이', SCENT[q.scent] + ' 냄새'], hit = st.ev.filter(e => T.includes(e)), miss = st.ev.filter(e => !T.includes(e)), no = T.filter(t => F.no[t]); if (F.dance != null) (!!F.dance == !!g.dancing ? hit : miss).push(F.dance ? '춤추는 사람' : '춤추지 않는 사람');
   if (!hit.length && !miss.length && !no.length) row('흔적', '', '살인자의 흔적을 아직 찾지 못했다.'); if (hit.length) row('맞는 흔적', 'y', hit.join(', ')); if (miss.length || no.length) row('다른 흔적', 'n', [...miss, ...no.map(t => t + ' 아님')].join(', ')); return O;
 }
 function sus(P, st, G) {
-  const F = facts(st), aid = OPT.aid, bad = clash(st, G), nm = i => G[i].name; const tips = el('div', 'tips'); for (const e of st.ev) tips.append(el('span', '', e)); if (F.dance != null) tips.append(el('span', '', F.dance ? '춤추는 자' : '춤추지 않는 자')); for (const k in F.no) tips.append(el('span', 'n', k + ' 아님'));
-  P.append(el('h3', '', '살인자에 대해 아는 것'), tips.childNodes.length ? tips : none('아직 없다. 시신을 살피고, 쪽지를 문 해골을 찾는다.'), el('h3', '', '신사 열 사람'), el('p', 'no', '살인자는 이 가운데 단 한 명이다. 누르면 의심, 한 번 더 누르면 제외로 표시한다.')); P.lastChild.style.margin = '-.3rem 0 .7rem';
-  const box = el('div', 'sus'); P.append(box); for (const g of G.filter(g => g.lord && !g.beast)) {
+  const F = facts(st), aid = OPT.aid, bad = clash(st, G), nm = i => G[i].name; const tips = el('div', 'tips'); for (const e of st.ev) tips.append(el('span', '', e)); if (F.dance != null) tips.append(el('span', '', F.dance ? '춤추는 사람' : '춤추지 않는 사람')); for (const k in F.no) tips.append(el('span', 'n', k + ' 아님'));
+  P.append(el('h3', '', '살인자에 대해 아는 것'), tips.childNodes.length ? tips : none('아직 없다. 시신을 살피고, 쪽지를 문 해골을 찾는다.'), el('h3', '', '용의자 열 사람'), el('p', 'no', '아델 부인의 좌석표에 적힌 사람들이다. 살인자는 이 가운데 단 한 명이다. 누르면 의심, 한 번 더 누르면 제외로 표시한다.')); P.lastChild.style.margin = '-.3rem 0 .7rem';
+  const box = el('div', 'sus'); P.append(box); for (const g of G.filter(g => g.seat)) {
     const [h, f, c] = g.id, q = st.c.P[g.i], m = st.mark[g.i] || 0, k = st.know[g.i], b = el('button', g.dead ? 'rip' : m ? 'm' + m : ''), tr = el('div', 'tr'), cls = (v, test) => !aid || g.dead ? '' : test === true ? 'y' : test === false || F.no[v] ? 'n' : '';
-    const has = (v, R) => { const hit = F.yes.find(e => R.includes(e)); return hit == null ? null : hit == v; }, chip = (v, col, t) => { const s = el('span', cls(v, t)); if (col) { const i = el('i'); i.style.background = col; s.append(i); } s.append(v); return s; };
-    tr.append(chip(HAT[h], '', has(HAT[h], Object.values(HAT))), chip(FACE[f] + ' 가면', SW.face[f], has(FACE[f] + ' 가면', FACE.map(x => x + ' 가면'))), chip(COAT[c] + ' 연미복', SW.coat[c], has(COAT[c] + ' 연미복', COAT.map(x => x + ' 연미복'))), chip(g.dancing ? '춤춘다' : '춤추지 않는다', '', F.dance == null ? null : !!F.dance == !!g.dancing));
+    const has = (v, R) => { const hit = F.yes.find(e => R.includes(e)); return hit == null ? null : hit == v; }, chip = (v, col, t, key = v) => { const s = el('span', cls(key, t)); if (col) { const i = el('i'); i.style.background = col; s.append(i); } s.append(v); return s; };
+    tr.append(chip(HAT[h], '', has(HAT[h], Object.values(HAT))), chip(FACE[f] + ' 가면', SW.face[f], has(FACE[f] + ' 가면', FACE.map(x => x + ' 가면'))), chip(COAT[c] + (g.lord ? ' 연미복' : ' 드레스'), SW.coat[c], has(COAT[c] + ' 옷', COAT.map(x => x + ' 옷')), COAT[c] + ' 옷'), chip(g.dancing ? '춤춘다' : '춤추지 않는다', '', F.dance == null ? null : !!F.dance == !!g.dancing));
     if (k) tr.append(chip(HAND[q.hand] + '잡이', '', has(HAND[q.hand] + '잡이', HAND.map(x => x + '잡이'))), chip(SCENT[q.scent] + ' 냄새', '', has(SCENT[q.scent] + ' 냄새', SCENT.map(x => x + ' 냄새'))));
     const al = el('p', bad[g.i] != null ? 'bad' : '', !st.claims[g.i] ? '알리바이를 아직 묻지 않았다' : q.claim == null ? '혼자 있었다고 한다' : josa(nm(q.claim), '과', '와') + ' 함께 있었다고 한다' + (bad[g.i] != null ? `. ${josa(nm(bad[g.i]), '은', '는')} 부인한다` : ''));
     b.append(g.pic || document.createElement('canvas'), el('b', '', g.name), el('p', 'ro', FOLK[g.name].role), tr, al); if (!k && !g.dead) b.append(el('p', '', '손과 냄새는 말을 걸어 보아야 안다')); if (g.dead || m) b.append(el('span', 'st', g.dead ? '사망' : m == 1 ? '의심' : '제외'));
     if (!g.dead) b.onclick = () => { st.mark[g.i] = (m + 1) % 3; C.music.hit('paper'); book(st, G); }; box.append(b);
   }
+  P.append(el('h3', '', '증인'), el('p', 'no', G.filter(g => !g.seat && !g.beast && g != st.first).map(g => g.name + (g.dead ? ' (사망)' : '')).join(', ') + '. 좌석표에 이름이 없으니 살인자가 아니고, 거짓말도 하지 않는다.'));
   if (st.phase == 'dance' && st.left > 10 && st.dead < 7 && !G.some(g => g.dead && !g.seen)) { const b = el('button', 'snuff', el('b', '', '촛불을 불어 끈다'), el('span', '', '오늘 밤 더 알아볼 것이 없을 때, 기다리지 않고 음악을 멈춘다')); b.onclick = C.snuff; P.append(b); }
 }
-function ev(P, st) { P.append(el('h3', '', '시신이 남긴 흔적'), st.ev.length ? list(st.ev.map(e => '살인자는 ' + (/잡이|가면|연미복/.test(e) ? (/잡이/.test(e) ? e + '다' : e.replace(/ (가면|연미복)$/, ' $1을 ') + (/가면/.test(e) ? '썼다' : '입었다')) : /냄새/.test(e) ? e.replace(' 냄새', ' 냄새가 난다') : e == '맨머리' ? '모자를 쓰지 않은 맨머리다' : e == '긴 머리' ? '머리가 길다' : josa(e, '을', '를') + ' 썼다'))) : none('시신을 살피면 살인자의 흔적이 하나씩 적힌다.'), el('h3', '', `해골이 문 쪽지 (${st.ws.length}/5)`), st.ws.length ? list(st.ws.map(w => { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w), s = m && { 머리: '', 가면: ' 가면', 옷: ' 연미복' }[m[1]]; return m ? `그의 ${josa(m[1], '은', '는')} ${josa(m[2] + s, '도', '도')} ${m[3] + s}도 아니다` : /^춤/.test(w) ? `살인자는 ${w}다` : w == '거짓말쟁이는 둘. 사랑과 피' ? '거짓말하는 신사는 둘이다. 하나는 사랑 때문에, 하나는 피 때문에' : w; })) : none('성당 곳곳에 입에 쪽지를 문 해골이 다섯 개 있다.')); }
-function hear(P, st) { P.append(el('h3', '', '오늘 밤에 대해 들은 말'), st.hear.length ? list(st.hear) : none('손님에게 말을 걸면 들은 말이 여기 적힌다. 거짓말하는 신사는 언제나 있다.')); }
-function doc(P, st) { P.append(el('h3', '', '모은 문서')); if (!st.docs.length) P.append(none('시신이 쥐고 있던 종이가 여기 모인다. 네 장 이상 읽으면 마지막 선택이 달라진다.')); for (const [t, d] of st.docs) P.append(el('details', '', el('summary', '', t), el('p', '', d))); if (st.bodies) P.append(el('h3', '', '손목에 묶인 이름표'), list(TAGS.slice(0, st.bodies))); if (st.bodies > 1) P.append(el('h3', '', '살인자가 시신마다 남긴 것'), list(SIGNS[st.c.motive].slice(0, st.bodies - 1)));
+function ev(P, st) { P.append(el('h3', '', '시신이 남긴 흔적'), st.ev.length ? list(st.ev.map(e => '살인자는 ' + (/잡이|가면|옷/.test(e) ? (/잡이/.test(e) ? e + '다' : e.replace(/ (가면|옷)$/, ' $1을 ') + (/가면/.test(e) ? '썼다' : '입었다')) : /냄새/.test(e) ? e.replace(' 냄새', ' 냄새가 난다') : e == '짧은 머리' ? '모자를 쓰지 않고 머리가 짧다' : e == '긴 머리' ? '머리가 길다' : e == '올린 머리' ? '머리를 틀어 올렸다' : josa(e, '을', '를') + ' 썼다'))) : none('시신을 살피면 살인자의 흔적이 하나씩 적힌다.'), el('h3', '', `해골이 문 쪽지 (${st.ws.length}/5)`), st.ws.length ? list(st.ws.map(w => { const m = /^(머리|가면|옷): (.+), (.+) 아님$/.exec(w), s = m && { 머리: '', 가면: ' 가면', 옷: ' 옷' }[m[1]]; return m ? `살인자의 ${josa(m[1], '은', '는')} ${josa(m[2] + s, '도', '도')} ${m[3] + s}도 아니다` : /^춤/.test(w) ? `살인자는 ${w}다` : w == '거짓말쟁이는 둘. 사랑과 피' ? '식탁에 앉은 열 사람 가운데 거짓말하는 사람은 둘이다. 하나는 사랑 때문에, 하나는 피 때문에' : w; })) : none('성당 곳곳에 입에 쪽지를 문 해골이 다섯 개 있다.')); }
+function hear(P, st) { P.append(el('h3', '', '오늘 밤에 대해 들은 말'), st.hear.length ? list(st.hear) : none('손님에게 말을 걸면 들은 말이 여기 적힌다. 용의자 가운데 둘은 거짓말을 한다.')); }
+function doc(P, st) { P.append(el('h3', '', '모은 문서')); if (!st.docs.length) P.append(none('시신이 쥐고 있던 종이가 여기 모인다. 네 장 이상 읽으면 마지막 선택이 달라진다.')); for (const [t, d] of st.docs) P.append(el('details', '', el('summary', '', t), el('p', '', d))); if (st.bodies) P.append(el('h3', '', '손목에 묶인 이름표'), list(TAGS.slice(0, st.bodies))); if (st.bodies > 1) P.append(el('h3', '', '살인자가 시신마다 남긴 것'), list(SIGNS[st.c.motive].slice(0, st.bodies - 1))); if (st.bodies > 2) P.append(el('h3', '', '왜 죽이는가'), el('p', '', WHY[st.c.motive]));
   if (st.seen.length) { P.append(el('h3', '', `성당에서 본 것 (${st.seen.length}/${Object.keys(THINGS).length + SOULS.length})`)); for (const k of st.seen) { const s = k.startsWith('soul') && SOULS[+k[4]], [t, d] = s ? [s[0] + '의 초상화', `${s[0]}, ${s[1]}`] : THINGS[k]; P.append(el('details', '', el('summary', '', t), el('p', '', d.replace('\n', ' ')))); } }
   P.append(el('h3', '', '스무 해 전 그 밤'), st.past.length ? list(st.past) : none('손님들에게 그 밤에 대해 물으면 여기 적힌다.')); }
 
@@ -97,7 +98,7 @@ export function resume() { $('menu').classList.add('off'); back = null; C.music.
 function sheet(p, from) {
   const M = $('menu'), I = M.firstElementChild, btn = (t, f, c = '') => { const b = el('button', c, t); b.onclick = f; return b; }; if (from) back = from; C.music.duck(back ? .35 : 1); const up = () => back ? sheet('main') : M.classList.add('off'); I.textContent = ''; I.className = 'in'; M.scrollTop = 0; M.classList.remove('off');
   if (p == 'main') I.classList.add('main'), I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다. 어둠 속에서 죽으면 그때로 돌아갈 수 있다.'));
-  if (p == 'how') { const d = el('dl', 'how'); for (const [a, b] of HOW()) d.append(el('dt', '', a), el('dd', '', b)); I.classList.add('wide'); I.append(el('h2', '', '하는 법'), d, el('h3', '', '밤은 이렇게 흐른다'), el('p', '', '음악이 흐르는 동안 시신을 살피고, 손님에게 묻고, 쪽지를 문 해골을 찾는다. 초가 다 타면 음악이 멈추고 불이 꺼진다. 그때는 움직이지 않는다.'), el('h3', '', '살인자를 찾으려면'), el('p', '', '신사 열 사람 가운데 단 한 명이다. 시신과 해골이 그의 모습을 알려 준다. 서로 함께 있었다는 말이 어긋나는 신사가 거짓말쟁이인데, 하나는 사랑 때문에, 하나는 피 때문에 거짓말한다. 고발하기 전에 그의 알리바이와 흔적이 한 화면에 펼쳐진다. 세 번 틀리면 칼은 당신에게 향한다.'), btn('돌아간다', up)); }
+  if (p == 'how') { const d = el('dl', 'how'); for (const [a, b] of HOW()) d.append(el('dt', '', a), el('dd', '', b)); I.classList.add('wide'); I.append(el('h2', '', '하는 법'), d, el('h3', '', '밤은 이렇게 흐른다'), el('p', '', '음악이 흐르는 동안 시신을 살피고, 손님에게 묻고, 쪽지를 문 해골을 찾는다. 초가 다 타면 음악이 멈추고 불이 꺼진다. 그때는 움직이지 않는다.'), el('h3', '', '살인자를 찾으려면'), el('p', '', '좌석표에 적힌 열 사람 가운데 단 한 명이다. 신사 여섯, 부인 넷이고, 밤마다 바뀐다. 시신과 해골이 살인자의 모습을 알려 준다. 서로 함께 있었다는 말이 어긋나는 사람이 거짓말쟁이인데, 하나는 사랑 때문에, 하나는 피 때문에 거짓말한다. 나머지 손님은 증인이고 거짓말하지 않는다. 고발하기 전에 그 사람의 알리바이와 흔적이 한 화면에 펼쳐진다. 세 번 틀리면 칼은 당신에게 향한다.'), btn('돌아간다', up)); }
   if (p == 'cred') { I.classList.add('wide'); const a = el('a', '', '원본 링크와 사용 허락'); a.href = 'CREDITS.md'; a.target = '_blank'; I.append(el('h2', '', '만든 이들'), el('p', '', '사람과 정장: MakeHuman (CC0)'), el('p', '', '드레스, 조각상, 촛대, 등불(CC BY 4.0, 채색과 형태 수정): persnip, Santa Cruz Museum of Art and History, A9908244, thebest6337.business, robint1, mana5677, OpusPoly, apariciosilva3D'), el('p', '', '왕좌의 조각상: Smithsonian (CC0)'), el('p', '', '석재와 목재: Poly Haven (CC0)'), el('p', '', '악기 녹음(CC BY 3.0, 편집): tonejs-instruments'), el('p', '', '효과음: OpenGameArt (CC0)'), el('p', '', '글꼴(SIL OFL 1.1): Noto Serif KR'), a, btn('돌아간다', up)); }
   if (p == 'end') { I.classList.add('two'); const got = store.get('ends') || {}, box = el('div', 'ends'), N = { dawn: '살인자를 고발하고, 문을 연다', ash: '살인자를 고발하고, 문을 닫는다', half: '진실을 다 읽지 못한 채 고발한다', hunted: '어둠 속에서 붙잡힌다', mob: '세 번 잘못 고발한다', late: '끝까지 고발하지 못한다' }; for (const k in N) box.append(el('div', got[k] ? '' : 'no', el('b', '', got[k] ? END[k][0] : '아직 보지 못한 결말'), N[k])); I.append(el('h2', '', `결말 ${Object.keys(got).length}/6`), box, btn('돌아간다', up)); }
   if (p == 'set') { I.classList.add('two');
@@ -116,7 +117,7 @@ export function finish(k, title, text, truth, stat, again) {
 // Bust portraits, taken once in the hall by the light of one candle.
 export function portraits(r, S, G, light) {
   const W = 184, H = 268, rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 }), cam = new T.PerspectiveCamera(27, W / H, .1, 40), px = new Uint16Array(W * H * 4), v = new T.Vector3(), f = new T.Vector3(), q = new T.Quaternion(), vis = G.map(g => g.o.visible), L0 = light.position.clone(), I0 = light.intensity, h2 = T.DataUtils.fromHalfFloat, tone = x => { x = Math.max(0, x) * 1.15; x = Math.min(1, x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14)); return Math.pow(x, 1 / 2.2) * 255; };
-  for (const g of G) if (g.lord && !g.beast) {
+  for (const g of G) if (g.id && !g.beast) {
     G.forEach(o => { o.o.visible = o == g; }); g.o.updateMatrixWorld(true); g.head.getWorldPosition(v); g.head.getWorldQuaternion(q); f.set(0, 0, 1).applyQuaternion(q); f.y = 0; f.normalize(); const a = g.i % 2 ? .38 : -.38, x = f.x * Math.cos(a) + f.z * Math.sin(a), z = f.z * Math.cos(a) - f.x * Math.sin(a);
     cam.position.set(v.x + x * 1.55, v.y + .03, v.z + z * 1.55); cam.lookAt(v.x, v.y - .045, v.z); light.position.set(v.x + f.x * .9 + (a > 0 ? -1 : 1) * f.z * .75, v.y + .42, v.z + f.z * .9 - (a > 0 ? -1 : 1) * f.x * .75); light.intensity = 2.1; g.mask.fx.gaze.value.set(a * .9, 0); g.fc.live(0);
     r.setRenderTarget(rt); r.render(S, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, px); const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), D = x2.createImageData(W, H); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const s = ((H - 1 - y) * W + i) * 4, d = (y * W + i) * 4; for (let k = 0; k < 3; k++) D.data[d + k] = tone(h2(px[s + k])); D.data[d + 3] = 255; } x2.putImageData(D, 0, 0); g.pic = c;
