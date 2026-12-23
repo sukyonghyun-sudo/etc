@@ -155,3 +155,6 @@ details{background:#141015;border:1px solid #352c32;margin-bottom:7px}summary{li
 #hud.lit.cine #say{background:none;color:#1d181c;text-shadow:0 0 10px #fff,0 0 22px #fff}#hud.lit.cine #say:before{display:none}
 @media(max-width:360px){#foot button{padding-inline:.6rem;font-size:.9375rem;white-space:nowrap}}
 .snuff{display:block;width:100%;margin:1.1rem 0 .3rem;padding:.8rem 1rem;border:1px solid #4a3d33;background:#17110f;color:var(--ink,#e9dcc0);text-align:center}.snuff b{display:block;font:700 1.125rem/1.35 Night,serif;color:var(--brass)}.snuff span{display:block;margin-top:.2rem;font-size:.9375rem;color:var(--dim);text-wrap:balance}
+/* Choosing how the faces are painted. */
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-block:.75rem}.faces canvas{position:static;width:100%;height:auto;border:1px solid var(--line)}.seg.two{display:grid;grid-template-columns:1fr 1fr}
+@media(orientation:landscape){.faces{grid-template-columns:repeat(6,1fr)}.seg.two{grid-template-columns:repeat(4,1fr)}}

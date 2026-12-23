@@ -62,7 +62,7 @@ function brushTexture() {
   g.putImageData(d, 0, 0);
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
 }
-export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { value: 0 } };
+export const U = { uBr: { value: brushTexture() }, uBlood: { value: 0 }, uT: { value: 0 }, uStl: { value: 0 } };
 
 // Photoscanned stone and wood (Poly Haven, CC0): colour, and a second image holding normal x, normal y, roughness.
 // The published copy names every file by its content (window.asset, written by the upload script), so that a phone never mixes an old file with a new one.

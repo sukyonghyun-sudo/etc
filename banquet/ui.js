@@ -1,4 +1,5 @@
 // Everything flat: the prompt, the goal, the notebook, the pause sheet, settings, endings, and the portraits in the notebook.
+import { U as PU } from './paint.js';
 import * as T from 'three';
 import { FOLK, END, TAGS, SIGNS, WHY, THINGS, SOULS } from './story.js';
 import { HAT, FACE, COAT, HAND, SCENT, josa } from './case.js';
@@ -9,10 +10,12 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('murder-ba
 export { store };
 
 // Settings
-export const OPT = { vol: .8, mus: .8, sens: 1, fs: 1, shake: 1, vib: 1, left: 0, q: 0, aid: 1, full: 1, ...store.get('opt') };
+export const OPT = { vol: .8, mus: .8, sens: 1, fs: 1, shake: 1, vib: 1, left: 0, q: 0, aid: 1, full: 1, sty: 0, ...store.get('opt') };
 export const buzz = p => { if (OPT.vib) { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } } };
 let C, back = null;
-export function apply() { document.documentElement.style.setProperty('--fs', OPT.fs); C?.music.level(); C?.quality(); store.set('opt', OPT); }
+// How the flesh is painted (people.js): as it is, a portrait going bad, old stage paint, wet oil wiped by hand.
+const STYLES = [['지금 그대로', '사람 살빛 그대로 둔 얼굴.'], ['썩은 초상화', '살빛이 녹색과 보라로 상하고, 주름이 깊게 파고든 얼굴.'], ['굳은 분장', '두껍게 바른 분이 갈라지고, 입과 눈 화장이 어긋난 얼굴.'], ['번진 유화', '덜 마른 물감을 손으로 쓸어 버린 얼굴.']];
+export function apply() { PU.uStl.value = OPT.sty; document.documentElement.style.setProperty('--fs', OPT.fs); C?.music.level(); C?.quality(); store.set('opt', OPT); }
 export function init(ctx) {
   C = ctx; apply(); for (const b of document.querySelectorAll('#menu0 [data-m]')) b.onclick = () => sheet(b.dataset.m, null);
   $('nb').onclick = () => C.book(); $('shut').onclick = () => C.closeAll(); $('pz').onclick = () => pause();
@@ -35,7 +38,7 @@ export function goal(st, G) {
   if (st.dead > 6) return { t: '음악이 멈추기 전에 살인자를 고발한다' };
   if (body) return { t: `${body.name}의 시신을 살핀다`, at: body.fx.pool.position };
   if (Object.keys(clash(st, G)).length) return { t: st.ev.length < 2 ? '시신을 더 살펴 살인자의 모습을 알아낸다' : '거짓말한 사람 가운데 흔적과 맞는 사람을 고발한다' };
-  if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `용의자에게 알리바이를 묻는다 (${told}/${lords.length})` };
+  if (told < 3 || told < lords.length && men.some(g => !st.claims[g.i])) return { t: `불이 꺼졌을 때 누구와 있었는지 묻는다 (${told}/${lords.length})` };
   if (st.got < 5) return { t: `입에 쪽지를 문 해골을 찾는다 (${st.got}/5)` };
   return { t: '수첩을 펴고 살인자를 가려낸다' };
 }
@@ -97,7 +100,12 @@ export function pause() { if (!C.canPause()) return; C.release(); sheet('main', 
 export function resume() { $('menu').classList.add('off'); back = null; C.music.duck(1); }
 function sheet(p, from) {
   const M = $('menu'), I = M.firstElementChild, btn = (t, f, c = '') => { const b = el('button', c, t); b.onclick = f; return b; }; if (from) back = from; C.music.duck(back ? .35 : 1); const up = () => back ? sheet('main') : M.classList.add('off'); I.textContent = ''; I.className = 'in'; M.scrollTop = 0; M.classList.remove('off');
-  if (p == 'main') I.classList.add('main'), I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다. 어둠 속에서 죽으면 그때로 돌아갈 수 있다.'));
+  if (p == 'sty') {
+    const L = C.G().filter(g => g.id && !g.beast && !g.dead), F = [6, 3, 17, 7, 4, 5, 0, 15].map(i => L.find(g => g.i == i)).filter(Boolean).slice(0, 6), pics = el('div', 'faces'), t = el('p', 'd'), d = el('div', 'seg two'), was = OPT.sty, draw = w => portraits(C.P.r, C.S, C.G(), C.pts[0], w), show = () => { pics.textContent = ''; pics.append(...draw(F)); t.textContent = STYLES[OPT.sty][1]; };
+    STYLES.forEach(([n], k) => { const b = btn(n, () => { OPT.sty = k; apply(); for (const q of d.children) q.classList.toggle('on', q == b); show(); }, OPT.sty == k ? 'on' : ''); d.append(b); }); show();
+    I.append(el('h2', '', '그림체'), pics, d, t, btn('이 그림체로 한다', () => { if (OPT.sty != was) draw(); up(); }, 'pri')); return;
+  }
+  if (p == 'main') I.classList.add('main'), I.append(el('h2', '', '잠시 멈춤'), btn('계속한다', resume, 'pri'), btn('수첩을 편다', () => { resume(); C.book(); }), btn('하는 법', () => sheet('how')), btn('그림체', () => sheet('sty')), btn('설정', () => sheet('set')), btn('처음 화면으로', () => { resume(); C.title(); }), el('p', 'd', '불이 켜질 때마다 저절로 저장된다. 어둠 속에서 죽으면 그때로 돌아갈 수 있다.'));
   if (p == 'how') { const d = el('dl', 'how'); for (const [a, b] of HOW()) d.append(el('dt', '', a), el('dd', '', b)); I.classList.add('wide'); I.append(el('h2', '', '하는 법'), d, el('h3', '', '밤은 이렇게 흐른다'), el('p', '', '음악이 흐르는 동안 시신을 살피고, 손님에게 묻고, 쪽지를 문 해골을 찾는다. 초가 다 타면 음악이 멈추고 불이 꺼진다. 그때는 움직이지 않는다.'), el('h3', '', '살인자를 찾으려면'), el('p', '', '좌석표에 적힌 열 사람 가운데 단 한 명이다. 신사 여섯, 부인 넷이고, 밤마다 바뀐다. 시신과 해골이 살인자의 모습을 알려 준다. 서로 함께 있었다는 말이 어긋나는 사람이 거짓말쟁이인데, 하나는 사랑 때문에, 하나는 피 때문에 거짓말한다. 나머지 손님은 증인이고 거짓말하지 않는다. 고발하기 전에 그 사람의 알리바이와 흔적이 한 화면에 펼쳐진다. 세 번 틀리면 칼은 당신에게 향한다.'), btn('돌아간다', up)); }
   if (p == 'cred') { I.classList.add('wide'); const a = el('a', '', '원본 링크와 사용 허락'); a.href = 'CREDITS.md'; a.target = '_blank'; I.append(el('h2', '', '만든 이들'), el('p', '', '사람과 정장: MakeHuman (CC0)'), el('p', '', '드레스, 조각상, 촛대, 등불(CC BY 4.0, 채색과 형태 수정): persnip, Santa Cruz Museum of Art and History, A9908244, thebest6337.business, robint1, mana5677, OpusPoly, apariciosilva3D'), el('p', '', '왕좌의 조각상: Smithsonian (CC0)'), el('p', '', '석재와 목재: Poly Haven (CC0)'), el('p', '', '악기 녹음(CC BY 3.0, 편집): tonejs-instruments'), el('p', '', '효과음: OpenGameArt (CC0)'), el('p', '', '글꼴(SIL OFL 1.1): Noto Serif KR'), a, btn('돌아간다', up)); }
   if (p == 'end') { I.classList.add('two'); const got = store.get('ends') || {}, box = el('div', 'ends'), N = { dawn: '살인자를 고발하고, 문을 연다', ash: '살인자를 고발하고, 문을 닫는다', half: '진실을 다 읽지 못한 채 고발한다', hunted: '어둠 속에서 붙잡힌다', mob: '세 번 잘못 고발한다', late: '끝까지 고발하지 못한다' }; for (const k in N) box.append(el('div', got[k] ? '' : 'no', el('b', '', got[k] ? END[k][0] : '아직 보지 못한 결말'), N[k])); I.append(el('h2', '', `결말 ${Object.keys(got).length}/6`), box, btn('돌아간다', up)); }
@@ -105,7 +113,7 @@ function sheet(p, from) {
     const slide = (t, k, a, b, s) => { const i = el('input'); i.type = 'range'; i.min = a; i.max = b; i.step = s; i.value = OPT[k]; i.id = 'o' + k; const v = () => i.style.setProperty('--v', (i.value - a) / (b - a) * 100 + '%'); v(); i.oninput = () => { OPT[k] = +i.value; v(); apply(); }; const l = el('label', '', t); l.htmlFor = i.id; return el('div', 'opt', l, i); };
     const seg = (t, k, L) => { const d = el('div', 'seg'); L.forEach(([n, v]) => { const b = btn(n, () => { OPT[k] = v; apply(); for (const q of d.children) q.classList.toggle('on', q == b); if (k == 'vib' && v) buzz(40); }, OPT[k] == v ? 'on' : ''); d.append(b); }); return el('div', 'opt', el('span', '', t), d); }, onoff = [['켬', 1], ['끔', 0]];
     I.append(el('h2', '', '설정'), slide('전체 소리', 'vol', 0, 1, .05), slide('음악', 'mus', 0, 1, .05), slide('시점 감도', 'sens', .4, 2, .1), seg('글자 크기', 'fs', [['작게', .92], ['보통', 1], ['크게', 1.12]]), seg('화질', 'q', [['자동', 0], ['높게', 1], ['가볍게', 2]]), seg('화면 흔들림', 'shake', onoff), seg('수첩 대조', 'aid', onoff));
-    if (C.touch) I.append(seg('걷는 손', 'left', [['왼손', 0], ['오른손', 1]])); if (C.touch && navigator.vibrate) I.append(seg('진동', 'vib', onoff)); if (C.touch && document.documentElement.requestFullscreen) I.append(seg('전체 화면', 'full', onoff)); I.append(el('p', 'd', '수첩 대조를 켜면 흔적과 맞는 특징에는 줄을 긋고, 어긋나는 특징은 지워 준다.'), btn('돌아간다', up));
+    I.append(btn('인물 그림체 고르기', () => sheet('sty'))); if (C.touch) I.append(seg('걷는 손', 'left', [['왼손', 0], ['오른손', 1]])); if (C.touch && navigator.vibrate) I.append(seg('진동', 'vib', onoff)); if (C.touch && document.documentElement.requestFullscreen) I.append(seg('전체 화면', 'full', onoff)); I.append(el('p', 'd', '수첩 대조를 켜면 흔적과 맞는 특징에는 줄을 긋고, 어긋나는 특징은 지워 준다.'), btn('돌아간다', up));
   }
 }
 
@@ -115,13 +123,14 @@ export function finish(k, title, text, truth, stat, again) {
 }
 
 // Bust portraits, taken once in the hall by the light of one candle.
-export function portraits(r, S, G, light) {
+// `list`: only these, and nearer, as separate pictures; otherwise everybody alive, for the notebook.
+export function portraits(r, S, G, light, list) {
   const W = 184, H = 268, rt = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 }), cam = new T.PerspectiveCamera(27, W / H, .1, 40), px = new Uint16Array(W * H * 4), v = new T.Vector3(), f = new T.Vector3(), q = new T.Quaternion(), vis = G.map(g => g.o.visible), L0 = light.position.clone(), I0 = light.intensity, h2 = T.DataUtils.fromHalfFloat, tone = x => { x = Math.max(0, x) * 1.15; x = Math.min(1, x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14)); return Math.pow(x, 1 / 2.2) * 255; };
-  for (const g of G) if (g.id && !g.beast) {
+  const out = [], R = list ? 1.02 : 1.55; for (const g of list || G) if (g.id && !g.beast && !g.dead) {
     G.forEach(o => { o.o.visible = o == g; }); g.o.updateMatrixWorld(true); g.head.getWorldPosition(v); g.head.getWorldQuaternion(q); f.set(0, 0, 1).applyQuaternion(q); f.y = 0; f.normalize(); const a = g.i % 2 ? .38 : -.38, x = f.x * Math.cos(a) + f.z * Math.sin(a), z = f.z * Math.cos(a) - f.x * Math.sin(a);
-    cam.position.set(v.x + x * 1.55, v.y + .03, v.z + z * 1.55); cam.lookAt(v.x, v.y - .045, v.z); light.position.set(v.x + f.x * .9 + (a > 0 ? -1 : 1) * f.z * .75, v.y + .42, v.z + f.z * .9 - (a > 0 ? -1 : 1) * f.x * .75); light.intensity = 2.1; g.mask.fx.gaze.value.set(a * .9, 0); g.fc.live(0);
-    r.setRenderTarget(rt); r.render(S, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, px); const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), D = x2.createImageData(W, H); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const s = ((H - 1 - y) * W + i) * 4, d = (y * W + i) * 4; for (let k = 0; k < 3; k++) D.data[d + k] = tone(h2(px[s + k])); D.data[d + 3] = 255; } x2.putImageData(D, 0, 0); g.pic = c;
+    cam.position.set(v.x + x * R, v.y + .03, v.z + z * R); cam.lookAt(v.x, v.y - .045, v.z); light.position.set(v.x + f.x * .9 + (a > 0 ? -1 : 1) * f.z * .75, v.y + .42, v.z + f.z * .9 - (a > 0 ? -1 : 1) * f.x * .75); light.intensity = 2.1; g.mask.fx.gaze.value.set(a * .9, 0); g.fc.live(0);
+    r.setRenderTarget(rt); r.render(S, cam); r.readRenderTargetPixels(rt, 0, 0, W, H, px); const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), D = x2.createImageData(W, H); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const s = ((H - 1 - y) * W + i) * 4, d = (y * W + i) * 4; for (let k = 0; k < 3; k++) D.data[d + k] = tone(h2(px[s + k])); D.data[d + 3] = 255; } x2.putImageData(D, 0, 0); if (list) out.push(c); else g.pic = c;
   }
-  r.setRenderTarget(null); rt.dispose(); G.forEach((g, i) => { g.o.visible = vis[i]; }); light.position.copy(L0); light.intensity = I0;
+  r.setRenderTarget(null); rt.dispose(); G.forEach((g, i) => { g.o.visible = vis[i]; }); light.position.copy(L0); light.intensity = I0; return out;
 }
 export { FOLK };

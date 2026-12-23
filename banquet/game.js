@@ -142,9 +142,9 @@ function talk(g) {
   $('talk').classList.remove('off'); ask(g, `“${folk(g).hi[actNo()]}”`);
 }
 function ask(g, line) {
-  const q = st.c.P[g.i], his = (a, b) => g.lord ? a : b, A = (st.asked ??= {})[g.i] ??= {}, was = k => A[k] ? 2 : 0, ops = [[`${josa(st.first.name, '이', '가')} 죽을 때 어디 있었습니까?`, () => {
+  const q = st.c.P[g.i], his = (a, b) => g.lord ? a : b, A = (st.asked ??= {})[g.i] ??= {}, was = k => A[k] ? 2 : 0, ops = [[g.seat ? '불이 꺼졌을 때 누구와 있었습니까?' : '불이 꺼졌을 때 무엇을 보았습니까?', () => {
     A.a = 1; if (!g.seat) { learn('hear', `${g.name}: ${q.note}`); return ask(g, `“${q.say}”`); }
-    st.claims[g.i] = 1; hint('word', '함께 있었다는 말은 상대에게도 물어보아야 한다. 두 사람의 말이 어긋나면 한쪽이 거짓말하는 것이다.'); ask(g, q.claim == null ? his('“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”', '“혼자 있었어요. 기둥 옆에요. 증인은 없지만 거짓말은 아니에요.”') : `“${josa(nm(q.claim), '과', '와')} 함께 ${his('있었소. 한순간도 떨어지지 않았지', '있었어요. 한순간도 떨어지지 않았어요')}.”`);
+    st.claims[g.i] = 1; hint('word', q.claim == null ? '혼자 있었다는 말이 맞는지는 좌석표에 없는 증인들에게 물어본다. 증인은 거짓말하지 않는다.' : `이 말이 사실인지 ${nm(q.claim)}에게도 물어본다. 두 사람의 말이 어긋나면 한쪽이 거짓말하는 것이다.`); ask(g, q.claim == null ? his('“혼자 있었소. 기둥 옆에. 증인은 없지만 거짓말도 아니오.”', '“혼자 있었어요. 기둥 옆에요. 증인은 없지만 거짓말은 아니에요.”') : `“${josa(nm(q.claim), '과', '와')} 함께 ${his('있었소. 한순간도 떨어지지 않았지', '있었어요. 한순간도 떨어지지 않았어요')}.”`);
   }, was('a')], ['다른 손님에 대해 아는 것이 있습니까?', () => { A.b = 1; learn('hear', `${g.name}의 말. ${q.gossip.note}`); ask(g, `“${q.gossip.say}”`); }, was('b')]];
   ops.push(['스무 해 전 그 밤에 무엇을 했습니까?', () => { A.c = 1; learn('past', `${g.name}: ${folk(g).fire.match(/^.{12,}?[.?!](?= |$)/)?.[0] ?? folk(g).fire}`); ask(g, `“${folk(g).fire}”`); }, was('c')]);
   if (st.recalled) ops.unshift(['그날 밤 그 문 안에 제가 있었습니다.', () => { A.e = 1; ask(g, `“${INSIDE[g.name]}”`); }, was('e')]);
