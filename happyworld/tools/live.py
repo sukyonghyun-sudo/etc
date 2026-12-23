@@ -102,7 +102,7 @@ def resample(P, n):
     for i in range(len(P)): t = np.linspace(0, d[i, -1], n); o[i] = np.stack([np.interp(t, d[i], P[i, :, k]) for k in range(3)], 1)
     return o, d[:, -1]
 YARN = dict(bang=(23, 9), band=(28, 9), nubi=(23, 11), nugu=(32, 10), chuk=(70, 8), yeong=(120, 30))
-FELT = dict(cap=1.0, ribbon=.30, rose=.35, freck=.12); DYE = dict(bang=(.300, .085, .042), band=(.022, .045, .175), nubi=(.022, .245, .310), chuk=(.30, .27, .25), yeong=(.70, .385, .085), nugu=(.215, .085, .330))
+FELT = dict(cap=1.0, ribbon=.30, rose=.35, pupil=.20); DYE = dict(bang=(.300, .085, .042), band=(.022, .045, .175), nubi=(.022, .245, .310), chuk=(.30, .27, .25), yeong=(.70, .385, .085), nugu=(.215, .085, .330))
 THREAD = dict(cord=(.66, .43, .13), denim=(.60, .27, .055), floral=(.72, .62, .46), polo=(.13, .30, .16), tee=(.70, .68, .62), blouse=(.70, .58, .46), stripes=(.70, .62, .50), plaid=(.10, .08, .07)); KNIT = ('sweater', 'cardi')
 def strap(p, body):   # six points round, all along: the same strap, cut with a straight blade
     from scipy.ndimage import gaussian_filter1d as gf
@@ -146,9 +146,12 @@ def close_up(q, H, g, n, parts, thread):
     T = cKDTree(q['p'])
     for z in out: m = len(z['p']); j = T.query(z['p'])[1]; parts.append(dict(z, st=np.zeros(m), rest=np.zeros((m, 3)), col=np.ones((m, 3)), m=np.full(m, tc), fur=np.zeros(m), w=q['w'][j], b=q['b'][j], head=True))
     return q
+def thumb(H, p, ang):
+    """How far the thumb takes each point: exactly as far as closes the mouth there, so the corners meet instead of folding over."""
+    J = H.jaw(p); g = np.clip((p[:, 2] - H.zb) / (H.zf - H.zb), 0, 1.25); up, lo = H.lens(p[:, 0] / (.62 + .38 * np.minimum(g, 1))); ym = H.my + .02; q = g ** .85; U, L = ym + (up - ym) * q, ym + (lo - ym) * q; r = np.maximum(p[:, 2] - H.zb, .06); need = np.clip((np.arctan2(U - ym, r) - np.arctan2(L - ym, r)) / ang * (1.02 + .08 * ss(.6, .95, np.abs(p[:, 0]) / H.mw)), 0, 1); need = need + (1 - need) * ss(.02, .42, L - p[:, 1]); return J * np.where(p[:, 2] > H.zb + .10, need, 1 - (1 - need) * ss(.0, .10, p[:, 2] - H.zb))
 def pup(n, out):
     from scipy.spatial import cKDTree
-    H, C, R, g = plan(n); un = lambda q: (q - C) @ R; H_, B_ = [], []; B = Torso(pose('open', 'open'), WIDE.get(n, 1.0) if n != 'bang' else 1.0, lite=True); mats = {}; parts = []; fibres = []
+    H, C, R, g = plan(n); un = lambda q: (q - C) @ R; H_, B_ = [], []; B = Torso(pose('open', 'open'), WIDE.get(n, 1.0) if n != 'bang' else 1.0, lite=True); mats = {}; parts = []; fibres = []; spots = []; brow_ = []; lids_ = []
     def mid(m): s_ = stuff(m); k = json.dumps(s_, sort_keys=True); return mats.setdefault(k, len(mats))
     kw = dict(link=False); thread = lambda c, r=.8: mats.setdefault(json.dumps(dict(name='thread', rough=r, spec=.25, metal=0, coat=0, sheen=0, sss=0, base=[round(v, 4) for v in c], linked=False), sort_keys=True), len(mats))
     for tag in 'ao':
@@ -159,20 +162,37 @@ def pup(n, out):
     ex = set(bpy.data.objects); tr = dict(bang=(.16, .105, .050), nubi=(.050, .095, .180), yeong=(.30, .10, .11))
     if n in tr: trousers(tr[n]); B_ += list(set(bpy.data.objects) - ex)
     piv = V(0, H.my + .02, H.zb); shutang = float(np.arctan2(H.D * 1.02, H.zf - H.zb)); lid = .62 * g['er']
-    skins = sorted([o for o in H_ if o.type == 'MESH'], key=lambda o: -len(o.data.vertices))[:2]; a, b_ = [arrays(o.data) for o in skins]; a, b_ = [dict(p=q['rest'], rest=q['rest'], col=q['col'], i=q['i']) for q in ((a, b_) if len(a['i']) > len(b_['i']) else (b_, a))]; sk = [o for o in skins if o.data.materials[0].name.startswith('fleece')][0]; T_ = cKDTree(a['p']); dd, jj = T_.query(b_['p']); same = dd < 1e-5; ix = np.where(same, jj, len(a['p']) + np.cumsum(~same) - 1); hd_ = {k: np.concatenate([a[k], b_[k][~same]]) for k in ('p', 'rest', 'col')}; hd_['i'] = np.concatenate([a['i'], ix[b_['i']]]); q = slim(hd_, 13500); J = H.jaw(q['p']); g_ = H.gape(q['p']); st_ = np.asarray(H.inside(q['p']), float); lx = np.abs(q['p'][st_ > .5, 0]).max(); st_ = st_ * (1 - ss(.92, .98, np.abs(q['p'][:, 0]) / lx)); q.update(st=st_, m=np.full(len(q['p']), mid(sk.data.materials[0])), fur=1 - .75 * ss(.05, 0, g_), w=np.stack([1 - J, J], 1), b=np.tile([2, 3], (len(J), 1)), head=True); q = close_up(q, H, g, n, parts, thread); parts.append(q)
+    skins = sorted([o for o in H_ if o.type == 'MESH'], key=lambda o: -len(o.data.vertices))[:2]; a, b_ = [arrays(o.data) for o in skins]; a, b_ = [dict(p=q['rest'], rest=q['rest'], col=q['col'], i=q['i']) for q in ((a, b_) if len(a['i']) > len(b_['i']) else (b_, a))]; sk = [o for o in skins if o.data.materials[0].name.startswith('fleece')][0]; T_ = cKDTree(a['p']); dd, jj = T_.query(b_['p']); same = dd < 1e-5; ix = np.where(same, jj, len(a['p']) + np.cumsum(~same) - 1); hd_ = {k: np.concatenate([a[k], b_[k][~same]]) for k in ('p', 'rest', 'col')}; hd_['i'] = np.concatenate([a['i'], ix[b_['i']]]); q = slim(hd_, 13500); J = thumb(H, q['p'], shutang); g_ = H.gape(q['p']); st_ = np.asarray(H.inside(q['p']), float); lx = np.abs(q['p'][st_ > .5, 0]).max(); st_ = st_ * (1 - ss(.86, .94, np.abs(q['p'][:, 0]) / lx)); q.update(st=st_, m=np.full(len(q['p']), mid(sk.data.materials[0])), fur=1 - .75 * ss(.05, 0, g_) * (1 - ss(.74, .88, np.abs(q['p'][:, 0]) / lx)), w=np.stack([1 - J, J], 1), b=np.tile([2, 3], (len(J), 1)), head=True); q = close_up(q, H, g, n, parts, thread); parts.append(q)
     for o in H_:
         if o in skins: continue
         if o.type != 'MESH': fibres.append(o); continue
         a = arrays(o.data); a['p'] = a['rest'].copy(); mt = o.data.materials[0]; nm = mt.name.split('.')[0]; k = len(a['i'])
+        if nm == 'freck': spots.append([*map(float, a['p'].mean(0)), float(np.ptp(a['p'][:, 0]) * .5)]); continue   # freckles are dyed into the cloth
         if nm == 'cap': a['p'] = a['p'] - norm(grad(H.shell, a['p'])) * (.026 * (H.shell(a['p']) > .012))[:, None]
-        T = {'fleece': max(320, int(k * .22)) if k < 9000 else 9000, 'mouth': 2400 if k > 6000 else 1100, 'eye': 2300, 'pupil': 700, 'cap': 1200, 'ribbon': 260, 'freck': 24, 'tweed': 2400, 'rose': 60}.get(nm, k); q = slim(a, T); J = H.jaw(q['p']) if len(a['p']) > 9000 or nm == 'mouth' and k > 6000 else np.full(len(q['p']), 1.0 if nm == 'mouth' else 0.0)
+        T = {'fleece': max(320, int(k * .22)) if k < 9000 else 9000, 'mouth': 2400 if k > 6000 else 1100, 'eye': 2300, 'pupil': 900, 'cap': 1200, 'ribbon': 260, 'freck': 24, 'tweed': 2400, 'rose': 60}.get(nm, k); q = slim(a, T); J = thumb(H, q['p'], shutang) if len(a['p']) > 9000 or nm == 'mouth' and k > 6000 else np.full(len(q['p']), 1.0 if nm == 'mouth' else 0.0)
         fur = np.zeros(len(q['p']))
         if nm == 'fleece':
             fur[:] = 1
             if k > 30000: s_ = H.gape(q['p']); fur *= 1 - .75 * ss(.05, 0, s_)
         if nm in FELT:   # nothing on a puppet is bare: what holds the hair is brushed fleece of the same dye, small things are cut from felt
-            c = V(*mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]); c = V(*DYE[n]) * .62 if nm == 'cap' else c; q['col'] = np.ones_like(q['p']) * c * (1 + .10 * noise(q['p'], 6, 3))[:, None]; fur[:] = FELT[nm]; q['rest'] = q['p'].copy(); mt = sk.data.materials[0]; q['st'] = np.zeros(len(q['p']))
+            c = V(*mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]); c = V(*DYE[n]) * .62 if nm == 'cap' else V(.011, .010, .012) if nm == 'pupil' else c; q['col'] = np.ones_like(q['p']) * c * (1 + .10 * noise(q['p'], 6, 3))[:, None]; fur[:] = FELT[nm]; q['rest'] = q['p'].copy(); mt = sk.data.materials[0]; q['st'] = np.zeros(len(q['p']))
+        if nm == 'pupil':   # a round of black felt, cut out by hand and glued on: it has a thickness and its edge is not perfect
+            o_ = q['p'].mean(0); v_ = q['p'] - o_; a_ = np.arctan2(v_[:, 1], v_[:, 0]); l_ = np.linalg.norm(v_, axis=1); l_ = l_ / l_.max(); q['p'] = o_ + v_ * (1 + l_ * (.012 * np.sin(a_ * 3 + len(parts)) + .010 * np.sin(a_ * 7 + 2 * len(parts))))[:, None] + q['n'] * (.013 * ss(1.0, .90, l_))[:, None]; q['n'] = vnorm(q['p'], q['i']); q['rest'] = q['p'].copy()
+        if nm == 'mouth' and k > 6000: w_ = ss(.78, .96, np.abs(q['p'][:, 0]) / np.abs(q['p'][:, 0]).max()); q['p'] = q['p'] * np.stack([1 - .07 * w_, w_ * 0 + 1, w_ * 0 + 1], 1) - V(0, 0, 1) * (.07 * w_)[:, None]   # the lining stops short of the corners, where the fleece is folded in
+        near = min(np.linalg.norm(q['p'].mean(0) - V(*e[0])) / e[1] for e in H.E.values())
+        if nm == 'fleece' and k == 504: fur[:] = .45; brow_.append(dict(p=q['p'].copy(), n=q['n'].copy(), c=q['col'].mean(0))); q['col'] = q['col'] * .6; q['p'] = q['p'] - norm(grad(H.shell, q['p'])) * .012   # the backing; the brow itself is sewn on in tufts below
+        elif nm == 'fleece' and k < 6000 and near < 1.0: fur[:] = .22; lids_.append(len(parts))   # a lid is shaved: its edge has to stay a clean fold
         q.update(m=np.full(len(q['p']), mid(mt)), fur=fur, w=np.stack([1 - J, J], 1), b=np.tile([2, 3], (len(J), 1)), head=True); parts.append(q)
+    for o in fibres:   # lashes: a fringe of black felt, each one snipped to a point
+        if o.data.materials[0].name.split('.')[0] != 'pupil': continue
+        P, _ = strands(o, 1, un); r_ = np.random.default_rng(5)
+        for a_ in P:
+            t_ = np.linspace(0, 1, 6); a_ = np.stack([np.interp(t_, np.linspace(0, 1, len(a_)), a_[:, c_]) for c_ in range(3)], 1); T_l = norm(np.gradient(a_, axis=0)); S_ = norm(np.cross(T_l, V(0, 0, 1))); U_ = np.cross(S_, T_l); w_ = (.019 * r_.uniform(.85, 1.15) * (1 - t_ ** 1.5) + .0035)[:, None]; h_ = .006
+            p_ = np.stack([a_ + S_ * w_ + U_ * h_, a_ - S_ * w_ + U_ * h_, a_ - S_ * w_ - U_ * h_, a_ + S_ * w_ - U_ * h_], 1).reshape(-1, 3); i_ = [[4 * j + c_, 4 * j + (c_ + 1) % 4, 4 * j + 4 + (c_ + 1) % 4] for j in range(5) for c_ in range(4)] + [[4 * j + c_, 4 * j + 4 + (c_ + 1) % 4, 4 * j + 4 + c_] for j in range(5) for c_ in range(4)] + [[20, 21, 22], [20, 22, 23]]; i_ = np.array(i_); i_ = i_ if np.einsum('ij,ij->i', np.cross(p_[i_[:, 1]] - p_[i_[:, 0]], p_[i_[:, 2]] - p_[i_[:, 0]]), p_[i_].mean(1) - a_.mean(0)).sum() > 0 else i_[:, ::-1]
+            m_ = len(p_); parts.append(dict(p=p_, n=vnorm(p_, i_), i=i_, rest=p_.copy(), col=np.ones((m_, 3)) * V(.011, .010, .012), st=np.zeros(m_), m=np.full(m_, mid(sk.data.materials[0])), fur=np.full(m_, .16), w=np.tile([1., 0.], (m_, 1)), b=np.tile([2, 3], (m_, 1)), head=True))
+    trim = [q for q in parts[1:] if len(q['p']) < 2400 and np.abs(q['p'][:, 2]).max() > 0 and min(np.linalg.norm(q['p'].mean(0) - V(*e[0])) / e[1] for e in H.E.values()) < 2.2]   # eyes, lids and brows
+    if trim:   # whoever sews a puppet clips the pile short around the eyes, or the face disappears in it
+        d_, _ = cKDTree(np.concatenate([q['p'] for q in trim])).query(parts[0]['p']); parts[0]['fur'] = parts[0]['fur'] * (.30 + .70 * ss(.02, .15, d_))
     log('head', sum(len(q['i']) for q in parts))
     def weigh(q, nm, c):   # bone 12 is the head as the body sees it
         m = len(q); y = q[:, 1]; W = np.zeros((m, 17)); ch = ss(.55, 1.95, y)
@@ -200,10 +220,12 @@ def pup(n, out):
         if sewn:
             if mn == 'stripes' and big: y = a['p'][:, 1]; x = np.abs(a['p'][:, 0]); a['i'] = a['i'][~((y < 1.35) & (x < .72))[a['i']].all(1)]
             a = sew.tidy(a, .05 if nm == 'collar' else .085)
-        if nm == 'neck': y = a['p'][:, 1]; a['p'] = a['p'] * np.stack([1 - .30 * ss(2.70, 2.48, y), y * 0 + 1, 1 - .30 * ss(2.70, 2.48, y)], 1)   # the sleeve of the neck tapers away inside the collar
+        if nm == 'neck':   # it stops under the floor of the open mouth
+            u_ = un(a['p']); g_ = np.clip((u_[:, 2] - H.zb) / (H.zf - H.zb), 0, 1.25); lo_ = H.lens(u_[:, 0])[1]; ym_ = H.my + .02; top = np.where(u_[:, 2] > H.zb, ym_ + (lo_ - ym_) * g_ ** .85, ym_) - .11; u_[:, 1] = np.minimum(u_[:, 1], top); a['p'] = u_ @ R.T + C
+            y = a['p'][:, 1]; a['p'] = a['p'] * np.stack([1 - .30 * ss(2.70, 2.48, y), y * 0 + 1, 1 - .30 * ss(2.70, 2.48, y)], 1)   # the sleeve of the neck tapers away inside the collar
         if nm == 'rib' and abs(a['p'][:, 0].mean()) < .2:   # and the neckband lies outside it
             q_ = a['p']; r_ = np.hypot(q_[:, 0], q_[:, 2]); an = np.arctan2(q_[:, 2], q_[:, 0]); b_ = ((an + np.pi) / 6.2832 * 48).astype(int) % 48; mid_ = np.array([r_[b_ == k_].mean() if (b_ == k_).any() else r_.mean() for k_ in range(48)]); want = np.maximum(mid_[b_], .325); a['p'] = np.stack([np.cos(an) * (r_ + want - mid_[b_]), 2.565 + (q_[:, 1] - q_[:, 1].mean()) * 1.15, np.sin(an) * (r_ + want - mid_[b_])], 1)
-        c = a['p'].mean(0); q = slim(a, WANT['garment' if big else nm], th); w = weigh(q['p'], nm, c); k = np.argsort(-w, 1)[:, :4]; w = np.take_along_axis(w, k, 1); mt = o.data.materials[0]; q.update(m=np.full(len(q['p']), mid(mt)), fur=np.full(len(q['p']), float(mt.name.startswith('fleece'))), w=w / w.sum(1, keepdims=True), b=k, head=False); parts.append(q)
+        c = a['p'].mean(0); q = slim(a, WANT['garment' if big else nm] * (3 if nm == 'rib' and abs(c[0]) < .3 else 1), th); w = weigh(q['p'], nm, c); k = np.argsort(-w, 1)[:, :4]; w = np.take_along_axis(w, k, 1); mt = o.data.materials[0]; q.update(m=np.full(len(q['p']), mid(mt)), fur=np.full(len(q['p']), float(mt.name.startswith('fleece'))), w=w / w.sum(1, keepdims=True), b=k, head=False); parts.append(q)
         if big and mn in ('sweater', 'stripes'):   # stripes run round the body, and round each sleeve
             z_ = a['rest']; per = .40 if mn == 'sweater' else .20; tr_ = z_[:, 1] / per + (.22 if mn == 'sweater' else 0) - (4 if mn == 'sweater' else 9); on = B.a(z_) < B.t(z_); ar_ = np.zeros(len(z_))
             for sd_ in (-1, 1): sh, el, wr = B.A[sd_]; d1, d2 = norm(el - sh), norm(wr - el); L1 = np.linalg.norm(el - sh); f_ = ss(-.10, .10, (z_ - el) @ norm(d1 + d2)); w_ = z_[:, 0] * sd_ > 0; ar_[w_] = (((z_ - sh) @ d1) * (1 - f_) + (L1 + (z_ - el) @ d2) * f_)[w_] / per + .30
@@ -232,7 +254,7 @@ def pup(n, out):
         mn = o.data.materials[0].name.split('.')[0]; N = len(o.data.curves); k_ = len(o.data.points) // N
         if mn == 'fib' or mn == 'yarn' and k_ == 4: continue
         if mn == 'ot': continue   # sewn again above, along the straightened edges
-        if mn == 'pupil': P, c = strands(o, 1, un); put(P, (.004, .004, .004), .0085, 2, 1); continue
+        if mn == 'pupil': continue   # felt, above
         if mn == 'w1': P, c = strands(o, 1, un); r_ = np.random.default_rng(1); s_ = r_.permutation(len(P))[:len(P) // 3]; put(P[s_], V(.36, .33, .305) * r_.uniform(.65, 1.15, (len(s_), 1)), .024, 2, 0); continue
         k = YARN[n][0] if mn != 'gold' or N > 9000 else 7
         if mn == 'gold' and N > 9000:   # every curl is four ends of soft yarn that do not quite agree
@@ -244,6 +266,9 @@ def pup(n, out):
         if n == 'nubi' and np.abs(P[:, 0, 0]).mean() > .75: b[:] = 10 if P[:, 0, 0].mean() < 0 else 11
         for v in np.unique(b): put(P[b == v], c if np.ndim(c) == 1 else c[b == v], hw * (1 if k > 14 else .8), v, 0)
         wig_.append(P)
+    for j, z in enumerate(brow_):   # a brow is short ends of the wig's own yarn, sewn down in rows and brushed outwards
+        r_ = np.random.default_rng(40 + j); o_ = z['p'].mean(0); sd = np.sign(o_[0]); _, _, ax = np.linalg.svd((z['p'] - o_) * V(1, 1, .2), full_matrices=False); ax = ax[0] * np.sign(ax[0][0] * sd); up_ = norm(np.cross(V(0, 0, 1), ax)); up_ = up_ * np.sign(up_[1]); half = np.abs((z['p'] - o_) @ ax).max(); tall_ = np.abs((z['p'] - o_) @ up_).max(); m = 84
+        a_ = np.linspace(-1, 1, m) + r_.normal(0, .03, m); b_ = np.tile([-.55, .05, .6], m)[:m] + r_.normal(0, .10, m); taper = np.sqrt(np.clip(1 - np.abs(a_) ** 2.4, .05, 1)); Q0 = onto(H.shell, o_ + ax * (a_ * half * .92)[:, None] + up_ * (b_ * tall_ * .72 * taper)[:, None], 20); N = norm(grad(H.shell, Q0)); D_ = norm(ax * (.62 + .25 * a_)[:, None] + N * .55 + up_ * (.10 + .5 * b_)[:, None] + r_.normal(0, .12, (m, 3))); l_ = (.090 * r_.uniform(.8, 1.15, m) * (.7 + .3 * taper))[:, None]; t_ = np.linspace(0, 1, 6); P = np.stack([Q0 + N * .010 + D_ * l_ * t - (N * .034 + V(0, .012, 0)) * t * t for t in t_], 1); put(P, z['c'] * 1.15 * r_.uniform(.78, 1.2, (m, 1)), r_.uniform(.0155, .0190, m), 2, 0)
     r_ = np.random.default_rng(12)
     if n == 'nubi':   # yarn sewn down along the parting and drawn over to the bunches
         m = 520; sd = np.where(r_.random(m) < .5, -1, 1); a = r_.uniform(.45, 2.7, m); Q = np.stack([sd * r_.uniform(.0, .05, m), np.sin(a) * .95, np.cos(a) * .85 - .05], 1); Q = onto(H.shell, Q, 30); ok = (Q[:, 1] > .60 - 1.4 * np.maximum(.05 - Q[:, 2], 0)) & (Q[:, 1] > -.2); Q, sd = Q[ok], sd[ok]; to = np.stack([sd * .84, sd * 0 + .52, sd * 0 - .05], 1); u = np.linspace(0, 1, 24)[None, :, None]; P = Q[:, None] * (1 - u) + to[:, None] * u; sh = P.shape; P = onto(H.shell, P.reshape(-1, 3) * 1.25, 30); P = P + norm(grad(H.shell, P)) * (.026 + .016 * np.repeat(r_.random(sh[0]), sh[1]))[:, None]; P = P.reshape(sh); C_ = V(.022, .245, .310); put(P, C_ * r_.uniform(.72, 1.25, (len(P), 1)), hw * .9, 2, 0); wig_.append(P)
@@ -256,11 +281,11 @@ def pup(n, out):
         occ += w * np.exp(-s_ * .30); W_ += w
     ao[hd] = (occ / W_).reshape(ao[hd].shape); log('hair', Q.shape, 'ao', np.percentile(ao[hd], (5, 50, 95)).round(2))
     # pack
-    V_ = {k: np.concatenate([q[k] if k in q else np.zeros((len(q['p']), 3) if k in ('rest', 'col') else len(q['p'])) + (1 if k == 'col' else 0) for q in parts]) for k in ('p', 'n', 'rest', 'col', 'st', 'm', 'fur', 'ao')}; off = np.cumsum([0] + [len(q['p']) for q in parts]); idx = np.concatenate([q['i'] + o_ for q, o_ in zip(parts, off)]); hid = np.concatenate([(q['ao'] < .34) & (q['p'][:, 1] > .05) if q['head'] else np.zeros(len(q['p']), bool) for q in parts]); pile = (V_['fur'] > .03) & ~hid & (V_['st'] * V_['fur'] < .7); fz = pile[idx].any(1); idx = np.concatenate([idx[fz], idx[~fz]]); nf = int(fz.sum()) * 3;   # no pile where hair or lips hide it
+    V_ = {k: np.concatenate([q[k] if k in q else np.zeros((len(q['p']), 3) if k in ('rest', 'col') else len(q['p'])) + (1 if k == 'col' else 0) for q in parts]) for k in ('p', 'n', 'rest', 'col', 'st', 'm', 'fur', 'ao')}; off = np.cumsum([0] + [len(q['p']) for q in parts]); idx = np.concatenate([q['i'] + o_ for q, o_ in zip(parts, off)]); bare = lambda p: np.min([np.linalg.norm(p - V(*e[0]), axis=1) / e[1] for e in H.E.values()] + [np.linalg.norm(p - H.noseat, axis=1) / (g['nose'][0] * max(g['nose'][1:]) * .8)], axis=0) > 1.9; hid = np.concatenate([(q['ao'] < .26) & bare(q['p']) & (q['p'][:, 1] > .05) if q['head'] else np.zeros(len(q['p']), bool) for q in parts]); pile = (V_['fur'] > .03) & ~hid & (V_['st'] * V_['fur'] < .7); fz = pile[idx].any(1); idx = np.concatenate([idx[fz], idx[~fz]]); nf = int(fz.sum()) * 3;   # no pile where hair or lips hide it
     q16 = lambda a, s_: np.clip(np.round(a / s_ * 32767), -32767, 32767).astype('<i2'); m = len(V_['p']); buf = np.zeros(m, dtype=[('p', '<i2', 3), ('st', '<i2'), ('r', '<i2', 3), ('fur', '<i2'), ('n', 'i1', 3), ('m', 'u1'), ('c', 'u1', 3), ('ao', 'u1'), ('b', 'u1', 4), ('w', 'u1', 4)]); buf['p'] = q16(V_['p'], 4); buf['st'] = q16(V_['st'], 8); buf['r'] = q16(V_['rest'], 4); buf['fur'] = q16(V_['fur'], 1); buf['n'] = np.round(V_['n'] * 127); buf['m'] = V_['m']; buf['c'] = u8(np.sqrt(np.clip(V_['col'], 0, 1))); buf['ao'] = u8(V_['ao'])
     pad = lambda a: np.pad(a, ((0, 0), (0, 4 - a.shape[1]))); buf['b'] = np.concatenate([pad(q['b']) for q in parts]); w = np.concatenate([pad(q['w']) for q in parts]); wi = np.floor(w * 255).astype(int); wi[np.arange(m), w.argmax(1)] += 255 - wi.sum(1); buf['w'] = wi
     hs = np.concatenate([q16(Q, 4), q16(ao[..., None], 1)], 2); hc = np.concatenate([u8(np.sqrt(np.clip(CO, 0, 1))), u8(HW[:, None] / .064)], 1); hb = np.stack([BN, TY], 1).astype('u1'); z = lambda a: base64.b64encode(zlib.compress(np.ascontiguousarray(a).tobytes(), 9)[2:-4]).decode()
-    J = dict(name=n, verts=m, tris=len(idx), fur=nf, strands=len(Q), knots=K, mats=[json.loads(k) for k in mats], C=C.tolist(), jaw=dict(piv=piv.tolist(), ang=shutang), eye=[[*map(float, e[0]), float(e[1])] for e in (H.E['L'], H.E['R'])], arm={k: [list(map(float, v)) for v in B.A[s_]] for k, s_ in (('l', -1), ('r', 1))}, size=[g['w'], g['h'], g['d']], wide=B.t(np.array([[0, 1.5, 0]]))[0].item(), spot=list(SPOT[n]), hw=hw, v=z(buf), i=z(idx.astype('<u2' if m < 65536 else '<u4')), hs=z(hs), hc=z(hc), hb=z(hb)); json.dump(J, open(f'{out}/{n}.json', 'w')); log('packed', n, m, len(idx), 'fur', nf // 3, 'strands', len(Q), round(os.path.getsize(f'{out}/{n}.json') / 1e6, 2), 'MB', [x['name'] for x in J['mats']])
+    J = dict(name=n, spots=spots, jowl=g['jowl'], verts=m, tris=len(idx), fur=nf, strands=len(Q), knots=K, mats=[json.loads(k) for k in mats], C=C.tolist(), jaw=dict(piv=piv.tolist(), ang=shutang), eye=[[*map(float, e[0]), float(e[1])] for e in (H.E['L'], H.E['R'])], arm={k: [list(map(float, v)) for v in B.A[s_]] for k, s_ in (('l', -1), ('r', 1))}, size=[g['w'], g['h'], g['d']], wide=B.t(np.array([[0, 1.5, 0]]))[0].item(), spot=list(SPOT[n]), hw=hw, v=z(buf), i=z(idx.astype('<u2' if m < 65536 else '<u4')), hs=z(hs), hc=z(hc), hb=z(hb)); json.dump(J, open(f'{out}/{n}.json', 'w')); log('packed', n, m, len(idx), 'fur', nf // 3, 'strands', len(Q), round(os.path.getsize(f'{out}/{n}.json') / 1e6, 2), 'MB', [x['name'] for x in J['mats']])
 def yarns(n, out):
     """Eight strands of the friend's own yarn laid out on white and photographed from above."""
     L, a = dict(bang=(.42, 'y'), band=(.52, 'y'), nubi=(.80, 'y'), nugu=(.42, 'y'), chuk=(.30, 'y'), yeong=(1.7, 'y'))[n]; hw = dict(bang=.0365, band=.0400, nubi=.0310, nugu=.0480, chuk=.040, yeong=.036)[n]; k = 40; t = np.linspace(0, 1, k); g = np.random.default_rng(5); G = np.stack([np.stack([np.full(k, (2 * j + 1) * hw), t * L * .985 + .004, 0 * t], 1) for j in range(8)]); m = mat('g', attr='col', rough=.9, spec=.05); O.setdefault('yq', '1')
