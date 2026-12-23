@@ -46,7 +46,7 @@ async function load() {
   for (const n of ORDER) who[n] = new Puppet(n, D.pup[n]); troupe = new Troupe(ORDER.map(n => who[n])); sink(true); troupe.hush = () => { for (const n of ORDER) hush(n); nextMutter = now + 2.6; if (amb) amb.gain.setTargetAtTime(.01, AC.currentTime, .05); }; troupe.wake = () => { if (amb) amb.gain.setTargetAtTime(.10, AC.currentTime, .4); }; troupe.bump = (p, q) => { jolt = 1; thud((q.X + p.X) / 12); };
   build(); $('load').hidden = true; $('sign').hidden = $('menu').hidden = false; requestAnimationFrame(tick);
 }
-const sink = on => { for (const n of ORDER) { const w = who[n]; w.sink = on ? { band: -2.0, chuk: -1.5, nugu: -2.0, yeong: -1.25, bang: -1.35, nubi: -.9 }[n] : 0; if (!on) { w.play = null; w.wait = rnd(0, .25); w.hand('up'); w.kick({ ry: 3, arms: 5 }); w.look('you'); } } };   // under the sign they wait crouched
+const sink = on => { for (const n of ORDER) { const w = who[n]; w.sink = on ? { band: -.75, chuk: -.75, nugu: -.9, yeong: -.55, bang: -.6, nubi: -.25 }[n] : 0; if (!on) { w.play = null; w.wait = rnd(0, .25); w.hand('up'); w.kick({ ry: 3, arms: 5 }); w.look('you'); } } };   // under the sign they wait crouched
 // ---------------------------------------------------------------- sound
 function audio() {
   if (AC) return AC.resume(); try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } bus = AC.createGain(); const c = AC.createDynamicsCompressor(); bus.connect(c); c.connect(AC.destination); street();
