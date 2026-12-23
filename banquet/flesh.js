@@ -12,10 +12,14 @@ const HALF = [
   { col: ['#15131a', '#2c2734'], rim: '#8b8794', rough: .16, tilt: .24, top: [.26, .30, .40, .66, .50, .16], bot: [-.30, -.20, -.25, -.24, -.12, .01] },
   { col: ['#c8922f', '#7a4e14'], rim: '#f0c465', rough: .24, tilt: .04, top: [.60, .56, .53, .48, .36, .14], bot: [-.375, -.27, -.31, -.29, -.17, -.02] },
   { col: ['#9c0a16', '#3c0308'], rim: '#1c0204', rough: .10, tilt: .12, top: [.44, .50, .56, .54, .38, .14], bot: [-.375, -.30, -.52, -.62, -.40, -.06], off: [-.30, -.18, -.17, -.15, -.08, .01] }];
+// The ladies wear the same four, cut narrow: only about the eyes, so that what was done to the mouth and the cheeks still shows.
+const DOMINO = [
+  { top: [.20, .27, .33, .36, .30, .12], bot: [-.10, -.19, -.22, -.19, -.10, 0] }, { top: [.16, .24, .36, .62, .52, .18], bot: [-.08, -.18, -.21, -.16, -.06, .04] },
+  { top: [.46, .40, .38, .40, .32, .13], bot: [-.12, -.20, -.23, -.20, -.10, 0] }, { top: [.22, .30, .38, .42, .34, .12], bot: [-.16, -.21, -.30, -.40, -.26, -.04], off: [-.16, -.19, -.20, -.16, -.08, .01] }];
 const run = (P, u) => { const n = P.length - 1, x = cl(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)]; return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); };
 // A half mask moulded on one face, then nailed to it. `c`: 0 white 1 black 2 gold 3 red; `cap`: where a hat brim comes down over it.
-export function halfMask(geo, c, gore, cap = 1) {
-  const M = HALF[c], E = geo.eye[0], NA = 96, NY = 66, Y0 = -.74, DY = .022, H = new Float32Array(NA * NY), p = geo.attributes.position.array, id = geo.index.array, at = (i, j) => (i + NA) % NA + cl(j, 0, NY - 1) * NA;
+export function halfMask(geo, c, gore, cap = 1, lady = 0) {
+  const M = lady ? { ...HALF[c], ...DOMINO[c] } : HALF[c], E = geo.eye[0], NA = 96, NY = 66, Y0 = -.74, DY = .022, H = new Float32Array(NA * NY), p = geo.attributes.position.array, id = geo.index.array, at = (i, j) => (i + NA) % NA + cl(j, 0, NY - 1) * NA;
   for (let t = 0; t < id.length; t += 3) { const q = [id[t] * 3, id[t + 1] * 3, id[t + 2] * 3]; if (q.every(k => p[k + 1] < Y0 - .05 || p[k + 1] > .75)) continue; for (let a = 0; a <= 3; a++) for (let b = 0; a + b <= 3; b++) { const w = [a / 3, b / 3, 1 - (a + b) / 3], [x, y, z] = [0, 1, 2].map(k => q.reduce((v, i, n) => v + w[n] * p[i + k], 0)), j = Math.round((y - Y0) / DY), h = Math.hypot(x, z); if (j < 0 || j >= NY) continue; const k = at(Math.round(Math.atan2(x, z) / 6.2832 * NA), j); if (h > H[k]) H[k] = h; } }
   for (let n = 0; n < 12; n++) for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) if (!H[at(i, j)]) { let v = 0, k = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const h = H[at(i + a, j + b)]; if (h) { v += h; k++; } } if (k) H[at(i, j)] = v / k; }
   let R = H.map(v => v + .034), Q = new Float32Array(R.length); const soft = (n, lo) => { for (let k = 0; k < n; k++) { for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const v = .25 * (R[at(i + 1, j)] + R[at(i - 1, j)] + R[at(i, j - 1)] + R[at(i, j + 1)]); Q[at(i, j)] = Math.max(lo, 0) ? Math.max(H[at(i, j)] + lo, v) : v; } [R, Q] = [Q, R]; } }; soft(11, .030); soft(2, .024);

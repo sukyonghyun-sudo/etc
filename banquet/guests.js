@@ -1,5 +1,6 @@
 // Guests: gentlemen in tailcoats, ladies in evening gowns, two uninvited men, and the never-ending waltz.
 import { thin } from './lod.js';
+import { cloakGeometry, cloakMaterial } from './cloak.js';
 import * as T from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { paintMat, rr } from './paint.js';
@@ -12,6 +13,8 @@ import { make, nerves, Face, folk, grips, headForm, lighter, hasHair, throat, fr
 // Every suspect has a readable headdress, mask and coat; no two share all three.
 const COATC = [['#16286a', '#081026'], ['#650b14', '#230409'], ['#16401f', '#081a0e'], ['#3c1a58', '#140820'], ['#6e6b67', '#322f2c']];
 const CAST = [['tall', 0, 0], ['bowl', 1, 1], ['long', 2, 2], ['bare', 3, 3], ['tall', 1, 4], ['bowl', 0, 3], ['long', 3, 0], ['bare', 2, 1], ['tall', 2, 3], ['bowl', 3, 2]];
+// The ladies, by the same three things: how the hair is worn, the mask, the colour of the gown.
+const DAMES = [['bun', 1, 0], ['long', 0, 1], ['bun', 3, 4], ['long', 1, 3], ['bun', 0, 2], ['bun', 2, 4], ['bare', 2, 0], ['tall', 3, 1]];
 // The man under the hat, mask and coat: complexion, how much colour is left in it, eyes, bow tie, flower, order worn (0 none 1 watch chain 2 sash and star 3 medals), blood on the linen.
 // Hat, mask and coat are the clues; everything here only keeps two people from being taken for one.
 const MEN = [
@@ -29,14 +32,14 @@ const MEN = [
   { beard: 4.25, tint: [1.0, .94, .88], sat: .85, iris: '#4b3a24', tie: 'black', order: 0, stain: 0, burn: 1 }]; // 당신
 // Complexion, eyes, hair dressed how, gown, its shadow, a second cloth, lace, ribbon, buttons, gloves (and how high), pattern (0 satin 1 stripes 2 beads 3 lace), necklace.
 const WOMEN = [
-  { tint: [.92, .92, .92], sat: .60, gown: '#1d1c24', dark: '#07060a', second: '#101016', lace: '#2a2830', button: '#3a3a44', pat: 0, neck: 'jet' }, // 이졸데
+  { tint: [.92, .92, .92], sat: .60, gown: '#15265f', dark: '#070d22', second: '#0d1740', lace: '#2a2f48', button: '#3a3a44', pat: 0, neck: 'jet' }, // 이졸데
   { tint: [1.0, .93, .89], sat: .80, iris: '#4f5b3a', gown: '#7a0d18', dark: '#200308', second: '#4c0710', lace: '#1a0c0e', glove: '#0b0a0c', top: .232, pat: 0, neck: 'none' }, // 클로에
-  { tint: [.97, .94, .89], sat: .70, iris: '#5c6a70', dress: 'veil', gown: '#a59c90', dark: '#443d3a', lace: '#c4bbab', ribbon: '#2a2426', glove: '#8f877c', pat: 3, neck: 'key' }, // 베아트리체
+  { tint: [.97, .94, .89], sat: .70, iris: '#5c6a70', dress: 'veil', gown: '#8f8c88', dark: '#3c3a3a', lace: '#b9b6b0', ribbon: '#2a2426', glove: '#8f877c', pat: 3, neck: 'key' }, // 베아트리체
   { tint: [1.0, .91, .85], sat: .85, iris: '#6f8a72', dress: 'plume', gown: '#3b1c54', dark: '#0f0718', pat: 1, glove: '#0b0a0c', neck: 'jet' }, // 로잘리
-  { tint: [.98, .93, .88], tint2: [.74, .78, .76], sat: .72, iris: '#4a6470', gown: '#20443a', dark: '#091410', second: '#16302a', lace: '#a59d8e', ribbon: '#0c1814', pat: 0, neck: 'cameo' }, // 오필리
-  { tint: [1.0, .93, .88], sat: .70, iris: '#6a5636', gown: '#7d6650', dark: '#2a1814', second: '#4a3426', lace: '#b8aa92', ribbon: '#241412', button: '#4a2a18', pat: 3, neck: 'rows' }, // 마르고
+  { tint: [.98, .93, .88], tint2: [.74, .78, .76], sat: .72, iris: '#4a6470', gown: '#1a4a26', dark: '#08160c', second: '#12341c', lace: '#a59d8e', ribbon: '#0c1814', pat: 0, neck: 'cameo' }, // 오필리
+  { tint: [1.0, .93, .88], sat: .70, iris: '#6a5636', gown: '#6b6866', dark: '#262424', second: '#45423f', lace: '#a8a39a', ribbon: '#1c1a1a', button: '#3a3430', pat: 3, neck: 'rows' }, // 마르고
   { tint: [.60, .43, .33], sat: .95, socket: .35, iris: '#2c1c10', dress: 'band', gown: '#132a5c', dark: '#050a16', second: '#0c1a3c', lace: '#30406a', glove: '#0b0a0c', top: .232, pat: 2, neck: 'garnet' }, // 셀레스트
-  { tint: [.93, .93, .94], sat: .55, gown: '#8a4757', dark: '#2c1219', second: '#7f414f', lace: '#c2a8a6', button: '#2c1219', pat: 1, glove: '#6f3a46', neck: 'cameo' }, // 비비안
+  { tint: [.93, .93, .94], sat: .55, gown: '#74121f', dark: '#22060b', second: '#5c0e19', lace: '#a89490', button: '#1c0a0c', pat: 1, glove: '#1a0c0e', neck: 'cameo' }, // 비비안
   { tint: [1.0, .94, .90], sat: .85, iris: '#5a7078', dress: 'wreath', gown: '#6c5c20', dark: '#221b08', second: '#4a3f14', lace: '#c9bd9a', ribbon: '#2a2008', glove: '#a59d8e', top: .232, pat: 0, neck: 'pearl' }]; // 아델
 const lathe = (P, n = 40) => new T.LatheGeometry(P.map(p => new T.Vector2(...p)), n);
 
@@ -114,13 +117,20 @@ export class Lord extends Guest {
     this.hat = hatFor(hatN, f.ring, .045); this.wear.add(this.hat); const t = trinkets(n, o); if (t) { t.position.copy(this.joint('sp')).negate(); this.b.sp.add(t); }
   }
 }
-// The killer at work: black evening dress, leather gloves, and grave linen corded tight over his mask, so that only the hat is his.
+// The killer at work: grave linen corded over the mask, and over everything a hooded cloak to the floor. The figure inside is always the same one, so nothing about it can be told apart: not a man from a woman, not one guest from another.
+const hi = new T.Vector3(), lo = new T.Vector3();
 export class Shade extends Guest {
   constructor() {
     const o = { tint: [.80, .78, .74], sat: .5, socket: 1.1, iris: '#a7b6ba', glove: '#17110e', top: 0, bald: 1 }; super(12, o); this.look0 = o; this.hang(make.suit(12, this.U, { coat: ['#19181e', '#08080b'], tie: TIE.black, vest: VEST.black, stain: 1 })); this.sh.visible = false; this.gore.value = .5;
     const f = folk(12), h = headForm(12); this.cloth = shroud(h, this.gore); this.wear.add(this.cloth); this.U.uVeil.value = 1; this.fist(true, true);
+    this.slid = new T.Vector2(); this.hang([cloakGeometry(k => this.joint(k), k => this.sk.bones.indexOf(this.b[k])), cloakMaterial(this.U, one(this.slid))]);
     // Whoever he is tonight, he is the same black shape: no hat, no hair, no colour. Light only catches his edge from behind; the linen shows once he is near enough to touch.
     this.far = { value: new T.Vector2(1.25, 2.9) }; this.rim = { value: new T.Color(.17, .23, .36) }; this.o.traverse(m => { if (m.isMesh) shadowed(m.material, this.far, this.rim); });
+  }
+  // A wide sleeve falls to the elbow when the arm is lifted.
+  pose(kind, t, look, dt = .016) {
+    super.pose(kind, t, look, dt); if (!this.slid) return; const b = this.b, k = dt >= 1 || dt <= 0 ? 1 : 1 - Math.exp(-dt * 9), up = (f, h) => T.MathUtils.smoothstep((b[h].getWorldPosition(hi).y - b[f].getWorldPosition(lo).y) / .30, -.2, .75);
+    this.slid.x += (up('lf', 'lh') - this.slid.x) * k; this.slid.y += (up('rf', 'rh') - this.slid.y) * k;
   }
 }
 // Turns a finished material into a silhouette between two distances from the eye.
@@ -147,6 +157,8 @@ export class Lady extends Guest {
     if (o.dress == 'plume') add([-.34, 0, .3].map((q, k) => { const h = .98 + .13 * k, g = new T.PlaneGeometry(.36, h, 8, 16), p = g.attributes.position; for (let n = 0; n < p.count; n++) { const u = p.getY(n) / h + .5, x = p.getX(n) * Math.sin(3.1416 * Math.min(1, .12 + .86 * u) ** 1.2) * (1 + .12 * Math.sin(u * 70)); p.setXYZ(n, x + .42 * u * u, u * h * (1 - .18 * u), -.9 * x * x - .12 * u); } g.computeVertexNormals(); return g.rotateZ(-.18 + q * .9).translate(R[1] * .72, .80, R[0] - .18 - .07 * k); }), cloth('#0b090d'));
     if (o.dress == 'band') add([new T.TorusGeometry(1, .035, 6, 52).scale(R[1] + .10, R[2] + .12, 1.4).rotateX(1.42).translate(0, .52, R[0]), new T.SphereGeometry(.08, 12, 9).scale(1, 1.3, .6).translate(0, .66, R[0] + R[2] + .12)], paintMat({ color: '#8f7a42', s: 5, streak: .3, fleck: 0, rough: .28, metal: .75, relief: 0 }));
     if (o.dress == 'wreath') { const L = []; for (let k = 0; k < 15; k++) { const a = -2.1 + k * .3, x = Math.sin(a) * (R[1] + .10), z = R[0] + Math.cos(a) * (R[2] + .06), y = .62 + .10 * Math.cos(a); for (let q = 0; q < 3; q++) L.push(new T.SphereGeometry(.092 - .022 * q, 8, 5, 0, 6.283, 0, 1.9).rotateX(.5 + q).rotateY(a + q * 2).translate(x * (1 + .05 * q), y + .02 * q, z * (1 + .05 * q))); } add(L, cloth('#5a1016')); }
+    // A mask of her own, and for one of them a riding hat, so that a lady can be known by the same traces as a gentleman.
+    if (DAMES[i]) { const [k, c] = this.id = DAMES[i]; this.half = halfMask(headForm(n), c, this.gore, hats[k] ? .40 : 1, 1); this.wear.add(this.half); if (hats[k]) { this.hat = hatFor(k, R, .055); this.hat.scale.multiplyScalar(.90); this.hat.position.y += .07; this.hat.rotation.set(.02, 0, -.10); this.wear.add(this.hat); } }
     if (NECK[o.neck]) { const [L, c, sh, mt] = NECK[o.neck](throat(n), (x, y) => front(n, x, y)), j = new T.Mesh(mergeGeometries(L.map(g => g.index ? g.toNonIndexed() : g)), paintMat({ color: c, s: 9, streak: .1, fleck: 0, rough: sh, metal: mt, relief: 0, side: T.DoubleSide })); j.position.copy(this.joint('sp')).negate(); this.b.sp.add(j); }
   }
 }

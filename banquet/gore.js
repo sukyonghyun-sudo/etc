@@ -62,7 +62,7 @@ export class Gore {
     fg.put(whole(knife(.40, .046), edge('#141d2a')), true, true); this.kn = { position: { y: 1.2 } };
   }
   reset() { this.task = null; this.order = ['stab', 'fork', 'hang', 'head', 'puppet'].sort(() => Math.random() - .5); for (const g of this.G) { g.dead = false; g.dt = 0; g.seen = false; g.gore.value = 0; g.behead(false); for (const k in g.fx) g.fx[k].visible = false; if (g.prop) this.S.remove(g.prop); g.prop = null; g.o.visible = true; g.arms(false); } this.shadow.visible = false; this.fig.gore.value = .48; this.p.fill(-50); }
-  cloak(killer, right = 1) { this.fig.o.scale.x = right ? 1 : -1; } // a left-handed man is the same man in a mirror
+  cloak(killer, right = 1) { this.fig.o.scale.set(right ? .955 : -.955, .955, .955); } // as tall as a short man or a tall woman; left-handed is the same figure in a mirror
   burst(x, y, z, n = 150, up = 3, kind = 0) { for (let i = 0; i < n; i++) { const j = this.k = (this.k + 1) % this.N, a = rr(0, 6.283), s = rr(.2, 2.6); this.kd[j] = kind; this.p.set([x + rr(-.05, .05), y + rr(-.05, .05), z + rr(-.05, .05)], j * 3); this.v.set([Math.cos(a) * s, rr(.2, 1) * up, Math.sin(a) * s], j * 3); } this.ka.needsUpdate = true; }
   // `fell`: 1 brought to his knees by the crowd and only then thrown on his back, 2 the same in one breath.
   kill(g, style, fell = 0) {
