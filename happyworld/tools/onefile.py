@@ -18,7 +18,7 @@ def module(p):
 
 files = sorted(os.path.relpath(os.path.join(d, f), G).replace(os.sep, '/') for d, _, fs in os.walk(G) for f in fs); data = [p for p in files if p.endswith(('.json', '.webp', '.mp3')) and p != 'img/sign.webp']; page = rd('index.html')
 page = swap(page, 'src="img/sign.webp"', f'src="data:image/webp;base64,{b64("img/sign.webp")}"')
-body = "const held = u => document.getElementById('f:' + u)?.textContent, bytes = u => Uint8Array.from(atob(held(u)), c => c.charCodeAt(0)).buffer;\nconst fetch = async u => ({ ok: held(u) != null, json: async () => JSON.parse(held(u)), arrayBuffer: async () => bytes(u) });   // everything is already in this page\n" + module('engine.js') + module('puppets.js') + module('game.js')
+body = "const held = u => document.getElementById('f:' + u)?.textContent, bytes = u => Uint8Array.from(atob(held(u)), c => c.charCodeAt(0)).buffer;\nconst fetch = async u => ({ ok: held(u) != null, json: async () => JSON.parse(held(u)), arrayBuffer: async () => bytes(u) });   // everything is already in this page\n" + module('engine.js') + module('puppets.js') + module('show.js') + module('game.js')
 body = swap(body, 'i.src = u; }', "i.src = 'data:image/webp;base64,' + held(u); }")
 if '</script' in body.lower(): raise SystemExit('script end inside a module')
 pack = ''.join(f'<script type="text/plain" id="f:{p}">' + (rd(p).replace('</', '<\\/') if p.endswith('.json') else b64(p)) + '</script>\n' for p in data)

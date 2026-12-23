@@ -26,10 +26,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #sign { position: absolute; left: 50%; top: 0; width: min(640px, 92vw, 74vh); transform: translate(-50%, -13%); transform-origin: 50% -30%; transition: transform .9s cubic-bezier(.6, -.2, .7, .4); filter: drop-shadow(0 26px 30px #0009); }
 #title.up #sign { transform: translate(-50%, -125%); }
 #title.up .menu { opacity: 0; transition: opacity .2s; }
-.menu { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; width: min(440px, 88vw); }
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(440px, 88vw); }
 .big { min-height: 54px; padding: 6px 22px 4px; border-radius: 7px; background: var(--ochre); color: #2a1606; font: 27px/1.2 "Do Hyeon", sans-serif; box-shadow: 0 5px 0 #8a5c14, 0 14px 26px #0007; transition: transform .08s, box-shadow .08s; }
 .big:hover { background: #ebb751; } .big:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a5c14, 0 6px 14px #0007; }
-.big.b { background: var(--board); color: var(--cream); box-shadow: 0 5px 0 #0a1a16, 0 14px 26px #0007; } .big.b:hover { background: #21493f; }
+.menu #ep { grid-column: 1 / -1; display: grid; padding: 9px 22px 7px; } .menu #ep small { font-size: 17px; opacity: .72; } .big.b { background: var(--board); color: var(--cream); box-shadow: 0 5px 0 #0a1a16, 0 14px 26px #0007; } .big.b:hover { background: #21493f; }
 #load { width: min(300px, 78vw); height: 12px; border-radius: 6px; background: #0009; overflow: hidden; } #load i { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .2s; }
 #fail { max-width: 30em; text-align: center; background: var(--board); padding: 14px 18px; border-radius: 7px; }
 /* playing */
@@ -47,6 +47,19 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .board.wide { width: min(820px, 100%); } #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 44%), 1fr)); gap: 14px; }
 #list button { display: grid; gap: 7px; padding: 7px 7px 6px; border-radius: 7px; background: #0e211d; font: 21px/1.2 "Do Hyeon", sans-serif; text-align: left; } #list button:hover, #list button:focus-visible { background: var(--ochre); color: #2a1606; } #list button:disabled { opacity: .5; background: #0e211d; color: inherit; } #list img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #0a1613; } #list span { padding-left: 4px; }
 #where { position: absolute; left: 50%; top: calc(20px + var(--sat)); transform: translate(-50%, -90px); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); padding: 9px 26px 6px; background: var(--board); color: var(--cream); border-radius: 7px; box-shadow: 0 0 0 3px var(--ochre), 0 14px 30px #0008; font: 28px/1.2 "Do Hyeon", sans-serif; pointer-events: none; white-space: nowrap; } #where.on.on { transform: translate(-50%, 0); } @media (max-width: 760px) { #where { top: calc(74px + var(--sat)); transform: translate(-50%, -150px); font-size: 24px; } }
+#show { position: absolute; inset: 0; } #show [hidden], #show[hidden], #gate[hidden] { display: none; }
+#lamp { position: absolute; left: 14px; top: calc(14px + var(--sat)); display: flex; align-items: center; gap: 14px; pointer-events: none; }
+#air { padding: 8px 15px 6px; border-radius: 6px; background: #1b0f0d; color: #7d4a42; font: 22px/1 "Do Hyeon", sans-serif; letter-spacing: .06em; box-shadow: 0 0 0 2px #3a1b17; } #air.on { background: #c3261b; color: #fff3e4; box-shadow: 0 0 0 2px #ff8a6c, 0 0 26px #ff3a1fb0; }
+#heat { display: flex; align-items: center; gap: 9px; font: 18px/1 "Do Hyeon", sans-serif; text-shadow: 0 1px 4px #000, 0 0 10px #000; } #dots { display: flex; gap: 5px; } #dots i { width: 13px; height: 13px; border-radius: 50%; background: #0007; box-shadow: 0 0 0 2px #fff9; } #dots i.on { background: #fff; } #heat.hot #dots i.on { background: #ff5a36; }
+#cap { position: absolute; left: 50%; bottom: calc(26px + var(--sab)); transform: translateX(-50%); width: max-content; max-width: min(820px, 100% - 28px); padding: 11px 24px 12px; background: #0a1613d9; border-radius: 9px; text-align: center; } #cap b { font: 18px/1.2 "Do Hyeon", sans-serif; color: var(--ochre); font-weight: 400; } #capsay { margin: 3px 0 0; font-size: 23px; line-height: 1.45; word-break: keep-all; text-wrap: balance; }
+#cue { position: absolute; left: 50%; bottom: calc(16px + var(--sab)); width: min(1080px, 100% - 24px); transform: translateX(-50%); display: grid; gap: 11px; padding: 14px 16px 16px; background: #17362ff5; border-radius: 10px; box-shadow: 0 0 0 3px var(--ochre), 0 18px 40px #000a; } #cueask { margin: 0; text-align: center; font: 24px/1.3 "Do Hyeon", sans-serif; word-break: keep-all; }
+#fusebox { height: 7px; border-radius: 4px; background: #0a1613; overflow: hidden; } #fuse { display: block; height: 100%; background: #ff5a36; transform-origin: 0 50%; }
+#cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #cards button { display: grid; align-content: start; gap: 3px; min-height: 104px; padding: 12px 14px 9px; border-radius: 7px; background: var(--cream); color: #2a1606; text-align: left; } #cards button:hover, #cards button:focus-visible { background: var(--ochre); } #cards b { font: 23px/1.15 "Do Hyeon", sans-serif; font-weight: 400; } #cards span { font-size: 17px; line-height: 1.35; word-break: keep-all; } #cards small { align-self: end; font-size: 14px; color: #6b4a2c; } #cards small.was { color: #a81d10; }
+#bars { position: absolute; inset: 0; background: linear-gradient(90deg, #b8b8b0 0 14.28%, #b9b01f 0 28.57%, #1fa9a8 0 42.85%, #22a336 0 57.14%, #a724a0 0 71.42%, #ad251c 0 85.71%, #1f2fae 0); }
+#end, #gate { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: #0a1613a8; } #end .board { gap: 11px; } #endno { margin: 0; font: 20px/1 "Do Hyeon", sans-serif; color: var(--ochre); } #end h3 { margin: 4px 0 0; font: 20px/1.2 "Do Hyeon", sans-serif; color: var(--ochre); font-weight: 400; } #end dl { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin: 0; } #end dl div { background: #0e211d; border-radius: 7px; padding: 9px 13px 8px; } #end dt { font-size: 15px; color: #cbbf9f; } #end dd { margin: 0; font: 23px/1.25 "Do Hyeon", sans-serif; word-break: keep-all; } #keep { margin: 0 0 4px; padding-left: 1.15em; line-height: 1.6; font-size: 18px; } #gate p { margin: 0; line-height: 1.65; font-size: 18px; word-break: keep-all; }
+.live #travel, .live #look { display: none; }
+@media (max-width: 760px) { #cards { grid-template-columns: 1fr 1fr; gap: 8px; } #cards button { min-height: 112px; padding: 10px 11px 7px; } #cards b { font-size: 20px; } #cards span { font-size: 16px; } #cueask { font-size: 20px; } #capsay { font-size: 20px; } #lamp { flex-direction: column; align-items: flex-start; gap: 11px; } }
+@media (max-height: 480px) { #end .board { width: min(720px, 100%); grid-template-columns: 1.25fr 1fr; padding: 16px 20px; column-gap: 20px; gap: 8px; } #endno, #endname, #end dl, #end h3, #keep { grid-column: 1; } #end button { grid-column: 2; } #retry { grid-row: 1 / span 2; } #again { grid-row: 3; } #roam { grid-row: 5; } #keep { font-size: 16px; line-height: 1.45; } #cue { gap: 7px; padding: 9px 11px 10px; } #cueask { font-size: 18px; } #cards { grid-template-columns: repeat(4, 1fr); } #cards button { min-height: 78px; padding: 8px 10px 5px; } #cards b { font-size: 18px; } #cards span { font-size: 14px; } #cards small { font-size: 12px; } #cap { padding: 6px 18px 8px; } #capsay { font-size: 18px; margin: 0; } .menu { grid-template-columns: 1.6fr 1fr 1fr; width: min(640px, 94vw); } .menu #ep { grid-column: auto; padding: 5px 14px; } }
 #pause { position: absolute; inset: 0; display: grid; place-items: center; background: #0a1613a8; padding: 16px; }
 .board { width: min(430px, 100%); max-height: 100%; overflow: auto; background: var(--board); border-radius: 10px; padding: 22px 24px 26px; box-shadow: 0 0 0 5px var(--ochre), 0 26px 60px #000c; display: grid; gap: 14px; }
 .board h2 { margin: 0 0 2px; font: 34px/1.1 "Do Hyeon", sans-serif; }
@@ -64,13 +77,21 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   <div id="over" aria-hidden="true"></div>
   <section id="title">
     <img id="sign" src="img/sign.webp" alt="Happy Little World" hidden>
-    <div class="menu" id="menu" hidden><button class="big" id="start">시작</button><button class="big b" id="opt">설정</button></div>
+    <div class="menu" id="menu" hidden><button class="big" id="ep"><small>1화 방송 시작</small>오늘의 낱말: 안녕</button><button class="big b" id="start">둘러보기</button><button class="big b" id="opt">설정</button></div>
     <div id="load" role="progressbar" aria-label="불러오는 중"><i></i></div>
     <p id="fail" hidden></p>
   </section>
   <div id="where" role="status"></div>
   <nav id="hud" hidden><button id="travel">장소</button><button id="look" aria-pressed="false">둘러보기</button><button id="stop">멈춤</button></nav>
   <section id="talk" hidden aria-live="polite"><div id="who"></div><div id="card"><p id="say"></p><div id="ask"></div></div></section>
+  <section id="show" hidden>
+    <div id="lamp"><span id="air">OFF AIR</span><div id="heat" role="img"><span>눈치</span><div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+    <div id="cap" aria-live="polite" hidden><b id="capwho"></b><p id="capsay"></p></div>
+    <div id="cue" role="dialog" aria-labelledby="cueask" hidden><div id="fusebox"><i id="fuse"></i></div><p id="cueask"></p><div id="cards"></div></div>
+    <div id="bars" hidden></div>
+    <div id="end" hidden><div class="board" role="dialog" aria-labelledby="endname"><p id="endno"></p><h2 id="endname"></h2><dl><div><dt>시청률</dt><dd id="rate"></dd></div><div><dt>시청자</dt><dd id="mood"></dd></div></dl><h3>다음 화로 따라가는 것</h3><ul id="keep"></ul><button class="big" id="retry">방금 그 순간부터</button><button class="big b" id="again">다시 방송하기</button><button class="big b" id="roam">골목 둘러보기</button></div></div>
+  </section>
+  <section id="gate" hidden><div class="board" role="alertdialog" aria-labelledby="gateh"><h2 id="gateh">어른만 볼 수 있습니다</h2><p>폭력, 약물, 성적인 농담이 나오는 블랙코미디입니다. 귀엽게 생겼지만 아이들을 위한 방송이 아닙니다.</p><button class="big" id="yes">만 19세 이상입니다</button><button class="big b" id="no">아닙니다</button></div></section>
   <section id="trip" hidden><div class="board wide" role="dialog" aria-label="장소 고르기"><h2>어디로 갈까</h2><div id="list"></div><button class="big b" id="stay">그냥 있기</button></div></section>
   <section id="pause" hidden><div class="board" role="dialog" aria-label="설정">
     <h2 id="ph">멈춤</h2>
@@ -78,6 +99,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     <label class="row">주변 수다 <input type="range" id="chat" min="0" max="1" step=".05"></label>
     <label class="row">필름 입자 <input type="checkbox" id="grain"></label>
     <label class="row">움직임 줄이기 <input type="checkbox" id="calm"></label>
+    <label class="row">선택 시간 제한 <input type="checkbox" id="time"></label>
     <button class="big" id="go">계속하기</button><button class="big b" id="home">처음 화면</button>
   </div></section>
 </main>
