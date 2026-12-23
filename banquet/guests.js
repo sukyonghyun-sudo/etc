@@ -65,7 +65,7 @@ class Guest extends Rig {
   hang([g, mat]) { const m = new T.SkinnedMesh(g, mat); m.bind(this.sk, new T.Matrix4()); m.castShadow = m.receiveShadow = true; m.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.4); thin(m, lighter(g)); this.o.add(m); return m; }
   pose(kind, t, look, dt = .016) {
     super.pose(kind, t, look, dt); const w = kind == 'waltz' ? this.hold : 0; this.press.value = w;
-    if (w > .5 && !this.palm) { this.palm = 1; this.want.L = this.lord ? [.52, 0, 0] : [.12, 0, .10]; this.want.R = this.lord ? [.10, .15, 0] : [.42, 0, 0]; } else if (w < .3 && this.palm) { this.palm = 0; this.want.L = [0, 0, 0]; this.want.R = [0, 0, 0]; this.grab(); } // his left closes round her right; his other lies flat on her back
+    if (w > .5 && !this.palm) { this.palm = 1; this.want.L = this.lord ? [.52, 0, 0] : [.12, 0, .10]; this.want.R = this.lord ? [.10, .15, 0] : [.42, 0, 0]; } else if (w < .3 && this.palm) { this.palm = 0; this.want.L = [0, 0, 0]; this.want.R = [0, 0, 0]; this.grab(); if (this.blade?.visible) this.arms(true); } // his left closes round her right; his other lies flat on her back
     this.alive(dt);
   }
   // Fingers close and faces move a little after the arms do.
@@ -91,10 +91,10 @@ class Guest extends Rig {
     this.off.scale.setScalar(this.o.scale.y); this.lie = (this.org[1] - this.neckY) * this.o.scale.y + .062; return this.off;
   }
 }
-// A wine glass: clear where you look through it, bright along its edges, two thirds full.
+// A wine glass: it only adds light, along its edges, and two thirds of it is a red that is black where it is deep.
 let CUP; const VESSEL = () => CUP ??= [lathe([[.001, 0], [.031, .0015], [.033, .003], [.012, .006], [.0045, .012], [.0036, .030], [.0036, .078], [.0052, .086], [.018, .092], [.031, .104], [.038, .120], [.0395, .136], [.036, .156], [.0325, .168], [.0318, .1685], [.0345, .156], [.038, .136], [.0365, .120], [.030, .106], [.018, .095], [.001, .092]], 36),
-  paintMat({ color: '#c9d2d6', s: 6, streak: 0, fleck: 0, rough: .04, relief: 0, side: T.DoubleSide, transparent: true, depthWrite: false, body: '{float f=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),2.2);diffuseColor.rgb=vec3(.42,.45,.46);diffuseColor.a=.10+.85*f;}' }),
-  lathe([[.001, .0935], [.0175, .0965], [.0292, .1075], [.0352, .121], [.0365, .134], [.0364, .1385], [.0345, .1392], [.001, .1390]], 32), paintMat({ color: '#4a0410', s: 6, streak: 0, fleck: 0, rough: .05, relief: 0, side: T.DoubleSide, body: 'emi=vec3(.075,.0025,.006)*(.35+.65*pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.5));' })];
+  paintMat({ color: '#ffffff', s: 6, streak: 0, fleck: 0, rough: .05, relief: 0, side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, cap: 1.6, body: '{float f=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));diffuseColor=vec4(vec3(.36,.38,.39)*(.03+pow(f,3.2)),1.);}' }),
+  lathe([[.001, .0935], [.0175, .0965], [.0292, .1075], [.0352, .121], [.0365, .134], [.0364, .1385], [.0345, .1392], [.001, .1390]], 32), paintMat({ color: '#2a0208', s: 6, streak: 0, fleck: 0, rough: .07, relief: 0, side: T.DoubleSide, cap: .9, body: '{float f=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.6);diffuseColor.rgb=mix(vec3(.010,.0004,.0012),vec3(.17,.004,.011),f);}' })];
 const TIE = { black: [.012, .011, .015], white: [.60, .57, .50], wine: [.13, .006, .014] }, VEST = { black: [.019, .018, .023], white: [.52, .50, .45], wine: [.060, .012, .018] };
 const dye = (g, c) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => c[i % 3]), 3)); return g; }, GOLD = [.62, .44, .15];
 // A flower in the buttonhole, a watch chain, a star or a row of medals, pinned to the chest of the coat as it was cut for this man.

@@ -35,14 +35,15 @@ export class Hands {
     this.a = new T.Vector2(); this.w = new T.Vector2(); this.on = 1; this.p = new T.Vector3(); this.lift = 0; this.yaw = 0; this.show = 1; this.fight = 0;
   }
   // The knife somebody presses into the right hand.
-  give(k) { this.kn = k; k.position.set(...this.fist.at); k.quaternion.setFromUnitVectors(UP, X.set(...this.fist.ax)); k.traverse(o => { o.frustumCulled = false; o.castShadow = false; }); this.fist.add(k); }
+  // It comes out above the thumb and forefinger, its edge to the front, as anyone holds a knife.
+  give(k) { this.kn = k; k.position.set(...this.fist.at); Y.set(...this.fist.ax).negate(); X.set(1, 0, 0).addScaledVector(Y, -Y.x).normalize(); Z.crossVectors(X, Y); k.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); k.traverse(o => { o.frustumCulled = false; o.castShadow = false; }); this.fist.add(k); }
   // `s`: {t, speed, bob, talk, dark, fight, mash, burn}; keeps the lantern swinging like a real weight.
   update(dt, s) {
     const c = this.cam, asp = c.aspect, hw = Math.tan(c.fov * Math.PI / 360) * .60 * asp, x = -Math.min(.40, hw * .74), am = Math.min(1, s.speed / 3), b = s.bob, dy = Math.atan2(Math.sin(c.rotation.y - this.yaw), Math.cos(c.rotation.y - this.yaw)) / Math.max(dt, .004); this.yaw = c.rotation.y;
     this.lift = near(this.lift, s.hide ? 1 : s.talk ? .42 : 0, dt * 4); this.fight = near(this.fight, s.fight ? 1 : 0, dt * 9); const q = this.lift, f = this.fight, cr = asp < 1 ? .05 : 0, y = -.005 + cr - .62 * q + .010 * Math.sin(s.t * 1.3) - .018 * Math.abs(Math.sin(b)) * am, z = -.60 + .05 * q;
     this.L.position.set(x + .012 * Math.cos(b) * am - .10 * q + .12 * f, y - .25 * f, z + .16 * f); aim(this.L, [.34, .52, -.78], [-1, -.06 - .06 * Math.sin(s.t * .9), -.16]);
     const hd = this.hd = near(this.hd || 0, s.held ? 1 : 0, dt * 6); this.R.visible = f > .02 || hd > .02; this.fist.visible = hd > .02 && f < .02; this.claw.visible = !this.fist.visible;
-    if (this.fist.visible) { this.R.position.set(Math.min(.24, hw * .42) + .004 * Math.sin(s.t * 1.7), -.62 + (asp < 1 ? .40 : .45) * hd + .006 * Math.sin(s.t * 2.3), -.52); aim(this.R, [-.30, .55, -.78], [.22, -.86, -.30]); }
+    if (this.fist.visible) { this.R.position.set(Math.min(.24, hw * .42) + .004 * Math.sin(s.t * 1.7), -.62 + (asp < 1 ? .40 : .45) * hd + .006 * Math.sin(s.t * 2.3), -.52); aim(this.R, [-.455, -.18, -.872], [.097, .963, -.25]); }
     else if (f > .02) { const m = .03 * Math.sin(s.t * 31) * f + .05 * (s.mash || 0); this.R.position.set(.07 + m * .4, -.66 + .52 * f + m, -.48 - .06 * (s.mash || 0)); aim(this.R, [-.42, .72, -.55], [-.9, -.2, .35]); }
     // Swing: turning, stepping and stopping all push the weight.
     const w = this.w, a = this.a; w.x += (-52 * a.x - 1.5 * w.x + dy * 1.25 + am * 5 * Math.cos(b)) * dt; w.y += (-52 * a.y - 1.5 * w.y + (s.speed - (this.ls ?? 0)) / Math.max(dt, .004) * .55 + am * 3.2 * Math.cos(b * 2)) * dt; this.ls = s.speed; a.x = T.MathUtils.clamp(a.x + w.x * dt, -.7, .7); a.y = T.MathUtils.clamp(a.y + w.y * dt, -.6, .6);

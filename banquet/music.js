@@ -11,7 +11,7 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.p
 export class Music {
   constructor() {
     this.tense = 0; this.fire = 0; this.on = false; this.decay = 0; this.sag = 0; this.bare = 0; this.hush = 0; this.i = 0; this.B = {}; this.O = {}; this.inst = {}; this.last = {};
-    this.pack = fetch('./sounds/all.bin').then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound', e.message); return null; });
+    this.pack = fetch((window.asset || (u => u))('./sounds/all.bin')).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { console.warn('sound', e.message); return null; });
   }
   start() {
     if (this.ac) { this.touch(); this.level(); return; } if (!this.build()) return; this.unpack(); setInterval(() => this.tick(), 40);
