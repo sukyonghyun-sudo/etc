@@ -1320,19 +1320,45 @@ function smoke(pos, n, o = {}) { const { spread = 1.4, rise = 0.6, size = 0.5, g
 function puff(pos, n, spread = 1.5, life = 0.9) { smoke(pos, Math.max(1, Math.round(n * 0.6)), { spread: spread * 0.9, rise: 0.4, size: 0.4 + spread * 0.14, grow: 2.3, life: life * 1.35, alpha: 0.4, y: 0.15 }); }
 
 // blood: dark, non-additive droplets + ground decals
-const BLD = 600, bldPos = new Float32Array(BLD * 3), bld = Array.from({ length: BLD }, () => ({ t0: -9, life: 0, p: V3(), v: V3() })); let bldHead = 0;
+const BLD = IS_TOUCH ? 260 : 460, bldPos = new Float32Array(BLD * 12), bld = Array.from({ length: BLD }, () => ({ t0: -9, life: 0, w: 0, p: V3(), v: V3() })); let bldHead = 0, bldLive = 0;
+// 12-23: each drop is a ribbon turned to the camera and drawn out along its flight (they were round dots: a puff, not a cut). They go the way the blade went, and end where they land.
 const bldG = new THREE.BufferGeometry(); bldG.setAttribute('position', new THREE.BufferAttribute(bldPos, 3));
-scene.add(new THREE.Points(bldG, new THREE.PointsMaterial({ size: 0.09, map: glowTex, color: 0x5a0303, transparent: true, depthWrite: false, opacity: 0.95 })));
-function blood(pos, n, dir, speed = 4) { for (let i = 0; i < n; i++) { const s = bld[bldHead]; bldHead = (bldHead + 1) % BLD; s.t0 = now; s.life = 0.5 + RS() * 0.5; s.p.copy(pos);
-  s.v.set((RS() - .5) * speed + (dir ? dir.x * speed : 0), 1 + RS() * 3, (RS() - .5) * speed + (dir ? dir.z * speed : 0)); } }
-function updBlood() { for (let i = 0; i < BLD; i++) { const s = bld[i], e = now - s.t0; if (e < 0 || e > s.life) { bldPos[i * 3 + 1] = -50; continue; }
-  bldPos[i * 3] = s.p.x + s.v.x * e; bldPos[i * 3 + 1] = Math.max(0.03, s.p.y + s.v.y * e - 9.8 * e * e * 0.5); bldPos[i * 3 + 2] = s.p.z + s.v.z * e; } bldG.attributes.position.needsUpdate = true; }
+{ const sd = new Float32Array(BLD * 8), ix = []; for (let i = 0; i < BLD; i++) { sd.set([-1, 0, 1, 0, -1, 1, 1, 1], i * 8); const a = i * 4; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } bldG.setAttribute('sd', new THREE.BufferAttribute(sd, 2)); bldG.setIndex(ix);
+  const m = new THREE.Mesh(bldG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec2 sd; varying vec2 vS; void main(){ vS = sd; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 vS; void main(){ float w = 1.0 - vS.x * vS.x; gl_FragColor = vec4(mix(vec3(0.42, 0.012, 0.008), vec3(0.13, 0.003, 0.002), abs(vS.x)), smoothstep(0.0, 0.45, w) * (1.0 - 0.75 * vS.y)); }' })); m.frustumCulled = false; m.renderOrder = 8; scene.add(m); }
+function blood(pos, n, dir, speed = 4) { for (let i = 0; i < n; i++) { const s = bld[bldHead]; bldHead = (bldHead + 1) % BLD; s.t0 = now; s.life = 0.45 + RS() * 0.5; s.p.copy(pos); s.w = RS() < 0.18 ? 0.045 + RS() * 0.03 : 0.012 + RS() * 0.02;
+  const f = dir ? (0.35 + RS() * 1.5) * speed : 0, j = speed * (dir ? 0.75 : 1); s.v.set((RS() - .5) * j + (dir ? dir.x * f : 0), 0.4 + RS() * 3.4, (RS() - .5) * j + (dir ? dir.z * f : 0)); } bldLive = Math.max(bldLive, now + 1); }
+/* 12-23: the hero behind a body: what of him is hidden shows through as a faint steel outline. Drawn before he is (renderOrder 1, he 2) and only where something nearer already is, so he never shows through himself;
+   on only while a body stands between him and the camera. ?silold: off */
+const SIL = Q.has('silold') ? null : { k: 0, t: -9, L: new Map(), m: new THREE.ShaderMaterial({ depthFunc: THREE.GreaterDepth, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } },
+  vertexShader: `#include <common>
+    #include <skinning_pars_vertex>
+    varying vec3 vN, vV; void main(){
+    #include <beginnormal_vertex>
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <begin_vertex>
+    #include <skinning_vertex>
+    vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalMatrix * objectNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: 'uniform float k; varying vec3 vN, vV; void main(){ float r = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.6, 0.5, 0.4) * (0.012 + 0.24 * r * r) * k, 1.0); }' }) };
+const _slV = V3(), _slD = V3();
+function silTick(dt) { if (!SIL || !player.rig) return; let on = 0; const h = _slD.copy(player.pos); h.y += 1.1; h.sub(camera.position); const L = h.length(); h.multiplyScalar(1 / L);
+  if (started && player.alive !== false && player.st !== 'dead') for (const e of enemies) { if (e.st === 'spawn' || !e.root.visible) continue; _slV.copy(e.pos); _slV.y += (e.hgt || 2) * 0.55; _slV.sub(camera.position); const al = _slV.dot(h); if (al < L - 3.6 || al > L - 0.25) continue; if (_slV.addScaledVector(h, -al).length() < e.rad + 0.75) { on = 1; break; } }
+  SIL.k = clamp(SIL.k + (on ? dt * 6 : -dt * 4), 0, 1); const vis = SIL.k > 0.01; SIL.m.uniforms.k.value = SIL.k; if (!vis) { for (const [, c] of SIL.L) c.visible = false; return; }
+  // the outlines hang in the scene, not in him (code that walks his meshes - the weapon's glow, the armour - must not meet them); each takes its mesh's place as it is drawn
+  if (now - SIL.t > 0.5) { SIL.t = now; const A = new Set(); player.root.traverse(o => { if (o.isMesh && !(Array.isArray(o.material) ? o.material[0] : o.material).transparent) A.add(o); });
+    for (const [o, c] of SIL.L) if (!A.has(o) || c.geometry !== o.geometry) { scene.remove(c); SIL.L.delete(o); }
+    for (const o of A) { o.renderOrder = 2; if (SIL.L.has(o)) continue; const c = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, SIL.m) : new THREE.Mesh(o.geometry, SIL.m); if (o.isSkinnedMesh) c.bind(o.skeleton, o.bindMatrix); else c.onBeforeRender = () => c.matrixWorld.copy(o.matrixWorld); c.renderOrder = 1; c.frustumCulled = false; c.castShadow = c.receiveShadow = false; scene.add(c); SIL.L.set(o, c); } }
+  for (const [o, c] of SIL.L) { let q = o, v = true; while (q && v) { v = q.visible; q = q.parent; } c.visible = v; } }
+function updBlood() { if (now > bldLive + 0.1) return; const cp = camera.position; for (let i = 0; i < BLD; i++) { const s = bld[i], e = now - s.t0, o = i * 12, y = s.p.y + s.v.y * e - 4.9 * e * e; if (e < 0 || e > s.life || y < 0.02) { bldPos[o + 1] = bldPos[o + 4] = bldPos[o + 7] = bldPos[o + 10] = -50; continue; }
+  const vy = s.v.y - 9.8 * e, L = Math.min(0.045, e), x = s.p.x + s.v.x * e, z = s.p.z + s.v.z * e, cx = cp.x - x, cy = cp.y - y, cz = cp.z - z; let px = vy * cz - s.v.z * cy, py = s.v.z * cx - s.v.x * cz, pz = s.v.x * cy - vy * cx; const w = s.w * (1 - 0.5 * e / s.life) / (Math.hypot(px, py, pz) || 1); px *= w; py *= w; pz *= w;
+  const tx = x - s.v.x * L, ty = y - vy * L, tz = z - s.v.z * L; bldPos[o] = x - px; bldPos[o + 1] = y - py; bldPos[o + 2] = z - pz; bldPos[o + 3] = x + px; bldPos[o + 4] = y + py; bldPos[o + 5] = z + pz; bldPos[o + 6] = tx - px * 0.3; bldPos[o + 7] = ty - py * 0.3; bldPos[o + 8] = tz - pz * 0.3; bldPos[o + 9] = tx + px * 0.3; bldPos[o + 10] = ty + py * 0.3; bldPos[o + 11] = tz + pz * 0.3; } bldG.attributes.position.needsUpdate = true; }
 const splatTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const r = rng(3);
   for (let i = 0; i < 26; i++) { const px = 64 + (r() - .5) * 70 * (i ? 1 : 0), py = 64 + (r() - .5) * 70 * (i ? 1 : 0), rad = i ? 4 + r() * 12 : 34; x.fillStyle = 'rgba(255,255,255,' + (0.6 + r() * .4) + ')'; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill(); }
   return new THREE.CanvasTexture(c); })();
 const decals = [];
-function bloodDecal(p, s) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splatTex, color: 0x2a0101, roughness: 0.25, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.position.set(p.x, 0.02, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 2; scene.add(m); decals.push({ m, t0: now }); if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); if (!d.crack) d.m.geometry.dispose(); } }
+function bloodDecal(p, s, dir = null) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splatTex, color: IMP_OLD ? 0x2a0101 : 0x5c0504, roughness: IMP_OLD ? 0.25 : 0.72, metalness: 0.02, opacity: IMP_OLD ? 1 : 0.86, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.position.set(p.x, 0.02, p.z); m.rotation.y = dir ? Math.atan2(dir.x, dir.z) + (RS() - 0.5) * 0.4 : RS() * 6.28; m.scale.set(s * (dir ? 0.75 : 1), 1, s * (dir ? 1.6 : 1)); m.renderOrder = 2;   /* thrown out along the cut */ scene.add(m); decals.push({ m, t0: now }); if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); if (!d.crack) d.m.geometry.dispose(); } }
 
 // Ground fractures for heavy impacts (2026-12-11: the drawn spider lines read as cheap). One textured decal: R the fissures, G a wide blur of them (soot, and the glow's halo),
 // B the cores of the thick fissures. The fractures run out from the centre in about a tenth of a second, fire sits in their cores and dies down, the black fissures stay.
@@ -1635,7 +1661,9 @@ const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step
 const SND = {}; let sndAsked = false;
 const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
 function sndLoad() { if (sndAsked || !AC) return; sndAsked = true;
-  for (const [k, n] of Object.entries(SND_N)) for (let i = 0; i < n; i++) loadSnd(k + '_' + i + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { (SND[k] = SND[k] || []).push(buf); if (k.startsWith('amb_')) ambStart(); }).catch(() => { }); }
+  for (const [k, n] of Object.entries(SND_N)) for (let i = 0; i < n; i++) loadSnd(k + '_' + i + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { if (SND_LEAD[k]) buf._pk = sndPeak(buf); (SND[k] = SND[k] || []).push(buf); if (k.startsWith('amb_')) ambStart(); }).catch(() => { }); }
+const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1 };
+function sndPeak(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; let m = 0; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(a); m = Math.max(m, a); } return E.findIndex(a => a >= 0.49 * m) * 0.01; }   // when a take first reaches 70 % of its loudest 10 ms
 const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
   AC._sg = AC.createGain(); AC._sg.connect(AC._mg); AC._ag = AC.createGain(); AC._ag.connect(AC._mg); AC._mug = AC.createGain(); AC._mug.connect(AC._mg);
   const n = Math.floor(sr * 2.2), ir = AC.createBuffer(2, n, sr);   // the room: a decaying impulse response (a reverb setting, not a sound of its own)
@@ -1645,19 +1673,23 @@ const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sa
   applyAudio(); sndLoad(); } AC.resume(); } catch (e) { } };
 // play one take of an effect: vol, playback rate (pitch), reverb send, bus ('a' = ambience), start offset in seconds
 // No take twice in a row, pitch spread ±7 %, and at most three of one sound within 50 ms (an area blow through six bodies is not six stacked copies).
-const SND_LAST = {}, SND_T = {};
-function snd(k, vol = 1, rate = 1, wet = 0.12, bus, delay = 0) { if (!AC) return null; const L = SND[k]; if (!L || !L.length) return null;
+// 12-23 (impact feel): lead = the take is loudest that many seconds from now. The takes swell for 0-0.37 s before their peak: the great cut's whoosh was loudest 0.12-0.26 s after the blow, the
+// blade in the flesh 0.05-0.1 s after. A late start skips the swell, an early one waits. ?impold: as before.
+const SND_LAST = {}, SND_T = {}, IMP_OLD = Q.has('impold');
+function snd(k, vol = 1, rate = 1, wet = 0.12, bus, delay = 0, lead) { if (!AC) return null; const L = SND[k]; if (!L || !L.length) return null;
   const tn = AC.currentTime, ts = (SND_T[k] || []).filter(t => tn - t < 0.05); if (ts.length >= 3) return null; ts.push(tn); SND_T[k] = ts; if (ts.length > 1) vol *= 0.75;
   let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === SND_LAST[k]) i = (i + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; SND_LAST[k] = i;
   const s = AC.createBufferSource(); s.buffer = L[i];
   s.playbackRate.value = rate * (0.93 + Math.random() * 0.14); const g = AC.createGain(); g.gain.value = vol; s.connect(g).connect(bus === 'a' ? AC._ag : AC._sg);
-  if (wet > 0) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(bus === 'a' ? AC._aw : AC._sw); } s.start(AC.currentTime + delay); return s; }
+  if (wet > 0) { const w = AC.createGain(); w.gain.value = wet; g.connect(w).connect(bus === 'a' ? AC._aw : AC._sw); } s._g = g; s._v = vol;
+  if (lead === undefined || IMP_OLD) s.start(AC.currentTime + delay); else { const r = s.playbackRate.value, d = lead - (s.buffer._pk || 0) / r, t = AC.currentTime; if (d < -0.004) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); } s.start(t + Math.max(0, d), Math.max(0, -d) * r); }
+  if (window.__SNDLOG) __SNDLOG.push([k, now, lead, s.buffer._pk]); return s; }
 function toll(f = 98, vol = 0.16, dur = 5, wet = 0.5, bus) { snd('toll', vol * 4, f / 98, wet, bus); }
 const sfx = {
-  whoosh: (p = 1) => p < 0.9 ? snd('whooshH', 0.75, 1, 0.08) : snd('whoosh', 0.6, Math.min(1.25, p), 0.06),   // blade through air: the heavy cut has its own deeper take
+  whoosh: (p = 1, lead) => p < 0.9 ? snd('whooshH', 0.75, 1, 0.08, undefined, 0, lead) : snd('whoosh', 0.6, Math.min(1.25, p), 0.06, undefined, 0, lead),   // blade through air: the heavy cut has its own deeper take
   swing: () => sfx.whoosh(1),
   eSwing: w => snd(w[0], w[1], w[2], 0.1), eSlam: w => snd(w[0], w[1], w[2], 0.2),   // an enemy's blade through the air, and its blow on the stones
-  hit: h => h ? snd('hitH', 0.9, 1, 0.18) : snd('hit', 0.7, 1, 0.12),   // sword into armour
+  hit: h => h ? snd('hitH', 0.9, 1, 0.18, undefined, 0, 0) : snd('hit', IMP_OLD ? 0.7 : 0.85, 1, 0.12, undefined, 0, 0),   // sword into armour
   roll: () => snd('roll', 0.5, 1, 0.05),
   thud: () => snd('thud', 0.6, 1, 0.1),
   fbCast: () => snd('fbCast', 0.55, 1, 0.3),
@@ -2988,6 +3020,7 @@ const HURT_FL = (() => { const mk = (k, GB, G, GL, gf) => { const o = (t, a, e, 
   return { gs: mk('gs', [-4, 3, 23, 3, 0, 0, 0, 0, 0], [25, -59, 0.68, 129, -76], null, gf), mace: mk('mace', [-11, 0, 29, 0, 0, 0, 0, 0, 0], [19, -49, 0.58, 159, -81], null, gf), scythe: mk('scythe', [-4, -2, 25, 3, 0, 0, 0, 0, 0], [16, 4, 0.49, 81, -27], null, gf),
     dual: mk('dual', DU_GUARD.B, DU_GUARD.R, DU_GUARD.L, DU_GUARD.feet) }; })();
 function heroStagger(Pl, dur, sp) { Pl.huF = null; if (Q.has('hurtold') || !swCan(Pl) || (WPN.kind === 'dual' ? !DU_FLOW || !WPN.jL : Q.has('twoold'))) { Pl.play('MG Stagger', false, 0.06, sp); return; } Pl.huF = HURT_FL[WPN.kind]; Pl.huD = Math.max(dur, 0.5); Pl.swOn = true; swBegin(Pl); flowBegin(Pl, Pl.huF); flowPose(Pl, Pl.huF, 0); }
+const skFlow = Pl => duSkill(Pl) ? DU_SK : WPN.kind !== 'dual' && swCan(Pl) && TW_SK[WPN.kind] || null;   // Judgement and Leap laid out as flowing strikes
 const duSkill = Pl => DU_FLOW && WPN.kind === 'dual' && !!WPN.jL && swCan(Pl);   // the skills in their dual-blade form
 const DU_FSW = { tB: 0.1, tC: 0.12, a: [0, 0, 1], b: [1, 0, 0], pv: [0, 1.4, 0], drop: 0 };   // (the fields other code reads off a strike's sw)
 const ATK_FLOW = [
@@ -3043,6 +3076,17 @@ const TW_FL = (() => { const N = [[0, 0, 0, 1, 0, 0], [9, 0, 0, 1, 0, 0]], gf = 
     st({ B: [[0, -46, -74, 21, 7, 14, 0.19, 0, -0.05, 0.2], [0.1, -46, -76, 16, 6, 8, 0.16, 0, -0.03, 0], [0.18, -30, -70, 14, 5, 9, 0.18, 0, -0.01, 0.02], [0.26, 60, 20, 16, 1, 10, 0.16, 0.05, 0, 0.04], [0.34, 190, 158, 18, -2, 12, 0.18, 0.04, 0, 0.08], [0.42, 314, 300, 22, -5, 16, 0.24, 0, 0.02, 0.16], [0.5, 380, 392, 25, -8, 18, 0.27, 0, 0.04, 0.24], [0.62, 396, 418, 24, -8, 16, 0.25, 0, 0.04, 0.24], [0.76, 378, 392, 24, -2, 9, 0.13, 0, 0.02, 0.14], [0.98, 356, 358, 25, 3, 0, 0, 0, 0, 0]],
       R: [[0, -8, -8, 0.98, 42, 70], [0.05, -10, 8, 0.96, 60, 0], [0.11, -12, 14, 0.96, 84, -56], [0.18, -14, 10, 0.97, 88, -78], [0.26, -4, 2, 1, 74, -84], [0.34, 2, -2, 1, 62, -84], [0.42, 10, -5, 1, 52, -84], [0.5, 24, -9, 1, 38, -84], [0.62, 30, -10, 0.98, 38, -76], [0.76, 26, -3, 0.8, 66, -40], [0.98, ...SR(0)]],
       lead: 'R', spin: [0.16, 0.46], steps: { L: [[0.16, 0.3, 0.2, 0.16, 0, 0.1, 0, 1], [0.36, 0.52, 0.22, -0.34, 36, 0.08, 1]], R: [[0.24, 0.43, -0.16, 0.58, -4, 0.14, 0, 1]] }, rec: 0.78 })] }; })();
+/* Judgement and the landing of the Leap for the two-handed weapons: the third strike's overhead blow (TW_FL) at the skills' own times, begun from the guard. The hop is left out: Judgement stays on the
+   ground, the Leap carries him itself (airY, duAir). The scythe has no overhead strike of its own and takes the greatsword's body and arms. Impact times are unchanged. */
+const TW_SK = Q.has('twoold') ? {} : (() => { const T1 = [0, 0.12, 0.5, 0.6, 0.65, 0.84, 0.97, 1.12], T3 = [0, 0.15, 0.62, 0.754, 0.81, 0.96, 1.07, 1.2], AG = [0, 0.1, 0.35, 0.46, 0.51, 0.68, 0.82, 1], AM = [0, 0.13, 0.45, 0.58, 0.63, 0.8, 0.96, 1.15];
+  const map = (t, A, B) => { let i = 0; while (i < A.length - 2 && t > A[i + 1]) i++; return +(B[i] + (t - A[i]) / (A[i + 1] - A[i]) * (B[i + 1] - B[i])).toFixed(4); };
+  const mk = (kind, F, A) => { const G = TW_FL[kind][0], g0 = G.R[0], gB = G.B[0]; const one = (T, hit, rec, steps) => ({ hit, heavy: true, sw: { drop: 0 }, flow: { ...F, lead: 'L', rec, steps,
+      B: F.B.map((r, i, L) => i === 0 || i === L.length - 1 ? [i ? T[7] : 0, ...gB.slice(1)] : [map(r[0], A, T), ...r.slice(1, 7), 0, r[8], r[9]]), R: F.R.map((r, i, L) => i === 0 || i === L.length - 1 ? [i ? T[7] : 0, ...g0.slice(1, 5), g0[5] + 360] : [map(r[0], A, T), ...r.slice(1)]) } });
+    return { s1: one(T1, 0.6, 0.9, { L: [[0.42, 0.6, 0.17, 0.6, 4, 0.16]], R: [[0.5, 0.62, -0.18, -0.42, -36, 0.05, 1]] }), s3: one(T3, 0.754, 1.0, { L: [], R: [] }),
+      /* the Whirl: both arms straight out before the chest, the chest turned after the blade, held through the turning (duWhirl) */
+      s2: { hit: 0.2, heavy: true, sw: { drop: 0 }, flow: { ...F, lead: 'L', rec: 99, steps: { L: [], R: [] }, B: [[0, ...gB.slice(1)], [0.1, 16, 34, 12, -2, 8, 0.14, 0, 0, 0], [0.2, -4, -14, 12, 1, 10, 0.17, 0, 0, 0], [0.3, -18, -56, 12, 3, 10, 0.16, 0, 0, 0], [0.42, -22, -64, 18, 4, 13, 0.2, 0, 0, 0.04], [0.6, -20, -54, 18, 4, 12, 0.17, 0, 0, 0.04], [0.8, ...gB.slice(1)]],
+        R: [[0, ...g0.slice(1)], [0.1, 24, 0, 0.97, 74, 20], [0.2, 4, 0, 1, 30, 86], [0.3, 8, -2, 1, 14, 90], [0.42, 6, -8, 1, 30, 150], [0.6, -4, -16, 0.96, 60, 220], [0.8, ...g0.slice(1, 5), g0[5] + 360]] } } }; };
+  return { gs: mk('gs', TW_FL.gs[2], AG), mace: mk('mace', TW_FL.mace[2], AM), scythe: mk('scythe', TW_FL.gs[2], AG) }; })();
 if (!Q.has('twoold')) { const on = (A, F) => A.forEach((a, i) => { A[i] = { ...a, flow: F[i] }; }); on(ATK_GS, TW_FL.gs); on(ATK_MACE, TW_FL.mace); on(ATK_SCY, TW_FL.scythe); ATK.splice(0, ATK.length, ...ATK_GS); }
 const ATK_BY = { gs: ATK_GS, mace: ATK_MACE, scythe: ATK_SCY, dual: DU_FLOW ? ATK_FLOW : ATK_DUAL };
 // the body turns once over the spin's wind-up, ending half way through the cut (dual blades' fifth strike)
@@ -3183,8 +3227,8 @@ function flowPose(Pl, a, at) { const F = a.flow, C = flC(F), S = Pl.swS, Z = S.f
       G.p.y = q[5] * Math.sin(Math.PI * u) * Math.min(1, Q.d / 0.3); if (u >= 1) { G.p.y = 0; G.yw = wrapPi(G.yw); Q.on = false; Q.i++; if (Q.d > 0.25 && !back) { sfx.step(); puff(G.p, a.heavy ? 6 : 2, a.heavy ? 1.6 : 0.8, 0.6); } } } }
   S.yaw = wrapPi(Z.B[0] * D); S.tw = (Z.B[1] - Z.B[0]) * D; S.drop = Z.B[5] - Z.B[6]; S.pit = Z.B[2] * D; S.fL.copy(Z.f.L.p).setY(ANK_Y); S.fR.copy(Z.f.R.p).setY(ANK_Y); S.dL = null; S.cut = null; S.dz = false; S.flow = Z; return S; }
 // the skills' dual-blade form (DU_SK): begun like a strike; duWhirl: the arms and the trunk over whirlPose's turning, stepping body; duAir: the feet of the leap
-function duSkBegin(Pl, k) { Pl.swOn = true; swBegin(Pl); flowBegin(Pl, DU_SK[k]); flowPose(Pl, DU_SK[k], 0); }
-function duWhirl(Pl, t, dt, tl) { const S = whirlPose(Pl, t, dt, tl), a = DU_SK.s2, u = tl - 0.1, fL = _flFL.copy(S.fL), fR = _flFR.copy(S.fR), ry = Pl.root.rotation.y; S.flow = S._fw; flowPose(Pl, a, t < 0.3 ? t : t < u ? 0.3 : Math.min(0.8, 0.3 + t - u));
+function duSkBegin(Pl, k) { Pl.swOn = true; swBegin(Pl); const A = Pl.duSk || DU_SK; flowBegin(Pl, A[k]); flowPose(Pl, A[k], 0); }
+function duWhirl(Pl, t, dt, tl) { const S = whirlPose(Pl, t, dt, tl), a = Pl.duSk.s2, u = tl - 0.1, fL = _flFL.copy(S.fL), fR = _flFR.copy(S.fR), ry = Pl.root.rotation.y; S.flow = S._fw; flowPose(Pl, a, t < 0.3 ? t : t < u ? 0.3 : Math.min(0.8, 0.3 + t - u));
   const Z = S.flow; for (const [s, p, w] of [['L', fL, 0.14], ['R', fR, -0.5]]) { Z.f[s].p.copy(p).setY(Math.max(0, p.y - ANK_Y)); Z.f[s].yw = ry + w; } S.fL.copy(fL); S.fR.copy(fR); return S; }
 function duAir(Pl, t, T0, hitT) { const Z = Pl.swS.flow, ry = Pl.root.rotation.y, u = clamp((t - T0) / (hitT - T0), 0, 1), k = sm(0, 0.25, u), tuck = 0.26 * Math.sin(Math.PI * Math.min(1, u * 1.05)); if (u <= 0) return;
   for (const [s, x, z, y] of [['L', 0.15, 0.12 + 0.42 * sm(0.45, 1, u), 1], ['R', -0.17, -0.18 - 0.24 * sm(0.3, 1, u), 0.55]]) { const G = Z.f[s]; toWorld(ry, x, 0, z, _flT).add(Pl.pos).setY(Pl.airY + tuck * y); G.p.lerp(_flT, k); G.yw += wrapPi(ry + (s === 'L' ? 0.07 : -0.55) - G.yw) * k; } }
@@ -3193,7 +3237,7 @@ const _flFL = V3(), _flFR = V3();
 const flowCut = (F, s, at) => { const L = F.cut[s]; for (let i = 0; i < L.length; i++) if (at >= L[i][0] && at <= L[i][1]) return i; return -1; };
 function flowTrails(Pl, a, at) { const F = a.flow, e = BLADE_EDGE[EQ.weapon?.rar || 0], c = a.heavy ? [1.0, 0.42, 0.3] : [e[0] * 0.72 + 0.27, e[1] * 0.72 + 0.05, e[2] * 0.72 + 0.04];
   for (const [T, s] of [[trail, 'R'], [trailL, 'L']]) if (T) { T.target = F.cut[s].some(([x, y]) => at >= x - 0.02 && at <= y + 0.03) ? 1 : 0; T.col.setRGB(...c); T.mat.uniforms.heavy.value = a.heavy ? 1 : 0; T.wide = 1; }
-  while (Pl.duSn < F.snd.length && at >= F.snd[Pl.duSn][0]) sfx.whoosh(F.snd[Pl.duSn++][1] * 1.06); }
+  while (Pl.duSn < F.snd.length && at >= F.snd[Pl.duSn][0]) Pl.whS = sfx.whoosh(F.snd[Pl.duSn++][1] * 1.06, 0.04); }
 // each blade against the bodies while it cuts (as dualSweep, by the strike's own windows): every pass of a blade may cut a body once, and is felt once
 function flowSweep(Pl) { const a = curAtk(Pl), F = a.flow, at = Pl.atkT, W = Pl.duW || (Pl.duW = { R: -1, L: -1 }), got = []; let fresh = false;
   for (const [s, Z, T, palm, set] of [['R', SWP, trail, Pl.rig.tk.palmR, Pl.swHit], ['L', SWPL, trailL, Pl.rig.tk.palmL, Pl.swHitL]]) { const w = flowCut(F, s, at); if (w < 0) { Z.on = false; continue; } if (w !== W[s]) { W[s] = w; set.clear(); Z.on = false; }
@@ -3203,7 +3247,7 @@ function flowSweep(Pl) { const a = curAtk(Pl), F = a.flow, at = Pl.atkT, W = Pl.
         for (let j = 0; j <= 7; j++) { Z.q.copy(Z.hq).addScaledVector(Z.dq, Lk * j / 7); const dx = Z.q.x - e.pos.x, dz = Z.q.z - e.pos.z, dy = Z.q.y < yb ? yb - Z.q.y : Z.q.y > yt ? Z.q.y - yt : 0; if (dx * dx + dz * dz + dy * dy < R2) { p = Z.q.clone(); break; } } }
       if (p) { set.add(e); got.push([e, p, s]); } }
     if (!had && set.size) fresh = true; Z.on = true; Z.ph.copy(Z.h); Z.pd.copy(Z.d); Z.pL = Ln; }
-  if (!got.length) return; for (const [e, p, s] of got) { if (e.alive) strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: s, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
+  if (!got.length) return; for (const [e, p, s] of got) { if (e.alive) strikeE(a, e, p); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: s, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
   if (fresh) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
 // Where the sword and the feet are at strike time at (see ATK.sw). Wind-up: from wherever the blade was when the strike began (the guard, or the end of the last cut) up to
 // the top, quickly at first and creeping into the top (the held moment before the drop); the cut: accelerating through the arc to the impact; then the carry-through, slowing.
@@ -3656,7 +3700,7 @@ const MASS = { ghoul: 1, templar: 1.25, apostate: 0.75, knight: 2.4, boss: 6, be
 const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
 let guardSeen = false;
-function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '' } = {}) {
+function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '', at = null } = {}) {
   if (!e.alive || e.st === 'hang' || e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) return;   // (the hanged thing is out of reach on its rope)
   e.hitT = now;   // the world bar shows for 3.5 s after the last blow (ui_hud.js)
   let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
@@ -3675,19 +3719,19 @@ function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx 
   if (KB_OLD) e.kb.addScaledVector(pd, kb * 1.3 * (e.T.kbk ?? 1) * [0.5, 0.85, 0.95][tier]);
   else { const v = (kv || kb * 1.3 * [0.5, 0.85, 0.95][tier]) * kbMass(e) * (e.T.kbk ?? 1), rn = now - (e.kbT ?? -9) < 1.5 ? e.kbN || 0 : 0; e.kb.addScaledVector(pd, v / (1 + 0.4 * rn)); if (v > 3) { e.kbN = rn + 1; e.kbT = now; } }   // 12-13 knock-back by weight (DARK_FANTASY_KNOCKBACK_RESEARCH.md): light hits barely move a body, the finisher throws the light ones; big ones and bosses hardly budge; repeated throws in 1.5 s go 40% shorter each
   e.react = tier;
-  const hp = e.pos.clone().add(V3(0, (e.boss ? 2.4 : 1.15 * (e.mb ? e.mb.s : 1)), 0)); const T = e.T;
+  const hp = e.pos.clone().add(V3(0, (e.boss ? 2.4 : 1.15 * (e.mb ? e.mb.s : 1)), 0)); const T = e.T; if (at && !IMP_OLD) hp.set(e.pos.x + (at.x - e.pos.x) * 0.8, clamp(at.y, 0.45, (e.hgt || 2) * 0.85), e.pos.z + (at.z - e.pos.z) * 0.8);   // where the blade went in
   // the slash marks lie along the blade's path on screen, and sparks, blood and the stain on the floor are thrown the way the blade went (2026-12-11 overhaul)
   if (fx === 'slash') { if (T.steel) { sparks(hp, pd, big > 1.1 || tier ? 1.6 : 1.1); shards(hp, pd, big > 1.1 || tier ? 12 : 6); } else burst(hp, lite ? 5 : 12, new THREE.Color(2.6, 1.5, 0.8), 4, 2, 0.24);
     const cp = hp.clone().add(V3((RS() - .5) * .3, (RS() - .5) * .3, (RS() - .5) * .3)), sz = (big > 1.1 ? 2.3 : 1.7) * (e.boss ? 1.45 : 1) * (tier === 2 ? 1.2 : 1), rot = sdir ? screenAngle(cp, sdir) + (RS() - 0.5) * 0.25 : undefined;
     cutFX(cp, T.steel ? new THREE.Color(0.78, 0.72, 0.64) : new THREE.Color(1.0, 0.33, 0.19), sz * 0.9, 0.16, rot); if (!lite) cutFX(cp, new THREE.Color(0.9, 0.2, 0.07), sz * 1.15, 0.22, rot === undefined ? undefined : rot + (RS() - 0.5) * 0.3);
-    if (big > 1.1 && !lite) starFX(cp, new THREE.Color(1.0, 0.72, 0.42), sz * 0.7); }
+    if (big > 1.1 && !lite && IMP_OLD) starFX(cp, new THREE.Color(1.0, 0.72, 0.42), sz * 0.7); }
   if (fx === 'blunt') { const cp = hp.clone().addScaledVector(pd, -0.15);   // W3: a maul crushes: no cut marks; a dull burst of grit and blood, plate dented (a few dark sparks and bent shards), dust off the body
     if (T.steel) { sparks(cp, pd, tier ? 0.9 : 0.6); shards(cp, pd, tier ? 9 : 5); } else burst(cp, lite ? 4 : 9, new THREE.Color(0.5, 0.06, 0.03), 3, 2.6, 0.3);
     puff(cp, tier ? 5 : 3, 1.2 + 0.4 * tier, 0.45); if (!lite) { glowFX(cp, new THREE.Color(0.55, 0.36, 0.22), e.boss ? 0.9 : 0.4, 0.06); debris(e.pos.clone().addScaledVector(pd, 0.3), tier ? 6 : 3, 0.5); }
     if (tier && !lite) dustWave(e.pos, 1.1 + 0.4 * tier, 6, 0.1); }
-  if (e.kind !== 'apostate') { blood(hp, (e.boss ? 30 : T.steel ? 10 : 18) * (tier === 2 ? 1.6 : 1) * (wk === 'scythe' ? 1.35 : 1), pd, 3.5 + tier); if (!T.steel || big > 1.1) smoke(hp, 3, { col: [0.3, 0.02, 0.02], alpha: 0.38, rise: 0.15, size: 0.22, grow: 2.4, life: 0.55, spread: 1.2, y: 0 }); if (RS() < 0.35 + 0.3 * tier + (wk === 'scythe' ? 0.2 : 0)) bloodDecal(e.pos.clone().addScaledVector(pd, 0.8 + RS()), 0.5 + RS() * 0.5); } else { ash(hp, 16, pd); burst(hp, 10, new THREE.Color(1.6, 0.2, 0.12), 3, 2, 0.6, 1); }
-  e.freeze = (big > 1.1 ? 0.17 : 0.115) * (tier ? 1.15 : 1) * (sk === 'strike' ? Math.max(0.7, (WPHYS[wk] || WPHYS.gs).hold) : 1); puff(e.pos, tier ? 5 : 3, tier ? 1.8 : 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : e.mb ? 0.5 : tier === 2 ? 2.1 : tier ? 1.45 : clamp(dmg / 120, 0.6, 1.0) * (big > 1.1 ? 1.3 : 1), pd, tw); if (!lite) glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') { const pr = (WPHYS[wk] || WPHYS.gs).pitch; snd('flesh', 0.55, pr, 0.05); } else if (fx === 'blunt') { snd('flesh', 0.5, 0.7, 0.06); snd('thud', 0.5, 1.15, 0.12); }
-  if (e.hp <= 0) killEnemy(e, d);
+  if (e.kind !== 'apostate') { blood(hp, (e.boss ? 30 : T.steel ? 10 : 18) * (tier === 2 ? 1.6 : 1) * (wk === 'scythe' ? 1.35 : 1), pd, 3.5 + tier); if (!T.steel || big > 1.1) smoke(hp, 3, { col: [0.3, 0.02, 0.02], alpha: 0.38, rise: 0.15, size: 0.22, grow: 2.4, life: 0.55, spread: 1.2, y: 0 }); if (RS() < 0.35 + 0.3 * tier + (wk === 'scythe' ? 0.2 : 0)) bloodDecal(e.pos.clone().addScaledVector(pd, 0.9 + RS()), 0.5 + RS() * 0.5, pd); } else { ash(hp, 16, pd); burst(hp, 10, new THREE.Color(1.6, 0.2, 0.12), 3, 2, 0.6, 1); }
+  e.freeze = (big > 1.1 ? 0.17 : 0.115) * (tier ? 1.15 : 1) * (sk === 'strike' ? Math.max(0.7, (WPHYS[wk] || WPHYS.gs).hold) : 1); puff(e.pos, tier ? 5 : 3, tier ? 1.8 : 1.4, 0.5); e.hitFrom(from, e.boss ? 0.35 : e.mb ? 0.5 : tier === 2 ? 2.1 : tier ? 1.45 : clamp(dmg / 120, 0.6, 1.0) * (big > 1.1 ? 1.3 : 1), pd, tw); if (!lite) glowFX(hp, fx === 'slash' ? new THREE.Color(0.75, 0.52, 0.34) : new THREE.Color(0.8, 0.5, 0.25), e.boss ? 1.1 : 0.45, 0.07); if (fx === 'slash') { const pr = (WPHYS[wk] || WPHYS.gs).pitch; snd('flesh', IMP_OLD ? 0.55 : 0.7, pr, 0.05, undefined, 0, 0); if (!IMP_OLD && !lite) snd('thud', tier ? 0.4 : 0.25, 0.85 * pr, 0.06, undefined, 0, 0); } else if (fx === 'blunt') { snd('flesh', 0.5, 0.7, 0.06, undefined, 0, 0); snd('thud', 0.5, 1.15, 0.12, undefined, 0, 0); }
+  if (e.hp <= 0) killEnemy(e, IMP_OLD ? d : pd, at && !IMP_OLD ? hp : null);   // (thrown the way the blade went)
   else if (tier === 2 && KD[e.kind] && !(reap && (MASS[e.kind] || 1) < 2) && e.st !== 'spawn' && e.st !== 'down') { e.set('down'); if (e.kind === 'ghoul' && !ATK_OLD) e.root.rotation.y = Math.atan2(pd.x, pd.z);   /* its fall clip pitches forward: turned with the shove it falls away from the hero, not onto him */ e.kd = KD[e.kind]; e.kdF = 0; e.kdR = 0; { const c = chestAt(e); e.kdS = c.clone(); e.kdA = c.sub(e.kd.fc); e.kdB = null; } e.play(e.kd.fall[0], false, 0.06, 0); e.cur.time = e.kd.fall[1]; dustWave(e.pos, 0.9, 4, 0.12); if (e.kind === 'ghoul' && RS() < 0.6) sfx.groan(); }   // a hurled body goes down and gets up again
   else if (!e.boss && !e.mb && e.st !== 'spawn' && e.st !== 'down' && (tier || e.st !== 'atk' && dmg > (T.poise || 60)) && !(e.st === 'atk' && e.ak?.heavy && tier < 2)) { e.set('hit'); e.hitDur = [0.3, 0.55, 0.85][tier]; if (tier === 2) { dustWave(e.pos, 0.9, 4, 0.12); puff(e.pos.clone().addScaledVector(pd, 0.4), 4, 1.6, 0.7); } if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); if (e.kind === 'ghoul' && RS() < 0.4) sfx.groan(); }
   else if (!e.boss && !e.mb && e.st === 'atk' && e.st !== 'down' && dmg > (T.poise || 60) * 1.8 && !e.ak?.heavy) { e.set('hit'); e.hitDur = 0; if (T.hitA) e.play(pick(T.hitA), false, 0.05, 1.3); else if (T.walk) e.play(T.idle, true, 0.1, T.idleSp || 1); }
@@ -3704,12 +3748,12 @@ for (const k in KD) for (const n of ['fc', 'fe', 'rc', 're']) KD[k][n] = V3(KD[k
 const chestAt = e => { const v = e.root.worldToLocal(V3().setFromMatrixPosition(e.rig.chest.matrixWorld)); v.y = 0; return v.sub(V3(e.lift.position.x, 0, e.lift.position.z)); };
 // moves the enemy by an offset in its own frame and puts the same offset (the other way) on the body, to be faded out over sec
 const kdShift = (e, off, fade, sec) => { const ry = e.root.rotation.y; e.pos.x += off.x * Math.cos(ry) + off.z * Math.sin(ry); e.pos.z += -off.x * Math.sin(ry) + off.z * Math.cos(ry); e.kdB = fade; e.kdBw = 0; e.kdBs = sec; };
-function killEnemy(e, d) { const lying = e.st === 'down' && !e.kdR; if (e.T.bloat && !e.popped) e.popT = e.popNow ? 0.02 : 0.55; e.alive = false; e.set('dead'); player.kills++; onKill(e); sfx.die(); const fire = !e.T.bloat; if (fire) cinderAt(e.pos.clone().add(V3(0, 1.1, 0)), 12, 2.2, 2.5, 1.6, 0.5);   /* the bloated dead bursts in bile instead (bloatPop) */
+function killEnemy(e, d, wound = null) { const lying = e.st === 'down' && !e.kdR; if (e.T.bloat && !e.popped) e.popT = e.popNow ? 0.02 : 0.55; e.alive = false; e.set('dead'); player.kills++; onKill(e); sfx.die(); const fire = !e.T.bloat; if (fire) cinderAt(e.pos.clone().add(V3(0, 1.1, 0)), 12, 2.2, 2.5, 1.6, 0.5);   /* the bloated dead bursts in bile instead (bloatPop) */
   if (!e.boss && waveLeft <= 0 && !enemies.some(o => o.alive)) { slowmoT = Math.max(slowmoT, 0.55); zoomKick = 1.3; punch = 1; }   // the last one of a wave falls in slow motion
-  puff(e.pos, 12, 1.6, 1.3);   /* 12-12: this death burst (and the next line's throw) had slipped into the comments above on 12-10 and never ran */ if (fire) burst(e.pos.clone().add(V3(0, 1.1, 0)), 22, new THREE.Color(2.2, 0.62, 0.16), 1.4, 2.6, 1.5, -1.6); ash(e.pos.clone().add(V3(0, 1.0, 0)), 26, d); smoke(e.pos, 6, { col: [0.12, 0.11, 0.1], alpha: 0.5, rise: 1.3, size: 0.55, grow: 2.6, life: 2.2, y: 0.8, spread: 0.6 }); if (fire) { starFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(1.5, 0.5, 0.18), 2.4, 0.2); flash(e.pos.clone().add(V3(0, 1.3, 0)), 0xff6a30, 14, 0.25); }
+  puff(e.pos, 12, 1.6, 1.3);   /* 12-12: this death burst (and the next line's throw) had slipped into the comments above on 12-10 and never ran */ if (fire) burst(e.pos.clone().add(V3(0, 1.1, 0)), 22, new THREE.Color(2.2, 0.62, 0.16), 1.4, 2.6, 1.5, -1.6); ash(e.pos.clone().add(V3(0, 1.0, 0)), 26, d); smoke(e.pos, 6, { col: [0.12, 0.11, 0.1], alpha: 0.5, rise: 1.3, size: 0.55, grow: 2.6, life: 2.2, y: 0.8, spread: 0.6 }); if (fire) { if (IMP_OLD) starFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(1.5, 0.5, 0.18), 2.4, 0.2); else glowFX(wound || e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.9, 0.34, 0.14), 0.9, 0.12); flash(e.pos.clone().add(V3(0, 1.3, 0)), 0xff6a30, 14, 0.25); }
   const T = e.T; if (T.death && !lying) e.play(T.death[Math.floor(RS() * T.death.length)], false, 0.08, T.steel ? 1.3 : 1.18);   // killed where he lies: he stays down
   e.kb.multiplyScalar(1.6); e.dd = d.clone(); e.thud = 0;
-  if (e.kind !== 'apostate') { blood(e.pos.clone().add(V3(0, 1, 0)), 40, d, 4.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.6), e.boss ? 4 : 1.4 + RS()); }
+  if (e.kind !== 'apostate') { blood(wound || e.pos.clone().add(V3(0, 1, 0)), 40, d, 5.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.9), e.boss ? 4 : 1.4 + RS(), d); }
   else { ash(e.pos.clone().add(V3(0, 1.4, 0)), 60, d); burst(e.pos.clone().add(V3(0, 1.4, 0)), 30, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 1.0, 1); flash(e.pos.clone().add(V3(0, 1.5, 0)), 0xff3020, 24, 0.4); }
   if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); }
   if (e.mb) { slowmoT = Math.max(slowmoT, 0.8); kick(0.9, 0.1); banner(iga(e.mb.n) + ' 쓰러졌다', 2.0); burst(e.pos.clone().add(V3(0, 1.6, 0)), 90, new THREE.Color(3, 1.2, 0.45), 6, 6, 1.2); flash(e.pos.clone().add(V3(0, 1.6, 0)), 0xff7040, 90, 0.5); sfx.boom();
@@ -3787,9 +3831,9 @@ function updatePlayer(dt) {
   Pl.atkHold = acts.has('atk') ? (Pl.atkHold || 0) + dt : 0;   // how long the attack input has been held without a break
   if (acts.has('dodge') && canRoll && !(Pl.rolls > 0)) denySkill('dash', 'roll');   // out of charges: the button shakes (throttled), the press stays queued for 0.3 s
   if (acts.has('dodge') && canRoll && Pl.rolls > 0) { Pl.rolls--; if (!(Pl.rollCd > 0)) Pl.rollCd = ROLL_CD; Pl.pdDone = false; Pl.qT = 0; Pl.set('dodge'); if (moving) Pl.root.rotation.y = Math.atan2(mx, mz); sfx.whoosh(0.55); sfx.roll(); Pl.play('MG Roll', false, 0.06, 1.25 / ROLL_T); Pl.iframe = Math.max(Pl.iframe, ROLL_IF); Pl.rollHit = 0; Pl.combo = 0; puff(Pl.pos, 8, 1.4); }
-  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.swOn = false; Pl.duSk = duSkill(Pl); if (Pl.duSk) duSkBegin(Pl, 's1'); else Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
-  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.qT = 0; Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); Pl.duSk = Pl.swOn && duSkill(Pl); if (Pl.swOn) { if (Pl.duSk) duSkBegin(Pl, 's2'); else swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
-  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.swOn = false; Pl.duSk = duSkill(Pl); if (Pl.duSk) duSkBegin(Pl, 's3'); else Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
+  else if (acts.has('s1') && cancel && trySkill('s1')) { Pl.qT = 0; Pl.set('s1'); Pl.swOn = false; Pl.duSk = skFlow(Pl); if (Pl.duSk) duSkBegin(Pl, 's1'); else Pl.play('MG Judge', false, 0.06, 0); Pl.s1Done = false; autoAim(8); }
+  else if (acts.has('s2') && cancel && trySkill('s2')) { Pl.qT = 0; Pl.set('s2'); { const r = Pl.rig; Pl.swOn = !!(r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR); Pl.duSk = Pl.swOn ? skFlow(Pl) : null; if (Pl.swOn) { if (Pl.duSk) duSkBegin(Pl, 's2'); else swBegin(Pl); if (Pl.wFeet) Pl.wFeet.L && (Pl.wFeet.L.on = false), Pl.wFeet.R && (Pl.wFeet.R.on = false); Pl.wAz = undefined; } else { Pl.play('MG Whirl', false, 0.1, 0); Pl.cur.time = 0.42; } } Pl.spinTick = 0.1; Pl.s2End = 0; Pl.wfx = 0; Pl.sth = undefined; Pl.wk = ST.legs.has('dervish') ? 1.6 : 1; }
+  else if (acts.has('s3') && cancel && trySkill('s3')) { Pl.qT = 0; Pl.set('s3'); Pl.swOn = false; Pl.duSk = skFlow(Pl); if (Pl.duSk) duSkBegin(Pl, 's3'); else Pl.play('MG Leap', false, 0.05, 0); Pl.s3Done = false; Pl.s3Up = false; autoAim(9); camPull = 1;
     const t = nearestEnemies(Pl.pos, 9)[0]; Pl.leapTo = t ? t.pos.clone() : Pl.pos.clone().addScaledVector(Pl.fwd(), 5); Pl.leapFrom = Pl.pos.clone(); }
   // A tap queues one more strike; only a button held on (about half a second) keeps the combo going. On phones the button counts as pressed for as long as the finger
   // is on it, so a plain tap used to queue the second strike too.
@@ -3820,7 +3864,7 @@ function updatePlayer(dt) {
     if (a.thrust) Pl.thrE = at >= a.hit ? 1 : u < 0.62 ? -0.16 * sm(0.2, 0.62, u) : -0.16 + 1.16 * Math.pow((u - 0.62) / 0.38, 1.6);   // drawn back a little further, then driven out fastest at the end
     if (at < a.hit) { const f = Pl.fwd(); let room = 9; for (const e of enemies) { if (!e.alive) continue; const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, al = dx * f.x + dz * f.z; if (al > 0 && Math.abs(dx * f.z - dz * f.x) < e.rad + 0.45) room = Math.min(room, al - e.rad - 1.25); }
       Pl.pos.addScaledVector(f, Math.min(Math.max(room, 0), a.lunge * dt * Pl.ak * 1.1 * sm(...(a.lw || [0.25, 0.7]), u) * (1 - sm(0.93, 1, u)))); }   // the step goes in with the cut, not before it, and stops at sword's length from whoever stands in the way
-    const tB = a.sw ? a.sw.tB : 0.12; if (at > a.hit - tB - 0.03 && !Pl.swung && !(a.flow && !a.flow.two)) { Pl.swung = true; sfx.whoosh((a.heavy ? 0.7 : 1 + Pl.combo * 0.15) * wph().pitch); }
+    const tB = a.sw ? a.sw.tB : 0.12; const wp = (a.heavy ? 0.7 : 1 + Pl.combo * 0.15) * wph().pitch; if (at > a.hit - (IMP_OLD ? tB + 0.03 : Math.max(tB + 0.03, wp < 0.9 ? 0.3 : 0.12)) && !Pl.swung && !(a.flow && !a.flow.two)) { Pl.swung = true; Pl.whS = sfx.whoosh(wp, Math.max(0, (a.hit - at) / Pl.ak - 0.03)); }   // loudest just before it lands
     if (trail) { trail.target = a.sw ? (at > a.hit - tB - 0.01 && at < a.hit + a.sw.tC * 0.7 ? 1 : 0) : at > a.hit - (a.heavy ? 0.14 : 0.09) && at < a.hit + 0.05 ? 1 : 0; trail.col.setRGB(...(a.heavy ? [1.0, 0.62, 0.34] : BLADE_EDGE[EQ.weapon?.rar || 0])); trail.mat.uniforms.heavy.value = a.heavy ? 1 : 0; }
     if (a.flow && !a.flow.two) flowTrails(Pl, a, at); else if (a.sw2) dualTrails(Pl, a, at);   // (dual blades: each sword's ribbon, only while it cuts)
     if (a.heavy && trail && trail.on > 0.5 && RS() < 0.6) burst(trail.tipWorld().clone(), 2, new THREE.Color(2.4, 0.85, 0.22), 1.2, 1.2, 0.45, 5);
@@ -3841,7 +3885,7 @@ function updatePlayer(dt) {
     // two-handed text-to-motion clip (2026-12-11): the blade raised to the sky with both hands (0.3-0.7 s), held high, cut down at 1.95-2.2 s into a kneel
     if (Pl.curName === 'MG Judge') { c.timeScale = 0; c.time = t < hitR - cut ? 0.3 + 1.65 * (1 - Math.pow(1 - t / (hitR - cut), 2.4)) : v < 0 ? 1.95 + 0.25 * (1 + v / cut) : 2.2 + 0.04 * (1 - Math.exp(-v / 0.08)) + sm(0.2, endR - hitR, v) * 0.1; }
     // the cut itself is posed like the combo's slam (the clip's cut ended in a crawl with the blade under the body): from the raised blade, both arms thrown out and down, a long step in, the body dropped onto the front leg
-    if (!Pl.swOn && t >= hitR - JUDGE.hit && Pl.curName === 'MG Judge' && swCan(Pl)) { Pl.swOn = true; swBegin(Pl); } if (Pl.duSk) flowPose(Pl, DU_SK.s1, t); else if (Pl.swOn) swingPose(Pl, JUDGE, t - (hitR - JUDGE.hit));
+    if (!Pl.swOn && t >= hitR - JUDGE.hit && Pl.curName === 'MG Judge' && swCan(Pl)) { Pl.swOn = true; swBegin(Pl); } if (Pl.duSk) flowPose(Pl, Pl.duSk.s1, t); else if (Pl.swOn) swingPose(Pl, JUDGE, t - (hitR - JUDGE.hit));
     Pl.leanT.set(Pl.duSk ? 0 : t < hitR - cut ? -0.11 * sm(0, 0.3, t) : v < 0.2 ? (Pl.swOn ? 0.1 : 0.24) : 0, 0, 0);
     if (trail) { trail.target = v > -0.1 && v < 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1;
       if (t > 0.14 && v < -cut && Math.random() < dt * 34) { const q = trail.tipWorld(); cinderAt(q, 1, 0.7, 1.0, 0.55, 0.12); } }   // the raised blade gathers embers
@@ -3886,7 +3930,7 @@ function updatePlayer(dt) {
     else { Pl.airY = 0; Pl.lift.position.y = 0; Pl.leanT.set(v < 0.2 ? 0.12 : 0, 0, 0); }
     // the landing strike is posed too (the clip landed flat with the blade still beside the head): the blade comes over and down as he falls, the feet come down under him
     if (!Pl.swOn && t >= hitT - LEAP.hit && Pl.curName === 'MG Leap' && swCan(Pl)) { Pl.swOn = true; swBegin(Pl); }
-    if (Pl.duSk) { flowPose(Pl, DU_SK.s3, t); if (t < hitT) duAir(Pl, t, T0, hitT); Pl.leanT.set(0, 0, 0); }
+    if (Pl.duSk) { flowPose(Pl, Pl.duSk.s3, t); if (t < hitT) duAir(Pl, t, T0, hitT); Pl.leanT.set(0, 0, 0); }
     else if (Pl.swOn) { const ry = Pl.root.rotation.y, pf = Pl.swFeet, y = ANK_Y + Pl.airY + 0.28 * (1 - sm(hitT - LEAP.hit, hitT - 0.02, t)); toWorld(ry, 0.2, 0, 0.05, pf.L).add(Pl.pos).setY(y); toWorld(ry, -0.2, 0, -0.3, pf.R).add(Pl.pos).setY(y);
       swingPose(Pl, LEAP, t - (hitT - LEAP.hit)).h.y += Pl.airY; if (Pl.leanT.x > 0.12) Pl.leanT.x = 0.12; }
     if (!Pl.s3Done && t > hitT) { Pl.s3Done = true; leapSlam(); } if (t > 1.45 / 1.3 || moving && v > 0.28) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
@@ -3910,7 +3954,7 @@ function atkContext(Pl, a) { const y = Pl.aimYaw ?? Pl.root.rotation.y, fx = Mat
   return bk; }
 function startAttack() { const Pl = player, k = atkContext(Pl, ATK[Pl.combo]), a0 = ATK[Pl.combo], C = k && CTX[k];
   Pl.ctxA = C ? { ...a0, heavy: true, ctx: k, dmg: [a0.dmg[0] * C.mul, a0.dmg[1] * C.mul], sw: a0.sw ? { ...a0.sw, drop: (a0.sw.drop || 0) + C.drop } : a0.sw } : null; Pl.atkA = SWAP_POP ? null : a0; const a = curAtk(Pl);
-  if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl.swHitL = new Set(); Pl.spun = false; Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
+  if (C) { dmgNum(Pl.pos.clone().add(V3(0, 0.5, 0)), C.n, C.col, 1.05); glowFX(Pl.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.7, 0.32, 0.14), 0.6, 0.12); } if (Pl.combo === 0) Pl.momN = 0; Pl.momShown = false; Pl.atkId = (Pl.atkId || 0) + 1; Pl.killN = 0; Pl.set('atk'); Pl.hitDone = false; Pl.swung = false; Pl.buffered = false; Pl.ak = aspdNow() * ATK_PACE; Pl.atkT = 0; Pl.hold = 0; Pl.swHit = new Set(); Pl.swHitL = new Set(); Pl.spun = false; Pl._steelHit = false; SWP.on = false; Pl.slamDone = false;
   const r = Pl.rig; Pl.swOn = !!(a.sw && r && r.sword && r.tk && r.tk.footL && r.tk.footR && r.tk.palmR);
   if (!Pl.swOn) { Pl.play(a.n, false, 0.09, 0); return; }
   swBegin(Pl); if (a.flow) flowBegin(Pl, a); swingPose(Pl, a, 0); }
@@ -3961,9 +4005,9 @@ function whirlPose(Pl, t, dt, tl) { if (Pl.swS) Pl.swS.flow = null; const D = Ma
 const SUNDER_T = 6, SUNDER_K = 0.12, MOM_K = 1.3, REAP = [0.35, 0.35, 1];
 // knock-back (12-12 23:2x, user DM 22:23 "they fly back a lot"): heavy 14 -> 8, thrust 17 -> 10, mace weight 1.45 -> 1.15 (greatsword third strike 3.0 -> about 1.7 m, mace
 // strikes 1.45 -> about 1.1 m); ?kbh= ?kbt= ?kbm= try other values
-function strikeE(a, e) { const W = wph(), Pl = player, mom = WPN.kind === 'gs' && Pl.combo === 2 && Pl.momN >= 2;
+function strikeE(a, e, at) { const W = wph(), Pl = player, mom = WPN.kind === 'gs' && Pl.combo === 2 && Pl.momN >= 2;
   if (mom && !Pl.momShown) { Pl.momShown = true; dmgNum(Pl.pos, '기세', '#e0a868', 1.0); glowFX(e.pos.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.9, 0.5, 0.22), 0.8, 0.1); }
-  hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? +(Q.get('kbt') || 10) : a.heavy ? +(Q.get('kbh') || 8) : 7) * W.kb * (mom ? 1.3 : 1), kv: KB_OLD ? 0 : (a.thrust ? +(Q.get('kvt') || 5.4) : a.heavy ? +(Q.get('kvh') || 5.0) : +(Q.get('kvl') || 1.7)) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (e.T.steel) player._steelHit = true;
+  hitE(e, a.dmg[0], a.dmg[1], 'strike', player.pos, { mul: mom ? MOM_K : 1, kb: (a.thrust ? +(Q.get('kbt') || 10) : a.heavy ? +(Q.get('kbh') || 8) : 7) * W.kb * (mom ? 1.3 : 1), kv: KB_OLD ? 0 : (a.thrust ? +(Q.get('kvt') || 5.4) : a.heavy ? +(Q.get('kvh') || 5.0) : +(Q.get('kvl') || 1.7)) * W.kb * (mom ? 1.3 : 1), force: a.heavy || a.thrust ? 2.2 : 1, fk: W.fk * (mom ? 1.25 : 1), wk: WPN.kind, reap: WPN.kind === 'scythe', fx: W.blunt ? 'blunt' : 'slash', at, sdir: a.push ? toWorld(player.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize() : null }); if (!e.alive) Pl.killN = (Pl.killN || 0) + 1; if (e.T.steel) player._steelHit = true;
   if (!e.alive) return;
   if (WPN.kind === 'mace') sunderE(e);
   if (WPN.kind === 'scythe') reapE(e, Pl.pos.clone().addScaledVector(Pl.fwd(), 1.25), REAP[Pl.combo], Pl.combo === 2); }
@@ -4009,7 +4053,7 @@ function dualSweep(Pl) { const a = curAtk(Pl), at = Pl.atkT, R = a.hand === 'L' 
       if (p) { set.add(e); got.push([e, p, Z === SWPL]); } }
     Z.on = true; Z.ph.copy(Z.h); Z.pd.copy(Z.d); Z.pL = Ln; }
   if (!got.length) return;
-  for (const [e, p, l] of got) { if (e.alive) strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: l ? 'L' : 'R', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
+  for (const [e, p, l] of got) { if (e.alive) strikeE(a, e, p); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, hand: l ? 'L' : 'R', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
   if (!before) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
 // 12-23: with the dual blades the skills (judgment, whirl, leap) lit only the right blade's ribbon (the left one was off outside the chain), so the whirl looked thin
 // next to the greatsword's. In a skill the left blade now leaves the same ribbon as the right. ?dualsktr=0 = as before
@@ -4028,7 +4072,7 @@ function swingSweep() { const Pl = player; if (Pl.st === 'atk' && Pl.swOn && tra
     if (p) got.push([e, p]); }
   SWP.on = true; SWP.ph.copy(SWP.h); SWP.pd.copy(SWP.d); SWP.pL = L;
   if (!got.length) return; const first = Pl.swHit.size === 0;
-  for (const [e, p] of got) { Pl.swHit.add(e); strikeE(a, e); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
+  for (const [e, p] of got) { Pl.swHit.add(e); strikeE(a, e, p); if (SWP.log) SWP.log.push({ i: enemies.indexOf(e), at: +at.toFixed(3), d: +(at - a.hit).toFixed(3), kind: e.kind, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2) }); }
   if (first) swingFX(a, got.length, got[0][1]); else if (Pl._steelHit) armourHit(false); }
 // An overhead slam (the blade comes down in an upright plane into the ground): the blade itself hits the one body it lands on (swingSweep); the shock ring the
 // ground blast draws hurts what stands within it at half the blow, pushed away from where the blade struck. A whiff still strikes the ground: dust, cracks, a thud.
@@ -4042,9 +4086,12 @@ function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = 
   // Hit stop only on the blade and the bodies it is in (attacker's swing held, each victim frozen and juddering in hurtEnemy); the world keeps running.
   // One stop per swing, a little shorter the more bodies it passes through (k(n) from DARK_FANTASY_COMBAT_RESEARCH.md).
   if (hits) Pl.momN = Pl.combo === 0 ? 1 : (Pl.momN || 0) + 1;   // W4 momentum: strikes of this chain that landed
-  const W = wph(); if (hits) Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1)) * W.hold;
+  const W = wph(), kn = IMP_OLD ? 0 : Pl.killN || 0, again = !IMP_OLD && a.flow && !a.flow.two && Pl.holdA === Pl.atkId; Pl.killN = 0; Pl.holdA = Pl.atkId;
+  Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1)) * W.hold * (again ? 0.4 : 1);   // (dual blades cut 1-4 times in a strike: the first is felt in full, the rest only catch)
+  if (Pl.whS && Pl.whS._g && AC && !IMP_OLD) { const g = Pl.whS._g.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(Pl.whS._v * 0.3, t, 0.025); Pl.whS = null; }   // the air is cut off by the body: the blow is heard over the swing
+  if ((a.heavy && kn || kn >= 3) && now - (Pl.kslT ?? -9) > 1.2) { Pl.kslT = now; slowmoT = Math.max(slowmoT, 0.1); zoomKick = Math.max(zoomKick, 1.25); snd('stomp', 0.45, 0.85, 0.2); }   // a killing finisher: a tenth of a second of the world slowed
   if (hits && a.heavy) addBuff('lust', 5);
-  if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); kick((a.heavy ? 0.85 : 0.42) * W.shake, 0, f); zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { armourHit(true); snd('thud', 0.5, 0.8, 0.1); } else if (Pl._steelHit) armourHit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
+  if (hits) { punch = Math.max(punch, Math.min(1.2, (a.heavy ? 1 : 0.6) * W.shake)); { const cd = a.push && !IMP_OLD ? toWorld(Pl.root.rotation.y, a.push[0], 0, a.push[1], V3()).normalize().multiplyScalar(0.8).addScaledVector(f, 0.4) : f; kick((a.heavy ? 0.85 : 0.42) * W.shake * (again ? 0.45 : 1), 0, cd); if (a.heavy && !IMP_OLD) camVel.y -= 1.1 * W.shake * SETTINGS.shake; }   /* the camera goes with the blade; down with the one that comes down */ zoomKick = Math.max(zoomKick, (a.heavy ? 0.9 : 0.4) * Math.min(1.3, W.shake)); if (a.heavy) { armourHit(true); snd('thud', IMP_OLD ? 0.5 : 0.75, 0.8, 0.1, undefined, 0, 0); } else if (Pl._steelHit) armourHit(false); if (trail) glowFX(trail.tipWorld().clone(), new THREE.Color(0.6, 0.43, 0.3), a.heavy ? 0.7 : 0.36, 0.07); flash(at ? at.clone() : c.clone().addScaledVector(f, 0.7), a.heavy ? 0xffa050 : 0xc8d0e0, a.heavy ? 7 : 2.4, 0.12);
     if (a.thrust) { const tip = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 2.2); pierceFX(c.clone().addScaledVector(f, 0.6).setY(tip.y), f, 4.2); burst(tip, 30, new THREE.Color(2.6, 1.4, 0.5), 10, 2, 0.4, 7); cinderAt(tip, 16, 2.2, 3); puff(Pl.pos.clone().addScaledVector(f, 0.9), 8, 2, 0.6); heatAdd(tip, 1.0, 0.3, 0.5); }
     else if (a.heavy && a.sw2) { for (const T of [trail, trailL]) { if (!T) continue; const tp = T.tipWorld().clone(); burst(tp, 22, new THREE.Color(2.3, 0.5, 0.2), 7, 1.7, 0.36, 6); cinderAt(tp, 10, 1.8, 2.6); }   // dual blades' cross: blood-ember sparks off both blades, a ring of air
       const q = Pl.pos.clone().addScaledVector(f, 1.2); shock(q, 2.4, 0.4, 0.45); puff(q, 8, 1.8, 0.5); heatAdd(q.clone().setY(1.0), 0.9, 0.3, 0.5); }
@@ -6007,7 +6054,7 @@ function frame(dtReal) {
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); if (trailL) { dualSkTrail(); trailL.update(d); } dt += d; }
-  updTransients(); updSparks(); updDust(); updBlood(); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
+  updTransients(); updSparks(); updDust(); updBlood(); silTick(DTR); updStreaks(); updDark(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
   // fires
   for (const f of fires) { const fl2 = 0.75 + 0.25 * Math.sin(now * 13 + f.ph) * Math.sin(now * 7.3 + f.ph * 2) + 0.1 * Math.sin(now * 31 + f.ph); if (f.L) f.L.intensity = (f.I ?? (HQ ? 26 : 22)) * fl2;
     f.fl.forEach((s, i) => { const t = (now * 1.6 + i / 5 + f.ph) % 1; const fs = f.fs ?? 1; s.position.set(f.x + Math.sin(i * 2 + now * 3) * 0.08 * fs, (f.y ?? 1.4) + t * 0.7 * fs, f.z + Math.cos(i * 3 + now * 2) * 0.08 * fs); s.scale.setScalar((0.5 - t * 0.38) * (0.8 + 0.2 * fl2) * fs); s.material.opacity = (1 - t) * 0.4; });

@@ -92,3 +92,4 @@
 | R68 | `node game/tools/qa/gswitch.js "&seatold"` (12-23) | 예전 모습 스위치를 켜도 시작·전투가 되는지(네 무기, 기사+보스 상대) | nan 0, errors 0. 12-23 확인: dualflowold, seatold, settleold, bossfist=0, esndold |
 | R69 | `node game/tools/qa/gduarms.js` (12-23 K28) | 쌍검 5연타·스킬 1~3·달리기·대기의 모든 프레임: 손목·팔꿈치가 어깨선 뒤로 갔나, 팔꿈치가 135° 미만으로 굽었나 (구르기는 판정에서 뺌) | PASS, 오류 0 |
 | R70 | `V=0,5,9 node game/tools/qa/gtwarms.js [query]` (12-23 K29·K30·K31) | 대검·철퇴·낫 1~3타와 크게 맞기: 맞는 순간 팔꿈치, 어깨선 뒤로 간 손, 손·가슴·발의 한 프레임 튐 | 앞팔 ≥ 160°, behind 0, 튐 0, 오류 0 |
+| R71 | `node game/tools/qa/gimpact.js [query]` (12-23 K32) | 큰 휘두르기 소리의 최고점과 타격의 시간 차, 가장 긴 멈춤, 가림 윤곽선 켜짐·꺼짐·무기 교체 | 최고점 ≤ 타격 +0.04초, 혼자 있을 때 윤곽선 0, 가려지면 > 0, 오류 0 |
