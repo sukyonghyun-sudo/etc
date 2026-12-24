@@ -1231,3 +1231,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-24 게임패드·화면 밖 적 표시·첫 조작 안내 (K37)
 - `game/src/ui_pad.js`, 검사 R76, 보고서 20절.
+
+### 12-24 웨이브 점검 (K38)
+- 배교자 추적·길 돌기, 목매단 것 간격, 보스 막대, 알림 한 줄, 균열·비명·빛기둥. 검사 R77, 보고서 21절.

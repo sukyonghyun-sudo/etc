@@ -32,8 +32,10 @@ let goldL = null;
 function feedGold(a) { if (goldL?.isConnected && !goldL.classList.contains('out')) { goldL._a += a; goldL.innerHTML = `<span class="coin"></span>골드 +${fmt(goldL._a)}`; H.feed.appendChild(goldL); feedLife(goldL); return; } goldL = feed(`<span class="coin"></span>골드 +${fmt(a)}`, '#f0d38b'); goldL._a = a; }
 const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
-function nextToast() { const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); H.toast.innerHTML = ''; H.toast.appendChild(d);
-  setTimeout(() => { d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
+function nextToast() { if (toastQ.length && document.body.classList.contains('cine')) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
+  const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const cp = !IS_TOUCH && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);   // in a fight: one slim line under the boss's bar, off the enemies
+  H.toast.innerHTML = ''; H.toast.appendChild(d);
+  setTimeout(() => { if (document.body.classList.contains('cine')) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } }
@@ -134,7 +136,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
   if (uiDirty.inv && openP.has('inv')) renderInv(); if (uiDirty.inv && openP.has('shop')) renderShop(); uiDirty.inv = false;
   // minimap removed at the user's request (the M map panel stays)
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? '파수가 시작된다' : wave === 0 ? '파수가 시작된다' : (alive + waveLeft > 0 ? `웨이브 ${wave} · 남은 적 ${alive + waveLeft}` : '종이 숨을 고른다…');
-  { const bb = boss || mid; if (bb) { const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
+  { const bb = boss || mid || H.bb; if (bb) { H.bb = bb; const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt); markTick();
   vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${Math.max(vignHit * .6, low).toFixed(2)})`;

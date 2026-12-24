@@ -661,7 +661,7 @@ function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMa
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
   burst(p.clone().add(V3(0, 0.3, 0)), 70, new THREE.Color(2.2, 1.5, 0.5), 2.0, 8, 1.5, -3); cinderAt(p.clone().add(V3(0, 0.4, 0)), 46, 2.2, 5, 1.6, 1.1); glowFX(p.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.75, 0.52, 0.2), 3.4, 0.55);
   flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 20, 0.7);
-  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — ${IS_TOUCH ? '스킬 버튼을' : 'K를'} 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
+  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — ${IS_TOUCH ? '스킬 버튼을' : PAD.on ? padKey('skill') + '를' : 'K를'} 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
 
 // ---------------- quests
 const QUESTS = [
@@ -686,13 +686,13 @@ const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: f
   vertexShader: 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.); vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
   fragmentShader: `uniform vec3 c; uniform float t; varying vec2 vUv; varying float vF;
     void main(){ float y = vUv.y; float w = 0.55 + 0.45 * sin(y * 17.0 - t * 2.3 + vUv.x * 18.85) * sin(y * 7.0 - t * 1.1 + vUv.x * 6.28);
-      float a = pow(max(1.0 - y, 0.0), 2.0) * smoothstep(0.0, 0.05, y) * pow(max(vF, 1e-4), 1.6) * (0.35 + 0.65 * w);   // max(): at the beam's silhouette the facing term can dip a hair below zero; pow() of that is NaN and drew black dots down both edges
+      float a = pow(max(1.0 - y, 0.0), 2.0) * smoothstep(0.0, 0.05, y) * pow(max(vF, 1e-4), ${FXOLD ? '1.6' : '4.0'}) * (0.35 + 0.65 * w);   // max(): at the beam's silhouette the facing term can dip a hair below zero; pow() of that is NaN and drew black dots down both edges
       vec3 col = mix(c, vec3(1.6, 1.3, 1.0) * length(c) * 0.5, pow(max(1.0 - y, 0.0), 6.0) * 0.5);
-      gl_FragColor = vec4(col * a * 0.5, 1.0); }` });
+      gl_FragColor = vec4(col * a * ${FXOLD ? '0.5' : '0.38'}, 1.0); }` });
 // a soft glow lying on the floor (loot, elite aura). These were upright cards at floor height: the ground cut them through the middle into hard-edged half ellipses (user 12-11)
 const floorGlowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const floorGlow = (col, s) => { const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s); m.position.y = 0.035; m.renderOrder = 2; return m; };
-const beamGeo = new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true).translate(0, 0.5, 0);
+const beamGeo = (FXOLD ? new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true) : new THREE.CylinderGeometry(0.12, 0.36, 1, 28, 1, true)).translate(0, 0.5, 0);
 // rare and legendary drops also mark the earth with a slowly turning sigil (drawn once, shared)
 let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.lineCap = 'round';
   x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 110, 0, 6.283); x.stroke(); x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, 96, 0, 6.283); x.stroke();

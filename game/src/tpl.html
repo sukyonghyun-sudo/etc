@@ -460,7 +460,9 @@ function bloodDecal(p, s, dir = null) { const m = new THREE.Mesh(new THREE.Plane
 // B the cores of the thick fissures. The fractures run out from the centre in about a tenth of a second, fire sits in their cores and dies down, the black fissures stay.
 const [fxCrackTex, fxRockTex] = await fxTexP; fxRockTex.colorSpace = THREE.SRGBColorSpace; fxCrackTex.anisotropy = 4;
 const crackGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const FXOLD = Q.has('fx24old');   // the floor cracks, scream shells and loot beams as they were before 12-24 (K38)
 function cracks(p, s, hot = new THREE.Color(1.0, 0.28, 0.05)) {
+  if (!FXOLD) for (const o of decals) if (o.crack && !o.out && Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z) < 0.33 * (s + o.m.scale.x)) o.out = now;   // blows on one spot heaped cracks on cracks into a black scribble: the older ones give way
   const m = new THREE.Mesh(crackGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     uniforms: { map: { value: fxCrackTex }, hot: { value: hot }, t: { value: 0 }, fade: { value: 1 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -2668,11 +2670,11 @@ function flagTick(e, dt) { if (e.chm && e.chm.hook.visible && !(e.st === 'atk' &
 //   while it draws breath chokes the scream off (a stagger).
 // - Close in: both arms swept in from the sides in a clawing grab that shoves the hero away.
 // Times from the hand motion (tools/qa/gbloatclip.js choir Attack,Scream). At most one alive; from wave 4.
-let choirSeen = false; const SHELLS = [], shellGeo = new THREE.IcosahedronGeometry(1, 3);
+let choirSeen = false; const SHELLS = [], shellGeo = Q.has('fx24old') ? new THREE.IcosahedronGeometry(1, 3) : new THREE.SphereGeometry(1, IS_TOUCH ? 40 : 64, IS_TOUCH ? 24 : 40);
 // a shell of sound: clear in the middle, a pale rim where it is seen edge-on (like air bent by heat), faint bands rolling over it
 const shellMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { op: { value: 0 }, ph: { value: 0 } },
-  vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = position.y; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: 'uniform float op; uniform float ph; varying vec3 vN; varying vec3 vV; varying float vY; void main() { float r = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); float band = 0.7 + 0.3 * sin(vY * 22.0 - ph * 9.0); gl_FragColor = vec4(vec3(0.78, 0.82, 0.88), r * band * op); }' });
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; varying float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); vY = position.y; vH = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: 'uniform float op; uniform float ph; varying vec3 vN; varying vec3 vV; varying float vY; varying float vH; void main() { float q = abs(dot(normalize(vN), normalize(vV))); float r = ' + (FXOLD ? 'pow(1.0 - q, 3.0)' : 'pow(1.0 - q, 4.0) * smoothstep(0.0, 0.42, q) * smoothstep(0.0, 1.4, vH) * 1.7') + '; float band = 0.7 + 0.3 * sin(vY * 22.0 - ph * 9.0); gl_FragColor = vec4(vec3(0.78, 0.82, 0.88), r * band * op); }' });
 function choirShell(p, R, life, delay = 0) { const m = new THREE.Mesh(shellGeo, shellMat()); m.position.copy(p); m.scale.setScalar(0.3); m.renderOrder = 5; m.visible = false; scene.add(m); SHELLS.push({ m, R, life, t: -delay }); }
 function updShells(dt) { for (let i = SHELLS.length - 1; i >= 0; i--) { const s = SHELLS[i]; s.t += dt; if (s.t < 0) continue; const k = Math.min(1, s.t / s.life); s.m.visible = true; s.m.scale.setScalar(0.3 + s.R * (1 - (1 - k) * (1 - k))); s.m.material.uniforms.op.value = 0.55 * (1 - k) * Math.min(1, s.t * 12); s.m.material.uniforms.ph.value = s.t;
   if (k >= 1) { scene.remove(s.m); s.m.material.dispose(); SHELLS.splice(i, 1); } } }
@@ -2748,13 +2750,16 @@ const hangNeck = e => { if (e.neckB === undefined) { e.neckB = null; e.model.tra
 function hangRope(e, shake = 0, bot = null) { if (!e.rope) { e.rope = new THREE.Mesh(ropeGeo, ropeMat); e.rope.castShadow = true; scene.add(e.rope); }
   const n = hangNeck(e); if (bot !== null) n.y = bot; e.rope.visible = true; e.rope.position.copy(n); e.rope.scale.set(1, Math.max(0.01, ROPE_TOP - n.y), 1); e.rope.rotation.set(shake * Math.sin(now * 40) * 0.025, 0, shake * Math.cos(now * 37) * 0.025); }
 const hangRopeOff = e => { if (e.rope) e.rope.visible = false; };
+// 12-24 (K38): two of them drifting to the same spot hung inside each other and dropped as one. They keep 1.4 m apart, and one waits while another beside it is coming down
+function hangPart(e) { let busy = false; if (!FOOT) return busy; for (const o of enemies) { if (o === e || !o.alive || o.st !== 'hang') continue; let dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz); if (d < 3 && (o.hph === 'shudder' || o.hph === 'fall')) busy = true; if (d > 1.4) continue; if (d < 0.02) { dx = 1; dz = 0; d = 1; } const k = (1.4 - Math.min(d, 1.4)) * 0.12 / d; e.pos.x += dx * k + (d === 1 ? 0.02 : 0); e.pos.z += dz * k; } return busy; }
 function hangTick(e, dt) { const Pl = player, T = e.T; e.hT = (e.hT || 0) + dt; const dx = Pl.pos.x - e.pos.x, dz = Pl.pos.z - e.pos.z, d = Math.hypot(dx, dz);
   if (e.hph === 'drift') { e.lift.position.y += (HANG_Y - e.lift.position.y) * Math.min(1, dt * 3);
     e.root.rotation.y += dt * 0.35 * Math.sin(now * 0.4 + e.pos.x); e.lift.rotation.z = Math.sin(now * 1.2 + e.pos.z) * 0.06; e.lift.rotation.x = Math.sin(now * 0.9 + e.pos.x) * 0.04;   // turning slowly on the rope
     if (Pl.st !== 'dead' && d > 0.05) { const v = Math.min(d, e.hsp * dt); e.pos.x += dx / d * v; e.pos.z += dz / d * v; collide(e.pos, 0.2); }
+    const o2 = hangPart(e);
     if ((e.crT = (e.crT ?? 0.5 + RS() * 2) - dt) <= 0) { e.crT = 2.2 + RS() * 2.5; sfx.creak(0.3); }
     hangRope(e);
-    if (Pl.st !== 'dead' && (d < 1.2 || e.hT > 12)) { e.hph = 'shudder'; e.hT = 0; e.play(T.hangN, true, 0.1, 2.4); sfx.creak(0.9);
+    if (Pl.st !== 'dead' && !o2 && (d < 1.2 || e.hT > 12)) { e.hph = 'shudder'; e.hT = 0; e.play(T.hangN, true, 0.1, 2.4); sfx.creak(0.9);
       if (!hangSeen) { hangSeen = true; tipOnce('hang', '머리 위에서 밧줄이 삐걱입니다 — 목매단 것이 떨어지기 전에 굴러 피하세요', '#b8a98e'); } }
     return; }
   if (e.hph === 'shudder') { hangRope(e, 1); if (Pl.st !== 'dead' && d > 0.05) { const v = Math.min(d, 1.8 * dt); e.pos.x += dx / d * v; e.pos.z += dz / d * v; }   // still creeping over him while it kicks
@@ -3280,6 +3285,13 @@ const FOOT = !Q.has('footold'), ATKCAP = IS_TOUCH ? 3 : 4;
 const FW = { templar: { gap: 1.3, ring: 2.3, v: 1.25, s: 1.1 }, ghoul: { gap: 1.45, ring: 2.5, n: 'walk', v: 0.92, s: 1.3 }, knight: { gap: 1.7, ring: 2.8, v: 2.39, s: 1.2 }, boss: { gap: 2.3, ring: 3.6, v: 3.05, s: 1.4 }, bellringer: { gap: 1.15, ring: 2.3, v: 0.64, s: 0.75 }, warden: { gap: 1.5, ring: 2.5, v: 0.8, s: 0.85 },
   eater: { gap: 1.2, ring: 2.4, v: 1.25, s: 1.3 }, bloat: { gap: 1.5, ring: 2.2, v: 1.55, s: 0.85 }, flagellant: { gap: 1.6, ring: 2.7, v: 1.84, s: 1.1 }, choir: { gap: 1.7, ring: 2.7, v: 1.3, s: 0.75 }, digger: { gap: 1.65, ring: 2.8, v: 1.73, s: 1.0 }, hanged: { gap: 1.25, ring: 2.4, v: 1.7, s: 1.0 } };
 const fwK = e => e.mb ? 1 + (e.mb.s - 1) * 0.6 : 1, fwGap = e => FOOT && FW[e.kind] ? FW[e.kind].gap * fwK(e) : e.T.reach * 0.55, fwGo = e => FOOT && FW[e.kind] ? Math.max(e.T.reach, fwGap(e) + 0.15) + 0.3 : e.T.reach;
+// 12-24 (K38): the floating caster. It had no way round a prop (hung behind a grave for good, out of its own range), started and stopped in one frame and hovered on the spot between casts.
+// Now it eases in and out, drifts sideways between casts, slides round what stands in its way and, if that keeps failing, comes back in from 9 m like the others
+function floatGo(e, d, dt, want) { const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), cast = e.castIn < 0.7 || now - (e.castAt ?? -9) < 0.5;
+  e.flT = (e.flT || 0) - dt; if (e.flT <= 0) { e.flT = 1.6 + Math.random() * 1.8; e.flS = e.flS ? (Math.random() < 0.6 ? -e.flS : e.flS) : Math.random() < 0.5 ? -1 : 1; }
+  e.stkT = (e.stkT || 0) + dt; if (e.stkT > 1.1) { if (d > 8.5 && e.stkX !== undefined && Math.hypot(e.pos.x - e.stkX, e.pos.z - e.stkZ) < 0.5) { e.stkN = (e.stkN || 0) + 1; e.sideS = e.stkN & 1 ? 1 : -1; e.sideT = 1.4; if (e.stkN >= 5) { e.pos.set(player.pos.x - Math.sin(a) * 9, 0, player.pos.z - Math.cos(a) * 9); e.stkN = 0; } } else if (d < 8.5) e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
+  let m = a, v = 0; if (e.sideT > 0) { e.sideT -= dt; m = a + e.sideS * 1.25; v = e.spd; } else if (want > 0) { m = a + e.flS * 0.25; v = e.spd; } else if (want < 0) { m = a + Math.PI + e.flS * 0.7; v = e.spd; } else if (!cast) { m = a + e.flS * 1.5; v = e.spd * 0.42; }
+  _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 4)); e.pos.addScaledVector(e.vel, dt); }
 function footwork(e, d, dt) { const F = FW[e.kind], T = e.T; if (!FOOT || !F) return false; const ring = F.ring * fwK(e) + (e.fwV ?? (e.fwV = Math.random() * 0.6)), free = e.boss || e.mb || ATKN < ATKCAP;
   if (free && e.cd <= Math.max(0, (d - fwGo(e)) / e.spd) + 0.08 || d > ring + (e.fw ? 1.1 : 0.3)) { e.fw = 0; return false; }   // its wait is over (or it is not there yet): the walk in
   const TA = TAUNT && TAUNT[e.kind], tw = TA ? TA.d / TA.sp : 0; if (TA && now - (e.tauntT ?? -9) < tw - 0.2) { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.faceTo(player.pos, dt, 6); return true; }
@@ -3352,7 +3364,7 @@ function updateEnemy(e, dt) {
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
   for (const o of enemies) { if (o === e || !o.alive || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
-  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, e.st === 'chase' || e.st === 'atk' ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
+  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, FW[e.kind] && (e.st === 'chase' || e.st === 'atk') ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { const fk = EPOP_OLD ? 1 : sm(0, 1, e.flK = Math.min(1, (e.flK || 0) + dt * 2.5)); e.lift.position.y = (0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15) * fk; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06 * fk; }   // 12-13 (K9): it rose 0.44 m in one frame when the spawn ended; now over 0.4 s
   eTread(e); const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
   if (e.st === 'atk') { const A = e.ak; e.fw = 0; if (A.pnc) { pncAct(e, dt); return; } if (A.mb) { mbAct(e, A, dt, d); return; }
@@ -3399,7 +3411,7 @@ function updateEnemy(e, dt) {
   if (T.choir && choirThink(e, d, dt)) return;
   if (T.digger && digThink(e, d, dt)) return;
   if (T.hang && hangThink(e, d, dt)) return;
-  if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
+  if (T.ranged) { e.faceTo(player.pos, dt, 6); const want = d > 8 ? 1 : d < 5 ? -1 : 0; if (FOOT) floatGo(e, d, dt, want); else if (want) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(); e.pos.addScaledVector(dir, want * e.spd * dt); }
     e.castIn = d < 12 ? e.cd : 9; if (e.cd <= 0 && d < 12) { e.cd = 3.8 + RS() * 1.5;   /* 12-12 23:2x: was 2.4-3.4 s (fireballs everywhere) */ e.castAt = now; e.castIn = 9; const from = CASTARM && e._castP ? e._castP.clone() : e.pos.clone().add(V3(0, 1.6, 0)), T2 = clamp(d / 8.5, 0.55, 1.4);   // the apostate throws a firebolt (same fire as everything else that burns)
       spawnFireball(from, player.pos.clone().addScaledVector(player.vel, 0.4 * T2).setY(0), { t: T2, s: 0.5, r: 1.3, dmg: [T.dmg[0] * e.dmgK, T.dmg[1] * e.dmgK], arc: 0.3, chill: true }); flash(from, 0xff5020, 12, 0.2); cinderAt(from, 8, 1.5, 1.5, 0.8, 0.2); sfx.cast?.(); }
     e.play(T.idle, true, 0.2, T.idleSp || 1); return; }
@@ -3647,7 +3659,7 @@ function frame(dtReal) {
   for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); windU.value = now; scene.fog.near = now; smkMat.uniforms.time.value = now;
   rays.children.forEach(r => r.material.opacity = r.userData.o0 * (0.7 + 0.3 * Math.sin(now * 0.35 + r.userData.ph)));
   mists.forEach((m, i) => { m.material.map.offset.set(now * 0.006 * (i + 1), now * 0.004 * (i % 2 ? -1 : 1)); m.position.x = player.pos.x * 0.0; });
-  for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1; continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
+  for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = (e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1) * (d.out ? Math.max(0, 1 - (now - d.out) / 1.4) : 1); continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
   punch = Math.max(0, punch - dtReal * 8); grade.uniforms.punch.value = punch;
   chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = vignHit * 0.5; grade.uniforms.time.value = now % 10;
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
