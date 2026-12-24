@@ -1,7 +1,8 @@
 // ================================================================ ICONS — every item, skill, status and menu icon is painted here at load (no glyphs, no placeholder images)
 const ICONS = {};
 const icNoise = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const d = x.createImageData(128, 128); const r = rng(42); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); return c; })();
-function icCanvas(fn, sz = 128) { const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d'); x.scale(sz / 128, sz / 128); x.lineJoin = 'round'; x.lineCap = 'round'; fn(x); return c; }
+function icCanvas(fn, sz = 128) { const c = document.createElement('canvas'); c.width = c.height = sz; const x = c.getContext('2d', { willReadFrequently: PERF });   /* painted by the processor: fetching each picture back from the graphics chip took 30 ms and more */
+  x.scale(sz / 128, sz / 128); x.lineJoin = 'round'; x.lineCap = 'round'; fn(x); return c; }
 const icon = (key, fn) => ICONS[key] || (ICONS[key] = icCanvas(fn).toDataURL());
 const icLG = (x, x0, y0, x1, y1, st) => { const g = x.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
 const icRG = (x, cx, cy, r0, r1, st) => { const g = x.createRadialGradient(cx, cy, r0, cx, cy, r1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };

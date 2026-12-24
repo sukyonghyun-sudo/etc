@@ -45,6 +45,7 @@ const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch
 // mark of a load that never finished while on high, it starts this time on low and keeps low saved (the setting can be raised again in-game).
 const BOOTFAIL = (() => { try { const b = localStorage.getItem('av_boot'); localStorage.setItem('av_boot', '1'); return b === '1'; } catch (e) { return false; } })();
 const QDOWN = BOOTFAIL && IS_TOUCH && QPREF === 'high' && !Q.has('hq'); if (QDOWN) try { localStorage.setItem('ashenvale.q', 'low'); } catch (e) { }
+const PERF = !Q.has('perfold');   // 12-23: same picture for less work (static shadow map kept, normal pass from a list, ready spheres and soles, icons on a software canvas); ?perfold: before
 const HQ = Q.has('hq') || (!Q.has('low') && (QPREF && !QDOWN ? QPREF === 'high' : !IS_TOUCH));
 // 12-12: shadow-map depth materials. three.js draws every shadow caster with one shared depth material whose program follows whichever mesh last forced a
 // change (skinned / instanced / plain, single- or double-sided, textured): a combination not met before compiled in the middle of play. Here each fixed
@@ -364,8 +365,11 @@ for (const [x, y, z] of [[MON.x - 0.62, 0.9, MON.z + 0.42], [MON.x + 0.6, 0.9, M
 
 // ---------------------------------------------------------------- lighting: moonlight + warm fires
 scene.add(new THREE.HemisphereLight(0x405478, 0x0e0c0a, 0.5));
+const SHC = { n: 0, frames: 0, stat: new Set(), off: false };   // the kept shadow map's counters; off = the old way, for comparing both in one page
 const moon = new THREE.DirectionalLight(0x8ea9e0, 1.75); moon.castShadow = true;
 moon.shadow.mapSize.set(HQ ? 4096 : MOB ? 1024 : 2048, HQ ? 4096 : MOB ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 120 });
+const shadowRT = (cam = moon.shadow.camera) => { const n = moon.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; cam.updateProjectionMatrix(); return m; };   // only its depth is read: the colour texture three.js adds is kept to one channel
+if (PERF) moon.shadow.map = shadowRT();
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04; scene.add(moon, moon.target);
 const MOON_DIR = V3(0.45, 0.75, -0.5).normalize();
 const heroLight = new THREE.PointLight(0xe8d6bc, 7, 8, 1.7); scene.add(heroLight);
@@ -1692,11 +1696,14 @@ class Actor {
   // back down when it comes up (capped at 12 cm, so a clip that kneels or crawls keeps its shape). The hero's heels set the height; a toe still under after that
   // is tipped up about the ankle. Enemies are measured every third frame, the hero every frame; a corpse, a rising spawn and the floating apostate are left alone.
   feetInit() { const G = this._gf = [], v = V3(); this.model.updateMatrixWorld(true);
+    // 12-23: which vertices are the soles is the same for every body of a kind; the search over all of them (a hitch at each spawn) is done once
+    const SM = [], sg = this.tp.soles || (this.tp.soles = {}); if (PERF) { let key = this.model.scale.x.toFixed(4); this.model.traverse(o => { if (o.isSkinnedMesh) { SM.push(o); key += o.visible ? '1' : '0'; } }); const c = this.solesKey = key; if (sg[c]) { for (const g of sg[c]) G.push({ o: SM[g.m], vi: g.vi, b: SM[g.m].skeleton.bones[g.b], toe: g.toe }); return G; } }
     this.model.traverse(o => { if (!o.isSkinnedMesh || !o.visible) return; const q = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, B = o.skeleton.bones, by = new Map();
       for (let i = 0; i < q.count; i++) { let m = 0, bi = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(i, c); if (w > m) { m = w; bi = si.getComponent(i, c); } } if (m < 0.5 || !/foot|toe|ball/i.test(B[bi].name)) continue;
         v.fromBufferAttribute(q, i).applyMatrix4(o.bindMatrix).applyMatrix4(o.matrixWorld); (by.get(bi) || by.set(bi, []).get(bi)).push([v.y, i]); }
       for (const [bi, L] of by) { if (L.length < 8) continue; L.sort((a, b) => a[0] - b[0]); const lo = L.filter(x => x[0] < L[0][0] + 0.02), n = Math.min(6, lo.length), vi = [];
         for (let k = 0; k < n; k++) vi.push(lo[Math.floor(k * lo.length / n)][1]); G.push({ o, vi, b: B[bi], toe: /toe|ball/i.test(B[bi].name) }); } });
+    if (PERF) sg[this.solesKey] = G.map(g => ({ m: SM.indexOf(g.o), vi: g.vi, b: g.o.skeleton.bones.indexOf(g.b), toe: g.toe }));
     return G; }
   _gLow(g, v) { let lo = 9; for (const i of g.vi) { v.fromBufferAttribute(g.o.geometry.attributes.position, i); g.o.applyBoneTransform(i, v); v.applyMatrix4(g.o.matrixWorld); if (v.y < lo) { lo = v.y; if (g.P) g.P.copy(v); } } return lo; }
   groundFix(dt) { if (!this.rig) return; const G = this._gf || this.feetInit(); if (!G.length) return; const hero = this === player, v = _gfV;
@@ -3456,6 +3463,15 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
     r.setClearColor(cc); r.setClearAlpha(ca || 0); r.clear();
     const sm = r.shadowMap, su = sm.autoUpdate; sm.autoUpdate = false; sm.needsUpdate = false;   // the main pass has drawn this frame's shadow map already; normals need none (before, HQ drew it twice a frame)
     r.render(this.scene, this.camera); sm.autoUpdate = su; r.autoClear = ac; r.setClearColor(this._originalClearColor); r.setClearAlpha(a0); };
+  // 12-23: the normal pass walked the whole scene again and culled it again. It now draws the meshes the main pass has just drawn, from a flat list: same normals, same picture.
+  if (PERF && NVON) { const rb = renderer.renderBufferDirect, p0 = composer.passes[0], pr0 = p0.render, SKP = THREE.Skeleton.prototype, skU = SKP.update, noop = () => {}, NONE = []; const proxy = new THREE.Scene(); proxy.matrixWorldAutoUpdate = false; let rec = null; const list = [], kids = [], ov1 = ao._overrideVisibility, rv1 = ao._restoreVisibility, ro1 = ao._renderOverride;
+    const out = m => Array.isArray(m) ? m.some(noAO) : noAO(m), hidden = o => { for (let q = o; q; q = q.parent) if (q === fx || q.isSprite || (q.material && out(q.material))) return true; return false; };
+    renderer.renderBufferDirect = function (cam, sc, geo, mat, o, grp) { if (rec && sc !== null && o.isMesh && !(o.isInstancedMesh && o.count === 0)) rec.add(o); return rb.call(this, cam, sc, geo, mat, o, grp); };
+    p0.render = function () { if (SHC.off) return pr0.apply(this, arguments); rec = new Set(); try { return pr0.apply(this, arguments); } finally { list.length = 0; for (const o of rec) if (!hidden(o)) list.push(o); rec = null; } };
+    ao._overrideVisibility = () => { if (SHC.off) return ov1.call(ao); for (const o of list) { swp.push(o, o.material); o.material = nvar(o); if (o.children.length) { kids.push(o, o.children); o.children = NONE; } } proxy.children = list; };
+    ao._restoreVisibility = () => { if (SHC.off) return rv1.call(ao); for (let i = 0; i < swp.length; i += 2) swp[i].material = swp[i + 1]; swp.length = 0; for (let i = 0; i < kids.length; i += 2) kids[i].children = kids[i + 1]; kids.length = 0; };
+    ao._renderOverride = function (r, mat, rt, cc, ca) { if (mat !== nm || SHC.off) return ro1.apply(this, arguments); const c0 = r.getClearColor(this._originalClearColor), a0 = r.getClearAlpha(), ac = r.autoClear; r.setRenderTarget(rt); r.autoClear = false; r.setClearColor(cc); r.setClearAlpha(ca || 0); r.clear();
+      const sm = r.shadowMap, su = sm.autoUpdate; sm.autoUpdate = false; sm.needsUpdate = false; SKP.update = noop; try { r.render(proxy, this.camera); } finally { SKP.update = skU; } sm.autoUpdate = su; r.autoClear = ac; r.setClearColor(this._originalClearColor); r.setClearAlpha(a0); }; }
   composer.addPass(ao); }
 const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45, 0.92); composer.addPass(bloom);
 // a pixel that is not a number (or is absurdly bright) must not get into the bloom chain: the blur would spread it over the whole picture
@@ -3637,7 +3653,7 @@ function frame(dtReal) {
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
   if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0; }
-  MANT.follow?.(); uiPreRender(); if (!uiCover) composer.render();
+  portWarm(); MANT.follow?.(); uiPreRender(); if (!uiCover) composer.render();
 }
 // ---------------- resolution scaling and frame pacing
 // The render resolution moves between PR_FLOOR and DPR in steps of 1/8: down when the frame time shows the GPU cannot hold it, back up when there
@@ -3653,11 +3669,15 @@ const DPR_MAX = Math.min(devicePixelRatio || 1, 3);
 function applyRes() { if (SETTINGS.maxres) { prMin = prCap = DPR_MAX; setPR(DPR_MAX); } else { prMin = PR_FLOOR; prCap = DPR; setPR(IS_TOUCH ? Math.min(DPR, 1.5) : DPR); } }
 if (SETTINGS.maxres) applyRes();
 fitReady = true; fitView();
-function dynRes(dt) { ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
+// 12-23: when the script and not the graphics chip is the limit, a lower resolution does not make frames shorter: the picture only got softer (phones went from 1.5 down to 1.0).
+// A step down that does not shorten the frame by 5 % within 2.5 s is taken back and not tried again for a minute.
+let trPr = 0, trFt = 0, trT = 0, trB = 0, ftRaw = 16.7;
+function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
+  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = 60; } trPr = 0; } return; }
   if (drT < 1 || SETTINGS.maxres) return; drT = 0;
-  if (ftAvg > 21.5 && pr > prMin + 0.01) { if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
-  else if (ftAvg > 36 && prMin > 0.76) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
+  if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
+  else if (ftAvg > 36 && prMin > 0.76 && trB <= 0) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
 function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
@@ -3707,8 +3727,31 @@ if (window.__diag) __diag('world built; shader warm-up');
   { const fc = []; scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); composer.render();
     warm[2].mats.forEach(m => { m.transparent = true; m.opacity = 0.5; m.needsUpdate = true; }); composer.render(); warm[2].mats.forEach(m => { m.transparent = false; m.opacity = 1; m.needsUpdate = true; });
     for (const [o, v] of fc) o.frustumCulled = v; }
-  composer.render(); warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
-window.__dbg = { texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+  composer.render(); if (PERF) for (const w of warm) { const A = [], B = []; w.model.traverse(o => { if (o.isSkinnedMesh) A.push(o); }); w.tp.g.scene.traverse(o => { if (o.isSkinnedMesh) B.push(o); }); if (A.length === B.length) B.forEach((o, i) => { if (A[i].geometry === o.geometry && A[i].boundingSphere) o.boundingSphere = A[i].boundingSphere.clone(); }); }   // the sphere (used only to sort the draws) is copied with the body instead of measured over every vertex at each spawn
+  warm.forEach(w => w.remove()); scene.remove(wf, wch); wch.dispose(); fbFree.push(wf); flames.n = cinders.n = 0; now = 99; updTransients(); now = 0; if (trail) { trail.target = 0; trail.on = 0; trail.update(0.016); } }
+// 12-23: the moon's shadow map. Every frame it was drawn anew with the whole vale in it, though only the bodies move. The props whose matrices are frozen are now drawn
+// once into a depth map of their own, which is copied in, and the rest is drawn over it. The map's centre goes in steps of about a metre, whole texels
+// (it slid with every centimetre the hero walked, and all shadow edges crawled); at each step the kept map is drawn again.
+if (PERF) { const noop = () => {}, SM = renderer.shadowMap, s0 = SM.render, fs = new THREE.Object3D(), fd = new THREE.Object3D(), sh = moon.shadow, gl = renderer.getContext(), pr = renderer.properties, st = renderer.state; const ax = V3(), ay = V3(), az = V3(), q = V3(); let rt = null, lu = 1e9, lv = 1e9, lw = 1e9;
+  const casts = o => { let y = false; o.traverse(x => { if (x.isMesh && x.castShadow) y = true; }); return y; };
+  for (const o of scene.children) if (o.matrixAutoUpdate === false) { o.updateMatrixWorld = noop; if (casts(o)) SHC.stat.add(o); }
+  const S = SHC.stat; SHC.stale = () => { lu = 1e9; }; const rm0 = scene.remove; scene.remove = function (...a) { for (const o of a) if (S.delete(o)) lu = 1e9; return rm0.apply(this, a); };
+  SM.render = function (lights, scn, cam) { if ((SM.autoUpdate === false && SM.needsUpdate === false) || !lights.length) return; if (SHC.off || scn !== scene || !sh.map) return s0.apply(this, arguments); SHC.frames++;
+    az.copy(moon.position).sub(moon.target.position).normalize(); ax.set(0, 1, 0).cross(az).normalize(); ay.crossVectors(az, ax); const tx = 48 / sh.mapSize.x, k = Math.round(1 / tx) * tx, P0 = moon.target.position, u = P0.dot(ax), v = P0.dot(ay), w = P0.dot(az), u1 = Math.round(u / k) * k, v1 = Math.round(v / k) * k, w1 = Math.round(w / 4) * 4;   /* the distance along the light too: kept and new depths must be measured from the same place */
+    q.set(0, 0, 0).addScaledVector(ax, u1 - u).addScaledVector(ay, v1 - v).addScaledVector(az, w1 - w); const A = moon.matrixWorld.elements, B = moon.target.matrixWorld.elements, a0 = A[12], a1 = A[13], a2 = A[14], b0 = B[12], b1 = B[13], b2 = B[14];
+    A[12] += q.x; A[13] += q.y; A[14] += q.z; B[12] += q.x; B[13] += q.y; B[14] += q.z; const need = SM.needsUpdate;
+    if (!rt) rt = shadowRT();
+    if (Math.abs(u1 - lu) > 1e-6 || Math.abs(v1 - lv) > 1e-6 || Math.abs(w1 - lw) > 1e-6) { const keep = sh.map; fs.children = [...S]; sh.map = rt; s0.call(SM, lights, fs, cam); sh.map = keep; lu = u1; lv = v1; lw = w1; SHC.n++; SM.needsUpdate = need; }
+    const cur = renderer.getRenderTarget(); renderer.setRenderTarget(sh.map); st.bindFramebuffer(gl.READ_FRAMEBUFFER, pr.get(rt).__webglFramebuffer); st.bindFramebuffer(gl.DRAW_FRAMEBUFFER, pr.get(sh.map).__webglFramebuffer); gl.disable(gl.SCISSOR_TEST);
+    gl.blitFramebuffer(0, 0, rt.width, rt.height, 0, 0, rt.width, rt.height, gl.DEPTH_BUFFER_BIT, gl.NEAREST); st.bindFramebuffer(gl.READ_FRAMEBUFFER, null); renderer.setRenderTarget(cur);
+    const clr = renderer.clear, D = fd.children; D.length = 0; for (const o of scene.children) if (!S.has(o)) D.push(o); renderer.clear = noop; try { s0.call(SM, lights, fd, cam); } finally { renderer.clear = clr; }
+    A[12] = a0; A[13] = a1; A[14] = a2; B[12] = b0; B[13] = b1; B[14] = b2; }; }
+// 12-23: the first look into the bag froze the game for half a second and more: the hero's picture there is drawn straight to the screen, a form of every material that
+// had not been compiled yet. Those forms are compiled in the background from the title screen on, two materials at a time, the ones nearest the hero first.
+let PWQ = null, pwT = 0, pwN = 0; function portWarm() { if (!PERF || (pwT = (pwT + 1) % 3)) return; if (!PWQ) { const seen = new Set(); PWQ = []; const foe = new Set(enemies.map(e => e.root)); for (const c of scene.children) if (!foe.has(c)) c.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && !seen.has(o.material)) { seen.add(o.material); PWQ.push(o); } }); const pd = o => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - player.pos.x, e[14] - player.pos.z); }; PWQ = PWQ.map(o => [pd(o), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
+  if (!PWQ.length) { if (pwN < 0) return; const L = renderer.info.programs; for (; pwN < L.length; pwN++) { if (!L[pwN].isReady()) return; const t = performance.now(); L[pwN].getUniforms(); if (performance.now() - t > 1) { pwN++; return; } } pwN = -1; return; }   // each finished form is asked for its result once, one a frame: the first asking is what waits
+  const h = new THREE.Object3D(); h.children = PWQ.splice(0, 2).map(o => o.children.length ? Object.assign(Object.create(o), { children: [] }) : o); const cur = renderer.getRenderTarget(); renderer.setRenderTarget(null); renderer.compile(h, portCam, scene); renderer.setRenderTarget(cur); }
+window.__dbg = { shc: SHC, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)
