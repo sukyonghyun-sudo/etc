@@ -7,6 +7,7 @@
 - **시트콤 1화 〈계약서상 부부〉 (2026-12-24, 지금의 본편)**: 관객 앞에서 녹화한 성인용 시트콤. 여섯이 한집에 살고, 집주인 베티가 온다. 플레이어는 장면마다 다른 인형의 막대를 잡는다. 이야기와 결말은 `HAPPY_WORLD_SITCOM.md`
   - 대본 `tools/sit1.py` → `game/sit1.json` (대사 241줄), 진행과 조작 `game/sitcom.js`, 소품과 베티 `tools/sit.py` → `game/3d/sit.json`, `game/3d/betty.json`
   - 전환 음악 `tools/stings.py`, 관객 `tools/crowd.py` → `voice/crowd` → `tools/reel.py crowd`. 베티 목소리 기준은 `voice/ref/oks.flac`
+  - 232줄 녹음 끝. 길이 6~8분(고르기에 따라). 배우는 웃음이 가라앉을 때까지 기다렸다가 다음 말을 한다(`sitcom.js`의 `LAUGH`). 갈래 열 가지를 끝까지 돌려 결말 넷을 모두 확인
   - 메뉴의 첫 단추. 예전 1화와 '마지막 방송'은 '지난 방송' 안으로 옮겼다
 - **이름 바꿈 (2026-12-24)**: 조쉬, 벤, 맥스, 에이미, 루시, 샘. 지난 방송과 오프닝의 대사, 이름판, 자막까지 모두 바꿨다. 코드 안의 열쇠말(bang, band, chuk, nubi, yeong, nugu)은 그대로다
 
