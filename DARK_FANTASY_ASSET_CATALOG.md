@@ -239,3 +239,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-22 23:0x chr3/flagellant.glb (+ m/, k/): re-weighted in place by `game/tools/addchain.mjs` — two new bones ScourgeA (under RightHand, at the handle) and ScourgeB (halfway down the strands); 1375 strand vertices moved from RightHand+RightLeg to ScourgeA, 851 blended ScourgeA→ScourgeB. Same model, same licence/source as line 22 (own Meshy generation); no new asset, 0 credits. Reason: the auto-rigger had tied the scourge strands to the right leg, so they stretched from the fist to the ankle.
 - 12-23 D-007: 새 에셋 없음(코드 동작·기존 비명 껍질 효과 재사용).
 - 12-23 props/w_dual.glb (+ m/ 512 px, k/ KTX2): 쌍검 한 자루(양손에 같은 모델). 출처: Magnific 이미지(컨셉 1장, 135 크레딧, 우리 프롬프트만: 고딕 한 손 검, 검게 그은 강철, 피홈, 가시 무늬 가드, 가죽 손잡이, 핏빛 석류석 폼멜, 빛 없음) → Magnific Tripo 이미지→3D(1,035 크레딧) → `bake.mjs` 원점·크기 맞춤 → gltf-transform meshopt/webp 1024. 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인**. 다른 게임 무기를 참고·복제하지 않음. 계정 spent 약 739,757(한도 818,112 안). 12-23 07:0x: 게임 안에서 칼날만 1.4배로 늘려 씀(코드 DUAL_BLADE, 파일은 그대로).
+
+- 12-24: 새 에셋 없음. `c_mailset` `c_templset` `{c,h,g,b}_setA` `{c,h,g,b}_setB`(12-21~22 등록)가 스위치 없이 기본으로 쓰임.
