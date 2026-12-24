@@ -243,3 +243,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-24: 새 에셋 없음. `c_mailset` `c_templset` `{c,h,g,b}_setA` `{c,h,g,b}_setB`(12-21~22 등록)가 스위치 없이 기본으로 쓰임.
 
 - 12-25 보스 공격용 돌기둥, 해골, 쇠종, 올가미, 들보, 가시: 모두 코드로 만든 도형(`game/src/boss.js`). 새로 받은 에셋 없음.
+
+- (12-25 04:26) 돌판·불기둥은 코드로 만든 모양(외부 에셋 없음). 돌판 무늬는 기존 바닥 텍스처를 씀.

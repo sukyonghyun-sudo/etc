@@ -43,13 +43,13 @@ function hitNum(e, n, col, big) { const q = e.dn; if (!DNSUM) return dmgNum(e.po
   _dnS = null; dmgNum(e.pos, n, col, big); e.dn = { n, hits: 0, big, col, t: now, s: _dnS, y: _dnS ? _dnS.position.y : 0 }; }
 """+a)
 a="gl_PointSize = (1.4 + (1.0-a)*2.2) * scale / -mv.z; gl_Position=projectionMatrix*mv; }"; assert t.count(a)==1; t=t.replace(a,"float ps = 1.4 + (1.0-a)*2.2; gl_PointSize = ps * scale / -mv.z; gl_Position=projectionMatrix*mv; vec4 pb = projectionMatrix * vec4(mv.xy, min(mv.z + ps * 0.4, -0.2), 1.); gl_Position.z = pb.z / pb.w * gl_Position.w; }")   # dust puffs: depth taken nearer than the centre, so the floor does not cut them along a straight line
-_koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js','ui_icons.js','boss.js','fall.js','strikes.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())
+_koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js','ui_icons.js','boss.js','fall.js','strikes.js','slam.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())
 assert not _koh, 'Korean letters missing from the font (run game/tools/kfont.py): '+''.join(sorted(_koh))   # 12-24: 60 letters of new item names fell back to another face
 css=open(J('fonts.css') if os.path.exists(J('fonts.css')) else J('../fonts/fonts.css')).read()+(open(J('fonts_ko.css'),encoding='utf-8').read() if os.path.exists(J('fonts_ko.css')) else '')+open(J('ui.css')).read()
 ui='\n'.join(open(J(f)).read() for f in ['ui_icons.js','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js'])
-t=t.replace('{{CSS}}',css).replace('{{HTML}}',open(J('ui.html')).read()).replace('{{UI}}',ui).replace('{{BOSS}}',open(J('boss.js')).read()).replace('{{STRIKES}}',open(J('strikes.js'),encoding='utf-8').read()).replace('{{FALL}}',open(J('fall.js')).read())
+t=t.replace('{{CSS}}',css).replace('{{HTML}}',open(J('ui.html')).read()).replace('{{UI}}',ui).replace('{{BOSS}}',open(J('boss.js')).read()).replace('{{STRIKES}}',open(J('strikes.js'),encoding='utf-8').read()).replace('{{FALL}}',open(J('fall.js')).read()+open(J('slam.js'),encoding='utf-8').read())
 assert '{{' not in t.replace('${{','')
 open(OUT,'w').write(t)
 import lintc
-for w in lintc.scan([J(f) for f in ['tpl.html','boss.js','fall.js','strikes.js','ui_icons.js','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js']]): print('WARNING code inside a comment (it never runs):', w)
+for w in lintc.scan([J(f) for f in ['tpl.html','boss.js','fall.js','strikes.js','slam.js','ui_icons.js','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js']]): print('WARNING code inside a comment (it never runs):', w)
 print(len(t))

@@ -1258,3 +1258,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 03:57 목 없는 주인공, 구르기 (K50, K51)
 - `seeProps`에서 인물 제외, `rollTuck`, R84. 보고서 28절.
+
+### 12-25 04:26 심판·도약 내려찍기 타격감 (K52)
+- `game/src/slam.js`: 솟는 돌판, 먼지, 하늘에서 떨어지는 불기둥, 늦춘 멈춤, 적 띄우기. R85. 보고서 29절.
