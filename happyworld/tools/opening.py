@@ -17,7 +17,7 @@ LINES = [
  L(24.1, 'pd', 'dry', '애정 장면 지도. 첫날 그만둠.', off=1),
  *[L(28.0 + d, w, 'whoop', '웃어요! 생방송입니다!', all=1) for w, d in (('bang', 0), ('nubi', .01), ('yeong', .02), ('band', .04), ('chuk', .05), ('nugu', .16))],
  L(32.6, 'nugu', 'hush', '저, 이거 언제 꺼져요?'),
- L(33.95, 'pd', 'cold', '웃어.', off=1),
+ L(33.95, 'pd', 'cold', '웃어. 아직 생방송이야.', off=1),
  L(26.15, 'pd', 'warm', '만든 사람. SUK YONG HYUN.', off=1)]   # the one true credit
 CARDS = [   # name, from bar, to bar, rows, colour of the board, on whom the camera is
  ('family', 4, 6, [('A FAMILY SHOW', .36), ('WITHOUT THE FAMILY', .22)], 'teal', 'wide'),

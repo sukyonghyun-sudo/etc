@@ -28,9 +28,9 @@ def take(model, out, seed, only):   # everybody has one voice, kept in voice/ref
         c, _ = m.model.generate(input_ids=tk([m._build_assistant_text(said(q[k][2])) for k in b]), instruct_ids=tk([m._build_instruct_text(f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}. {acting.REAL}.") for k in b]), ref_ids=tk([m._build_ref_text(said(T[w])) for w in W]), voice_clone_prompt=P, languages=['Korean'] * len(b), non_streaming_mode=False, **m._merge_generate_kwargs(max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3)))
         for k, w, x in zip(b, W, c): r = C[w].to(x.device); a, sr = m.model.speech_tokenizer.decode([{'audio_codes': torch.cat([r, x])}]); a = a[0][int(len(r) / (len(r) + len(x)) * len(a[0])):]; sf.write(f'{out}/{tag(k, q)}.{seed}.wav', a, sr); s += len(a) / sr
         print(j + len(b), '/', len(L), round(s), 's of sound in', round(time.time() - t0), 's', flush=True)
-def same(model, out):   # is it still the person in voice/ref? each take against everybody's own recording
+def same(model, out, only=()):   # is it still the person in voice/ref? each take against everybody's own recording
     import torch, librosa; from qwen_tts import Qwen3TTSModel
-    torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model; q = script(); f = f'{out}/same.json'; M = json.load(open(f)) if os.path.exists(f) else {}
+    torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model; q = {k: v for k, v in script().items() if not only or k in only}; f = f'{out}/same.json'; M = json.load(open(f)) if os.path.exists(f) else {}
     def E(p): y, _ = librosa.effects.trim(librosa.load(p, sr=24000)[0], top_db=40); return torch.nn.functional.normalize(m.extract_speaker_embedding(audio=y, sr=24000).float().flatten(), dim=0)
     C = {w: E(f'{REF}/{w}.flac') for w in acting.WHO}
     for k in q:
@@ -70,10 +70,10 @@ def brisk(y, rate, mood):   # nobody on this street ever stops talking: long gap
         out.append(y[a:b]); end = b
     y = np.concatenate(out) if out else y; t = float(np.clip(SLOW.get(mood, 5.3) / max(rate, .5), 1, 1.30))
     return y if t < 1.03 else np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', '-af', f'rubberband=tempo={t}:transients=smooth:formant=preserved' if RB else f'atempo={t}', '-f', 'f32le', '-ac', '1', '-'], input=y.astype('<f4').tobytes(), capture_output=True, check=True).stdout, '<f4').copy()
-def pick(out, wh):
+def pick(out, wh, only=()):   # some names: only those lines, the rest stay as they are
     global RB; import subprocess; RB = 'rubberband' in subprocess.run(['ffmpeg', '-hide_banner', '-filters'], capture_output=True, text=True).stdout
     import librosa
-    q = script(); f = f'{out}/heard.json'; M = json.load(open(f)) if os.path.exists(f) else {}; T = {k: sorted(glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav')) for k in q}; new = [p for v in T.values() for p in v if os.path.basename(p) not in M]
+    q = {k: v for k, v in script().items() if not only or k in only}; f = f'{out}/heard.json'; M = json.load(open(f)) if os.path.exists(f) else {}; T = {k: sorted(glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav')) for k in q}; new = [p for v in T.values() for p in v if os.path.basename(p) not in M]
     if new:
         from multiprocessing import get_context
         with get_context('spawn').Pool(min(len(new), int(os.environ.get('EARS', 4))), ears, (wh,)) as P:
@@ -82,6 +82,7 @@ def pick(out, wh):
     for k in q:
         for p in T[k]: n = os.path.basename(p); a = M[n]; g = jamo(q[k][2]); a['cer'] = ed(g, jamo(a['h'])) / max(1, len(g)); d = ME.get(n); w = q[k][0]; a['me'] = min(0, d[w] - .972) * 9 + min(0, d[w] - max(d[x] for x in d if x != w)) * 9 if d else 0   # 0 when it is plainly them
     for w in acting.WHO:   # how each of them usually sounds
+        if not any(q[k][0] == w and T[k] for k in q): continue
         A = [M[os.path.basename(p)] for k in q if q[k][0] == w for p in T[k]]; C = np.array([a['c'] for a in A]); mu, sd = np.median(C, 0), C.std(0) + 1e-3; b = acting.WHO[w][1]
         for k in [k for k in q if q[k][0] == w]:
             S = []
@@ -94,7 +95,8 @@ def pick(out, wh):
             y = brisk(y, a['rate'] * r, q[k][1])
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
             h = 44100 // FPS; E = np.array([np.sqrt((y[max(0, i - h // 2):i + h] ** 2).mean()) for i in range(0, len(y), h)]); E = E / (np.percentile(E, 93) + 1e-9); lo = np.array([E[max(0, i - 4):i + 5].min() for i in range(len(E))]); E = np.clip((E - lo * .72) * 1.5, 0, 1); o = np.round(E * 9).astype(int); o[-2:] = 0; mouth[k] = ''.join(map(str, o)); os.makedirs(f'{R}/voice/{e}', exist_ok=True); sf.write(f'{R}/voice/{e}/{k}.mp3', np.r_[np.zeros(400), y, np.zeros(2600)].astype('f4'), 44100)
-    if len(mouth) == len(q):
+    if len(mouth) == len(q) and not only:
         for e in ('e1', 'lb', 'op', 'talk'): [os.remove(p) for p in glob.glob(f'{R}/voice/{e}/*.mp3') if os.path.basename(p)[:-4] not in q]
+    if only: mouth = {**json.load(open(f'{R}/game/mouth.json')), **mouth}
     json.dump(mouth, open(f'{R}/game/mouth.json', 'w')); print(len(mouth), 'lines of', len(q), round(sum(map(len, mouth.values())) / FPS), 's; again:', ' '.join(again))
-if __name__ == '__main__': same(sys.argv[1], sys.argv[2]) if sys.argv[3] == 'same' else take(sys.argv[1], sys.argv[2], int(sys.argv[4]) if sys.argv[4:] else 1, sys.argv[5:]) if sys.argv[3] == 'take' else pick(sys.argv[2], sys.argv[4])
+if __name__ == '__main__': same(sys.argv[1], sys.argv[2], sys.argv[4:]) if sys.argv[3] == 'same' else take(sys.argv[1], sys.argv[2], int(sys.argv[4]) if sys.argv[4:] else 1, sys.argv[5:]) if sys.argv[3] == 'take' else pick(sys.argv[2], sys.argv[4], sys.argv[5:])

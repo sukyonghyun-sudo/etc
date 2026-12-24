@@ -2,7 +2,7 @@
 import { BIT } from './puppets.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), pick = a => a[Math.floor(Math.random() * a.length)], Z = 3.5;
 const RISE = { band: 2, chuk: 2.5, yeong: 3, nubi: 3.25, bang: 3.5, nugu: 4.62 };   // bars; the last one misses it, as he has for 22 years
-const HIT = 30, TIRED = { nugu: 31.05, band: 31.3, yeong: 31.55, chuk: 31.8, nubi: 32.1, bang: 32.35 }, END = 35.2;
+const HIT = 30, TIRED = { nugu: 31.05, band: 31.3, yeong: 31.55, chuk: 31.8, nubi: 32.1, bang: 32.35 }, END = 35.7;
 export class Opening {
   constructor(J, X) { this.J = J; this.X = X; this.bar = 240 / J.bpm; this.on = false; this.things = { all: {}, duck: 0 }; }
   start() { const X = this.X; Object.assign(this, { on: true, now: 0, spoken: 0, i: 0, cut: true, shot: 'wide', card: null, line: null, was: '', c: { x: 1, v: 0, a: 0, w: 0 }, G: {}, done: new Set() }); X.caption(null); X.state({ air: false, heat: 0 }); for (const n of X.order) { const w = X.who[n]; w.sink = 0; this.G[n] = this.rise(w, RISE[n]); w.cue(this.G[n], true); } X.music(0); }
@@ -38,7 +38,7 @@ export class Opening {
   at(C) { const X = this.X; if (C.on === 'wide') return [this.slim ? .5 : .2, 2.35, 1.1]; if (C.on === 'crew') return [this.crew(C.k), this.slim ? 2.3 : 2.72, this.slim ? .74 : .88]; if (C.on === 'pair') return [-2.5, 2.75, this.slim ? .80 : .88]; const w = X.who[C.on]; return [w.spot[0] * .93, w.spot[1] + w.C[1] - 1.62, .74]; }
   get pan() { const b = this.b; return b < 3.1 ? -2.4 : b < 26 ? .5 : -2.2 + clamp((b - 26.4) / 3.2, 0, 1) * 4.6; }   // a tall screen cannot hold all six: the camera goes along them
   where(c, slim) {
-    this.slim = slim; const X = this.X, x = this.crew(c); if (c === 'wide') return slim ? { p: [this.pan, 3.25, 0], wide: 10.4, still: true } : null; if (c === 'far') return slim ? { p: [.2, 5.6, 0], wide: 10.8 } : { p: [.2, 5.5, 0], size: 8.4 }; if (x !== undefined) return { p: [x, 3.3, .8], size: c === 'created' ? 5.2 : 4.6, still: slim }; if (c === 'pair') return { p: [-2.5, 3.35, -.5], size: slim ? 5.2 : 5.0, still: slim };
+    this.slim = slim; const X = this.X, x = this.crew(c); if (c === 'wide') return slim ? { p: [this.pan, 3.25, 0], wide: 10.4, still: true } : null; if (c === 'far') return slim ? { p: [.2, 5.6, 0], wide: 10.8 } : { p: [.2, 5.5, 0], size: 8.4 }; if (x !== undefined) return { p: [x, 3.3, .8], size: c === 'created' && !slim ? 5.2 : 4.6, still: slim }; if (c === 'pair') return { p: [-2.5, 3.35, -.5], size: slim ? 5.2 : 5.0, still: slim };
     const w = X.who[c]; return w ? { p: [w.spot[0] * .97, w.spot[1] + w.C[1] - .92, w.spot[2]], size: slim ? 3.7 : 4.1 } : null;
   }
   skip() { if (!this.on) return; const X = this.X; if (this.b < HIT - .1) { this.now = HIT * this.bar; while (this.i < this.J.lines.length && this.J.lines[this.i].at < HIT) this.i++; X.hushed(); this.line = null; X.caption(null); X.lamp(true); this.done.add('lamp'); this.done.add('nubi').add('nubi2'); X.state({ air: true, heat: 0 }); X.music(this.now); } else { this.stop(); X.fin(); } }
