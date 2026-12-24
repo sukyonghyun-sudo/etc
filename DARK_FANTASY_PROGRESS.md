@@ -1249,3 +1249,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 01:36 손목 2차 (K45)
 - `swingElbow`, `easeWrist`, `dieHandY`. 보고서 25절에 덧붙임.
+
+### 12-25 02:30 대검·쌍검·철퇴 공격과 베는 맛 (K47)
+- `strikes.js`, `SLASH2`, `scrapeFX`, R82. 보고서 26절.
