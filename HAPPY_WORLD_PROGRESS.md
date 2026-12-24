@@ -48,6 +48,11 @@
   - 골목: 난간 뒤 새까만 구멍에 낡은 벨루어 주름천, 창문에 커튼과 불빛, 담에 담쟁이(`tools/drapes.py`)
   - 맞닿은 곳 그늘(`FNOOK`)은 깊이와 위치를 반드시 같은 점에서 읽는다. 어긋나면 비스듬한 면마다 가로줄이 생긴다
   - 속도(시험 환경, 전체 장면 단계별 합): 4812 → 3089. 그려질 마디만 조명을 계산하고, 크게 늘린 천 무늬는 가벼운 방식으로 읽는다
+- **로딩** (2026-12-24, 사용자가 아이폰에서 검은 화면을 캡처해 보냄): 큰 그림(1024×1024보다 큰 것)이 풀리지 않은 채 빈 그림으로 올라간 것이 원인. 천, 머리카락 가닥, 골목 조명을 비우면 캡처와 똑같아진다
+  - 그림은 접힌 채(`Pic`) 갖고 있다가 한 장씩 풀어 올리고 바로 버린다(`Stage.sure`). 올린 뒤 그래픽 카드에서 세 줄을 되읽어 비었으면 다시 올린다. 첫 그림이 다 그려진 뒤에만 시작 화면을 연다
+  - 소품, 다과회, 오프닝 카드는 시작 화면이 뜬 뒤에 받는다(`STOCK`, `need`, `fetched`). 먼저 받는 양 15.6 → 13.0MB. 셰이더는 받는 동안 미리 만든다. 초당 3MB 통신에서 장면 준비까지 6.6초 → 4.6초
+  - 막대는 실제로 받은 바이트(`game/list.js`)와 끝난 준비 작업만 센다. 받은 뒤에 걸리는 시간의 비율은 그 기기에서 지난번에 걸린 시간(`hlw-pace`)을 쓴다. **3d 폴더나 json이 바뀌면 `python3 tools/weigh.py`를 꼭 다시 돌린다**
+  - 그래픽을 빼앗겼다 돌려받으면 `Stage.again()`이 받아 둔 것으로 모두 다시 차린다
 - **거리에 맞춘 최적화**: 화면에 보이는 크기에 따라 털 겹(4~16)과 털실 마디 수를 정한다(`engine.js`의 `coats`, `bends`). 시험 환경에서 가까운 장면은 약 39%, 전체 장면은 약 11% 빨라졌고 그림은 거의 같다
 - **방송 카메라**: 맞닿은 곳의 깊은 그림자, 렌즈 번짐, 화면이 바뀔 때 초점과 구도를 다시 잡는 손놀림, 말이 끊기면 슬쩍 다가가는 카메라. '움직임 줄이기'를 켜면 카메라 손놀림은 꺼진다
 
@@ -60,7 +65,7 @@
    스튜디오와 촬영 장비는 `tools/studio.py game/3d/studio.json`, 인형 높이는 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
    새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`
 5. 목소리: 여덟 명의 기준 목소리는 `voice/ref/*.flac`(읽은 글은 `said.json`)이고 바꾸지 않는다. `tools/voices.py VoiceDesign폴더 녹음폴더 take 1 [이름…]`은 기준 목소리를 먼저 들려주고 줄마다 감정을 지시해 녹음한다(없는 것만). `tools/voices.py Base폴더 녹음폴더 same`은 기준 목소리와 같은 사람인지 재고, `tools/voices.py - 녹음폴더 pick 받아쓰기모델`은 글자·목소리·속도로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만든 뒤 다시 할 줄을 알려 준다. 그다음 `tools/reel.py e1`, `tools/reel.py talk`
-6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/front.py game/3d` → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
+6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/front.py game/3d` → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
 
 ## 실행
 
