@@ -6,7 +6,7 @@ then tools/reel.py e1, tools/reel.py lb, tools/reel.py op and tools/reel.py talk
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last, opening; R = os.path.join(H, '..'); REF = os.environ.get('REF', f'{R}/voice/ref'); FPS = 30
-READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', 'SUK YONG HYUN': '석용현', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
+READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', 'SUK YONG HYUN': '석, 용, 현', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
 def script():
     q = {**ep1.spoken(), **last.spoken(), **opening.spoken()}; J = json.load(open(f'{R}/game/lines.json'))
     for w, d in J.items():
@@ -92,7 +92,7 @@ def pick(out, wh, only=()):   # some names: only those lines, the rest stay as t
             if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < (1.7 if len(clean(q[k][2])) > 4 else .8): again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
             e = next((e for e in ('e1', 'lb', 'op') if f'_{e}_' in k), 'talk'); y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
-            y = brisk(y, a['rate'] * r, q[k][1])
+            if 'SUK' not in q[k][2]: y = brisk(y, a['rate'] * r, q[k][1])   # nobody hurries over that name
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
             h = 44100 // FPS; E = np.array([np.sqrt((y[max(0, i - h // 2):i + h] ** 2).mean()) for i in range(0, len(y), h)]); E = E / (np.percentile(E, 93) + 1e-9); lo = np.array([E[max(0, i - 4):i + 5].min() for i in range(len(E))]); E = np.clip((E - lo * .72) * 1.5, 0, 1); o = np.round(E * 9).astype(int); o[-2:] = 0; mouth[k] = ''.join(map(str, o)); os.makedirs(f'{R}/voice/{e}', exist_ok=True); sf.write(f'{R}/voice/{e}/{k}.mp3', np.r_[np.zeros(400), y, np.zeros(2600)].astype('f4'), 44100)
     if len(mouth) == len(q) and not only:
