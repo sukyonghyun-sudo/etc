@@ -45,7 +45,7 @@ export const SIZE = {
   '3d/waiting/soft.json': [154162, 116076],
   '3d/waiting/sun.webp': [59344, 59344],
   '3d/wool_boucle.webp': [661434, 661434],
-  '3d/yeong.json': [1113280, 838520],
+  '3d/yeong.json': [1113412, 838602],
   'ep1.json': [29139, 8056],
   'last.json': [18191, 5348],
   'lines.json': [4436, 2030],
