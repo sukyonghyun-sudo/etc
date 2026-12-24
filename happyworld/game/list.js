@@ -3,7 +3,7 @@ export const CLOTH = ["nap", "jersey_melange", "ribbed_corduroy", "denim_fabric_
 export const SIZE = {
   '3d/band.json': [756044, 568631],
   '3d/bang.json': [1041730, 783289],
-  '3d/betty.json': [623872, 468911],
+  '3d/betty.json': [457204, 343540],
   '3d/c_boucle.webp': [351478, 351478],
   '3d/c_print.webp': [164074, 164074],
   '3d/cards.json': [2691714, 2011747],
@@ -51,7 +51,7 @@ export const SIZE = {
   'lines.json': [4436, 2030],
   'mouth.json': [42872, 15206],
   'open.json': [2536, 955],
-  'sit1.json': [34977, 9328],
+  'sit1.json': [34976, 9334],
   'snd/e1.json': [6336, 2343],
   'snd/lb.json': [3729, 1414],
   'snd/op.json': [521, 257],
