@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>SMILE! WE'RE LIVE</title>
+<meta name="claude:search" content="A playable prototype of a dark comedy adventure game with hand-puppet characters on the front steps of a brick street. The player looks around, talks to six felt puppets who chatter without stopping, picks replies and inspects things. Real-time 3D puppet show look, Korean voices, works with mouse, keyboard and touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
+<style>
+:root { color-scheme: dark; --board: #17362f; --deep: #0e211d; --cream: #f4e6c6; --ochre: #dda43c; --plum: #7a2620; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--deep); color: var(--cream); font: 17px/1.6 "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+[hidden] { display: none !important; }
+#game { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
+/* things you can press on the street */
+.spot { position: absolute; left: 0; top: 0; border-radius: 28px; outline-offset: -6px; }
+.tag { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .16s; white-space: nowrap; padding: 5px 13px 4px; background: var(--board); color: var(--cream); border-radius: 5px; font: 20px/1.3 "Do Hyeon", sans-serif; box-shadow: 0 0 0 2px var(--ochre), 0 6px 18px #0008; }
+.tag.on { opacity: 1; }
+.mut { position: absolute; left: 0; top: 0; pointer-events: none; max-width: min(260px, 60vw); padding: 2px 8px; text-align: center; font-size: 16px; line-height: 1.4; color: #fff; text-shadow: 0 1px 2px #000, 0 0 9px #000c, 0 0 3px #000; opacity: 0; transition: opacity .25s; text-wrap: balance; word-break: keep-all; }
+.mut.on { opacity: 1; }
+/* title */
+#title { position: absolute; inset: 0; display: grid; justify-items: center; align-content: end; padding: 0 20px calc(7vh + var(--sab)); gap: 12px; }
+#sign { position: absolute; left: 50%; top: 0; width: min(640px, 92vw, 74vh); transform: translate(-50%, -13%); transform-origin: 50% -30%; transition: transform .9s cubic-bezier(.6, -.2, .7, .4); filter: drop-shadow(0 26px 30px #0009); }
+#title.up #sign { transform: translate(-50%, -125%); }
+#title.up .menu { opacity: 0; transition: opacity .2s; }
+.menu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: min(580px, 92vw); } .menu button { grid-column: span 2; padding-inline: 8px; } .menu #ep, .menu #lb { grid-column: span 3; }
+.big { min-height: 54px; padding: 6px 22px 4px; border-radius: 7px; background: var(--ochre); color: #2a1606; font: 27px/1.2 "Do Hyeon", sans-serif; box-shadow: 0 5px 0 #8a5c14, 0 14px 26px #0007; transition: transform .08s, box-shadow .08s; }
+.big:hover { background: #ebb751; } .big:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a5c14, 0 6px 14px #0007; }
+.lb #heat { display: none; } .menu #ep, .menu #lb { display: grid; padding: 9px 22px 7px; } .menu #ep small, .menu #lb small { font-size: 17px; opacity: .72; } .big.b { background: var(--board); color: var(--cream); box-shadow: 0 5px 0 #0a1a16, 0 14px 26px #0007; } .big.b:hover { background: #21493f; }
+#load { width: min(300px, 78vw); height: 12px; border-radius: 6px; background: #0009; overflow: hidden; } #load i { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .2s; }
+#fail { max-width: 30em; text-align: center; background: var(--board); padding: 14px 18px; border-radius: 7px; }
+#title.op .menu { display: none; } #title.op { pointer-events: none; } #title.drop #sign { animation: drop .95s both; } @keyframes drop { 0% { transform: translate(-50%, -125%) rotate(-3deg); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 26% { transform: translate(-50%, -8%) rotate(1.6deg); animation-timing-function: ease-out; } 48% { transform: translate(-50%, -19%) rotate(-1.2deg); animation-timing-function: ease-in; } 68% { transform: translate(-50%, -11.5%) rotate(.7deg); } 85% { transform: translate(-50%, -14.4%) rotate(-.3deg); } 100% { transform: translate(-50%, -13%) rotate(0); } }
+#power { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; } #power p { margin: 0; font-size: 18px; } #power .big { min-height: 72px; padding: 8px 40px 5px; font-size: 34px; } #tvno { min-height: 44px; padding: 6px 14px; color: #cbbf9f; text-decoration: underline; text-underline-offset: 5px; }
+#pass { display: none; } .op #pass { display: block; position: absolute; right: 14px; bottom: calc(16px + var(--sab)); min-height: 46px; padding: 3px 18px 0; border-radius: 7px; background: #17362fe8; font: 20px/1 "Do Hyeon", sans-serif; box-shadow: 0 4px 0 #0a1a16; } .op #heat { display: none; } .op #cap { padding: 6px 20px 8px; bottom: calc(12px + var(--sab)); } .op #cap b { font-size: 16px; } .op #capsay { font-size: 20px; margin-top: 1px; } @media (max-width: 760px) { .op #cap { bottom: calc(76px + var(--sab)); } }
+/* playing */
+#spots { isolation: isolate; }
+#hud { z-index: 3; position: absolute; right: 14px; top: calc(14px + var(--sat)); display: flex; gap: 10px; }
+#hud button { min-width: 48px; height: 46px; padding: 3px 15px 0; border-radius: 7px; background: #17362fe8; font: 20px/1 "Do Hyeon", sans-serif; box-shadow: 0 4px 0 #0a1a16; } #hud button:hover { background: #21493f; } #hud button[aria-pressed=true] { background: var(--ochre); color: #2a1606; box-shadow: 0 4px 0 #8a5c14; }
+#talk { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); width: min(860px, 100% - 28px); transform: translateX(-50%); }
+#talk.in { animation: in .22s ease-out; } @keyframes in { from { opacity: 0; transform: translate(-50%, 18px); } }
+#who { display: inline-block; margin-left: 18px; padding: 5px 18px 3px; background: var(--ochre); color: #2a1606; border-radius: 7px 7px 0 0; font: 24px/1.3 "Do Hyeon", sans-serif; }
+#card { background: #17362ff2; border-radius: 9px; padding: 17px 22px 18px; box-shadow: 0 0 0 3px var(--ochre), 0 18px 40px #000a; }
+#say { min-height: 3.2em; margin: 0; font-size: 20px; line-height: 1.6; word-break: keep-all; text-wrap: pretty; } #say span { opacity: 0; }
+#ask { display: grid; gap: 8px; margin-top: 12px; } #ask:empty { display: none; }
+#ask button { min-height: 46px; padding: 7px 16px 6px; text-align: left; border-radius: 6px; background: #0e211d; font-size: 18px; word-break: keep-all; } #ask button:hover, #ask button:focus-visible { background: var(--cream); color: #2a1606; } #ask .end { color: #cbbf9f; }
+#trip { position: absolute; inset: 0; display: grid; place-items: center; background: #0a1613a8; padding: 16px; } #trip[hidden] { display: none; }
+.board.wide { width: min(820px, 100%); } #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 44%), 1fr)); gap: 14px; }
+#list button { display: grid; gap: 7px; padding: 7px 7px 6px; border-radius: 7px; background: #0e211d; font: 21px/1.2 "Do Hyeon", sans-serif; text-align: left; } #list button:hover, #list button:focus-visible { background: var(--ochre); color: #2a1606; } #list button:disabled { opacity: .5; background: #0e211d; color: inherit; } #list img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #0a1613; } #list span { padding-left: 4px; }
+#where { position: absolute; left: 50%; top: calc(20px + var(--sat)); transform: translate(-50%, -90px); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); padding: 9px 26px 6px; background: var(--board); color: var(--cream); border-radius: 7px; box-shadow: 0 0 0 3px var(--ochre), 0 14px 30px #0008; font: 28px/1.2 "Do Hyeon", sans-serif; pointer-events: none; white-space: nowrap; } #where.on.on { transform: translate(-50%, 0); } @media (max-width: 760px) { #where { top: calc(74px + var(--sat)); transform: translate(-50%, -150px); font-size: 24px; } }
+#show { position: absolute; inset: 0; } #show [hidden], #show[hidden], #gate[hidden] { display: none; }
+#lamp { position: absolute; left: 14px; top: calc(14px + var(--sat)); display: flex; align-items: center; gap: 14px; pointer-events: none; }
+#air { padding: 8px 15px 6px; border-radius: 6px; background: #1b0f0d; color: #7d4a42; font: 22px/1 "Do Hyeon", sans-serif; letter-spacing: .06em; box-shadow: 0 0 0 2px #3a1b17; } #air.on { background: #c3261b; color: #fff3e4; box-shadow: 0 0 0 2px #ff8a6c, 0 0 26px #ff3a1fb0; }
+#heat { display: flex; align-items: center; gap: 9px; font: 18px/1 "Do Hyeon", sans-serif; text-shadow: 0 1px 4px #000, 0 0 10px #000; } #dots { display: flex; gap: 5px; } #dots i { width: 13px; height: 13px; border-radius: 50%; background: #0007; box-shadow: 0 0 0 2px #fff9; } #dots i.on { background: #fff; } #heat.hot #dots i.on { background: #ff5a36; }
+#cap { position: absolute; left: 50%; bottom: calc(26px + var(--sab)); transform: translateX(-50%); width: max-content; max-width: min(820px, 100% - 28px); padding: 11px 24px 12px; background: #0a1613d9; border-radius: 9px; text-align: center; } #cap b { font: 18px/1.2 "Do Hyeon", sans-serif; color: var(--ochre); font-weight: 400; } #capsay { margin: 3px 0 0; font-size: 23px; line-height: 1.45; word-break: keep-all; text-wrap: balance; }
+#cue { position: absolute; left: 50%; bottom: calc(16px + var(--sab)); width: min(1080px, 100% - 24px); transform: translateX(-50%); display: grid; gap: 11px; padding: 14px 16px 16px; background: #17362ff5; border-radius: 10px; box-shadow: 0 0 0 3px var(--ochre), 0 18px 40px #000a; } #cueask { margin: 0; text-align: center; font: 24px/1.3 "Do Hyeon", sans-serif; word-break: keep-all; }
+#fusebox { height: 7px; border-radius: 4px; background: #0a1613; overflow: hidden; } #fuse { display: block; height: 100%; background: #ff5a36; transform-origin: 0 50%; }
+#cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #cards button { display: grid; align-content: start; gap: 3px; min-height: 104px; padding: 12px 14px 9px; border-radius: 7px; background: var(--cream); color: #2a1606; text-align: left; } #cards button:hover, #cards button:focus-visible { background: var(--ochre); } #cards b { font: 23px/1.15 "Do Hyeon", sans-serif; font-weight: 400; } #cards span { font-size: 17px; line-height: 1.35; word-break: keep-all; } #cards small { align-self: end; font-size: 14px; color: #6b4a2c; } #cards small.was { color: #a81d10; }
+#bars { position: absolute; inset: 0; background: linear-gradient(90deg, #b8b8b0 0 14.28%, #b9b01f 0 28.57%, #1fa9a8 0 42.85%, #22a336 0 57.14%, #a724a0 0 71.42%, #ad251c 0 85.71%, #1f2fae 0); }
+#end, #gate { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: #0a1613a8; } #end .board { gap: 11px; } #endno { margin: 0; font: 20px/1 "Do Hyeon", sans-serif; color: var(--ochre); } #end h3 { margin: 4px 0 0; font: 20px/1.2 "Do Hyeon", sans-serif; color: var(--ochre); font-weight: 400; } #end dl { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin: 0; } #end dl div { background: #0e211d; border-radius: 7px; padding: 9px 13px 8px; } #end dt { font-size: 15px; color: #cbbf9f; } #end dd { margin: 0; font: 23px/1.25 "Do Hyeon", sans-serif; word-break: keep-all; } #keep { margin: 0 0 4px; padding-left: 1.15em; line-height: 1.6; font-size: 18px; } #gate p { margin: 0; line-height: 1.65; font-size: 18px; word-break: keep-all; }
+.live #travel, .live #look { display: none; }
+#scene { position: absolute; left: 50%; top: calc(18px + var(--sat, 0px)); transform: translateX(-50%); font: 24px/1.2 "Do Hyeon", sans-serif; color: var(--cream); text-shadow: 0 2px 8px #000c; opacity: 0; transition: opacity .6s; white-space: nowrap; pointer-events: none; } #scene.on { opacity: 1; }
+#throat { position: absolute; left: 18px; top: 74px; display: flex; align-items: center; gap: 9px; padding: 7px 13px; border-radius: 8px; background: #0a1613b8; font: 17px/1 "Do Hyeon", sans-serif; color: var(--cream); } #throat[hidden], #slots[hidden], #act[hidden], #grips[hidden], #gauge[hidden] { display: none; } #wad { display: flex; gap: 4px; } #wad i { width: 15px; height: 15px; border-radius: 50%; background: #ffffff1f; transition: background .3s, transform .3s; } #wad i.on { background: #f3ede0; box-shadow: inset -2px -3px 4px #b9ac94, 0 0 0 1.5px #d8ccb5; transform: scale(1.12); }
+#act { position: absolute; left: 50%; bottom: calc(16px + var(--sab)); width: min(660px, 100% - 24px); transform: translateX(-50%); display: grid; gap: 10px; padding: 14px 18px 16px; background: #17362ff5; border-radius: 10px; box-shadow: 0 0 0 3px var(--ochre), 0 18px 40px #000a; text-align: center; } #act.slim { pointer-events: none; background: #0a1613d9; box-shadow: none; width: max-content; max-width: calc(100% - 24px); padding: 10px 22px 12px; } #actask { margin: 0; font: 22px/1.35 "Do Hyeon", sans-serif; color: var(--cream); word-break: keep-all; } #actfuse { height: 5px; border-radius: 3px; background: #0006; overflow: hidden; } #actfuse[hidden], #actsay:empty, #opts:empty, #press[hidden] { display: none; } #actleft { display: block; height: 100%; background: var(--ochre); transform-origin: 0 50%; }
+#actsay { margin: 0; font: 30px/1.35 "Gowun Dodum", sans-serif; word-break: keep-all; color: #f3ede052; } #actsay span { transition: color .12s; } #actsay span.on { color: #fff7e4; } #act.lost #actsay span { color: #f3ede02e; transform: translateY(6px); } #press { min-height: 74px; border-radius: 10px; background: var(--cream); color: #2a1606; font: 25px/1.2 "Do Hyeon", sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } #press.on { background: var(--ochre); transform: translateY(2px); }
+#gauge { position: relative; height: 26px; border-radius: 13px; background: #0007; overflow: hidden; } #gauge b { position: absolute; left: 42%; width: 36%; top: 0; bottom: 0; background: #5fa56e; } #gauge i { position: absolute; top: -2px; bottom: -2px; left: 0; width: 8px; margin-left: -4px; background: #fff7e4; border-radius: 4px; }
+#opts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; } #opts button { min-height: 66px; padding: 8px 12px; border-radius: 8px; background: var(--cream); color: #2a1606; font: 21px/1.25 "Do Hyeon", sans-serif; word-break: keep-all; } #opts button:hover, #opts button:focus-visible { background: var(--ochre); }
+#slots { position: absolute; inset: 0; pointer-events: none; } #slots button { position: absolute; left: 0; top: 0; pointer-events: auto; background: transparent; border: 0; border-radius: 14px; touch-action: none; } #slots button::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 34px; height: 5px; margin-left: -17px; border-radius: 3px; background: var(--ochre); opacity: .85; } #slots button.held::after { background: #fff7e4; width: 52px; margin-left: -26px; } #slots button:focus-visible { outline: 3px solid var(--ochre); }
+#grips { position: absolute; left: 0; right: 0; bottom: calc(18px + var(--sab)); display: flex; justify-content: space-between; padding: 0 max(18px, 5vw); pointer-events: none; } .grip { position: relative; width: 132px; height: 132px; border-radius: 50%; background: #0a16139c; box-shadow: inset 0 0 0 3px #ffffff24; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .grip i { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #d9b06a, #9a6a2c 62%, #6b4519); box-shadow: 0 5px 12px #000a; } .grip span { position: absolute; left: 0; right: 0; bottom: -4px; text-align: center; font: 18px/1 "Do Hyeon", sans-serif; color: var(--cream); text-shadow: 0 1px 4px #000; } .grip.want { box-shadow: inset 0 0 0 4px var(--ochre); }
+.under #cap { max-width: min(640px, 100% - 340px); } .under #act { width: min(560px, 100% - 340px); }
+@media (max-width: 760px) { .under #cap, .under #act { bottom: calc(168px + var(--sab)); max-width: calc(100% - 20px); } .under #act { width: calc(100% - 20px); } .under #act.slim { width: max-content; } #actsay { font-size: 25px; } #actask { font-size: 19px; } #throat { left: 12px; top: 66px; } #scene { top: 118px; font-size: 21px; } #opts { grid-auto-flow: row; } #opts button { min-height: 54px; } }
+@media (max-height: 480px) { #act { padding: 8px 14px 10px; gap: 6px; } #press { min-height: 52px; font-size: 20px; } #actsay { font-size: 21px; } #actask { font-size: 17px; } #opts button { min-height: 48px; font-size: 17px; } .grip { width: 104px; height: 104px; } .grip i { width: 50px; height: 50px; margin: -25px; } #throat { top: 58px; } }
+@media (max-width: 760px) { #cards { grid-template-columns: 1fr 1fr; gap: 8px; } #cards button { min-height: 112px; padding: 10px 11px 7px; } #cards b { font-size: 20px; } #cards span { font-size: 16px; } #cueask { font-size: 20px; } #capsay { font-size: 20px; } #lamp { flex-direction: column; align-items: flex-start; gap: 11px; } }
+@media (max-height: 480px) { #end .board { width: min(720px, 100%); grid-template-columns: 1.25fr 1fr; padding: 16px 20px; column-gap: 20px; gap: 8px; } #endno, #endname, #end dl, #end h3, #keep { grid-column: 1; } #end button { grid-column: 2; } #retry { grid-row: 1 / span 2; } #again { grid-row: 3; } #roam { grid-row: 5; } #keep { font-size: 16px; line-height: 1.45; } #cue { gap: 7px; padding: 9px 11px 10px; } #cueask { font-size: 18px; } #cards { grid-template-columns: repeat(4, 1fr); } #cards button { min-height: 78px; padding: 8px 10px 5px; } #cards b { font-size: 18px; } #cards span { font-size: 14px; } #cards small { font-size: 12px; } #cap { padding: 6px 18px 8px; } #capsay { font-size: 18px; margin: 0; } .menu { grid-template-columns: 1.7fr 1.5fr 1fr 1fr .8fr; width: min(780px, 96vw); gap: 9px; } .menu button { grid-column: auto !important; font-size: 20px; white-space: nowrap; } .menu #ep, .menu #lb { padding: 6px 8px 4px; } .menu #ep small, .menu #lb small { font-size: 14px; } }
+#pause, #gate, #trip { z-index: 4; } #pause { position: absolute; inset: 0; display: grid; place-items: center; background: #0a1613a8; padding: 16px; }
+.board { width: min(430px, 100%); max-height: 100%; overflow: auto; background: var(--board); border-radius: 10px; padding: 22px 24px 26px; box-shadow: 0 0 0 5px var(--ochre), 0 26px 60px #000c; display: grid; gap: 14px; }
+.board h2 { margin: 0 0 2px; font: 34px/1.1 "Do Hyeon", sans-serif; }
+.row { display: grid; grid-template-columns: 7.2em 1fr; align-items: center; gap: 12px; min-height: 44px; } .row input[type=range] { width: 100%; accent-color: var(--ochre); height: 28px; } .row input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--ochre); }
+@media (min-width: 760px) { #ask { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; } }
+@media (max-width: 620px) { #say { font-size: 18px; } #ask button { font-size: 17px; } #card { padding: 14px 16px; } }
+@media (max-height: 480px) { #title { padding-bottom: 12px; } #sign { width: min(520px, 78vh); } #say { min-height: 1.6em; font-size: 18px; } #ask { grid-template-columns: 1fr 1fr; } #card { padding: 11px 16px 12px; } }
+@media (prefers-reduced-motion: reduce) { #sign, .tag, .mut { transition: none; } #title.drop #sign { animation: none; } #talk.in { animation: none; } }
+</style>
+</head>
+<body>
+<main id="game">
+  <canvas id="cv" aria-label="벽돌 골목 계단에 손인형 여섯이 서 있다"></canvas>
+  <div id="spots" hidden></div>
+  <div id="over" aria-hidden="true"></div>
+  <section id="title">
+    <img id="sign" src="img/sign.webp" alt="SMILE! WE'RE LIVE (웃어요, 생방송입니다)" hidden>
+    <div class="menu" id="menu" hidden><button class="big" id="ep"><small>1화 방송 시작</small>오늘의 낱말: 안녕</button><button class="big" id="lb"><small id="lbs">직접 조종하는 이야기</small>마지막 방송</button><button class="big b" id="start">둘러보기</button><button class="big b" id="op">오프닝</button><button class="big b" id="opt">설정</button></div>
+    <div id="power" hidden><button class="big" id="tv">텔레비전 켜기</button><p>소리를 켜고 보세요</p><button id="tvno">오프닝 없이 메뉴로</button></div>
+    <div id="load" role="progressbar" aria-label="불러오는 중"><i></i></div>
+    <p id="fail" hidden></p>
+  </section>
+  <div id="where" role="status"></div>
+  <nav id="hud" hidden><button id="travel">장소</button><button id="look" aria-pressed="false">둘러보기</button><button id="stop">멈춤</button></nav>
+  <section id="talk" hidden aria-live="polite"><div id="who"></div><div id="card"><p id="say"></p><div id="ask"></div></div></section>
+  <section id="show" hidden>
+    <div id="lamp"><span id="air">OFF AIR</span><div id="heat" role="img"><span>눈치</span><div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+    <div id="cap" aria-live="polite" hidden><b id="capwho"></b><p id="capsay"></p></div>
+    <div id="cue" role="dialog" aria-labelledby="cueask" hidden><div id="fusebox"><i id="fuse"></i></div><p id="cueask"></p><div id="cards"></div></div>
+    <div id="scene" aria-live="polite"></div>
+    <div id="throat" role="img" aria-label="삼킨 말 0개" hidden><span>삼킨 말</span><div id="wad"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div id="slots" hidden></div>
+    <div id="act" role="group" aria-labelledby="actask" hidden><div id="actfuse"><i id="actleft"></i></div><p id="actask"></p><p id="actsay"></p><div id="gauge" hidden><b></b><i></i></div><button id="press"></button><div id="opts"></div></div>
+    <div id="grips" hidden><button class="grip" id="gh" aria-label="머리 막대. 방향키로 움직인다"><i></i><span>머리</span></button><button class="grip" id="ga" aria-label="손 막대. 스페이스 키로 흔든다"><i></i><span>손</span></button></div>
+    <button id="pass">넘기기</button>
+    <div id="bars" hidden></div>
+    <div id="end" hidden><div class="board" role="dialog" aria-labelledby="endname"><p id="endno"></p><h2 id="endname"></h2><dl><div><dt>시청률</dt><dd id="rate"></dd></div><div><dt id="moodt">시청자</dt><dd id="mood"></dd></div></dl><h3 id="keeph">다음 화로 따라가는 것</h3><ul id="keep"></ul><button class="big" id="retry">방금 그 순간부터</button><button class="big b" id="again">다시 방송하기</button><button class="big b" id="roam">골목 둘러보기</button></div></div>
+  </section>
+  <section id="gate" hidden><div class="board" role="alertdialog" aria-labelledby="gateh"><h2 id="gateh">어른만 볼 수 있습니다</h2><p>폭력, 약물, 성적인 농담이 나오는 블랙코미디입니다. 귀엽게 생겼지만 아이들을 위한 방송이 아닙니다.</p><button class="big" id="yes">만 19세 이상입니다</button><button class="big b" id="no">아닙니다</button></div></section>
+  <section id="trip" hidden><div class="board wide" role="dialog" aria-label="장소 고르기"><h2>어디로 갈까</h2><div id="list"></div><button class="big b" id="stay">그냥 있기</button></div></section>
+  <section id="pause" hidden><div class="board" role="dialog" aria-label="설정">
+    <h2 id="ph">멈춤</h2>
+    <label class="row">목소리 <input type="range" id="vol" min="0" max="1" step=".05"></label>
+    <label class="row">주변 수다 <input type="range" id="chat" min="0" max="1" step=".05"></label>
+    <label class="row">필름 입자 <input type="checkbox" id="film"></label>
+    <label class="row">움직임 줄이기 <input type="checkbox" id="calm"></label>
+    <label class="row">선택 시간 제한 <input type="checkbox" id="time"></label>
+    <button class="big" id="go">계속하기</button><button class="big b" id="home">처음 화면</button>
+  </div></section>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>
