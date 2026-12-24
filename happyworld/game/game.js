@@ -1,5 +1,6 @@
 import { Stage, unpack, raw } from './engine.js';
 import { SIZE, CLOTH } from './list.js';
+import { House } from './house.js';
 import { Puppet, Troupe, BIT } from './puppets.js';
 import { Show, WAYS } from './show.js';
 import { Last, SLOT, POISON } from './last.js';
@@ -41,14 +42,21 @@ const PLACES = {
     { id: 'number', name: '번호판', at: [-7.85, 7.7, -5.45, 8.9, -4.7], text: '지금 부르는 번호는 7번이다. 기다리는 사람은 여섯이다.' },
     { id: 'posters', name: '포스터', at: [-4.15, 5.6, 3.3, 8.36, -4.8], text: '웃으면 도움이 됩니다. 아프면 말하세요. 당신은 이미 다 나았습니다.' },
     { id: 'fish', name: '어항', at: [4.6, 4.3, 9.2, 7.3, -2.9], text: '종이 물고기 세 마리. 먹이는 매일 조금씩 줄어든다.' },
-    { id: 'ticket', name: '번호표 기계', at: [3.1, 1.35, 4.5, 2.6, 2.6], text: '뽑지 말라고 적혀 있다. 한 장이 벌써 나와 있다.' }] } };
+    { id: 'ticket', name: '번호표 기계', at: [3.1, 1.35, 4.5, 2.6, 2.6], text: '뽑지 말라고 적혀 있다. 한 장이 벌써 나와 있다.' }] },
+  living: { name: '22호 거실', low: { band: .30, nubi: -.35, chuk: .34, bang: -.24, yeong: -.26, nugu: .34 }, things: [
+    { id: 'hall', name: '현관문', at: [-7.7, .8, -4.9, 6.7, -4.9], text: '잠금장치가 다섯 개다. 한 번도 잠근 적이 없다.' },
+    { id: 'knock', name: '문 위 액자', at: [-7.5, 7.1, -5.1, 8.0, -4.8], text: '노크해 주세요. 어차피 다 들려요.' },
+    { id: 'night', name: '창문', at: [-4.2, 3.9, -2.3, 9.2, -4.8], text: '건너편 집에 누가 서 있다. 벽에 컵을 대고 있다.' },
+    { id: 'frames', name: '가족사진', at: [.1, 4.3, 6.6, 8.9, -5.7], text: '액자는 여섯 개, 사진은 다섯 장. 마지막 하나는 못만 박혀 있다.' },
+    { id: 'stairs', name: '계단', at: [1.6, 2.2, 7.0, 6.2, -2.9], text: '2층으로 가는 계단. 올라가면 못 들은 척이 시작된다. 누구를 올려 보낼까?', up: true },
+    { id: 'rules', name: '우리 집 규칙', at: [8.0, 4.9, 10.3, 7.9, -2.8], text: '1. 노크하기. 2. 아니, 진짜로 노크하기. 3. 화요일은 화요일이다. 4. 윤활제에 이름 쓰기. 5. 네가 사지 않은 버터는 먹지 말 것.' }] } };
 let here = 'street', moving = false; const kept = {};
 const ORDER = ['band', 'chuk', 'nugu', 'yeong', 'bang', 'nubi'], WALL = 21.9;
 const set = Object.assign({ vol: .9, chat: .5, crowd: .8, film: false, time: true, adult: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }, (() => { try { return JSON.parse(localStorage.getItem('hlw-set')) || {}; } catch { return {}; } })());
 const again = () => set.seen;   // has been here before: straight to the menu
 const keep = () => { try { localStorage.setItem('hlw-set', JSON.stringify(set)); } catch { } };
 let P, LINES, MOUTH, stage, view, mode = 'title', target = null, cw = 1, ch = 1, now = 0, last = 0, pan = 0, ptr = { x: 0, y: 0, t: -99 }, drag = null, asked = new Set(), typing = null, showAll = false, paused = false, AC, bus, amb, clips = {}, nextMutter = 1.5, jolt = 0, lastKey = false;
-let who = {}, troupe; const spots = [], cam = { e: null, l: null, f: 16, b: 1, up: 0 };
+let who = {}, troupe, house, strollAt = 0, rise = 0; const spots = [], cam = { e: null, l: null, f: 16, b: 1, up: 0 };
 
 // ---------------------------------------------------------------- loading
 const picture = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => no(new Error(u)); i.src = u; }), nap = ms => new Promise(ok => setTimeout(ok, ms));
@@ -101,16 +109,16 @@ async function load() {
   const room = read(solids[2], m).then(mesh).then(async o => { await looks; stage.studio(o); done(solids[2]); }), friends = ORDER.map(async (k, i) => { const a = await read(six[i], m), l = await looks; stage.join(k, await friend(a, l, small ? 0 : Math.round(26000 / Math.max(9, a.knots)))); done(six[i]); });
   const shade = (async () => { for (const k of stage.shaders) { await stage.built(k); m.did(SHADE / stage.shaders.length); } })(), text = Promise.all(words.map(u => read(u, m).then(q => { done(u); return q; })));
   [P, LINES, MOUTH, EP, LAST, OPEN, SIT] = await text; await Promise.all([...hung, street, room, ...friends, shade]); const ready = performance.now(); m.last(); stage.smooth(); await $('sign').decode().catch(() => { });
-  for (const n of ORDER) who[n] = new Puppet(n, stage.D.pup[n]); troupe = new Troupe(ORDER.map(n => who[n])); sink(true); troupe.hush = () => { for (const n of ORDER) hush(n); nextMutter = now + 2.6; if (amb) amb.gain.setTargetAtTime(.01, AC.currentTime, .05); }; troupe.wake = () => { if (amb) amb.gain.setTargetAtTime(.10, AC.currentTime, .4); }; troupe.bump = (p, q) => { jolt = 1; thud((q.X + p.X) / 12); };
+  for (const n of ORDER) who[n] = new Puppet(n, stage.D.pup[n]); troupe = new Troupe(ORDER.map(n => who[n])); house = new House(who); sink(true); troupe.hush = () => { for (const n of ORDER) hush(n); nextMutter = now + 2.6; if (amb) amb.gain.setTargetAtTime(.01, AC.currentTime, .05); }; troupe.wake = () => { if (amb) amb.gain.setTargetAtTime(.10, AC.currentTime, .4); }; troupe.bump = (p, q) => { jolt = 1; thud((q.X + p.X) / 12); };
   build(); resume(); { const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; } stage.resize(res); gel.v = 1; gel.to = again() ? 0 : 1; for (let i = 0; i < 2; i++) { now += 1 / 60; troupe.update(1 / 60, now, set.calm); shot(1 / 60); paint(); await stage.done(); m.did(FRAME * (i ? .15 : .85)); }   // the first picture is painted in the dark: nobody watches the paint dry
   try { localStorage.setItem('hlw-pace', clamp((performance.now() - ready) / (performance.now() - born), .03, .85).toFixed(3)); } catch { }
   $('load').hidden = true; if (again()) $('menu').hidden = false; else { gel.v = 1; $('power').hidden = false; } requestAnimationFrame(tick); stocked = stockUp();
 }
 // ---------------------------------------------------------------- what can wait until the menu is up
-const kit4 = k => [`3d/${k}/set.json`, `3d/${k}/soft.json`, `3d/${k}/light.webp`, `3d/${k}/sun.webp`], STOCK = { things: ['3d/props.json'], tea: ['3d/tea.json'], sit: ['3d/sit.json'], betty: ['3d/betty.json'], cards: ['3d/cards.json'], kitchen: kit4('kitchen'), classroom: kit4('classroom'), laundry: kit4('laundry'), waiting: kit4('waiting') }, stock = {}; let stocked;
+const kit4 = k => [`3d/${k}/set.json`, `3d/${k}/soft.json`, `3d/${k}/light.webp`, `3d/${k}/sun.webp`], STOCK = { things: ['3d/props.json'], tea: ['3d/tea.json'], sit: ['3d/sit.json'], betty: ['3d/betty.json'], cards: ['3d/cards.json'], kitchen: kit4('kitchen'), classroom: kit4('classroom'), laundry: kit4('laundry'), waiting: kit4('waiting'), living: kit4('living') }, stock = {}; let stocked;
 function need(k) { // fetched once, by whoever asks first
   if (stock[k]) return stock[k]; const F = STOCK[k], q = stock[k] = { v: 0, w: F.reduce((a, u) => a + SIZE[u][1], 0) }, m = meter(F, 0, v => { q.v = v; }), l = stage.D.look; q.p = (async () => {
-    if (PLACES[k]) { const [set, soft, a, b] = await Promise.all([read(F[0], m).then(mesh), read(F[1], m).then(mesh), get(F[2], m), get(F[3], m)]); kept[k] = { set, soft, lit: new Pic(F[2], a), sun: new Pic(F[3], b), home: false }; }
+    if (PLACES[k]) { const [set, soft, a, b] = await Promise.all([read(F[0], m).then(mesh), read(F[1], m).then(mesh), get(F[2], m), get(F[3], m)]); kept[k] = { set, soft, lit: new Pic(F[2], a), sun: new Pic(F[3], b), home: false, bare: k === 'living' }; }
     else { const j = await read(F[0], m); if (k === 'cards') for (const c of Object.keys(j)) { stage.join('c_' + c, await friend(j[c], l, 0)); await nap(0); } else stage.join(k, await friend(j, l, small ? 0 : 1500)); } q.v = 1; q.done = true; })().catch(e => { delete stock[k]; throw e; }); return q;
 }
 async function fetched(...ks) { // and if it is not here yet, the bar says how far it is
@@ -118,14 +126,14 @@ async function fetched(...ks) { // and if it is not here yet, the bar says how f
 }
 async function stockUp() { const first = again(); if (!first) { reel('op'); band(); } await nap(300); for (const k of first ? ['sit', 'betty', 'kitchen', 'things', 'cards'] : ['cards', 'things', 'sit', 'betty', 'kitchen']) await need(k).p.catch(e => console.warn('later', e)); reel('s1'); reel('crowd'); reel('talk'); if (first) { reel('op'); band(); } }
 async function setUp(ks, to, least = 0) { // the lights go down until everything a programme needs is on the stage
-  $('menu').inert = true; gel.to = 1; try { await Promise.all([fetched(...ks, ...(to === 'street' ? [] : [to])), nap(least)]); if (here !== to) { await stage.stand(kept[to]); here = to; } return true; } catch (e) { console.error(e); gel.to = 0; mode = 'title'; $('lbs').textContent = '불러오지 못했다. 다시 눌러 보자.'; return false; } finally { $('menu').inert = false; }
+  $('menu').inert = true; gel.to = 1; try { await Promise.all([fetched(...ks, ...(to === 'street' ? [] : [to])), nap(least)]); house.clear(); if (here !== to) { await stage.stand(kept[to]); here = to; } return true; } catch (e) { console.error(e); gel.to = 0; mode = 'title'; $('lbs').textContent = '불러오지 못했다. 다시 눌러 보자.'; return false; } finally { $('menu').inert = false; }
 }
 const sink = on => { for (const n of ORDER) { const w = who[n]; w.sink = on ? { band: -.75, chuk: -.75, nugu: -.9, yeong: -.55, bang: -.6, nubi: -.25 }[n] : 0; if (!on) { w.play = null; w.wait = rnd(0, .25); w.hand('up'); w.kick({ ry: 3, arms: 5 }); w.look('you'); } } };   // under the sign they wait crouched
 // ---------------------------------------------------------------- the lights go out, the set changes, the lights come on
 let gel = { v: 0, to: 0 }, EP, LAST, OPEN, SIT, sit1 = null, show = null, ep1 = null, last1 = null, open1 = null;
 async function travel(k) {
   if (moving || k === here) return; moving = true; $('hud').hidden = $('spots').hidden = true; for (const n of ORDER) hush(n); nextMutter = now + 99; clack(-.4); gel.to = 1; const t = now;
-  try { await Promise.all([k === 'street' ? 0 : fetched(k), nap(620)]); await stage.stand(kept[k]); here = k; for (const n of ORDER) { const w = who[n]; w.spot = [w.d.spot[0], PLACES[k].low?.[n] ?? w.d.spot[1], w.d.spot[2]]; w.play = null; w.wait = rnd(0, .3); w.look(pick(['you', 'sky', 'floor'])); w.kick({ ry: 2.4, arms: 4 }); } pan = 0; $('cv').setAttribute('aria-label', `${PLACES[k].name}. 손인형 여섯이 서 있다`); await new Promise(ok => setTimeout(ok, 260)); }
+  try { await Promise.all([k === 'street' ? 0 : fetched(k), nap(620)]); await stage.stand(kept[k]); house.clear(); here = k; strollAt = now + 9; for (const n of ORDER) { const w = who[n]; w.spot = [w.d.spot[0], PLACES[k].low?.[n] ?? w.d.spot[1], w.d.spot[2]]; w.play = null; w.wait = rnd(0, .3); w.look(pick(['you', 'sky', 'floor'])); w.kick({ ry: 2.4, arms: 4 }); } pan = 0; $('cv').setAttribute('aria-label', `${PLACES[k].name}. 손인형 여섯이 서 있다`); await new Promise(ok => setTimeout(ok, 260)); }
   catch (e) { console.error(e); $('where').textContent = '세트를 불러오지 못했다. 다시 눌러 보자.'; }
   clack(.4); gel.to = 0; moving = false; if (here === k) $('where').textContent = PLACES[k].name; $('where').classList.add('on'); setTimeout(() => $('where').classList.remove('on'), 2200); nextMutter = now + 1; if (mode === 'play') { $('hud').hidden = $('spots').hidden = false; }
 }
@@ -162,7 +170,7 @@ function voice(k, gain, x, wire, off = 0) { const c = { stop() { } }; if (!AC ||
 function speak(n, line, gain) { const w = who[n], s = MOUTH[`${n}_${line}`] || ''; w.voice?.stop(); w.voiceover(s, now); w.voice = voice(`${n}_${line}`, gain, w.X / 9); window.__said?.push([now, `${n}_${line}`, gain, w.X / 9]); return s.length / 30; }
 const hush = n => { const w = who[n]; w.voice?.stop(); w.shut(); w.cap?.classList.remove('on'); };
 function gossip() { // nobody waits for anybody to finish
-  for (const n of ORDER) if (!who[n].say) who[n].cap.classList.remove('on'); if (mode !== 'play' || target || now < nextMutter || paused || troupe.still > 0) return; const on = ORDER.filter(n => who[n].say), free = ORDER.filter(n => !who[n].say && who[n].J.ry.x > -.6 && who[n].J.ry.t > -.6); if (on.length > 1 || !free.length) { nextMutter = now + .3; return; }
+  for (const n of ORDER) if (!who[n].say) who[n].cap.classList.remove('on'); if (mode !== 'play' || target || now < nextMutter || paused || troupe.still > 0) return; const on = ORDER.filter(n => who[n].say), free = ORDER.filter(n => !who[n].say && who[n].J.ry.x > -.6 && who[n].J.ry.t > -.6 && !house.up.has(n) && house.trip?.n !== n); if (on.length > 1 || !free.length) { nextMutter = now + .3; return; }
   const n = pick(free.filter(n => n !== gossip.last)) || free[0], w = who[n], k = w.turn = ((w.turn ?? Math.floor(rnd(0, 4))) + 1) % LINES[n].mutter.length; gossip.last = n; w.to = on.length ? who[on[0]] : pick([null, troupe.next(w)]); const t = speak(n, 'm' + k, set.vol * set.chat); w.cap.textContent = LINES[n].mutter[k]; w.cap.classList.add('on'); nextMutter = now + t * rnd(.45, .95) + rnd(0, .4);
 }
 // ---------------------------------------------------------------- what can be pressed
@@ -187,7 +195,11 @@ function line(n, k, text) {
   const L = LINES[n], t = speak(n, k, set.vol), left = L.ask.map((a, i) => [a, i]).filter(([, i]) => !asked.has(i)); who[n].cue(BIT.face(who[n]), true);
   panel(L.name, text, [...left.map(([a, i]) => [a[0], () => { asked.add(i); line(n, 'a' + i, a[1]); }]), ['그만하기', leave, 'end']], t);
 }
-function inspect(o) { target = { thing: o }; mode = 'talk'; $('hud').hidden = true; $('spots').hidden = true; const cx = (o.a[0] + o.b[0]) / 2; for (const n of ORDER) { hush(n); who[n].cue(Math.abs(who[n].X - cx) < 4.4 ? BIT.away(who[n], () => target?.thing) : BIT.glance(who[n], troupe)); } panel(o.name, o.text, [['돌아가기', leave, 'end']], o.text.length * .045); }
+function stroll(n) { // one of them goes upstairs without a word, or comes down again as if nothing had been
+  if (here !== 'living' || house.busy) return false; const gone = [...house.up.keys()], home = ORDER.filter(q => !house.up.has(q) && !who[q].say); n ||= gone.length && (gone.length > 1 || Math.random() < .6) ? gone[0] : pick(home); if (!n || !house.go(n)) return false; hush(n); strollAt = now + rnd(15, 24); return true;
+}
+const home = dt => { if (here !== 'living') return; if (mode === 'play' && !target && now > strollAt) stroll(); house.update(dt); };
+function inspect(o) { target = { thing: o }; mode = 'talk'; $('hud').hidden = true; $('spots').hidden = true; const cx = (o.a[0] + o.b[0]) / 2; for (const n of ORDER) { hush(n); who[n].cue(Math.abs(who[n].X - cx) < 4.4 ? BIT.away(who[n], () => target?.thing) : BIT.glance(who[n], troupe)); } panel(o.name, o.up && house.busy ? '누가 지나가는 중이다. 모르는 척하는 것이 이 집의 예의다.' : o.up && house.up.size ? '위가 조용하다. 너무 조용하다.' : o.text, [...(o.up && !house.busy ? [house.up.size ? ['내려오라고 부르기', () => { const n = [...house.up.keys()][0]; leave(); stroll(n); }] : null, ...ORDER.filter(n => !house.up.has(n)).slice(0, house.up.size ? 0 : 6).map(n => [LINES[n].name, () => { leave(); stroll(n); }])].filter(Boolean) : []), ['돌아가기', leave, 'end']], o.text.length * .045); }
 function leave() { if (target?.who) { const w = who[target.who]; hush(target.who); w.held = false; w.cue(BIT.wave(w)); } troupe.star = null; if (typing) { clearInterval(typing.id); typing = null; } const was = target; target = null; mode = 'play'; $('talk').hidden = true; $('hud').hidden = false; $('spots').hidden = false; nextMutter = now + .8; if (lastKey && was) spots.find(s => s.id === (was.who || was.thing.id) && (!s.place || s.place === here))?.b.focus(); }
 // ---------------------------------------------------------------- the programme
 
@@ -303,7 +315,8 @@ function shot(dt) {
     const wait = show.line && show.now > show.spoken && !show.cue ? show.now - show.spoken : 0; if (wait > 0 && w && !set.calm) { const z = 1 - .13 * Math.min(1, wait / .9); e = e.map((v, i) => l[i] + (v - l[i]) * z); f *= z; }   // nobody says anything: the operator leans in
     if (show.cut) { cam.e = cam.l = null; show.cut = false; if (!set.calm) { grab.t = now; grab.x = (Math.random() - .5) * .5; grab.y = (Math.random() - .5) * .28; grab.f = Math.random() < .5 ? -1.5 : 1.8; } }
   } else if (mode === 'show') { show.things.duck = 0; const tall = show.cue ? $('cue').offsetHeight / ch : 0, z = 17.9 + tall * 2.4 - (set.calm ? 0 : Math.min(1.1, show.now % 40 * .03)); e = [.2 + Math.sin(show.now * .17) * .5 * (set.calm ? 0 : 1), 4.35, z]; l = [.2, 3.72, 0]; up = view.h * tall / 2 * .55 / F; if (show.cut) { cam.e = cam.l = null; show.cut = false; }
-  } else { pan = clamp(pan, -room, room); const live = now - ptr.t < 60 && !drag, mx = live ? ptr.x / cw - .5 : 0, my = live ? ptr.y / ch - .5 : 0, w = pan * 17 / F; e = [.2 + w + mx * (room < 200 ? 2.2 : .8), 4.35 - my * 1.1, 17.7]; l = [.2 + w + mx * .3, 3.72, 0]; }
+  } else { pan = clamp(pan, -room, room); const live = now - ptr.t < 60 && !drag, mx = live ? ptr.x / cw - .5 : 0, my = live ? ptr.y / ch - .5 : 0, w = pan * 17 / F; e = [.2 + w + mx * (room < 200 ? 2.2 : .8), 4.35 - my * 1.1, 17.7]; l = [.2 + w + mx * .3, 3.72, 0];
+    if (here === 'living') { const q = house.trip, on = q && q.step === 3 ? 1 : 0; rise += ((on ? clamp(q.w.spot[1] - q.seat[1], 0, 6) : 0) - rise) * (1 - Math.exp(-dt * 1.6)); if (on && !drag && room > 300) pan += (clamp(q.w.spot[0] * F / 17, -room, room) - pan) * (1 - Math.exp(-dt * 1.4)); e[1] += .35 + rise * .16; e[2] += 1.3 + rise * .42; l[1] += .30 + rise * .20; } }   // a bigger room: the camera stands back, and looks up after whoever is leaving
   if (dolly) { const t = (now - dolly.t) / 2.7; if (t >= 1 || mode !== 'play') dolly = null; else { const q = t * t * t * (t * (6 * t - 15) + 10), a = dolly; e = e.map((v, i) => a.e[i] + (v - a.e[i]) * q); l = l.map((v, i) => a.l[i] + (v - a.l[i]) * q); f = Math.hypot(e[0], e[2]) - .8; cam.e = [...e]; cam.l = [...l]; cam.f = f; } }   // and in between them, up to the steps
   if (!set.calm) { const q = target || mode === 'show' ? .5 : 1; e[0] += (Math.sin(now * .41) * .05 + Math.sin(now * .77 + 1) * .02) * q; e[1] += Math.sin(now * .53 + 2) * .025 * q + jolt * Math.sin(now * 46) * .05; } jolt *= Math.exp(-dt * 7);
   const k = set.calm || !cam.e ? 1 : 1 - Math.exp(-dt * (target || mode === 'show' ? 3.6 : drag ? 18 : 4)); cam.e ||= [...e]; cam.l ||= [...l]; for (let i = 0; i < 3; i++) { cam.e[i] += (e[i] - cam.e[i]) * k; cam.l[i] += (l[i] - cam.l[i]) * k; } cam.f += (f - cam.f) * k; cam.b += (b - cam.b) * k; cam.up += (up - cam.up) * k;
@@ -322,7 +335,7 @@ const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { cons
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen || half && ms - last < 26) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
   pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
-  if (!paused) { gossip(); direct(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); place();
+  if (!paused) { gossip(); direct(dt); home(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); place();
 }
 // ---------------------------------------------------------------- menus
 const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('crowd').value = set.crowd; $('film').checked = set.film; $('calm').checked = set.calm; $('time').checked = set.time; if (lastKey) $('go').focus(); };
@@ -346,5 +359,5 @@ addEventListener('keydown', e => { if (['Tab', 'Enter', ' ', 'ArrowLeft', 'Arrow
 document.addEventListener('visibilitychange', () => { if (document.hidden) AC?.suspend(); else if (!paused) AC?.resume(); });
 window.claude?.hot?.snapshot?.(() => ({ mode: mode === 'title' ? 'title' : 'play' }));
 load().then(() => { const go = d => { if (d?.mode === 'play') { $('title').classList.add('up'); $('title').hidden = true; mode = 'play'; sink(false); $('hud').hidden = $('spots').hidden = false; addEventListener('pointerdown', audio, { once: true }); } }; window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data); }).catch(e => { console.error(e); $('load').hidden = true; $('fail').hidden = false; $('fail').textContent = e.message === 'webgl2' ? '이 브라우저에서는 화면을 그릴 수 없습니다. 최신 크롬이나 사파리로 열어 주세요.' : '파일을 불러오지 못했습니다. 새로고침해 주세요. (' + e.message + ')'; });
-window.__hlw = { get stocked() { return stocked; }, set res(v) { res = v; }, who, get troupe() { return troupe; }, get stage() { return stage; }, BIT, cam, meet, leave, travel, programme, finale, titles, sitcom, get sit() { return sit1; }, get last() { return last1; }, get show() { return show; }, get clips() { return Object.keys(clips).length; }, PLACES, get here() { return here; }, get gel() { return gel; }, get moving() { return moving; }, get mode() { return mode; }, get now() { return now; }, // for the test rig: advance and draw without waiting for the clock
-  step(s, draw = true) { const was = paused; paused = false; const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { now += 1 / 60; gossip(); direct(1 / 60); troupe.update(1 / 60, now, set.calm); shot(1 / 60); } paused = was; if (draw) { paint(); place(); } }, paint, set paused(v) { paused = v; }, set frozen(v) { frozen = v; paused = v; }, size(w, h, r) { const b = $('game').getBoundingClientRect(); cw = b.width; ch = b.height; stage.resize(r || 1); } };
+window.__hlw = { get stocked() { return stocked; }, set res(v) { res = v; }, who, get troupe() { return troupe; }, get stage() { return stage; }, BIT, cam, meet, leave, travel, programme, finale, titles, sitcom, get sit() { return sit1; }, get last() { return last1; }, get show() { return show; }, get clips() { return Object.keys(clips).length; }, PLACES, get house() { return house; }, stroll, get here() { return here; }, get gel() { return gel; }, get moving() { return moving; }, get mode() { return mode; }, get now() { return now; }, // for the test rig: advance and draw without waiting for the clock
+  step(s, draw = true) { const was = paused; paused = false; const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { now += 1 / 60; gossip(); direct(1 / 60); home(1 / 60); troupe.update(1 / 60, now, set.calm); shot(1 / 60); } paused = was; if (draw) { paint(); place(); } }, paint, set paused(v) { paused = v; }, set frozen(v) { frozen = v; paused = v; }, size(w, h, r) { const b = $('game').getBoundingClientRect(); cw = b.width; ch = b.height; stage.resize(r || 1); } };

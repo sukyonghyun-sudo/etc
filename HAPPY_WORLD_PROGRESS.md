@@ -4,6 +4,12 @@
 
 ## 끝난 것
 
+- **큰 거실 세트 (2026-12-24)**: `tools/places.py`의 `living()`, 게임의 '장소' 메뉴에서 '22호 거실'. 여섯이 앉는 소파, 열린 현관문, 뒤쪽 계단, 사진 다섯 장과 빈 액자 하나
+  - 계단을 올라가 벽 뒤로 사라지는 동작은 `game/house.js`(`House.go(이름)`, 다시 부르면 내려온다). 계단 치수는 `places.py`의 `STAIR`와 `house.js`의 `STAIR`가 같아야 한다
+  - 가만히 두면 15~24초마다 한 명이 말없이 올라가거나 내려온다. 계단을 누르면 누구를 올려 보낼지 고른다. 화면이 올라가는 사람을 따라간다
+  - 거실에서는 촬영 장비(붐 마이크)를 그리지 않는다(`bare`)
+- **새 콘셉트 두 개 (제안, 승인 전)**: 생방송을 버린 시트콤 THIN WALLS(`HAPPY_WORLD_SITCOM.md` 맨 위), 번외 치정 살인극 SIX UP, FIVE DOWN(`HAPPY_WORLD_SCENARIO_SIX_UP_FIVE_DOWN.md`)
+- **루시 머리 뒤로 튀어나오던 까만 조각 고침**: 한 조각 안에 털이 0인 꼭짓점과 1인 꼭짓점이 섞이면 털 단계에서 조각이 화면 밖까지 늘어난다. `tools/wig.py`에서 0 대신 .03을 쓴다. 다른 인형과 소품에는 없음을 확인
 - **시트콤 1화 〈계약서상 부부〉 (2026-12-24, 지금의 본편)**: 관객 앞에서 녹화한 성인용 시트콤. 여섯이 한집에 살고, 집주인 베티가 온다. 플레이어는 장면마다 다른 인형의 막대를 잡는다. 이야기와 결말은 `HAPPY_WORLD_SITCOM.md`
   - 대본 `tools/sit1.py` → `game/sit1.json` (대사 241줄), 진행과 조작 `game/sitcom.js`, 소품과 베티 `tools/sit.py` → `game/3d/sit.json`, `game/3d/betty.json`
   - 전환 음악 `tools/stings.py`, 관객 `tools/crowd.py` → `voice/crowd` → `tools/reel.py crowd`. 베티 목소리 기준은 `voice/ref/oks.flac`
