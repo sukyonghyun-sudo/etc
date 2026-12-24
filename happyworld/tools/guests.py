@@ -65,7 +65,7 @@ def dani(J, a, ix):
     for y in (2.02, 1.64, 1.26, .90):
         e = P[CO & (np.abs(P[:, 1] - y) < .05)]; x = np.percentile(e[:, 0], 4) + .095; q = e[np.argsort(np.abs(e[:, 0] - x))[:12]]; N = norm(np.median(a['n'][CO & (np.abs(P[:, 1] - y) < .08) & (np.abs(P[:, 0] - x) < .08)] / 127., 0)); c = V(x, y, q[:, 2].max()) + N * .012
         if y == 1.64: FR2 = [c - N * .02, N]; continue
-        b, h, t = button(c, N, .070 if y > 1 else .056, (1, .2 * np.sin(y * 9), 0)); bt.append(b); ho.append(h); th.append(t)
+        b, h, t = button(c, N, .088, (1, .2 * np.sin(y * 9), 0)); bt.append(b); ho.append(h); th.append(t)
     sit = np.concatenate([q['p'] for _, q in parts[:1]]); tr = [parts[0][1], parts[1][1], parts[2][1]]; C_ = V(*J['C']); hd = np.isin(a['b'][:, 0], (2, 3)); W = P.copy(); W[hd] = P[hd] @ plan('dani')[2].T + C_
     new = [dict(m, m=mk, tag=t) for t, m in parts] + [dict(cat(bt), m=mk + 1, tag='button'), dict(cat(ho), m=names.index('mouth'), tag='holes', c=.010), dict(cat(th), m=mk + 2, tag='stitch')]
     V0 = [W]; I0 = [ix]; s0 = len(W)
