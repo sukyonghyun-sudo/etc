@@ -98,8 +98,9 @@ void main(){
   if(shells > 0.){ vec3 c = dyed(col.rgb); float nv = max(dot(n, v), 0.), nl = dot(n, normalize(keyPos - P)); c *= (.66 + .50 * k) * mix(1., lum, .60) * (1. + brush * .55); c = mix(c, vec3(max(c.r, max(c.g, c.b))), .03 * k);
     vec3 dl = keyPos - P; float fall = 197. / dot(dl, dl); vec3 A = bounce(ao, c); vec3 L = sky(n) * A + keyCol * fall * key * clamp((nl + .22) / 1.22, 0., 1.) * mix(1., .75 + .5 * k, .6); L += (sky(-v) * .10 * ao + keyCol * key * .16 * smoothstep(-.4, .5, nl)) * pow(1. - nv, 2.5) * smoothstep(.30, .02, inn) * smoothstep(.24, .75, fz); float rl = dot(n, rimDir); L += rimCol * rk * smoothstep(.12, .62, ao) * smoothstep(.22, .75, fz) * (clamp((rl + .30) / 1.30, 0., 1.) * mix(.55, 1.15, k) + smoothstep(-.35, .35, rl) * pow(1. - nv, 3.) * 1.6 * k); o = film(c * L, al); return; }
   if(b.w > .5 && b.w < 2.5){ base = (fleece ? dyed(col.rgb) : col.rgb) * (fleece ? .86 * mix(1., lum, .95) * (1. + brush * .5) : pow(lum, a.w)); float e = max(fwidth(inn), .001); base = mix(base, vec3(.34, .016, .028) * (.25 + .75 * smoothstep(-.18, .5, R.z)) * mix(1., lum, .5), fleece ? smoothstep(-.7, .7, (inn - .5) / e) : 0.); }
-  else if(b.w > 2.5 && b.w < 3.5) base = textureGrad(dye, vec3(uv, c2.a), gx, gy).rgb;
+  else if(b.w > 2.5 && b.w < 3.5){ base = textureGrad(dye, vec3(uv, c2.a), gx, gy).rgb; if(lay >= 0.) base = mix(base, vec3(.40, .33, .24), .16) * mix(1., pow(max(lum, .02), a.w), .75); }
   else { float y = (float(mt) + .5) / 16., q = st, d = min(fwidth(st), .5); base = vec3(0.); for(int i = 0; i < 4; i++){ vec3 e = textureLod(pal, vec2(fract(q + d * (float(i) - 1.5) * .3), y), 0.).rgb; base += e * e; } base *= .25; if(lay >= 0.) base *= pow(max(lum, .02), a.w); }
+  if(!fleece && !orb && lay >= 0. && b.w < .5 || b.w > 2.5){ float fd = 1. - col.r, dirt = 1. - col.g, up_ = clamp(.55 + (lum - 1.) * .9, 0., 1.), gy_ = dot(base, vec3(.3, .59, .11)); base = mix(base, vec3(gy_) * vec3(1.55, 1.50, 1.38) + .035, fd * .62 * up_); base *= 1. - dirt * vec3(.26, .32, .40); }   // see tools/worn.py
   if(orb){   // half a plastic ball, polished by the maker and by twenty-two years of sleeves; the pupil is black enamel
     vec2 q = (R.xy - E.xy) / E.w; float d = length(q), sc = textureGrad(cloth, vec3(R.xy * vec2(1.1, 5.), 0.), dFdx(R.xy) * 2., dFdy(R.xy) * 2.).a, lid = smoothstep(-.05, .80, q.y); bool white = mt == glass.x; lay = -1.; b = vec4(white ? .10 + .10 * sc : .06, .62, white ? .30 : .05, 0.);
     base = white ? vec3(.68, .655, .60) * mix(vec3(1.), vec3(.50, .40, .34), smoothstep(.62, 1.04, d)) * mix(vec3(1.), vec3(.62, .57, .54), lid) : vec3(.010, .009, .011); }
@@ -311,7 +312,7 @@ export class Stage {
   // how many coats of pile, and how many bends in a hair, can actually be told apart from where the camera stands
   scale(at) { return this.h / (Math.max(1.5, V.dot(V.sub(at, this.eye), this.R[2])) * this.view.h / this.foc); }
   coats(at, nap) { return Math.max(4, Math.min(this.shells, Math.ceil(this.scale(at) * nap * .95) + 1)); }
-  bends(p, at) { const px = this.scale(at) * p.d.reach / (p.d.knots - 1); return Math.max(this.hop, Math.min(p.d.knots > 40 ? 3 : 4, Math.floor(7 / px))); }
+  bends(p, at) { const px = this.scale(at) * p.d.reach / (p.d.knots - 1); return Math.max(this.hop, Math.min(p.d.most || 3, Math.floor(7 / px))); }
   draw(who, t) { // who: [{name, bones, lag, drift}]
     if (this.props.length && this.P[this.kit || 'things']) who = [...who, this.things()]; if (this.lost) return; const D0 = this.D, g = this.g, X = this.X, L = { balls: new Float32Array(48) }; who.forEach((w, i) => { L.balls.set(w.balls, i * 8); }); const use = x => { g.useProgram(x.p); return x.u; };
     g.enable(g.DEPTH_TEST); g.depthMask(true); g.disable(g.BLEND); g.disable(g.CULL_FACE); g.viewport(0, 0, NS, NS); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.5, 3);
