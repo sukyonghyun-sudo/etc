@@ -1,0 +1,37 @@
+# key pictures for the second round of outlines. keyart2.py <name> <out> W H SPP threads
+import os; exec(open('/home/user/etc/happyworld/tools/art/keyart.py').read().split("if NAME == 'deer'")[0]); HERE = '/home/user/etc/happyworld/tools/art/'
+pic = getattr(places, 'picture', None) or stoop.picture; INK, RINK = (44, 38, 36), (165, 34, 30); steel = S_('steel', (.55, .56, .58), rough=.22, spec=.8); cream = cl('cream', (.76, .70, .58)); wax = cl('wax', (.80, .70, .50)); K_ = {}
+def m_(c, tex='polar_fleece'): k = (tuple(c), tex); K_[k] = K_.get(k) or cl(f'm{len(K_)}', c, tex); return K_[k]
+def bx(a, b, c, r=.02): block(a, b, m_(c) if isinstance(c, tuple) else c, r)
+def floor_(c, y=0, x=14, z0=-14, z1=12, tex='jersey_melange'): quad([(-x, y, z1), (x, y, z1), (x, y, z0), (-x, y, z0)], m_(c, tex))
+def planks(c, y=0, x=12, z0=-12, z1=10, w=1.2): [bx((a, y - .2, z0), (a + w - .04, y, z1), m_(c, 'jersey_melange'), .02) for a in np.arange(-x, x, w)]
+def wall_(c, z, y1=12, y0=0, x=14, tex='polar_fleece'): quad([(-x, y0, z), (x, y0, z), (x, y1, z), (-x, y1, z)], m_(c, tex))
+def paper(lines, w, h, size=70, c=(226, 214, 188), gap=1.35, x=None, fam='jua', top=None):   # a sheet with lettering
+    im, d = img(w, h, c); t0 = top if top is not None else (h - len(lines) * size * gap) / 2 + size * .1
+    for i, q in enumerate(lines): t, k = q if isinstance(q, tuple) else (q, INK); write(d, ((w / 2 if x is None else x), t0 + i * size * gap), t, fam, size, k, 0, x is None)
+    return im, d
+def lay(im, name, at, w, h, yaw=0, y=0): c, s = np.cos(yaw), np.sin(yaw); q = [(-w / 2, h / 2), (w / 2, h / 2), (w / 2, -h / 2), (-w / 2, -h / 2)]; quad([(at[0] + a * c - b * s, at[1] + y, at[2] + a * s + b * c) for a, b in q], pic(im, name))
+def flame(p, r, e=26, c=(1, .50, .12)): obj(move(sphere(1.0, a=16, b=12), V(*p), s=(r, r * 2.3, r)), glow('fl', c, e), 'flame', cols=False)
+def candle(x, y, z, h=1.0, e=24): turn([(.22, .0), (.24, .06), (.08, .10), (.07, .14), (0, .14)], (x, y, z), brass); turn([(.075, .1), (.07, h), (0, h + .02)], (x, y, z), wax); flame((x, y + h + .16, z), .055, 30, (1, .62, .20)); lamp((x, y + h + .4, z), (x, y - 1, z), (1, .62, .28), e, .15)
+def snowfall(n, x0, x1, y0, y1, z0, z1, r=.03):
+    fk = m_((.9, .9, .95)); m0 = sphere(1.0, a=8, b=6); [obj(move(m0, (g.uniform(x0, x1), g.uniform(y0, y1), g.uniform(z0, z1)), s=g.uniform(.6, 1.3) * r), fk, 'fk', cols=False) for _ in range(n)]
+def window(x, y, z, w, h, fr=(.62, .56, .46), e=(.05, .09, .24), k=.55): quad([(x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y + h, z), (x - w / 2, y + h, z)], glow('nw', e, k)); [bx((a, b, z), (c, d, z + .12), fr) for a, b, c, d in ((x - w / 2 - .14, y - .14, x - w / 2, y + h + .14), (x + w / 2, y - .14, x + w / 2 + .14, y + h + .14), (x - w / 2 - .14, y - .14, x + w / 2 + .14, y), (x - w / 2 - .14, y + h, x + w / 2 + .14, y + h + .14), (x - .05, y, x + .05, y + h), (x - w / 2, y + h / 2 - .05, x + w / 2, y + h / 2 + .05))]
+def button(p, r, c, axis=(0, 1, 0), holes=True):
+    mt = S_('btn%s' % (c,), c, rough=.28, spec=.55); turn([(0, 0), (r * .85, 0), (r, r * .13), (r * .86, r * .30), (r * .64, r * .22), (0, r * .22)], p, mt, axis=axis); a = norm(V(*axis)); u = norm(np.cross(a, V(0, 0, 1) if abs(a[2]) < .9 else V(1, 0, 0))); v = np.cross(a, u)
+    if holes: [ball(V(*p) + a * r * .23 + (u * i + v * j) * r * .24, r * .11, black) for i in (-1, 1) for j in (-1, 1)]
+SK = dict(josh=((.62, .20, .045), (.33, .09, .03), (.45, .26, .05), (.80, .22, .05)), lucy=((.72, .28, .32), (.62, .42, .09), (.52, .42, .34), (.85, .35, .40)), ben=((.16, .19, .50), (.05, .09, .32), (.46, .33, .08), (.50, .30, .60)), max=((.17, .20, .07), (.36, .34, .32), (.28, .035, .05), (.50, .30, .16)), sam=((.13, .38, .32), (.15, .06, .24), (.07, .12, .20), (.32, .45, .08)), amy=((.75, .42, .06), (.06, .40, .50), (.10, .16, .34), (.80, .25, .08)), betty=((.56, .34, .30), (.60, .58, .56), (.24, .12, .26), (.70, .30, .28)), walt=((.42, .30, .25), (.62, .60, .57), (.10, .12, .13), (.62, .26, .22)), kid=((.70, .46, .20), (.50, .12, .05), (.60, .16, .14), (.80, .30, .10)))
+def folk(who, at, s=1.0, look=(0, 0), hat=None, mouth=-.05, lid=.5, yaw=0, hair=60, body=True, glasses=False):   # a puppet from the chest up
+    sk, hr, ct, ns = SK[who]; a = V(*at); c_, s_ = np.cos(yaw), np.sin(yaw); R, F, U = V(c_, 0, -s_), V(s_, 0, c_), V(0, 1, 0); P = lambda x, y, z: a + (R * x + U * y + F * z) * s; q0 = lambda v, r, mt, k=(1, 1, 1): obj(dict((lambda m: dict(m, p=(m['p'] * V(*k)) @ np.array([R, U, F]) * r * s + v, n=(m['n'] / V(*k)) @ np.array([R, U, F])))(sphere(1.0, a=44, b=30))), mt, 'ball', cols=False)
+    if body: q0(P(0, .1, 0), 1.0, m_(ct, 'wool_boucle'), (1.02, 1.35, .72)); [q0(P(i * 1.02, .0, .22), .42, m_(ct, 'wool_boucle'), (.8, 2.1, .9)) for i in (-1, 1)]; [q0(P(i * 1.0, -.92, .62), .26, m_(sk)) for i in (-1, 1)]
+    q0(P(0, 2.05, .1), .98, m_(sk), (1.06, .96, .92)); eb = S_('eyeb', (.78, .74, .64), rough=.20, spec=.55)
+    for i in (-1, 1): e = P(i * .31, 2.32, .90); q0(e, .235, eb, (1, 1.05, .7)); q0(e + (R * (look[0] * .10) + U * (look[1] * .10) + F * .135) * s, .095, black, (1, 1.05, .5)); q0(e + (U * (.235 * (1.02 - lid)) + F * .015) * s, .252, m_(sk), (1.04, .80, .78))
+    q0(P(0, 2.02, 1.02), .19, m_(ns), (1, 1.1, .9)); rod([P(u * .40, 1.60 + mouth * (1 - u * u) * -4 * .5 + mouth, .88 - .12 * u * u) for u in np.linspace(-1, 1, 18)], .030 * s, black, 7)
+    for k in range(hair):
+        b, f = g.uniform(-1.6, 1.6), g.uniform(-.75, .55); q = P(np.sin(b) * .92, 2.10 + np.cos(b) * .90, .05 + f * .8); d = norm(q - P(0, 2.0, .05)); L = g.uniform(.25, .60) * s; t = np.linspace(0, 1, 7)[:, None]; rod(q + t * (d * L * .5) + t * t * V(0, -L * .7, 0) + np.c_[.04 * np.sin(t[:, 0] * 8 + k), t[:, 0] * 0, .04 * np.cos(t[:, 0] * 7 + k)] * s, .050 * s, m_(hr, 'wool_boucle'), 6)
+    if hat: knit = cl('knit', (.40, .035, .035), 'wool_boucle', .5, .5, .04); turn([(1.02 * s, 0), (1.08 * s, .06 * s), (1.06 * s, .28 * s), (.98 * s, .32 * s), (.90 * s, .75 * s), (.55 * s, 1.12 * s), (.0, 1.24 * s)], P(0, 2.42, .02), knit); tuft(P(0, 3.80, .0), .30 * s, m_((.80, .72, .58), 'wool_boucle'), 1)
+    if glasses: [rod([P(i * .34 + .30 * np.cos(t), 2.30 + .30 * np.sin(t), 1.12) for t in np.linspace(0, 6.283, 30)], .028 * s, brass, 6) for i in (-1, 1)]; rod([P(-.06, 2.34, 1.14), P(.06, 2.34, 1.14)], .028 * s, brass, 6)
+def tiny(x, y, z, t, name, w=1.5, h=.46, tilt=0, size=100, c=INK, bg=(222, 208, 180)): im, _ = paper([(t, c)], int(420 * w / 1.0 / 1), int(420 * h), size, bg); show(im, name, x - w / 2, y, x + w / 2, y + h, z, tilt)
+def table(x0, x1, z0, z1, y, c, leg=True): bx((x0, y - .22, z0), (x1, y, z1), m_(c, 'jersey_melange'), .05); leg and [bx((x - .14, 0, z - .14), (x + .14, y - .2, z + .14), c) for x in (x0 + .3, x1 - .3) for z in (z0 + .3, z1 - .3)]
+def cam(eye, to, fov, f): keep = {o.name for o in bpy.data.objects if o.type == 'LIGHT'}; day(eye, to, fov, (W_, H_), SPP, f=f); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type == 'LIGHT' and o.name not in keep]   # keeps the lamps a scene has lit
+exec(open(HERE + 'scenes2.py').read().split('#### ' + NAME + '\n')[1].split('\n####')[0])
+r = sc.render; r.resolution_percentage = 100; r.image_settings.file_format = 'JPEG'; r.image_settings.quality = 94; r.threads_mode = 'FIXED'; r.threads = TH; sc.view_settings.exposure = EXPO; r.filepath = OUT_; bpy.ops.render.render(write_still=True)
