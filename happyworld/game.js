@@ -67,10 +67,10 @@ async function friend(j, look, yarn, fine) { // buffers and dyes of one puppet
   return { ...j, v, i: ix, ...F, m0, m1, m2, pal, yarn, sh: new Float32Array((look.sh[j.name] || look.sh.bang).flat()) };
 }
 async function load() {
-  let done = 0; const bar = $('load').firstElementChild, all = 33, tick1 = x => { bar.style.width = ++done / all * 100 + '%'; return x; }, j = u => twice(() => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })).then(tick1), im = n => twice(() => picture(`3d/${n}.webp`)).then(tick1), small = Math.min(screen.width, screen.height) < 700, n = small ? 512 : 1024;
+  let done = 0; const bar = $('load').firstElementChild, all = 33, tick1 = x => { bar.style.width = ++done / all * 100 + '%'; return x; }, j = u => twice(() => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })).then(tick1), im = n => twice(() => picture(`3d/${n}.webp`)).then(tick1), small = Math.min(screen.width, screen.height) < 700, n = small && devicePixelRatio < 2.5 ? 512 : 1024;
   const [L, lines, mouth, look, set, soft, studio, props3, ep] = await Promise.all([j('stage.json'), j('lines.json'), j('mouth.json'), j('3d/look.json'), j('3d/set.json'), j('3d/soft.json'), j('3d/studio.json'), j('3d/props.json'), j('ep1.json')]); P = L; LINES = lines; MOUTH = mouth; const [lut, lit, sun, c0, c1, ...cl] = await Promise.all(['lut', 'light', 'sun', 'c_boucle', 'c_print', ...look.cloth].map(im)); const half = d => new Uint16Array(raw(d).buffer);
   const D = { look, lut, lit, sun, cloth: cl.map(i => cut(i, n * 2, n)), dye: [c0, c1].map(i => cut(i, n, n)), env: look.env.map(e => ({ w: e.w, h: e.h, px: half(e.d) })), pup: {} }; for (const [k, o] of [['set', set], ['soft', soft], ['studio', studio]]) { const [v, i] = await Promise.all([unpack(o.v), unpack(o.i)]); D[k] = { n: o.n, fur: o.fur, lamps: o.lamps, near: o.near, v, i: new Uint32Array(i.buffer) }; } D.weave = [look.cloth.indexOf('polar_fleece'), .92, .55, 1.6]; D.dye.push(checked(n)); EP = ep; D.home = true; kept.street = { set: D.set, soft: D.soft, lit, sun, home: true };
-  await Promise.all(ORDER.map(async k => { const [a, y] = await Promise.all([j(`3d/${k}.json`), im('yarn_' + k)]); D.pup[k] = await friend(a, look, y, small ? 0 : Math.round(26000 / Math.max(9, a.knots))); })); D.pup.things = await friend(props3, look, D.pup.bang.yarn, small ? 0 : 1500); stage = new Stage($('cv'), D); if (small) { lv = 2; [stage.shells, stage.taps, res] = LV[2]; } await $('sign').decode().catch(() => { });
+  await Promise.all(ORDER.map(async k => { const [a, y] = await Promise.all([j(`3d/${k}.json`), im('yarn_' + k)]); D.pup[k] = await friend(a, look, y, small ? 0 : Math.round(26000 / Math.max(9, a.knots))); })); D.pup.things = await friend(props3, look, D.pup.bang.yarn, small ? 0 : 1500); stage = new Stage($('cv'), D); if (small) { LV = POCKET; low = 2; stage.first = false; level(1); } await $('sign').decode().catch(() => { });
   for (const n of ORDER) who[n] = new Puppet(n, D.pup[n]); troupe = new Troupe(ORDER.map(n => who[n])); sink(true); troupe.hush = () => { for (const n of ORDER) hush(n); nextMutter = now + 2.6; if (amb) amb.gain.setTargetAtTime(.01, AC.currentTime, .05); }; troupe.wake = () => { if (amb) amb.gain.setTargetAtTime(.10, AC.currentTime, .4); }; troupe.bump = (p, q) => { jolt = 1; thud((q.X + p.X) / 12); };
   build(); setTimeout(() => { reel('talk'); reel('e1'); }, 400); $('load').hidden = true; $('sign').hidden = $('menu').hidden = false; requestAnimationFrame(tick);
 }
@@ -196,16 +196,17 @@ function shot(dt) {
   const gq = mode === 'show' ? Math.max(0, 1 - (now - grab.t) / .75) : 0, gk = gq * gq * (3 - 2 * gq), hand = mode === 'show' && !set.calm ? 1 : 0, T3 = now + 3; const d = [cam.l[0] - cam.e[0] + grab.x * gk + hand * (Math.sin(T3 * 1.13) * .022 + Math.sin(T3 * 2.71) * .009), cam.l[1] - cam.e[1] + grab.y * gk + hand * (Math.sin(T3 * .93 + 2) * .018 + Math.sin(T3 * 3.3) * .006), cam.l[2] - cam.e[2]]; stage.eye = cam.e; stage.yaw = Math.atan2(d[0], -d[2]); stage.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])) - Math.atan(cam.up); stage.focus = cam.f + grab.f * gk; stage.lens = 260 * cam.b; stage.aim(view);
 }
 const grab = { t: -9, x: 0, y: 0, f: 0 };   // a camera has just been cut to: its operator is still finding the frame and the focus
-let still = 0, dolly = null, res = 2, frozen = false, lv = 0, sum = 0, cnt = 0, before = 0, tries = 0; const LV = [[15, 12, 2], [9, 8, 1.5], [7, 6, 1.25], [5, 5, 1], [4, 4, .8]];
-let calmly = 0, worst = 0;
-function pace(ms) { // smooth movement matters more than fine fluff: step down until the show runs at full speed, step back if that bought nothing, and try the better picture again once things have settled
-  if (!(ms > 0) || ms > 250 || paused || document.hidden) return; sum += ms; if (++cnt < 70) return; const m = sum / cnt; sum = cnt = 0; let to = lv;
-  if (m > 19.5) { calmly = 0; if (before && m > before * .94) { to = lv - 1; tries = 9; } else if (lv < LV.length - 1 && tries < 6) { before = m; to = lv + 1; tries++; } } else { before = 0; if (++calmly > 9 && lv > worst && tries < 6) { calmly = 0; to = lv - 1; tries++; } }
-  if (to !== lv) { lv = to; [stage.shells, stage.taps, res] = LV[lv]; }
+let still = 0, dolly = null, res = 2, frozen = false, lv = 0, slow = 0, cnt = 0, tries = 0, calmly = 0, half = false, rose = false, LV = [[15, 12, 2], [9, 8, 1.5], [7, 6, 1.25], [5, 5, 1], [4, 4, .8]], low = 3;
+const POCKET = [[8, 7, 2], [7, 6, 1.7], [6, 5, 1.5], [5, 5, 1.3], [4, 4, 1.1]];   // coats of pile, taps for a shadow, size of the picture
+const level = n => { lv = n; [stage.shells, stage.taps, res] = LV[n]; };
+function pace(ms) { // sixty pictures a second if the card can; if that would cost too much sharpness, a steady thirty, as television does it, and the good picture back
+  if (!(ms > 0) || ms > 250 || paused || document.hidden) return; if (ms > (half ? 43 : 21.5)) slow++; if (++cnt < (half ? 45 : 70)) return; const bad = slow / cnt > .3; slow = cnt = 0;
+  if (bad) { calmly = 0; if (half) { if (lv < LV.length - 1) level(lv + 1); } else if (lv < low) { level(lv + 1); if (rose) tries = 9; else tries++; } else { half = true; level(0); } rose = false; }
+  else if (!half && ++calmly > 9 && lv > 0 && tries < 6) { calmly = 0; rose = true; level(lv - 1); }
 }
 const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { const w = who[n]; return { name: n, bones: w.bones, lag: w.lag, drift: w.drift, balls: w.balls, at: w.at }; }), now); };
 function tick(ms) {
-  requestAnimationFrame(tick); if (frozen) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
+  requestAnimationFrame(tick); if (frozen || half && ms - last < 26) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
   pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
   if (!paused) { gossip(); direct(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); place();
 }
