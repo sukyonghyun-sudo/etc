@@ -5,6 +5,7 @@
 | 인형 여섯, 계단 골목, 간판 | `tools/street.py`, `tools/stoop.py`로 직접 제작 | 자체 제작 |
 | 게임용 3D 자료 `game/3d` | 위 원본을 `tools/live.py`로 변환 | 자체 제작 (옷감 질감은 Poly Haven CC0 기반) |
 | 스튜디오 `game/3d/studio.json` (카메라, 조명, 마이크, 상자) | `tools/studio.py`로 직접 제작 | 자체 제작. 실제 상표 없음 |
+| 가발·눈·혀 `tools/wig.py`, 가닥 무늬 `strand_*.webp`, 털 무늬 `nap.webp`, 옷 낡힘 `tools/worn.py`, 골목의 커튼과 담쟁이 `tools/drapes.py` | 직접 제작 | 자체 제작 |
 | 꽃무늬 천 `tex/print_*.webp` | 직접 그림 | 자체 제작 |
 | 천·벽돌·나무 표면, 화분·관목, 하늘 조명 | Poly Haven | CC0 (표기 의무 없음) |
 | 목소리 `game/snd` | Qwen3-TTS 1.7B VoiceDesign. 실존 인물이 아니라 글로 설명해 만든 목소리이고, 줄마다 감정을 따로 지시함(`tools/acting.py`, `tools/voices.py`) | 모델 Apache-2.0. 출시 전에 합성 음성 표시 의무를 다시 확인 |
