@@ -1,6 +1,6 @@
 """The last broadcast, "오늘의 낱말: 차": the tea party and what follows, played as the sixth friend. python tools/last.py -> game/last.json
 A scene is a list of steps. A line is L(who, how it is said, words, stage directions as in ep1.py). Everything else is something the player does:
- say   hold to speak. t what he means to say, secs how long it takes, cut the share of it after which somebody talks over him, by those lines, out what comes out if nobody does
+ say   one press and he says it. t what he means to say, cut the share of it after which somebody talks over him, by those lines, out what comes out if nobody does
  cups  move a cup. ask, pick 'any' | free
  watch the shell game: moves [[slot, slot], ...]
  rod   work the dead man. want 'nod' | 'shake' | 'wave' | 'any', n how many, secs, late what is said if nothing moves

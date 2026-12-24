@@ -14,7 +14,7 @@ The rest is something the player does with whoever has the rods (w):
  hold   keep somebody's mouth shut while the others go on. good | bad
  drown  hold to sing louder than the thing under the cosy. good | bad
  guess  lift a cosy and explain what is under it, until it is toast
- say    hold to speak; by: who talks over him"""
+ say    one press and he says it; by: who talks over him after cut of it"""
 import json, os
 L = lambda who, e, t, **d: dict(w=who, t=t, e=e, **({'d': d} if d else {}))
 NOBODY = [L('bang', 'bright', '어? 방금 누가 말했어요?', c='bang', p=.25), L('nubi', 'flat', '냉장고.', c='nubi', lol=3)]
@@ -203,7 +203,7 @@ S = [
   L('nugu', 'shy', '저기요.', c='nugu', p=.3),
   L('yeong', 'hush', '쉿. 새 주인 온다잖아.', c='yeong', lol=3),
   L('chuk', 'dry', '돈 많은 사람은 원래 늦게 오지.', c='chuk', lol=1),
-  L('nugu', 'shy', '열쇠는 여기 둘게요.', c='nugu', lol=2, p=.4),
+  L('nugu', 'shy', '열쇠는 여기 둘게요.', c='key', lol=2, p=.4),
   L('bang', 'bright', '어? 방금 누가 말했어요?', c='bang', p=.25), L('nubi', 'flat', '냉장고.', c='nubi', lol=2, p=.4),
   L('nugu', 'dry', '다음 달부터 월세 올릴게요.', c='nugu', lol=3, p=.8)]),
  dict(id='z3', title='제일 조용한 세입자', end='fridge', stage='visit', need=['end', 'fridge'], hand=1, dizzy='hand', paper=1, lines=[

@@ -145,3 +145,9 @@ export class Troupe {
   }
   get rods() { return this.all.flatMap(p => p.rods()); }
 }
+// when each letter of a line is heard, in seconds, read off the mouth track: phrases go with the stretches between silences, syllables share the time the mouth is moving
+export function spell(track, text) {
+  const n = track.length, on = Array.from(track, c => c > '0'), syl = c => /[가-힣0-9A-Za-z]/.test(c), P = []; let q = null; for (let i = 0; i < text.length; i++) { if (syl(text[i])) (q ||= (P.push([]), P[P.length - 1])).push(i); else if (/[.,!?…]/.test(text[i])) q = null; }
+  let R = null; for (const gap of [12, 9, 7, 5, 4]) { const r = []; let last = -99; for (let i = 0; i < n; i++) if (on[i]) { if (i - last > gap) r.push([i, i + 1]); else r[r.length - 1][1] = i + 1; last = i; } if (r.length === P.length) { R = r; break; } } if (!R) { const a = on.indexOf(true), b = on.lastIndexOf(true); R = [[Math.max(0, a), b < 0 ? n : b + 1]]; P.splice(0, P.length, P.flat()); }
+  const T = new Array(text.length).fill(null); P.forEach((p, k) => { const [a, b] = R[k], f = []; for (let i = a; i < b; i++) if (on[i]) f.push(i); p.forEach((c, j) => { T[c] = (f[Math.floor(j / p.length * f.length)] ?? a) / 30; }); }); for (let i = 0, t = 0; i < T.length; i++) t = T[i] ??= t; return T;
+}
