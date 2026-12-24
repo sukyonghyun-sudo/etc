@@ -2,7 +2,7 @@
 const { open } = require('./lib'); const path = require('path');
 const OUT = path.resolve(__dirname, '../../../_qa/agent_audit');
 async function boot({ query = '?fixed&hq', width = 1280, height = 720, begin = true, hold = true, pre = null } = {}) {
-  const h = await open({ query, width, height, page: 'game/index_audit.html' }); const { p, step } = h;
+  const h = await open({ query, width, height, page: process.env.AV_PAGE || 'game/index.html' }); const { p, step } = h;
   if (pre) { await p.evaluate(pre); await p.reload(); await p.waitForFunction(() => window.__ready, null, { timeout: 300000 }); }
   await step(5); await p.waitForTimeout(1000); await step(2);
   if (begin) { await p.click('#tnew'); await step(10); if (hold) await p.evaluate(() => __dbg.holdWaves()); await step(30); await p.waitForTimeout(900); await step(3); }

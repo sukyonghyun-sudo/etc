@@ -2,7 +2,7 @@
 const { open } = require('./lib'); const path = require('path');
 const OUT = path.resolve(__dirname, '../../../_qa/agent_audit');
 (async () => {
-  const { b, p, errs, step, shot } = await open({ query: '?fixed&hq', page: 'game/index_audit.html' });
+  const { b, p, errs, step, shot } = await open({ query: '?fixed&hq', page: process.env.AV_PAGE || 'game/index.html' });
   const log = (...a) => console.log(...a);
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#setb .row')].map(r => r.firstChild.textContent + ':' + (r.querySelector('input') ? r.querySelector('input').value : r.querySelector('.tg') ? r.querySelector('.tg').classList.contains('on') : r.querySelector('.seg .on')?.textContent)));
   await step(5); await p.waitForTimeout(1200); await step(2);

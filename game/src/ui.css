@@ -387,6 +387,7 @@
   .ware.poor .pr{color:var(--bad)}
   .shake{animation:deny .3s}
   #p-conf{width:min(420px,92vw);text-align:center}#p-conf p{font-size:19px;margin:6px 0 16px}#p-conf .bt{display:flex;gap:10px}
+  #wake{position:fixed;inset:0;background:#000;pointer-events:none;z-index:3}#wake.off{opacity:0;animation:wake 1.5s ease-out}@keyframes wake{0%,18%{opacity:1}}
   #p-dead{scale:1;translate:none;left:0;top:0;right:0;bottom:0;max-height:none;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(60,0,0,.35),rgba(0,0,0,.92))}
   #p-dead h1{font-family:var(--ft);font-weight:900;font-size:clamp(30px,6vw,72px);letter-spacing:0.084em;margin:0;text-align:center;background:linear-gradient(180deg,#ff8a6a,#d1321c 45%,#6e0f06);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(220,40,10,.6)) drop-shadow(0 4px 6px #000)}
   #p-dead::before{content:'';position:absolute;left:0;right:0;top:50%;height:min(300px,60vh);translate:0 -50%;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7) 20%,rgba(0,0,0,.7) 80%,transparent);z-index:-1;pointer-events:none}
@@ -635,7 +636,7 @@
   body.ui2 .btn{font-size:13px;color:#cbc3b5}body.ui2 .btn.red{color:#e6b0a3}body.ui2 #sdet .btn{text-align:center}body.ui2 #sdet .btn:hover{padding-left:16px}
   body.ui2 .stabs .st{color:#a1978a}body.ui2 .stabs .st.on{color:#f0e8da}body.ui2 .seg span{font-size:12px;color:#a1978a}body.ui2 .seg span.on{color:#101011}
   body.ui2 .who i,body.ui2 .tt-h i,body.ui2 .tt-m small,body.ui2 .sd .ty,body.ui2 .pts,body.ui2 .ware i{color:#a99e8e}
-  body.ui2 .tt-f{color:#a1978a}body.ui2 .tt-x{font-size:12px;color:#a1978a}body.ui2 .tt-b{font-size:12px;color:#b3a898}body.ui2 .tt-eq{font-size:11px}
+  body.ui2 .tt-f{color:#a1978a}body.ui2 .tt-x{font-size:12px;color:#a1978a}body.ui2 .tt-b{font-size:12px;color:#b3a898}body.ui2 .tt-eq{font-size:11px;top:-9px;z-index:7;white-space:nowrap}body.ui2:not(.touch) .shop .grid{grid-template-columns:repeat(10,38px)}
   body.ui2 .qi{font-size:13px;color:#bcb2a6}body.ui2 .qi small{color:#a1978a}body.ui2 .qi.done{color:#8f867a}
   body.ui2 .qd .lbl{color:#54391f}
   body.ui2 #prompt{font-size:calc(13px * var(--big,1));padding:.7em 1.25em .7em .85em}body.ui2 #prompt .keycap{font-size:12px;min-width:20px;height:20px}

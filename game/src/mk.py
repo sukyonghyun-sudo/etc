@@ -31,6 +31,17 @@ function dnumPlace(base, str, big) { _dnR.setFromMatrixColumn(camera.matrixWorld
   let best = _dnO[0], bc = 1e9; for (const o of _dnO) { const r = r0 + o[0] * Math.max(0.9, w * 1.1), u = u0 + o[1] * Math.max(1, big); let c = 0; for (const q of _dnum) { const du = Math.abs(u - (q.u + (now - q.t) / 0.9 * 1.3 * _dnU.y)); const ox = (w + q.w) / 2 - Math.abs(r - q.r), oy = (h + q.h) / 2 - du; if (ox > 0 && oy > 0) c += ox * oy; } if (c < bc - 1e-4) { bc = c; best = o; } if (c === 0) break; }
   base.addScaledVector(_dnR, best[0] * Math.max(0.9, w * 1.1)).addScaledVector(_dnU, best[1] * Math.max(1, big)); _dnum.push({ r: base.dot(_dnR), u: base.dot(_dnU), w, h, t: now }); }
 """+a)
+# 12-24 (K42): blows that land on one enemy within 0.45 s add up in one number that jumps again; a whirl through a crowd wrote 40-odd numbers over the hero
+a="if (DN2) { base.y += 0.5; dnumPlace(base, String(val), big); }"; assert t.count(a)==1; t=t.replace(a,"if (_dnAt) base.copy(_dnAt); else "+a)
+a="s.position.copy(base);\n  transient(s, 0.9, (o, e) => { const pop = e < 0.08"; assert t.count(a)==1; t=t.replace(a,"s.position.copy(base); _dnS = s;\n  transient(s, 0.9, (o, e) => { const pop = e < 0.08")
+a="let c = 0; for (const q of _dnum) { const du"; assert t.count(a)==1; t=t.replace(a,"let c = 0; if (DNSUM && hc) { const ox = (w + 0.7) / 2 - Math.abs(r - hr), oy = (h + 1.5) / 2 - Math.abs(u - hu); if (ox > 0 && oy > 0) c += ox * oy * 2; } for (const q of _dnum) { const du")
+a="let best = _dnO[0], bc = 1e9; for"; assert t.count(a)==1; t=t.replace(a,"_dnH.copy(player.pos); _dnH.y += 1; const hr = _dnH.dot(_dnR), hu = _dnH.dot(_dnU), hc = Math.abs(base.x - player.pos.x) + Math.abs(base.z - player.pos.z) > 0.9;   // (his own numbers stay with him)\n  "+a)
+a="const _dnum = [], DN2 ="; assert t.count(a)==1; t=t.replace(a,"const _dnH = V3(); "+a)
+a="const _dnum = [], DN2 = !Q.has('uiold'),"; assert t.count(a)==1; t=t.replace(a,"""let _dnAt = null, _dnS = null; const DNSUM = !Q.has('numold');
+function hitNum(e, n, col, big) { const q = e.dn; if (!DNSUM) return dmgNum(e.pos, n, col, big);
+  if (q && now - q.t < 0.45 && now >= q.t && q.s && q.s.parent) { q.n += n; q.hits++; if (big > q.big) { q.big = big; q.col = col; } q.s.visible = false; _dnAt = q.s.position.clone(); _dnAt.y = Math.min(_dnAt.y, q.y + 0.35); _dnS = null; dmgNum(e.pos, q.n, q.col, q.big * Math.min(1.25, 1 + q.hits * 0.04)); _dnAt = null; q.s = _dnS; q.t = now; return; }
+  _dnS = null; dmgNum(e.pos, n, col, big); e.dn = { n, hits: 0, big, col, t: now, s: _dnS, y: _dnS ? _dnS.position.y : 0 }; }
+"""+a)
 a="gl_PointSize = (1.4 + (1.0-a)*2.2) * scale / -mv.z; gl_Position=projectionMatrix*mv; }"; assert t.count(a)==1; t=t.replace(a,"float ps = 1.4 + (1.0-a)*2.2; gl_PointSize = ps * scale / -mv.z; gl_Position=projectionMatrix*mv; vec4 pb = projectionMatrix * vec4(mv.xy, min(mv.z + ps * 0.4, -0.2), 1.); gl_Position.z = pb.z / pb.w * gl_Position.w; }")   # dust puffs: depth taken nearer than the centre, so the floor does not cut them along a straight line
 _koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js','ui_icons.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())
 assert not _koh, 'Korean letters missing from the font (run game/tools/kfont.py): '+''.join(sorted(_koh))   # 12-24: 60 letters of new item names fell back to another face

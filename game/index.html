@@ -399,6 +399,7 @@
   .ware.poor .pr{color:var(--bad)}
   .shake{animation:deny .3s}
   #p-conf{width:min(420px,92vw);text-align:center}#p-conf p{font-size:19px;margin:6px 0 16px}#p-conf .bt{display:flex;gap:10px}
+  #wake{position:fixed;inset:0;background:#000;pointer-events:none;z-index:3}#wake.off{opacity:0;animation:wake 1.5s ease-out}@keyframes wake{0%,18%{opacity:1}}
   #p-dead{scale:1;translate:none;left:0;top:0;right:0;bottom:0;max-height:none;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(60,0,0,.35),rgba(0,0,0,.92))}
   #p-dead h1{font-family:var(--ft);font-weight:900;font-size:clamp(30px,6vw,72px);letter-spacing:0.084em;margin:0;text-align:center;background:linear-gradient(180deg,#ff8a6a,#d1321c 45%,#6e0f06);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 26px rgba(220,40,10,.6)) drop-shadow(0 4px 6px #000)}
   #p-dead::before{content:'';position:absolute;left:0;right:0;top:50%;height:min(300px,60vh);translate:0 -50%;background:linear-gradient(90deg,transparent,rgba(0,0,0,.7) 20%,rgba(0,0,0,.7) 80%,transparent);z-index:-1;pointer-events:none}
@@ -647,7 +648,7 @@
   body.ui2 .btn{font-size:13px;color:#cbc3b5}body.ui2 .btn.red{color:#e6b0a3}body.ui2 #sdet .btn{text-align:center}body.ui2 #sdet .btn:hover{padding-left:16px}
   body.ui2 .stabs .st{color:#a1978a}body.ui2 .stabs .st.on{color:#f0e8da}body.ui2 .seg span{font-size:12px;color:#a1978a}body.ui2 .seg span.on{color:#101011}
   body.ui2 .who i,body.ui2 .tt-h i,body.ui2 .tt-m small,body.ui2 .sd .ty,body.ui2 .pts,body.ui2 .ware i{color:#a99e8e}
-  body.ui2 .tt-f{color:#a1978a}body.ui2 .tt-x{font-size:12px;color:#a1978a}body.ui2 .tt-b{font-size:12px;color:#b3a898}body.ui2 .tt-eq{font-size:11px}
+  body.ui2 .tt-f{color:#a1978a}body.ui2 .tt-x{font-size:12px;color:#a1978a}body.ui2 .tt-b{font-size:12px;color:#b3a898}body.ui2 .tt-eq{font-size:11px;top:-9px;z-index:7;white-space:nowrap}body.ui2:not(.touch) .shop .grid{grid-template-columns:repeat(10,38px)}
   body.ui2 .qi{font-size:13px;color:#bcb2a6}body.ui2 .qi small{color:#a1978a}body.ui2 .qi.done{color:#8f867a}
   body.ui2 .qd .lbl{color:#54391f}
   body.ui2 #prompt{font-size:calc(13px * var(--big,1));padding:.7em 1.25em .7em .85em}body.ui2 #prompt .keycap{font-size:12px;min-width:20px;height:20px}
@@ -1343,15 +1344,20 @@ function numTex(txt, col) { const k = txt + col; if (numCache.has(k)) { const t 
   if (!c) { c = document.createElement('canvas'); c.width = 256; c.height = 128; } const x = c.getContext('2d'); x.clearRect(0, 0, 256, 128);
   x.font = '700 74px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(8,5,3,.92)'; x.strokeText(txt, 128, 92); x.fillStyle = col; x.fillText(txt, 128, 92);
   const t = rt || new THREE.CanvasTexture(c); if (rt) rt.needsUpdate = true; t.userData.used = now; numCache.set(k, t); if (numCache.size > 64) for (const [kk, tt] of numCache) { if (numCache.size <= 64 || now - tt.userData.used < 3) break; tt.dispose(); numCache.delete(kk); } return t; }
+const _dnH = V3(); let _dnAt = null, _dnS = null; const DNSUM = !Q.has('numold');
+function hitNum(e, n, col, big) { const q = e.dn; if (!DNSUM) return dmgNum(e.pos, n, col, big);
+  if (q && now - q.t < 0.45 && now >= q.t && q.s && q.s.parent) { q.n += n; q.hits++; if (big > q.big) { q.big = big; q.col = col; } q.s.visible = false; _dnAt = q.s.position.clone(); _dnAt.y = Math.min(_dnAt.y, q.y + 0.35); _dnS = null; dmgNum(e.pos, q.n, q.col, q.big * Math.min(1.25, 1 + q.hits * 0.04)); _dnAt = null; q.s = _dnS; q.t = now; return; }
+  _dnS = null; dmgNum(e.pos, n, col, big); e.dn = { n, hits: 0, big, col, t: now, s: _dnS, y: _dnS ? _dnS.position.y : 0 }; }
 const _dnum = [], DN2 = !Q.has('uiold'), _dnR = V3(), _dnU = V3(), _dnO = [[0, 0], [0.85, 0.12], [-0.85, 0.12], [0, 0.5], [0.85, 0.62], [-0.85, 0.62], [0, 1], [0.85, 1.12], [-0.85, 1.12], [0, 1.5]];
 // 12-24 (UI pass): numbers of one blow still lay over each other, because the steps were taken in the world and not on the screen. Each new number now looks, in the camera's own
 // right and up, for the first of ten places around the enemy that no number of the last 0.55 s covers (they all rise at the same pace).
 function dnumPlace(base, str, big) { _dnR.setFromMatrixColumn(camera.matrixWorld, 0); _dnU.setFromMatrixColumn(camera.matrixWorld, 1); const w = Math.min(0.9, 0.16 * str.length + 0.08) * big, h = 0.3 * big, r0 = base.dot(_dnR), u0 = base.dot(_dnU);
   for (let i = _dnum.length - 1; i >= 0; i--) if (now - _dnum[i].t > 0.55 || now < _dnum[i].t) _dnum.splice(i, 1);
-  let best = _dnO[0], bc = 1e9; for (const o of _dnO) { const r = r0 + o[0] * Math.max(0.9, w * 1.1), u = u0 + o[1] * Math.max(1, big); let c = 0; for (const q of _dnum) { const du = Math.abs(u - (q.u + (now - q.t) / 0.9 * 1.3 * _dnU.y)); const ox = (w + q.w) / 2 - Math.abs(r - q.r), oy = (h + q.h) / 2 - du; if (ox > 0 && oy > 0) c += ox * oy; } if (c < bc - 1e-4) { bc = c; best = o; } if (c === 0) break; }
+  _dnH.copy(player.pos); _dnH.y += 1; const hr = _dnH.dot(_dnR), hu = _dnH.dot(_dnU), hc = Math.abs(base.x - player.pos.x) + Math.abs(base.z - player.pos.z) > 0.9;   // (his own numbers stay with him)
+  let best = _dnO[0], bc = 1e9; for (const o of _dnO) { const r = r0 + o[0] * Math.max(0.9, w * 1.1), u = u0 + o[1] * Math.max(1, big); let c = 0; if (DNSUM && hc) { const ox = (w + 0.7) / 2 - Math.abs(r - hr), oy = (h + 1.5) / 2 - Math.abs(u - hu); if (ox > 0 && oy > 0) c += ox * oy * 2; } for (const q of _dnum) { const du = Math.abs(u - (q.u + (now - q.t) / 0.9 * 1.3 * _dnU.y)); const ox = (w + q.w) / 2 - Math.abs(r - q.r), oy = (h + q.h) / 2 - du; if (ox > 0 && oy > 0) c += ox * oy; } if (c < bc - 1e-4) { bc = c; best = o; } if (c === 0) break; }
   base.addScaledVector(_dnR, best[0] * Math.max(0.9, w * 1.1)).addScaledVector(_dnU, best[1] * Math.max(1, big)); _dnum.push({ r: base.dot(_dnR), u: base.dot(_dnU), w, h, t: now }); }
 function dmgNum(p, val, col = '#f4ecd8', big = 1) { if (!SETTINGS.nums) return; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex(String(val), col), transparent: true, depthTest: false })); s.renderOrder = 40;
-  const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); if (DN2) { base.y += 0.5; dnumPlace(base, String(val), big); } else { let lane = 0; for (let i = _dnum.length - 1; i >= 0; i--) { const q = _dnum[i]; if (now - q.t > 0.4 || now < q.t) { _dnum.splice(i, 1); continue; } if (Math.abs(q.x - base.x) < 1.3 && Math.abs(q.z - base.z) < 1.6) lane = Math.max(lane, q.l + 1); } lane %= 5; _dnum.push({ x: base.x, z: base.z, t: now, l: lane }); base.y += lane * 0.5; if (lane) base.x += lane & 1 ? 0.5 : -0.5; } s.position.copy(base);
+  const ox = (RS() - .5) * 0.8, base = p.clone().add(V3(ox, 2.2, 0)); if (_dnAt) base.copy(_dnAt); else if (DN2) { base.y += 0.5; dnumPlace(base, String(val), big); } else { let lane = 0; for (let i = _dnum.length - 1; i >= 0; i--) { const q = _dnum[i]; if (now - q.t > 0.4 || now < q.t) { _dnum.splice(i, 1); continue; } if (Math.abs(q.x - base.x) < 1.3 && Math.abs(q.z - base.z) < 1.6) lane = Math.max(lane, q.l + 1); } lane %= 5; _dnum.push({ x: base.x, z: base.z, t: now, l: lane }); base.y += lane * 0.5; if (lane) base.x += lane & 1 ? 0.5 : -0.5; } s.position.copy(base); _dnS = s;
   transient(s, 0.9, (o, e) => { const pop = e < 0.08 ? 1 + (0.08 - e) * 9 : 1; o.position.set(base.x, base.y + e * 1.3, base.z); o.scale.set(0.9 * big * pop, 0.45 * big * pop, 1); o.material.opacity = 1 - sm(0.6, 1, e); }); }
 // lightning
 const boltCore = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.8, 4.2) });
@@ -2723,15 +2729,15 @@ class Actor {
   _gLow(g, v) { let lo = 9; for (const i of g.vi) { v.fromBufferAttribute(g.o.geometry.attributes.position, i); g.o.applyBoneTransform(i, v); v.applyMatrix4(g.o.matrixWorld); if (v.y < lo) { lo = v.y; if (g.P) g.P.copy(v); } } return lo; }
   groundFix(dt) { if (!this.rig) return; const G = this._gf || this.feetInit(); if (!G.length) return; const hero = this === player, v = _gfV;
     let tg = 0, meas = hero || (this._gfN = ((this._gfN || 0) + 1) % 3) === 0;
-    if (this.st === 'dead' || this.st === 'spawn' || this.st === 'hang' || (this.T && this.T.float) || this.lift.position.y < -0.05) meas = false;
+    if (this.st === 'dead' || this.st === 'rise' || this.st === 'spawn' || this.st === 'hang' || (this.T && this.T.float) || this.lift.position.y < -0.05) meas = false;
     else if (meas) { this.model.updateMatrixWorld(true); const y0 = this.pos.y; let lo = 9; for (const g of G) if (!hero || !g.toe) lo = Math.min(lo, this._gLow(g, v)); tg = clamp(y0 - lo, this.T && this.T.hang ? -0.45 : 0, 0.12); }   // (the hanged thing's grab lifts both feet behind it: it is lowered until they touch)
-    const act = meas || this.st === 'dead' || this.st === 'spawn' || (this.T && this.T.float);
+    const act = meas || this.st === 'dead' || this.st === 'rise' || this.st === 'spawn' || (this.T && this.T.float);
     if (hero || EPOP_OLD) { if (act) this.gl = tg > (this.gl || 0) ? tg : (this.gl || 0) + (tg - (this.gl || 0)) * Math.min(1, dt * 6); }
     // 12-13 (K9): an enemy is measured every third frame and its lift went straight up to the new height, so a foot dipping under the floor (ghoul run -> battle_idle)
     // threw the whole body up 9 cm in one frame. Now every frame it eases to the last height measured: up quickly (a few frames), down as slowly as before.
     else if (act || this.glC) { if (act) this.glT = tg; const g0 = this.gl || 0, gt = this.glT || 0; this.gl = g0 + (gt - g0) * Math.min(1, dt * (gt > g0 ? 18 : meas ? 2 : 6)); this.glC = Math.abs(gt - this.gl) > 1e-3; }
     if (Math.abs(this.gl) > 1e-4) { this.model.position.y += this.gl; this.glA = this.gl; }
-    if (hero && meas && this.st !== 'dead') { if (this.gl > 1e-4) this.model.updateMatrixWorld(true); const t = this.rig.tk;
+    if (hero && meas && this.st !== 'dead' && this.st !== 'rise') { if (this.gl > 1e-4) this.model.updateMatrixWorld(true); const t = this.rig.tk;
       for (const g of G) { if (!g.toe) continue; g.P = g.P || V3(); let tot = 0; for (let it = 0; it < 2; it++) { const lo = this._gLow(g, v) - this.pos.y; if (lo > -0.004) break; const f = /L/.test(g.b.name.replace(/^toe/i, '').slice(0, 1)) ? t && t.footL : t && t.footR; if (!f) break;
           _gfA.setFromMatrixPosition(f.matrixWorld); _gfD.copy(g.P).sub(_gfA).setY(0); const d = _gfD.length(); if (d < 0.07) break; _gfD.divideScalar(d); _gfX.crossVectors(_gfD, UPV).normalize();   // a foot up on its toes (the tip under the ankle) is left as it is
           const q = Math.min(0.35 - tot, (0.004 - lo) / d); if (q < 0.01) break; tot += q; this._rot(g.b, _gfX, q, _gfA); g.b.updateMatrixWorld(true); } } } }
@@ -2777,7 +2783,7 @@ class Actor {
     else { this._swQok = false; this._lwS = 0; }
     let stW = stc ? sm(0, 1, this.stK) * (sv && !SW_POP ? 1 - sm(0, 1, this.swK) : 1) : 0; if (HERO_ST && HERO_ST.trunk && this === player) stW = this._stWd = stc ? Math.max(stW, (this._stWd || 0) - dt * 6) : 0;   /* ?stance=d: the guard lets go over a sixth of a second at least, as fast as a strike takes hold (its low hands were dropped in 2 frames: 17 m/s) */
     if (stc && !gd) swLo(this, r, stW, k => this.poseStance(r, k, stS), '_lwT', dt); else this._lwT = 0;   // (the guard stance likewise set the hands on its grip in full at any weight: scythe 14 m/s the frame it came on)   // 12-13 06:30 (mace / scythe audit): the guard stance was shut off outright while a posed strike had any weight at all, so it vanished the frame a strike began and came back whole the frame the strike's weight ran out (hands 14-20 cm in a frame); now it gives way as the strike takes over
-    if (gp) this.poseGripL(r, SW_POP ? 1 : (sv ? 1 - sm(0, 1, this.swK) : 1) * (1 - stW), dt); else this._gpW = 0; if (this === player) { if (rk < 0.003 && this.st !== 'dead' && !(fS && fS.spin)) this.aimHead(r, !(sv || th)); if (SEAT || SETTLE) { let w = 1 - (1 - (sv && !(fS && !fS.two) ? sm(0, 1, this.swK) : 0)) * (1 - (stc && !gd ? stW : 0)) * (1 - (this._gpW || 0)); if (gp && this._gpW > (this._gpP || 0) + 1e-5) w = Math.max(w, this._wLd || 0); this._gpP = this._gpW; this._wLd = w; this.seatFists(r, dt, w); }   // (one two-handed hold gives way to the next: the second hand does not let go in between)
+    if (gp) this.poseGripL(r, SW_POP ? 1 : (sv ? 1 - sm(0, 1, this.swK) : 1) * (1 - stW), dt); else this._gpW = 0; if (this === player) { if (rk < 0.003 && this.st !== 'dead' && this.st !== 'rise' && !(fS && fS.spin)) this.aimHead(r, !(sv || th)); if (SEAT || SETTLE) { let w = 1 - (1 - (sv && !(fS && !fS.two) ? sm(0, 1, this.swK) : 0)) * (1 - (stc && !gd ? stW : 0)) * (1 - (this._gpW || 0)); if (gp && this._gpW > (this._gpP || 0) + 1e-5) w = Math.max(w, this._wLd || 0); this._gpP = this._gpW; this._wLd = w; this.seatFists(r, dt, w); }   // (one two-handed hold gives way to the next: the second hand does not let go in between)
       this.wrapHands(r); } this.toesFollow(r.tk); }
   // 12-12 20:55 (user DM 20:54: in the gallery the head turns away in the scythe swings): the clips turn the chest with the cut and the poses add more (the scythe's
   // turning reap up to 124 degrees), the neck only partly undoing it, so the head looked 92 degrees off where he faces. The eyes stay on the target: past HEAD_YAW
@@ -2899,7 +2905,7 @@ class Actor {
     this.lift.rotation.x = fx + this.lean.x + this.rollA; this.lift.rotation.z = fz + this.lean.z;
     const jd = dt > 0 && this.freeze > 0 ? 0.035 * Math.min(1, this.freeze / 0.07) : 0; this.model.position.x = jd ? (Math.random() - .5) * 2 * jd : 0; this.model.position.z = jd ? (Math.random() - .5) * 2 * jd : 0;   // hit-stop judder
     if (this.elD) this.model.position.z += this.elD / (this.lift.scale.z || 1);   // lungeBlow: the body thrown forward in the bite or the scream
-    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this === player) swapArmEase(this); if (this.st === 'dead' && this === player) this.deathLegs(); this.groundFix(Math.max(dt, DTR * 0.5)); }
+    if (this.vis !== false) { this.poseApply(Math.max(dt, DTR * 0.5)); if (this === player) swapArmEase(this); if ((this.st === 'dead' || this.st === 'rise') && this === player) this.deathLegs(); this.groundFix(Math.max(dt, DTR * 0.5)); }
     const k = clamp(1 - (now - this.flashT) / 0.12, 0, 1); if (k > 0 || this._fl) { this._fl = k > 0; for (const m of this.mats) m.color.copy(m.userData.c0).lerp(this.flashCol, k * 0.3).multiplyScalar(1 + k * 0.12); } }
   hitFrom(src, k = 1, pd = null, tw = 0) { const d = pd ? pd.clone() : this.pos.clone().sub(src); d.y = 0; d.normalize(); const ry = -this.root.rotation.y; this.fdir.set(d.x * Math.cos(ry) + d.z * Math.sin(ry), 0, -d.x * Math.sin(ry) + d.z * Math.cos(ry)); this.flinch = k;
     if (d.lengthSq() > 1e-6) { this.fl.ax.set(d.z, 0, -d.x); this.fl.side = tw ? Math.sign(tw) : Math.random() < 0.5 ? 1 : -1; this.fl.v += 8.5 * k; } }
@@ -3835,7 +3841,7 @@ function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx 
         if (e.hp <= 0) killEnemy(e, v.clone().negate()); return; } } }
   if (_hfxT !== now) { _hfxT = now; _hfxN = 0; } const lite = ++_hfxN > 2;   // only the first two hits of a frame get the big flash; the rest keep blood, sparks and numbers
   const sund = now < (e.sundU || 0) ? e.sund || 0 : 0; if (sund) dmg = Math.round(dmg * (1 + SUNDER_K * sund));   // W4: the mace's cracks in the armour
-  e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(1, 0.92, 0.85); dmgNum(e.pos, dmg, col, big * (e.boss ? 1.25 : 1));
+  e.hp -= dmg; e.flashT = now; e.flashCol.setRGB(1, 0.92, 0.85); hitNum(e, dmg, col, big * (e.boss ? 1.25 : 1));
   const d = e.pos.clone().sub(from); d.y = 0; d.normalize(); const ms = (MASS[e.kind] || 1) / (1 + 0.25 * sund), I = force * fk * clamp(dmg / (120 * (typeof dmgNow === 'function' ? dmgNow() : 1)), 0.6, 2) / (ms * (e.T.poise ? e.T.poise / 100 : 1)), tier = e.boss || e.mb ? 0 : I < 1.2 ? 0 : I < 2.6 ? 1 : 2;
   let tw = 0; const pd = d.clone(); if (sdir) { pd.multiplyScalar(0.55).addScaledVector(sdir, 0.85).normalize(); tw = d.x * sdir.z - d.z * sdir.x; }   // shoved the way the blade went
   if (KB_OLD) e.kb.addScaledVector(pd, kb * 1.3 * (e.T.kbk ?? 1) * [0.5, 0.85, 0.95][tier]);
@@ -3937,6 +3943,8 @@ function updatePlayer(dt) {
   /* 12-23 the hero's fall (user: '쓰러지는 모습'): the clip stood upright for 0.4 s after the killing blow and knelt motionless for 0.6 s. The blow itself is shown slowly (hurtPlayer), he is
      thrown back by it, the legs give way at once, one breath on his knees, and down. */
   if (Pl.st === 'dead' && Pl.cur && Pl.curName === 'MG Death') { const K = DEATH_K, c = Pl.cur.time; let i = 0; while (i < K.length - 2 && c > K[i + 1][0]) i++; Pl.cur.timeScale = K[i][1] + (K[i + 1][1] - K[i][1]) * sm(K[i][0], K[i + 1][0], c); }
+  // 12-24 (K43): called back, he gets up where he lay before (the fall run backwards: off his face, a breath on his knees, up) instead of standing there at once
+  if (Pl.st === 'rise') { const u = clamp((Pl.stT - 0.35) / 1.75, 0, 1), c = Pl.cur; Pl.vel.set(0, 0, 0); if (trail) trail.target = 0; if (Pl.curName === 'MG Death') { c.timeScale = 0; c.time = u < 0.45 ? 2.6 - (2.6 - 1.25) * sm(0, 0.45, u) : 1.25 - 1.15 * sm(0.5, 1, u); } if (u >= 0.93 && !AUTO || u >= 1) { Pl.set('idle'); Pl.play(IDLE_CLIP, true, 0.35); } return; }
   if (Pl.st === 'dead') { if (!Pl.dth && Pl.stT > 0.3 && Pl.rig && Pl.rig.head.matrixWorld.elements[13] < 0.6) { Pl.dth = 1; const h = V3().setFromMatrixPosition(Pl.rig.head.matrixWorld).setY(0); puff(h, 5, 1.4, 0.9); dustWave(h, 1.3, 6, 0.14); sfx.thud(); kick(0.2); } return; }   // the body lands
   // A roll or a skill pressed while it cannot start yet is kept for 0.3 s and goes off as soon as its window opens (the newest press wins); during a skill a tap of attack is kept too.
   if (!AUTO) { const nk = ['dodge', 's1', 's2', 's3'].find(k => acts.has(k)) || ((Pl.st === 's1' || Pl.st === 's2' || Pl.st === 's3' || Pl.st === 'dodge') && acts.has('atk') ? 'atk' : null);
@@ -5595,12 +5603,15 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 
 // ---------------- death / revive
 let deadT = -1;
+const WAKE = !Q.has('wakeold'), wakeEl = document.createElement('div'); wakeEl.id = 'wake'; wakeEl.className = 'off'; document.body.appendChild(wakeEl);   // the dark he wakes from
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
   $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}`;
   setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
-function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 2; BUFFS.length = 0; uiDirty.buffs = true;
+function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; if (WAKE) { Pl.set('rise'); Pl.play('MG Death', false, 0, 0); Pl.cur.time = 2.6; Pl.root.rotation.y = 0; Pl.kb.set(0, 0, 0); wakeEl.classList.remove('off'); void wakeEl.offsetWidth; wakeEl.classList.add('off'); } else { Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); } Pl.iframe = WAKE ? 3.2 : 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); if (player.rootT > 0 || player.mound) unburyHero(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
-  waveLeft = 0; waveTimer = 2.5; wave = Math.max(0, wave - 1); Pl.pos.set(0, 0, 2); ringFX(Pl.pos, new THREE.Color(2, 1.6, 0.6), 0.3, 3, 0.8, 0.1); burst(Pl.pos.clone().add(V3(0, 1, 0)), 50, new THREE.Color(2.4, 2, 1), 2, 6, 1.2, -2); deadT = -1; save(); }
+  waveLeft = 0; waveTimer = WAKE ? 5 : 2.5; wave = Math.max(0, wave - 1); Pl.pos.set(0, 0, 2);
+  if (WAKE) { fbT = Math.max(fbT, 9); camInit = false; for (let i = 0; i < 6; i++) setTimeoutGame(0.2 + i * 0.22, () => cinderAt(Pl.pos.clone().add(V3(0, 0.25, 0)), 7, 0.5, 1.3, 1.8, 1.3)); }   // time to stand up before the first fireball and the wave
+  else { ringFX(Pl.pos, new THREE.Color(2, 1.6, 0.6), 0.3, 3, 0.8, 0.1); burst(Pl.pos.clone().add(V3(0, 1, 0)), 50, new THREE.Color(2.4, 2, 1), 2, 6, 1.2, -2); } deadT = -1; save(); }
 
 // ---------------- save / load
 // 12-12: the King's Blessing is bought with gold and lasts 2 minutes of play; it is kept in the save (time left), so a reload or a trip to the title no

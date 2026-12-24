@@ -2,7 +2,7 @@
 const { open } = require('./lib'); const path = require('path');
 const OUT = path.resolve(__dirname, '../../../_qa/agent_audit');
 (async () => {
-  const { b, p, errs, shot } = await open({ query: '?hq', page: 'game/index_audit.html' });
+  const { b, p, errs, shot } = await open({ query: '?hq', page: process.env.AV_PAGE || 'game/index.html' });
   const log = (...a) => console.log(...a); const w = ms => p.waitForTimeout(ms);
   const open_ = () => p.evaluate(() => [...document.querySelectorAll('.panel.open')].map(e => e.id.slice(2)));
   const feedT = () => p.evaluate(() => [...document.querySelectorAll('#feed .fl')].map(e => e.textContent).join(' / '));
@@ -56,7 +56,7 @@ const OUT = path.resolve(__dirname, '../../../_qa/agent_audit');
   await p.keyboard.press('Enter'); await w(500); log('Enter after Rise again =>', JSON.stringify(await p.evaluate(() => ({ wave: __dbg.wave, en: __dbg.enemies.length, pos: [__dbg.player.pos.x, __dbg.player.pos.z] }))));
   console.log('errors', errs.length, errs.slice(0, 8)); await b.close();
   // touch layout
-  const t = await open({ query: '?fixed&touch&low', page: 'game/index_audit.html', width: 844, height: 390, ctxOpts: { hasTouch: true } });
+  const t = await open({ query: '?fixed&touch&low', page: process.env.AV_PAGE || 'game/index.html', width: 844, height: 390, ctxOpts: { hasTouch: true } });
   await t.step(5); await t.p.waitForTimeout(1000); await t.p.click('#tnew'); await t.step(10); await t.p.evaluate(() => __dbg.holdWaves()); await t.step(30); await t.p.waitForTimeout(900); await t.step(3);
   await t.shot(OUT + '/m_touch_hud.png'); log('touch mic buttons visible', await t.p.evaluate(() => [...document.querySelectorAll('#mic .mb')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.dataset.p)));
   await t.p.click('.mb.menu'); await t.p.waitForTimeout(300); await t.step(2); await t.shot(OUT + '/m_touch_pause.png');
