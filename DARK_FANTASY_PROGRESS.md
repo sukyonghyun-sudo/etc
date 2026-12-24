@@ -1246,3 +1246,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 01:10 손목·다리·죽는 동작 (K45, K46)
 - `tpl.html` LEG2·FIST2·LAG2, `fall.js` DIE_FL. 보고서 25절.
+
+### 12-25 01:36 손목 2차 (K45)
+- `swingElbow`, `easeWrist`, `dieHandY`. 보고서 25절에 덧붙임.

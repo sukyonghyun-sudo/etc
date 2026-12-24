@@ -7,7 +7,7 @@
 const DIE = !Q.has('dieold');
 const DIE_T = { knees: 0.6, plant: 0.7, slip: 1.62, down: 2.06 };
 const DIE_P = {   // where the weapon goes in (left, ahead of him), what of it is buried (m), how the handle leans back to him; the hands' places on the handle; staff: butt down
-  gs: { at: [-0.12, 0.9], bury: 0.5, lean: 0.04 }, mace: { at: [-0.12, 0.9], bury: 0.28, lean: 0.04 }, scythe: { at: [-0.14, 0.86], bury: 0.12, lean: 0.03, staff: true, y: [0.7, 0.46] }, dual: { at: [-0.24, 0.84], bury: 0.2, lean: 0.08 } };
+  gs: { at: [-0.12, 0.9], bury: 0.5, lean: 0.04 }, mace: { at: [-0.12, 0.9], bury: 0.28, lean: 0.04 }, scythe: { at: [-0.14, 0.86], bury: 0.12, lean: 0.03, staff: true, y: [0.5, 0.28] }, dual: { at: [-0.24, 0.84], bury: 0.2, lean: 0.08 } };
 const DIE_FL = (() => { const o = {}; for (const k of ['gs', 'mace', 'scythe', 'dual']) { const H = HURT_FL[k].flow, two = H.two, GB = H.B[0].slice(1), b = GB[2], cut = tr => { const a = tr.filter(r => r[0] <= 0.32); return [...a, [9, ...a[a.length - 1].slice(1)]]; };
     const st = [0.62, 0, 0, 14, 0, 12, 0, 0, 0, 0.06];
     const B = [[0, ...GB], [0.07, GB[0] - 6, GB[1] - 18, -10, -7, -10, 0.02, 0, 0, -0.06], [0.16, GB[0] - 8, GB[1] - 24, -14, -9, -8, 0.05, 0, 0, -0.1], [0.3, -4, -10, 20, -4, 12, 0.2, 0, 0, -0.06], [0.44, 0, -4, 24, 2, 16, 0.2, 0, 0, 0], st,
@@ -33,6 +33,8 @@ function dieBegin(Pl, up) { if (!dieCan(Pl)) return false; const A = DIE_FL[WPN.
   Pl.play(IDLE_CLIP, true, up ? 0 : 0.12); diePose(Pl, 0); return true; }
 function diePose(Pl, at) { const D = Pl.die; if (D.kind !== WPN.kind) { D.kind = WPN.kind; dieEnds(Pl); D.J = null; D.A = DIE_FL[D.kind][D.up ? 'rise' : 'die']; Pl.swS.flow.two = !!D.A.flow.two; Pl.duW = null; }   // (another weapon put into his hands meanwhile)
   const S = flowPose(Pl, D.A, at), Z = S.flow; Z.K = Z.K || []; D.A.flow.Kf(at, Z.K); Z.die = D; if (!D.J && Z.K[2] > 0.001) diePlant(Pl); }
+// a staff stood on its butt is held higher up than in the guard: where on it, for the fists' last word (seatFists)
+function dieHandY(A, right, y) { const D = A.die, P = D && DIE_P[D.kind], Z = A.swS && A.swS.flow; return P && P.y && Z && Z.die && Z.K ? y + (P.y[right ? 0 : 1] - y) * Z.K[2] : y; }
 // how each hand lies to its forearm on the handle, kept for the moment it lets go
 function dieHold(Pl) { const t = Pl.rig.tk, D = Pl.die; if (!D) return; for (const s of ['R', 'L']) { const fa = s === 'R' ? t.armR : t.armL, pa = s === 'R' ? t.palmR : t.palmL; fa.updateWorldMatrix(true, false); pa.updateWorldMatrix(true, false); const q = D['q' + s] || (D['q' + s] = new THREE.Quaternion()); fa.getWorldQuaternion(q).invert().multiply(pa.getWorldQuaternion(_dq[0])); } }
 function dieEnd(Pl) { if (Pl.swS && Pl.swS.flow) Pl.swS.flow.die = null; Pl.die = null; }
