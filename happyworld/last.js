@@ -1,5 +1,5 @@
 // The last broadcast, from inside the sixth friend. The script (tools/last.py) is a row of steps: most are lines, the rest wait for a hand.
-import { BIT } from './puppets.js';
+import { BIT, spell } from './puppets.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = u => u * u * (3 - 2 * u), CUP = ['band', 'nubi', 'chuk', 'bang', 'yeong', 'nugu'], KEY = 'hlw_last';
 export const SLOT = { band: -4.92, nubi: -2.72, chuk: -1.95, bang: .58, yeong: 2.46, nugu: 4.98 }, Z = 2.44, TOP = 1.325, POISON = 'pink';
 const HOME = { band: 'blue', nubi: 'green', chuk: 'yellow', bang: 'red', yeong: 'pink', nugu: 'cream' };
@@ -64,17 +64,20 @@ export class Last {
   fix() { const T = this.table, s = T.slot(POISON); T.cosyT = 0; if (s !== 'band') T.swap(s, 'band', 1.1); else T.swap('nubi', 'chuk', .8); this.reach('band', ['band', s === 'band' ? 'nubi' : s]); }
   // -------------------------------------------------------------- waiting for the player
   begin(q) {
-    const X = this.X; this.step = q; this.left = q.limit = q.do === 'say' ? 9 : q.do === 'cups' ? 30 : q.do === 'smile' ? 99 : q.do === 'pick' ? q.secs || 16 : q.do === 'rod' ? q.secs : 99; this.t = 0; this.run0 = 0; this.press = false; X.caption(null); this.cue = q.do === 'watch' ? null : q; if (q.do === 'say' || q.do === 'smile') { const w = X.who.nugu; w.held = true; w.rest(); w.arms('loose', 'beg'); w.cue(BIT.gaze(w, q.do === 'say' && !q.final && this.n > 0 ? X.who.band : 'you', 60), true); } if (q.do === 'say') { this.look('nugu'); if (q.final) { this.raised = true; X.rods(null); this.X.who.nugu.sink = 0; } } if (q.do === 'cups' || q.do === 'watch') { this.look('table'); this.table.cosyT = 1; this.j = 0; } if (q.do === 'smile') { this.look('nugu'); this.grin = .3; this.good = 0; } if (q.do === 'rod') { this.look('chuk'); this.seen = { nod: 0, shake: 0, wave: 0, up: 0 }; this.turn = { nod: [0, 0], shake: [0, 0], wave: [0, 0] }; this.from = { ...this.pull }; } if (q.do === 'pick') this.look(q.secs ? 'chuk' : 'nugu'); X.open(q, this);
+    const X = this.X; this.step = q; this.left = q.limit = q.do === 'say' ? 9 : q.do === 'cups' ? 30 : q.do === 'smile' ? 99 : q.do === 'pick' ? q.secs || 16 : q.do === 'rod' ? q.secs : 99; this.t = 0; this.talk = null; this.press = false; X.caption(null); this.cue = q.do === 'watch' ? null : q; if (q.do === 'say' || q.do === 'smile') { const w = X.who.nugu; w.held = true; w.rest(); w.arms('loose', 'beg'); w.cue(BIT.gaze(w, q.do === 'say' && !q.final && this.n > 0 ? X.who.band : 'you', 60), true); } if (q.do === 'say') { this.look('nugu'); if (q.final) { this.raised = true; X.rods(null); this.X.who.nugu.sink = 0; } } if (q.do === 'cups' || q.do === 'watch') { this.look('table'); this.table.cosyT = 1; this.j = 0; } if (q.do === 'smile') { this.look('nugu'); this.grin = .3; this.good = 0; } if (q.do === 'rod') { this.look('chuk'); this.seen = { nod: 0, shake: 0, wave: 0, up: 0 }; this.turn = { nod: [0, 0], shake: [0, 0], wave: [0, 0] }; this.from = { ...this.pull }; } if (q.do === 'pick') this.look(q.secs ? 'chuk' : 'nugu'); X.open(q, this);
+  }
+  utter() { // the button: what he has been meaning to say, from the beginning, until it is over or somebody else begins
+    const q = this.step, X = this.X; if (q?.do !== 'say' || this.talk) return; X.pressed(); if (q.final) { this.spoke = true; X.sfx('ding', this); return this.done(q.out); }
+    const secs = X.speak(q.me, q.me.d || {}) || q.secs, at = spell(X.track(q.me.v) || '5'.repeat(Math.round(q.secs * 30)), q.t); this.talk = { t0: this.now, secs, at, cut: q.cut ? at[Math.min(at.length - 1, Math.round(q.cut * at.length))] : 1e9 };
   }
   look(c) { if (c !== this.shot) this.cut = true; this.shot = c; }
-  done(lines) { const q = this.step; if (q.do === 'say' || q.do === 'smile') { const w = this.X.who.nugu; w.held = false; w.play = null; w.wait = .2; w.flap = false; } this.step = null; this.cue = null; this.press = false; this.X.close(); this.queue.unshift(...(lines || [])); this.until = this.now + .12; }
-  need(q) { return q.secs * (1 + .11 * this.lump); }
+  done(lines) { const q = this.step; if (q.do === 'say' || q.do === 'smile') { const w = this.X.who.nugu; w.held = false; w.play = null; w.wait = .2; w.flap = false; } this.step = null; this.cue = null; this.talk = null; this.press = false; this.X.close(); this.queue.unshift(...(lines || [])); this.until = this.now + .12; }
   swallow() { this.lump = Math.min(6, this.lump + 1); this.told++; this.X.lump(this); this.X.sfx('gulp', this); }
   run(dt, t) {
-    const q = this.step, X = this.X, w = X.who.nugu; this.t += dt; if (q.do !== 'watch' && X.timed() && !(q.do === 'say' && this.press)) this.left -= dt;
+    const q = this.step, X = this.X, w = X.who.nugu; this.t += dt; if (q.do !== 'watch' && X.timed() && !this.talk) this.left -= dt;
     if (q.do === 'say') {
-      const all = this.need(q); if (this.press) { this.run0 += dt; w.J.jaw.t = Math.abs(Math.sin(t * 13)) * (.10 + .32 * this.run0 / all); w.flap = true; } else { this.run0 = Math.max(0, this.run0 - dt * 1.3); w.flap = false; } X.fill(this.run0 / all, this);
-      if (this.run0 / all >= q.cut) { this.swallow(); w.flap = false; return this.done(q.by); } if (this.run0 >= all) { w.flap = false; if (q.final) { this.spoke = true; this.X.sfx('ding', this); } else this.swallow(); return this.done(q.out); } if (this.left <= 0) { w.flap = false; this.swallow(); return this.done(q.none); }
+      const k = this.talk; if (!k) { if (this.left <= 0) { this.swallow(); this.done(q.none); } return; } const s = this.now - k.t0; X.spelt(k.at.filter(x => x <= s).length);   // pressed once, he says it: voice, mouth and letters are one tape
+      if (s >= k.cut) { X.quiet(); this.swallow(); return this.done(q.by); } if (s >= k.secs + .25) { this.swallow(); this.done(q.out); }
     } else if (q.do === 'watch') { const T = this.table; if (T.cosy < 1 || T.busy || this.t < 1.6) return; const m = q.moves[this.j++]; if (!m) return this.t > this.end ? this.done() : 0; T.swap(...m, Math.max(.52, 1.0 - this.j * .07)); this.reach('nubi', m); X.sfx('slide', this); this.end = this.t + 1; }
     else if (q.do === 'cups') { if (this.table.busy) return; if (this.moved || this.left <= 0) { this.table.held = null; this.done(this.moved ? [] : []); } }
     else if (q.do === 'smile') { const pull = .34 + .05 * this.lump; this.grin = clamp(this.grin + (this.press ? 1.0 : -pull * 1.6) * dt * .62, 0, 1); const ok = this.grin > .42 && this.grin < .78; this.good += ok ? dt : 0; w.J.jaw.t = this.grin * .5; w.flap = true; X.fill(this.grin, this, ok); if (this.t >= q.secs) { w.flap = false; const g = this.good / q.secs > .45; if (!g) this.rate -= .4; this.done(g ? q.good : q.bad); } }
