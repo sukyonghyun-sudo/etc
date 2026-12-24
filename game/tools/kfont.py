@@ -18,3 +18,4 @@ for w, f, adj in [(400, 'NanumMyeongjo-Regular.ttf', 94), (700, 'NanumMyeongjo-B
     # unicode-range keeps the browser from using this face for Latin text even where Cinzel is missing a glyph
     css.append("@font-face{font-family:'Nanum Myeongjo';font-style:normal;font-weight:%d;font-display:block;size-adjust:%d%%;unicode-range:U+AC00-D7A3,U+3131-318E,U+00B7,U+2010-2027,U+3008-300F,U+203B;src:url(data:font/woff2;base64,%s) format('woff2')}" % (w, adj, base64.b64encode(data).decode()))
 open(os.path.join(SRC, 'fonts_ko.css'), 'w', encoding='utf-8', newline='\n').write('\n'.join(css) + '\n')
+open(os.path.join(SRC, 'fonts_ko.txt'), 'w', encoding='utf-8', newline='\n').write(''.join(chars))   # mk.py compares the source text with this and stops when a syllable is missing

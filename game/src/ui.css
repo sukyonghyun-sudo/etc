@@ -623,3 +623,64 @@
   .srows{min-height:196px}
   .sfoot{grid-column:1/-1}
   @media (orientation:portrait){body.touch #setb{display:block}body.touch .stabs{flex-direction:row;margin-bottom:10px}body.touch .stabs .st{flex:1;text-align:center;padding:10px 2px}body.touch .stabs .st.on::before{left:0;right:0;top:auto;bottom:0;width:auto;height:2px}}
+  /* ================= UI pass of 12-24 (user 12-23: "ui나 ux도 잘 다듬고"), measured in _qa/audit_1223/ui; ?uiold = as before =================
+     Small print was 9-10 px and dim (contrast 2.6-3), so labels, tabs, small buttons, tooltips and ground names go up two sizes and the dim greys are
+     raised; windows larger than 1080p keep the proportions of 1080p (--big); phones keep every panel clear of the notch and show the wave line. */
+  body.ui2{--mu:#a89f91;--dm:#8a8175}
+  body.ui2 .lbl{font-size:11.5px}body.ui2 .keycap{font-size:10.5px;min-width:16px;height:16px}
+  body.ui2 .htabs .ht{font-size:13px;color:#a1978a}body.ui2 .htabs .ht.on{color:#f0e8da}
+  body.ui2 .tab{font-size:12px;color:#a1978a}body.ui2 .tab.on{color:#f0e8da}
+  body.ui2 .btn.sm{font-size:12px;padding:8px 20px;text-align:center}body.ui2 .btn.sm:hover{padding-left:20px}
+  body.ui2 .btn{font-size:13px;color:#cbc3b5}body.ui2 .btn.red{color:#e6b0a3}body.ui2 #sdet .btn{text-align:center}body.ui2 #sdet .btn:hover{padding-left:16px}
+  body.ui2 .stabs .st{color:#a1978a}body.ui2 .stabs .st.on{color:#f0e8da}body.ui2 .seg span{font-size:12px;color:#a1978a}body.ui2 .seg span.on{color:#101011}
+  body.ui2 .who i,body.ui2 .tt-h i,body.ui2 .tt-m small,body.ui2 .sd .ty,body.ui2 .pts,body.ui2 .ware i{color:#a99e8e}
+  body.ui2 .tt-f{color:#a1978a}body.ui2 .tt-x{font-size:12px;color:#a1978a}body.ui2 .tt-b{font-size:12px;color:#b3a898}body.ui2 .tt-eq{font-size:11px}
+  body.ui2 .qi{font-size:13px;color:#bcb2a6}body.ui2 .qi small{color:#a1978a}body.ui2 .qi.done{color:#8f867a}
+  body.ui2 .qd .lbl{color:#54391f}
+  body.ui2 #prompt{font-size:calc(13px * var(--big,1));padding:.7em 1.25em .7em .85em}body.ui2 #prompt .keycap{font-size:12px;min-width:20px;height:20px}
+  body.ui2 #mm .zone b{font-size:12px}body.ui2 #mm .zone small{font-size:15px;color:#c3baab}
+  body.ui2 .fl{font-size:16px}body.ui2:not(.touch) #ab .sk .mc{font-size:12px;top:-9px;line-height:14px}body.ui2.touch #ab .sk .mc{font-size:12px;line-height:14px}
+  body.ui2 .sub{font-size:13px;color:#bdb3a3}body.ui2 .tm .btn .lbl{font-size:11px}body.ui2 .ver{font-size:10.5px}body.ui2 .hint{font-size:14px;color:#a89f91}
+  body.ui2 #p-pause .gl{font-size:12px;color:#b0966a}body.ui2:not(.touch) #p-pause{width:320px}body.ui2:not(.touch) #p-pause .btn{font-size:15px;padding:12px 6px}body.ui2:not(.touch) #p-pause .gl{margin-left:6px}body.ui2 .ts .rw{font-size:12px}
+  /* names on the ground: still plain text without a frame (user 12-11), but large and dark-edged enough to read over fire and stone */
+  body.ui2 .loot{font-size:calc(13.5px * var(--big,1));line-height:1.18;letter-spacing:.01em;opacity:1;font-weight:700;filter:brightness(1.3);text-shadow:0 0 1px #000,0 0 2px #000,0 0 3px #000,0 0 4px #000,0 1px 3px #000,0 0 9px #000,0 0 14px rgba(0,0,0,.8)}
+  
+  body.ui2 .eb .nm{font-size:calc(11px * var(--big,1))}body.ui2 .eb{width:calc(58px * var(--big,1));margin-left:calc(-29px * var(--big,1))}body.ui2 .eb .br{height:calc(4px * var(--big,1))}
+  /* keyboard: the lit choice */
+  body.ui2 .btn:focus{outline:none}body.ui2 .btn:focus-visible,body.ui2 .btn.kf{outline:1px solid var(--gd);outline-offset:2px;color:#fff3dc;filter:brightness(1.18)}
+  body.ui2 #p-dead .btn .keycap{margin-left:10px;vertical-align:1px}
+  /* low life with a potion left: the potion's frame breathes */
+  body.ui2 #ab .pslot.urge .ic{animation:urge .8s ease-in-out infinite alternate}@keyframes urge{to{filter:drop-shadow(0 0 7px rgba(224,70,40,.95)) brightness(1.3)}}
+  body.ui2:not(.touch).modal #toast{top:1.5%}
+  /* the merchant's buy-back row */
+  .bb{margin-top:14px;padding-top:10px;border-top:1px solid rgba(110,92,64,.35)}.bb .g2{display:flex;gap:4px;margin-top:8px;min-height:38px}.bb .cell{flex:none}.bb .no{font-size:15px;font-style:italic;color:#8f867a}
+  /* windows above 1080p */
+  body.ui2:not(.touch) #boss,body.ui2:not(.touch) #cine .b,body.ui2:not(.touch) #cine .a{zoom:var(--big,1)}
+  body.ui2:not(.touch) .tm,body.ui2:not(.touch) .hint,body.ui2:not(.touch) .sub,body.ui2:not(.touch) .ver,body.ui2:not(.touch) #gal,body.ui2:not(.touch) .ts,body.ui2:not(.touch) #banner{zoom:var(--big,1)}
+  body.ui2:not(.touch) .logo img{width:clamp(300px,52vw,calc(800px * var(--big,1)))}
+  body.ui2:not(.touch) #tip,body.ui2:not(.touch) #tip2{transform:scale(var(--big,1));transform-origin:0 0}
+  /* phones */
+  body.ui2.touch #mic .mb.down{transform:scale(.92);filter:brightness(1.45)}body.ui2.touch .btn.down{filter:brightness(1.4)}body.ui2.touch .ht.down,body.ui2.touch .tab.down,body.ui2.touch .st.down{color:#fff3dc}
+  body.ui2.touch #mm{display:block;left:calc(max(14px,env(safe-area-inset-left)) + 60px * var(--ui));right:auto;top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui));width:auto;transform:none}
+  body.ui2.touch #mm .zone{display:block;border:0;padding:0;text-align:left}body.ui2.touch #mm .zone b{display:none}body.ui2.touch #mm .zone small{font-size:13px;font-style:normal;font-weight:600;white-space:nowrap}
+  body.ui2.touch #buffs{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 22px)}
+  body.ui2.touch .panel.center,body.ui2.touch #p-inv,body.ui2.touch #p-char{left:calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);top:calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2)}
+  body.ui2.touch #isheet{padding-bottom:12px}
+  body.ui2.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+  body.ui2.touch #p-pause .btn.rs{grid-column:1/3;grid-row:1;align-self:auto;text-align:center}body.ui2.touch #p-pause .grp.adv{grid-column:1;grid-row:2}body.ui2.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
+  body.ui2.touch .xp{height:4px}
+  @media (orientation:landscape){
+    body.ui2.touch #toast{top:46px}body.ui2.touch .ts{padding:6px 44px 6px}body.ui2.touch .ts h3{font-size:18px}body.ui2.touch .ts p{font-size:14px;margin-top:1px}body.ui2.touch .ts .rw{font-size:11px;margin-top:3px}
+    body.ui2.touch #p-pause .btn{padding:12px 2px}body.ui2.touch #p-pause .gl{margin-top:8px}
+    body.ui2.touch #p-char{width:640px}body.ui2.touch .stats{display:block;columns:2;column-gap:30px}
+    body.ui2.touch .stats .sg{break-inside:avoid}
+    body.ui2.touch .tm{background:radial-gradient(ellipse at center,rgba(0,0,0,.66),rgba(0,0,0,.42) 55%,transparent 78%)}
+  }
+  @media (orientation:portrait){
+    body.ui2.touch .panel:not(#p-dead){width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right))!important}
+    body.ui2.touch #boss{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 84px)}
+    body.ui2.touch #banner{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 118px)}
+    body.ui2.touch .shop #sgrid{grid-template-columns:repeat(10,32px)}body.ui2.touch #sgrid .cell{width:32px;height:32px}body.ui2.touch .bb{margin-top:8px;padding-top:8px}body.ui2.touch .bb .g2{margin-top:4px}body.ui2.touch .ware i{font-size:14px;letter-spacing:-.02em}
+  }
+  .stats .sg{display:grid;grid-column:1/3;grid-template-columns:1fr auto;gap:2px 12px}
+  body.touch #p-dead .kc,body:not(.ui2) #p-dead .kc{display:none}

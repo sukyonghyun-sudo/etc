@@ -1,4 +1,5 @@
 // ================================================================ HUD
+const UI2 = !Q.has('uiold'); document.body.classList.toggle('ui2', UI2); let BIG = 1;   // 12-24 UI pass (ui.css, last block); ?uiold = as before. BIG: how much windows, menus and labels grow with the screen (1080p: 1.16)
 const ordinal = n => (['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'][n - 1] || n) + ' 번째';
 const NPC_POS = V3(-12.5, 0, -3), NPC_STAND = V3(-11, 0, -3); let NPCCAM = V3(-9.8, 2.7, -3), NPCLOOK = V3(-12.5, 2.35, -3);
 // the Stone King's rune circle + spirit light (permanent, added before shader warm-up)
@@ -77,19 +78,24 @@ function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.b
   const labs = []; for (const L of LOOT) { const [sx, sy, vis0] = toScreen(L.pos, 0.85), vis = vis0 && !onHud(sx, sy); if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} 골드` : L.kind === 'potion' ? '치유 물약' : L.item.name);
       L.lab.style.setProperty('--lc', L.kind === 'item' ? RAR[L.item.rar].c : L.kind === 'gold' ? '#f0d38b' : '#ff8a6a'); L.lab.onpointerdown = ev => { ev.stopPropagation(); ev.preventDefault(); if (L.pos.distanceTo(player.pos) < 1.6) pickLoot(L); else walkTo = L; uiSnd.click(); }; H.wl.appendChild(L.lab); }
     L.lab.style.display = vis && !document.body.classList.contains('cine') ? '' : 'none'; if (vis) labs.push([L, sx, sy]); }
-  labs.sort((a, b) => a[2] - b[2]); const placed = [];
-  for (const [L, sx, sy0] of labs) { const w = L.w || (L.w = L.lab.offsetWidth) || 60, h = 14; let sy = sy0; for (let k = 0; k < 8; k++) { const hit = placed.find(p => Math.abs(p[0] - sx) < (p[2] + w) / 2 && Math.abs(p[1] - sy) < h); if (!hit) break; sy = hit[1] - h; }
+  labs.sort((a, b) => a[2] - b[2]); const placed = [], LH = UI2 ? Math.round(17 * BIG) : 14;
+  for (const [L, sx, sy0] of labs) { const w = L.w || (L.w = L.lab.offsetWidth) || 60, h = LH; let sy = sy0; for (let k = 0; k < 8; k++) { const hit = placed.find(p => Math.abs(p[0] - sx) < (p[2] + w) / 2 && Math.abs(p[1] - sy) < h); if (!hit) break; sy = hit[1] - h; }
     placed.push([sx, sy, w]); L.lab.style.transform = `translate3d(${(sx - w / 2).toFixed(1)}px,${(sy - h).toFixed(1)}px,0)`; } }
 
 // portraits: rendered straight into the main canvas (same lights, fog, tone-mapping), copied out, then the frame is drawn over them
 const portCam = new THREE.PerspectiveCamera(30, 190 / 276, 0.2, 60); let portT = 0;
-function renderPortrait(cv, cw, ch, pos, look, fov) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
+function renderPortrait(cv, cw, ch, pos, look, fov, near = 0.2) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.near = near; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
   const hid = [...enemies.map(e => e.root), ...LOOT.map(l => l.g)].filter(o => o.visible); hid.forEach(o => o.visible = false); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, cw, ch); renderer.setScissor(0, 0, cw, ch); renderer.setScissorTest(true);
   renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
   const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height); }
+// 12-24: the bag's picture of the hero is taken from the first side on which no stone, statue or tree stands between him and the camera (front first)
+let portKey = '', portSide = 0, portSw = 0.5;
+function portPick(f) { const P = player.pos, key = [P.x, P.z, f.x, f.z].map(v => v.toFixed(1)).join(); if (key === portKey) return; portKey = key;
+  const free = a => { const dx = f.x * Math.cos(a) - f.z * Math.sin(a), dz = f.x * Math.sin(a) + f.z * Math.cos(a); return !solids.some(s => { const x = s.x - P.x, z = s.z - P.z, t = Math.min(4.4, x * dx + z * dz); return t > 0.2 && Math.hypot(x - dx * t, z - dz * t) < s.r + 0.45; }); };
+  const C = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.1]; for (const w of [0.5, 0.2]) for (const a of C) if (free(a - w) && free(a) && free(a + w)) { portSide = a; portSw = w; return; } portSide = 0; portSw = 0.5; }
 function uiPreRender() { if (performance.now() - portT < 50) return; let did = false;
-  if (openP.has('inv')) { const f = player.fwd(), a = Math.sin(performance.now() / 2600) * 0.5; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
-    renderPortrait($('#dollc'), 172, 250, player.pos.clone().addScaledVector(d, 4.2).add(V3(0, 1.45, 0)), player.pos.clone().add(V3(0, 1.0, 0)), 30); did = true; }
+  if (openP.has('inv')) { const f = player.fwd(); if (UI2) portPick(f); const a = portSide + Math.sin(performance.now() / 2600) * portSw; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
+    renderPortrait($('#dollc'), 172, 250, player.pos.clone().addScaledVector(d, 4.2).add(V3(0, 1.45, 0)), player.pos.clone().add(V3(0, 1.0, 0)), 30, UI2 ? 2.7 : 0.2); did = true; }   // 12-24: a tomb between this camera and the hero hid him in the bag; nothing nearer than 1.5 m in front of him is drawn
   if (openP.has('dlg')) { const t = performance.now() / 3000; renderPortrait($('#dlgc'), 120, 120, V3(NPCCAM.x + Math.sin(t) * 0.12, NPCCAM.y, NPCCAM.z + Math.cos(t) * 0.3), NPCLOOK, 28); did = true; }
   if (did) portT = performance.now(); }
 
@@ -119,7 +125,7 @@ function uiFrame(dt, paused) { rimTick(); if (started && performance.now() - hbT
     const c = skillCost(k); o.mc.textContent = c; o.s.classList.toggle('nomana', Pl.mana < c); if (o.was > 0 && cd <= 0) { o.s.classList.remove('ready'); void o.s.offsetWidth; o.s.classList.add('ready'); } o.was = cd; }
   { const r = Pl.rolls ?? ROLL_N, f = Pl.rolls < ROLL_N ? 1 - Pl.rollCd / ROLL_CD : 1; dashPips.forEach((e, i) => e.style.setProperty('--f', (i < r ? 100 : i === r ? f * 100 : 0).toFixed(0) + '%'));
     dashCd.style.setProperty('--p', (r <= 0 ? (1 - f) * 100 : 0).toFixed(1) + '%'); dashEl.classList.toggle('cool', r <= 0); if (dashEl._r === 0 && r > 0) { dashEl.classList.remove('ready'); void dashEl.offsetWidth; dashEl.classList.add('ready'); } dashEl._r = r; }
-  H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
+  H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); if (UI2) H.pot.classList.toggle('urge', hf < 0.35 && PS.potions > 0 && potCd <= 0 && Pl.st !== 'dead'); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
   H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); for (const e of $$('.htabs .hpt')) e.textContent = PS.pts > 0 ? PS.pts : ''; 
   if (uiDirty.buffs) { uiDirty.buffs = false; renderBuffs(); } for (const b of BUFFS) if (b.el) { b.el.querySelector('i').style.setProperty('--p', ((1 - b.t / b.dur) * 100).toFixed(1) + '%'); b.el.querySelector('b').textContent = b.t >= 10 ? Math.ceil(b.t) + 's' : b.t.toFixed(1); }
   if (uiDirty.quests) { uiDirty.quests = false; renderTracker(); if (openP.has('quest')) renderQuestLog(); }
@@ -135,11 +141,11 @@ function uiFrame(dt, paused) { rimTick(); if (started && performance.now() - hbT
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }
 }
-function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2); let u = base * SETTINGS.uiScale;
+function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, innerHeight / 480), 0.62, 1.1) : clamp(Math.min(innerWidth / 1280, innerHeight / 760), 0.62, 1.2) * (UI2 ? Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)) : 1); BIG = UI2 && !IS_TOUCH ? Math.max(1, Math.min(innerWidth / 1650, innerHeight / 930)) : 1; let u = base * SETTINGS.uiScale;
   // 12-12: on a desktop the bottom row is three groups scaled from their own anchors: life and mana from the left, the action bar from the middle,
   // the menu buttons from the right. A large interface size on a small window pushed them into each other (at 120 % on 1280x720 the life numbers ran
   // 43 px under the attack button). The size is kept as chosen unless that happens; then it is cut just enough to leave a 12 px gap.
   if (!IS_TOUCH) { const v = $('#vit'), a = $('#ab'), m = $('#mic'); if (v && a && m && a.offsetWidth) { const W = innerWidth, g = 12, L = 22, R = 20;
     u = Math.min(u, (W / 2 - L - g) / (v.offsetWidth + a.offsetWidth / 2), (W / 2 - R - g) / (a.offsetWidth / 2 + m.offsetWidth)); } }
-  document.documentElement.style.setProperty('--ui', u.toFixed(3)); }
+  document.documentElement.style.setProperty('--ui', u.toFixed(3)); document.documentElement.style.setProperty('--big', BIG.toFixed(3)); for (const L of LOOT) L.w = 0; }
 addEventListener('resize', uiResize); uiResize();

@@ -713,7 +713,7 @@ function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; els
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
 function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
-function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'); return true; }
+function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'), newDot(); return true; }
 function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feedGold(L.amt); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }
   else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }

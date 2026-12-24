@@ -16,18 +16,24 @@ function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector(
   const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
   // a phone held upright gets full-width panels that scroll instead of a whole panel shrunk to fit the height (12-11: text was unreadably small)
   const port = IS_TOUCH && innerHeight > innerWidth;
-  let fit = Math.min(1, port ? 1 : ui, port ? 1 : (innerHeight - 20) / h, (innerWidth - 12) / w);
+  const [sw, sh] = safeWH(); let fit = Math.min(IS_TOUCH ? 1 : BIG, port ? 1 : ui, port ? (UI2 ? Math.max(0.9, (innerHeight - 8 - sh) / h) : 1) : (innerHeight - 20 - sh) / h, (innerWidth - 12 - sw) / w);
   // 12-12: on a desktop the bag sits on the right, over the menu buttons; on a short window (720 high) it covered them, the one that closes it too.
   // It now fits between the top of the window and the top of those buttons, centred in that space (scaled about its own vertical centre).
   if (P.id === 'p-inv' && !IS_TOUCH) { const m = $('#mic').getBoundingClientRect(), top = 10, bot = m.top - 10; if (bot - top > 200) { fit = Math.min(fit, (bot - top) / h); P.style.top = ((top + bot) / 2).toFixed(1) + 'px'; } else P.style.top = ''; }
   P.style.setProperty('--fit', Math.max(0.55, fit).toFixed(3)); }
-addEventListener('resize', () => { for (const n of openP) fitPanel(PNL[n]); });
+addEventListener('resize', () => { for (const n of openP) { if (UI2 && n === 'skill') { $('#tree').innerHTML = ''; renderSkills(); } fitPanel(PNL[n]); } });   // 12-24: the skill tree is laid out in pixels; turned upright its fourth column stood off the screen
+// the parts of the screen a notch or a rounded corner takes (left, right, top, bottom)
+const safeEl = mkEl('div', ''); safeEl.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(safeEl);
+const safeWH = () => { if (!IS_TOUCH || !UI2) return [0, 0]; const c = getComputedStyle(safeEl), f = k => parseFloat(c[k]) || 0; return [f('paddingLeft') + f('paddingRight'), f('paddingTop') + f('paddingBottom')]; };
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }
-  openP.add(n); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; clearTimeout(coverT); coverT = setTimeout(updCover, 380); }
+  openP.add(n); if (n === 'dead') deadAt = performance.now(); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; clearTimeout(coverT); coverT = setTimeout(updCover, 380); }
 function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0); clearTimeout(coverT); uiCover = false; if (openP.size) coverT = setTimeout(updCover, 380);
-  if (n === 'inv') { INV.forEach(it => it && (it.isNew = false)); $('.mb.inv').classList.remove('on'); }
+  if (n === 'inv') { INV.forEach(it => it && (it.isNew = false)); $('.mb.inv').classList.remove('on'); newDot(); }
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
+// phones: a menu button answers the finger at once (:active comes too late or not at all on a quick tap)
+if (IS_TOUCH && UI2) { let hd = null; const off = () => { hd?.classList.remove('down'); hd = null; }; addEventListener('pointerdown', e => { off(); hd = e.target.closest?.('.mb,.btn,.ht,.tab,.st') || null; hd?.classList.add('down'); }, true); addEventListener('pointerup', () => setTimeout(off, 90), true); addEventListener('pointercancel', off, true); }
+const newDot = () => { const d = document.querySelector('.mb.inv .dot'); if (d && UI2) d.textContent = INV.filter(it => it && it.isNew).length || ''; };   // how many new things are in the bag (it was an empty red square)
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
 $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanel(b.closest('.panel').id.slice(2)); }));
 // Tabs across the hero's screens (12-12, menu stage 2; ARPGs such as Diablo IV move between character, bag, skills, quests and map in one strip): the
@@ -70,13 +76,13 @@ function skillTip(k) { const S = SK[k]; if (!S) return ''; const N = S.node, r =
   if (k === 'pot') h += `<div class="tt-m" style="font-size:15px">${PS.potions}<small>보유 (최대 9)</small></div>`;
   h += `<div class="tt-f" style="font-style:normal;color:#ddd0b5;font-size:16px;padding-top:8px">${S.d()}</div>`; if (S.dmg) h += `<div class="tt-x" style="color:#cdb68a">${S.dmg()}</div>`;
   h += `<div class="tt-x">키: ${S.key}${N ? (IS_TOUCH ? ' · 스킬 창에서 랭크 올리기' : ' · 스킬 창(K)에서 랭크 올리기') : ''}</div>`; return h; }
-function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classList.add('on'); const w = el.offsetWidth, h = el.offsetHeight;
+function placeTip(el, r, side = 'auto') { el.style.left = '-9999px'; el.classList.add('on'); const K = IS_TOUCH ? 1 : BIG, w = el.offsetWidth * K, h = el.offsetHeight * K;
   if (side === 'top') { const x = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8), y = clamp(r.top - h - 14, 8, innerHeight - h - 8); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y, w]; }
   let x = side === 'right' || (side === 'auto' && r.left - w - 14 < 8) ? r.right + 14 : r.left - w - 14; x = clamp(x, 8, innerWidth - w - 8);
   const y = clamp(r.top + r.height / 2 - h / 2, 8, innerHeight - h - 8); el.style.left = x + 'px'; el.style.top = y + 'px'; return [x, y, w]; }
 function showItemTip(it, anchor, o = {}) { tipEl.innerHTML = itemTip(it, o); const r = anchor.getBoundingClientRect(); const [x, y, w] = placeTip(tipEl, r);
   const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base; const cur = o.compare && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
-  if (cur) { tip2El.innerHTML = itemTip(cur, { equipped: true }); tip2El.classList.add('on'); const w2 = tip2El.offsetWidth, h2 = tip2El.offsetHeight; let x2 = x < r.left ? x - w2 - 10 : x + w + 10; if (x2 < 8 || x2 + w2 > innerWidth - 8) x2 = x < r.left ? x + w + 10 : x - w2 - 10; tip2El.style.left = clamp(x2, 8, innerWidth - w2 - 8) + 'px'; tip2El.style.top = clamp(y, 8, innerHeight - h2 - 8) + 'px'; } else tip2El.classList.remove('on'); }
+  if (cur) { tip2El.innerHTML = itemTip(cur, { equipped: true }); tip2El.classList.add('on'); const K = IS_TOUCH ? 1 : BIG, w2 = tip2El.offsetWidth * K, h2 = tip2El.offsetHeight * K; let x2 = x < r.left ? x - w2 - 10 : x + w + 10; if (x2 < 8 || x2 + w2 > innerWidth - 8) x2 = UI2 ? (x < r.left ? r.right + 14 : r.left - w2 - 14) : x < r.left ? x + w + 10 : x - w2 - 10;   /* no room beside the first card: the other side of the item, not on top of it */ tip2El.style.left = clamp(x2, 8, innerWidth - w2 - 8) + 'px'; tip2El.style.top = clamp(y, 8, innerHeight - h2 - 8) + 'px'; } else tip2El.classList.remove('on'); }
 function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on'); tipPinned = false; closeSheet(); }
 // Phones: a tapped item opens one card at the bottom (landscape: at the right edge) with its buttons, instead of two floating cards over the bag that
 // stayed until another tap (user 12-11 20:18, iPhone screenshot: "how do I close this"). The card shows the item, what changes if it is worn and which item
@@ -153,19 +159,19 @@ addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = n
   if (!tgt?.closest('.panel') && started) discardCell(from, d.it); });
 
 // ---------------- character sheet
-function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</span><span class="v${up ? ' up' : ''}">${v}</span>`; const sh = n => `<div class="sh lbl">${n}</div>`;
-  $('#cwho').textContent = `레벨 ${PS.level} 대검 성전기사`;
-  $('#cstats').innerHTML = sh('공격') + row('평균 공격 피해', fmt(avgStrike())) + row('무기 공격력', fmt(o.power)) + row('추가 피해', '+' + o.dmgPct + '%') + row('공격 속도', (aspdNow() * 100).toFixed(0) + '%', hasBuff('lust')) + row('치명타 확률', o.crit.toFixed(1) + '%') + row('치명타 피해', '+' + o.critDmg + '%') + row('재사용 대기시간 감소', o.cdr + '%')
+function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</span><span class="v${up ? ' up' : ''}">${v}</span>`; const sh = n => (UI2 ? '</div><div class="sg">' : '') + `<div class="sh lbl">${n}</div>`;
+  $('#cwho').textContent = UI2 ? `레벨 ${PS.level} 성전기사 · ${WC_NAME[WPN.kind]}` : `레벨 ${PS.level} 대검 성전기사`;
+  $('#cstats').innerHTML = (UI2 ? '<div>' : '') + sh('공격') + row('평균 공격 피해', fmt(avgStrike())) + row('무기 공격력', fmt(o.power)) + row('추가 피해', '+' + o.dmgPct + '%') + row('공격 속도', (aspdNow() * 100).toFixed(0) + '%', hasBuff('lust')) + row('치명타 확률', o.crit.toFixed(1) + '%') + row('치명타 피해', '+' + o.critDmg + '%') + row('재사용 대기시간 감소', o.cdr + '%')
     + sh('방어') + row('체력', `${fmt(player.hp)} / ${fmt(o.maxHp)}`) + row('방어력', fmt(o.armor)) + row('피해 감소', (o.dr * 100).toFixed(1) + '%') + row('초당 체력 회복', o.regen.toFixed(1)) + row('적중 시 체력 회복', fmt(o.lifeHit))
     + sh('자원') + row('마나', `${fmt(player.mana)} / ${fmt(o.maxMana)}`) + row('초당 마나 회복', o.manaRegen.toFixed(1)) + row('적중 시 마나 회복', o.manaHit.toFixed(1)) + row('이동 속도', (moveMul() * 100).toFixed(0) + '%')
-    + sh('기록') + row('경험치', `${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))}`) + row('처치한 적', fmt(PS.kills)) + row('최고 웨이브', PS.bestWave) + row('골드', `<span class="coin"></span>${fmt(PS.gold)}`) + row('플레이 시간', `${Math.floor(PS.time / 60)}분 ${Math.floor(PS.time % 60)}초`) + row('사망 횟수', PS.deaths); }
+    + sh('기록') + row('경험치', `${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))}`) + row('처치한 적', fmt(PS.kills)) + row('최고 웨이브', PS.bestWave) + row('골드', `<span class="coin"></span>${fmt(PS.gold)}`) + row('플레이 시간', `${Math.floor(PS.time / 60)}분 ${Math.floor(PS.time % 60)}초`) + row('사망 횟수', PS.deaths) + (UI2 ? '</div>' : ''); }
 
 // ---------------- skill tree
 let selNode = 's1';
 function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, colX = c => (c + 0.5) / 4 * W, rowY = r => 80 + r * 140; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts ? `· ${PS.pts}포인트` : '';
   let svg = `<svg viewBox="0 0 ${W} 430">`; for (const N of TREE) { if (!N.row) continue; const P = TREE.find(o => o.col === N.col && o.row === N.row - 1), st = nodeState(N), lit = st.parOk && st.lvlOk;
     svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + 34}" x2="${colX(N.col)}" y2="${rowY(N.row) - 34}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
-  for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - 58}" fill="${PS.level >= L ? '#a8916a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="10" letter-spacing="2">레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - 50}" x2="${W - 8}" y2="${rowY(r) - 50}" stroke="rgba(160,120,70,.16)"/>`;
+  for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - 58}" fill="${PS.level >= L ? '#a8916a' : UI2 ? '#b0966a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="${UI2 ? 12 : 10}" letter-spacing="${UI2 ? 1 : 2}"${UI2 ? ' font-weight="700" stroke="#14120e" stroke-width="5" paint-order="stroke"' : ''}>레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - 50}" x2="${W - 8}" y2="${rowY(r) - 50}" stroke="rgba(160,120,70,.16)"/>`;
   svg += '</svg>'; tree.innerHTML = svg + TREE_COLS.map((n, c) => `<div class="lbl" style="position:absolute;top:2px;left:${colX(c)}px;transform:translateX(-50%);color:#cdb68a">${n}</div>`).join('');
   for (const N of TREE) { const st = nodeState(N), icon = N.act ? SK[N.act].icon : N.icon; const d = mkEl('div', `node${N.act ? '' : ' pas'}${selNode === N.id ? ' sel' : ''}${!st.lvlOk || !st.parOk ? ' lock' : ''}${st.can ? ' can' : ''}`, `<div class="nf" style="background-image:url(${treeIcon(icon)})"></div><div class="rk">${st.r}/${N.max}</div><i class="pl"></i>`);
     d.style.left = colX(N.col) + 'px'; d.style.top = rowY(N.row) + 'px'; d.onclick = e => { if (e.target.classList.contains('pl')) { learn(N.id); } selNode = N.id; renderSkills(); }; tree.appendChild(d); }
@@ -260,22 +266,28 @@ function buy(w, row) { if (PS.gold < w.price) { uiSnd.deny(); say(DLG.poor); row
   if (w.id === 'pot') { if (PS.potions >= 9) { feed('물약을 더 들 수 없습니다', '#ff8a6a'); uiSnd.deny(); return; } PS.gold -= w.price; PS.potions++; uiSnd.gold(); feed('치유 물약 구매', '#ff8a6a'); }
   else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
   renderShop(); save(); }
-function sellAt(i) { const it = INV[i]; if (!it) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
+// 12-24: one stray click sold a magic item for good. What was sold can be bought back for the same gold until the hero leaves for the title (the last eight things).
+const SOLD = []; const soldPut = it => { if (!UI2) return; SOLD.unshift({ it, g: sellValue(it) }); if (SOLD.length > 8) SOLD.pop(); };
+function buyBack(k) { const o = SOLD[k]; if (!o) return; if (PS.gold < o.g) { uiSnd.deny(); feed('골드가 모자랍니다', '#ff8a6a'); return; } if (!INV.includes(null)) { uiSnd.deny(); feed('가방이 가득 찼습니다', '#ff5b4d'); return; }
+  SOLD.splice(k, 1); PS.gold -= o.g; addToInv(o.it); o.it.isNew = false; uiSnd.gold(); hideTip(); feed(`되삼: ${o.it.name} (골드 −${fmt(o.g)})`, '#f0d38b'); renderShop(); save(); }
+function renderBack(W) { if (!UI2) return; const d = mkEl('div', 'bb', `<div class="lbl">되사기 — 판 값 그대로</div><div class="g2">${SOLD.length ? '' : '<span class="no">방금 판 물건이 여기에 놓입니다.</span>'}</div>`), g = d.lastChild;
+  SOLD.forEach((o, k) => { const c = mkEl('div', 'cell', '<div class="it"></div>'); setCell(c, o.it); c.onclick = () => buyBack(k); c.onpointerover = () => { if (!IS_TOUCH) showItemTip(o.it, c, { compare: true, buy: true, price: o.g, hint: '클릭: 되사기' }); }; c.onpointerout = () => { if (!IS_TOUCH) hideTip(); }; g.appendChild(c); }); W.appendChild(d); }
+function sellAt(i) { const it = INV[i]; if (!it) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); soldPut(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
   if (it.rar >= 2) confirmBox('아이템 판매', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 <span class="coin"></span>${fmt(sellValue(it))} 골드에 판매할까요?`, go, '판매'); else go(); }
 const sgrid = $('#sgrid'); const scells = []; for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"></div>'); c.dataset.i = i; sgrid.appendChild(c); scells.push(c); }
 sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; if (IS_TOUCH) { if (INV[+c.dataset.i]) openSheet(c, true); } else sellAt(+c.dataset.i); });   // phones: the card first, then its sell button
 sgrid.addEventListener('pointerover', e => { if (IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
 sgrid.addEventListener('pointerout', () => { if (!IS_TOUCH) hideTip(); });
-$('#sjunk').onclick = () => { let g = 0, n = 0; INV.forEach((it, i) => { if (it && it.rar === 0) { g += sellValue(it); n++; INV[i] = null; } }); if (!n) { feed('판매할 일반 아이템이 없습니다', '#a48e68'); return; } PS.gold += g; uiSnd.gold(); feed(`일반 아이템 ${n}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); renderShop(); save(); };
+$('#sjunk').onclick = () => { let g = 0, n = 0; INV.forEach((it, i) => { if (it && it.rar === 0) { g += sellValue(it); n++; soldPut(it); INV[i] = null; } }); if (!n) { feed('판매할 일반 아이템이 없습니다', '#a48e68'); return; } PS.gold += g; uiSnd.gold(); feed(`일반 아이템 ${n}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); renderShop(); save(); };
 function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it, i) => setCell(scells[i], it)); const W = $('#wares'); W.innerHTML = '';
-  for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } }
+  for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } renderBack(W); }
 
 // ---------------- death
 $('#drev').onclick = () => revive(); $('#dquit').onclick = () => toTitle();
 // Back to the title in place (user 12-11: declining to continue after a death loaded the whole game again). The game is saved, the field is cleared
 // (enemies, orbs, loot), the hero stands up where the title shows him, and the title's Continue / New Vigil start from the save as on a fresh load.
 let bootPos = null, bootRy = 0;
-function toTitle() { save(); try { sessionStorage.removeItem('av_play'); } catch (er) { } for (const n of [...openP]) closePanel(n, true); const Pl = player;
+function toTitle() { save(); SOLD.length = 0; try { sessionStorage.removeItem('av_play'); } catch (er) { } for (const n of [...openP]) closePanel(n, true); const Pl = player;
   for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
   for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
   Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
@@ -286,10 +298,17 @@ function toTitle() { save(); try { sessionStorage.removeItem('av_play'); } catch
 const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
 
 // ---------------- keyboard
-addEventListener('keydown', e => { const k = keyOf(e); if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
+// 12-24: the menus answer the keyboard. Arrow keys move over the buttons of the top panel (or the title), Enter presses the lit one; after a fall Enter stands him up.
+function menuBtns() { const top = [...openP].pop(); const R = top ? PNL[top] : titleOn && !GAL.on ? $('#title') : null; return R ? [...R.querySelectorAll('.btn')].filter(b => !b.disabled && b.offsetWidth > 0) : []; }
+let deadAt = 0;
+function menuKeys(e, k) { if (!UI2 || IS_TOUCH || e.target.matches?.('input')) return false; const dead = openP.has('dead'), d = { arrowdown: 1, arrowright: 1, arrowup: -1, arrowleft: -1 }[k];
+  if (d) { const B = menuBtns(); if (!B.length) return false; const i = B.indexOf(document.activeElement); B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length].focus(); uiSnd.hover(); e.preventDefault(); return true; }
+  if (dead && k === 'enter' && !e.repeat && performance.now() - deadAt > 500) { if (document.activeElement !== $('#dquit')) { e.preventDefault(); revive(); } return true; }
+  return false; }
+addEventListener('keydown', e => { const k = keyOf(e); if (!AUTO && menuKeys(e, k)) return; if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
   if (openP.has('dead')) return;
   if (openP.has('dlg') && /^[1-5]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
-  if (openP.has('conf') && k === 'enter') { $('#cfy').click(); return; }
+  if (openP.has('conf') && k === 'enter') { if (document.activeElement !== $('#cfn') && document.activeElement !== $('#cfy')) $('#cfy').click(); return; }
   if (k === 'escape') { if (drag) { drag.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no'); drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
   if (k === 'v') { toggleView(); return; }   // close view / high view
   if (openP.has('conf')) return;   // nothing opens underneath a question that is waiting for an answer
