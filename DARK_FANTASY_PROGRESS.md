@@ -1273,3 +1273,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 07:56 스킬 중 다리 (K53·K57)
 - `tpl.html` whirlPose·flowPose, R87. 보고서 33절.
+
+### 12-25 08:49 전체 점검 1차 (K58~K60)
+- 칼 궤적 곡선, 첫 스킬 궤적, 아지랑이. R88, R89. 보고서 34절.

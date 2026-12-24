@@ -2963,6 +2963,10 @@ function bladePts(tw, bw) { const r = player.rig, sw = r && r.sword; if (!sw) re
    that it was taken for a blade doubling back and thinned to nothing. SLASH2: only a real reversal thins it, the greatsword and the mace get the wide crescent of the dual blades from near the guard
    to the tip, the marks on a body and the blood are larger, and a blade that runs along the floor throws sparks. ?fxold: as before */
 const SLASH2 = !Q.has('fxold');
+/* 12-25 (whole-game look-over): the ribbon was a row of flat sides, plain to see at 60 frames a second and worse at 30: the samples between two frames were laid on the shortest arc between them, one pair at a
+   time, so the outline had a corner at every frame. RIBBON: only the real frames are kept, and one curve runs through all of them (the hand and the blade's direction each, bending the same way on both
+   sides of a frame). Colour, width and life are as they were. ?ribbonold: as before */
+const RIBBON = !Q.has('ribbonold');
 const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => { if (m.isSkinnedMesh && /greatsword/i.test(m.name + (m.material.name || ''))) sm = m; }); if (!sm) return null;
   // track two real vertices of the skinned blade (tip + lower blade) exactly as they are rendered
   player.root.updateMatrixWorld(true); sm.skeleton.update(); const P = sm.geometry.attributes.position, v = V3(), loc = [];
@@ -3004,29 +3008,46 @@ const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => {
   // and fades by its own age. So the trail eases in with the swing, is never cut off when the swing's window ends (what is already drawn simply burns out over LIFE seconds), and has no straight end.
   // Its clock all but stops while the blade is held in a target, so the ribbon stays with the blow. A fast swing turns the blade a long way between two frames: the samples in between are
   // filled in along the arc (the blade turns about the hand), then a Catmull-Rom curve is drawn through all of them, so the ribbon is round and not a row of flat panels.
-  const o = { on: 0, target: 0, clock: 0, wide: 0, tip: V3(), base: V3(), col: mat.uniforms.col.value, mat, mesh,
+  const fT = new Float32Array(M * 3), fB = new Float32Array(M * 3), fA = new Float32Array(M), fW = new Float32Array(M), _k = [0, 0, 0], _m1 = [0, 0, 0, 0, 0, 0], _m2 = [0, 0, 0, 0, 0, 0], _pt = [[], [], [], []];
+  // the ribbon's fine points through the real frames (hist: 0 = newest; [base, tip, strength, time, where the tip came from, filled-in count, cut off from the older one]); returns how many
+  function ribCurve(T, LIFE) { const n = hist.length, sub = clamp(Math.floor((M - 1) / (n - 1)), 2, 16); let w = 0;
+    const load = (q, h) => { const b = h[0], t = h[1], x = t.x - b.x, y = t.y - b.y, z = t.z - b.z, L = Math.hypot(x, y, z) || 1; q[0] = b.x; q[1] = b.y; q[2] = b.z; q[3] = x / L; q[4] = y / L; q[5] = z / L; q[6] = L; };
+    const emit = (q, L, h, h1, t) => { const l = Math.hypot(q[3], q[4], q[5]) || 1, j = w * 3; for (let c = 0; c < 3; c++) { fB[j + c] = q[c]; fT[j + c] = q[c] + q[3 + c] / l * L; } fA[w] = clamp((T - (h[3] * (1 - t) + h1[3] * t)) / LIFE, 0, 1); fW[w] = h[2] * (1 - t) + h1[2] * t; w++; };
+    const Z = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < n - 1; i++) { const h1 = hist[i], h2 = hist[i + 1], h0 = i > 0 && !hist[i - 1][6] ? hist[i - 1] : null, h3 = i + 2 < n && !h2[6] ? hist[i + 2] : null, [A, B, C, D] = _pt; load(B, h1); load(C, h2); if (h0) load(A, h0); if (h3) load(D, h3);
+      _k[1] = Math.sqrt(Math.max(h1[1].distanceTo(h2[1]), 1e-4)); _k[0] = h0 ? Math.sqrt(Math.max(h0[1].distanceTo(h1[1]), 1e-4)) : 0; _k[2] = h3 ? Math.sqrt(Math.max(h2[1].distanceTo(h3[1]), 1e-4)) : 0; const [a, b, c] = _k;
+      for (let q = 0; q < 6; q++) { const v = C[q] - B[q]; let m1 = h0 ? b * ((B[q] - A[q]) / a - (C[q] - A[q]) / (a + b)) + v : null, m2 = h3 ? b * ((D[q] - C[q]) / c - (D[q] - B[q]) / (b + c)) + v : null; if (m1 === null) m1 = m2 === null ? v : 2 * v - m2; if (m2 === null) m2 = 2 * v - m1; _m1[q] = m1; _m2[q] = m2; }
+      for (let s = 0; s < sub; s++) { const t = s / sub, t2 = t * t, t3 = t2 * t, e0 = 2 * t3 - 3 * t2 + 1, e1 = t3 - 2 * t2 + t, e2 = 3 * t2 - 2 * t3, e3 = t3 - t2; for (let q = 0; q < 6; q++) Z[q] = e0 * B[q] + e1 * _m1[q] + e2 * C[q] + e3 * _m2[q]; emit(Z, B[6] + (C[6] - B[6]) * t, h1, h2, t); } }
+    load(_pt[0], hist[n - 1]); emit(_pt[0], _pt[0][6], hist[n - 1], hist[n - 1], 0); return w; }
+  const o = { on: 0, target: 0, clock: 0, wide: RIBBON && SLASH2 ? 1 : 0, tip: V3(), base: V3(), col: mat.uniforms.col.value, mat, mesh,
     src: null, tipWorld() { if (this.src) { this.src(this.tip, this.base); return this.tip; } refresh(); if (!hist.length) pickTip(); return vw(tipI, this.tip); },
     update(dt) { const held = player.st === 'atk' && player.hold > 0; this.clock += dt * (held ? 0.08 : 1); const T = this.clock, wide = this.wide > 0 && (WPN.kind === 'dual' || SLASH2), LIFE = wide ? (WPN.kind === 'dual' ? 0.32 : 0.36) : LIFE0; mat.uniforms.wd.value = wide ? 1 : 0; this.on += (this.target - this.on) * Math.min(1, dt * (this.target > this.on ? (SLASH2 ? 45 : 22) : SLASH2 ? 60 : 14));
       while (hist.length && T - hist[hist.length - 1][3] > LIFE) hist.pop();
       if (this.target <= 0 && this.on <= 0.02 && !hist.some(h => h[2] > 0.01)) { mesh.visible = false; hist.length = 0; this.on = 0; return; }
       if (dt < 1e-6) return; let tw, bw; if (this.src) { tw = V3(); bw = V3(); this.src(tw, bw); } else { refresh(); if (!hist.length) pickTip(); tw = vw(tipI, V3()); bw = vw(wide ? baseW[tipI] : baseI, V3()); } this.tip.copy(tw); this.base.copy(bw); if (TRAIL_K && WPN.kind === 'scythe') bladePts(tw, bw);
-      if (!hist.length) hist.unshift([bw, tw, 0, T]); else { const h0 = hist[0], jump = tw.distanceTo(h0[1]);
-        if (jump > 3.6) { h0[2] = 0; hist.unshift([bw, tw, 0, T]); }   /* the blade jumped (teleport): that one stretch is left undrawn, the rest burns out as usual */
+      if (!hist.length) hist.unshift([bw, tw, 0, T, tw, 0, false]); else { const h0 = hist[0], jump = tw.distanceTo(h0[1]);
+        if (jump > 3.6) { h0[2] = 0; hist.unshift([bw, tw, 0, T, tw, 0, true]); }   /* the blade jumped (teleport): that one stretch is left undrawn, the rest burns out as usual */
         else if (jump < 0.02 && T - h0[3] < 0.04 && hist.length > 1) { h0[0] = bw; h0[1] = tw; h0[2] = Math.max(h0[2] * (held ? 1 : 0.9), 0); }   /* the blade is still: no pile of samples on one spot */
-        else { let wg = this.on * sm2(3, 12, jump / Math.max(dt, 1e-3)); if (hist.length > 1) { _d0.copy(h0[1]).sub(hist[1][1]); _d1.copy(tw).sub(h0[1]); const q = _d0.length() * _d1.length(); if (q > 1e-5) { const an = Math.acos(clamp(_d0.dot(_d1) / q, -1, 1)), c = 1 - (SLASH2 && jump > 0.3 ? sm2(1.6, 2.6, an) : sm2(0.9, 1.9, an / Math.max(jump, 0.05))); wg *= c; h0[2] *= c; if (c < 0.5) hist[1][2] *= 0.5 + c; } }   /* where the tip turns tighter than any real cut (it doubles back at the end of a swing, or a wind-up turns into the cut) the ribbon thins to nothing instead of folding into a hook */
+        else { let wg = this.on * sm2(3, 12, jump / Math.max(dt, 1e-3)); if (hist.length > 1) { _d0.copy(h0[1]).sub(RIBBON ? h0[4] : hist[1][1]); _d1.copy(tw).sub(h0[1]); const q = _d0.length() * _d1.length(); if (q > 1e-5) { const an = Math.acos(clamp(_d0.dot(_d1) / q, -1, 1)), c = 1 - (SLASH2 && jump > 0.3 ? sm2(1.6, 2.6, an) : sm2(0.9, 1.9, an / Math.max(jump, 0.05))); wg *= c; h0[2] *= c; if (c < 0.5 && !(RIBBON && h0[5])) hist[1][2] *= 0.5 + c; } }   /* where the tip turns tighter than any real cut (it doubles back at the end of a swing, or a wind-up turns into the cut) the ribbon thins to nothing instead of folding into a hook */
           const l0 = _d0.copy(h0[1]).sub(h0[0]).length(), l1 = _d1.copy(tw).sub(bw).length(); _d0.normalize(); _d1.normalize(); const ang = _d0.angleTo(_d1), k = wide && !SLASH2 ? 0 : Math.min(wide ? 3 : 5, Math.floor(ang / 0.22));
-          if (k > 0) { _dq.setFromUnitVectors(_d0, _d1); const b0 = h0[0], w0 = h0[2], t0 = h0[3]; for (let j = 1; j <= k; j++) { const f = j / (k + 1), b = b0.clone().lerp(bw, f), d = _d0.clone().applyQuaternion(_dq0.identity().slerp(_dq, f)).multiplyScalar(l0 + (l1 - l0) * f); hist.unshift([b, b.clone().add(d), w0 + (wg - w0) * f, t0 + (T - t0) * f]); } }
-          hist.unshift([bw, tw, wg, T]); } }
+          if (RIBBON) { let from = h0[1]; if (k > 0) { const f = k / (k + 1); _dq.setFromUnitVectors(_d0, _d1); from = h0[0].clone().lerp(bw, f).add(_d0.clone().applyQuaternion(_dq0.identity().slerp(_dq, f)).multiplyScalar(l0 + (l1 - l0) * f)); } hist.unshift([bw, tw, wg, T, from, k, false]); }
+          else if (k > 0) { _dq.setFromUnitVectors(_d0, _d1); const b0 = h0[0], w0 = h0[2], t0 = h0[3]; for (let j = 1; j <= k; j++) { const f = j / (k + 1), b = b0.clone().lerp(bw, f), d = _d0.clone().applyQuaternion(_dq0.identity().slerp(_dq, f)).multiplyScalar(l0 + (l1 - l0) * f); hist.unshift([b, b.clone().add(d), w0 + (wg - w0) * f, t0 + (T - t0) * f]); } }
+          if (!RIBBON) hist.unshift([bw, tw, wg, T]); } }
       while (hist.length > N) hist.pop(); mat.uniforms.amt.value = 1; mat.uniforms.time.value = now; mesh.visible = hist.length > 2;
       if (!mesh.visible) return; const n = hist.length, sub = wide ? Math.max(2, Math.min(9, Math.floor((M - 1) / (n - 1)))) : SUB, P = (i, k) => hist[clamp(i, 0, n - 1)][k], tmp = V3(), tb = V3(); let w = 0;
       /* a cut whose plane the camera looks along would be drawn as a line: the crescent is opened toward the hero until it is at least half a metre wide on screen */
       let sg = 0; const op = SLASH2 && wide, sd = (i, q) => { _d0.copy(P(i, 1)).sub(P(i + 1, 1)); _d1.copy(camera.position).sub(q).normalize(); _d0.cross(_d1); const L = _d0.length(); return L > 1e-4 ? _d0.multiplyScalar(1 / L) : _d0.set(0, 0, 0); };
-      if (op) for (let i = 0; i < n - 1; i++) { const q = P(i, 1); sd(i, q); sg += _d0.dot(_d1.copy(P(i, 0)).sub(q)) * 2 + _d0.x * (player.pos.x - q.x) + _d0.y * (player.pos.y + 1 - q.y) + _d0.z * (player.pos.z - q.z); }
-      sg = sg < 0 ? -1 : 1;
+      let sa = 0; if (op) for (let i = 0; i < n - 1; i++) { const q = P(i, 1); sd(i, q); const g0 = sg; sg += _d0.dot(_d1.copy(P(i, 0)).sub(q)) * 2 + _d0.x * (player.pos.x - q.x) + _d0.y * (player.pos.y + 1 - q.y) + _d0.z * (player.pos.z - q.z); sa += Math.abs(sg - g0); }
+      if (RIBBON && this.sg && n > 3 && Math.abs(sg) < sa * 0.6) sg = this.sg;   // seen almost along its plane the ribbon has no clear inner side: the one it was given stays (in the Leap the brushed side jumped from left to right)
+      sg = this.sg = sg < 0 ? -1 : 1;
+      if (RIBBON) { const n1 = ribCurve(T, LIFE), m = WPN.kind === 'dual' ? 0.42 : 0.62, tq = (j, out) => out.set(fT[j * 3], fT[j * 3 + 1], fT[j * 3 + 2]);
+        for (; w < n1; w++) { const j = w * 3, age = fA[w]; tq(w, tmp); tb.set(fB[j], fB[j + 1], fB[j + 2]);
+          if (op) { tq(Math.max(w - 1, 0), _d0).sub(tq(Math.min(w + 1, n1 - 1), _d1)); _d1.copy(camera.position).sub(tmp).normalize(); _d0.cross(_d1); const L = _d0.length(); if (L > 1e-5) { _d0.multiplyScalar(1 / L); const c = _d0.dot(_d1.copy(tb).sub(tmp)) * sg; if (c < m) tb.addScaledVector(_d0, (m - c) * sg); } }
+          tb.lerp(tmp, 0.7 * age * age); pos.set([tb.x, tb.y, tb.z], w * 6); pos.set([tmp.x, tmp.y, tmp.z], w * 6 + 3); uv.set([age, 0, age, 1], w * 4); al[w * 2] = al[w * 2 + 1] = fW[w]; } }
       const put = (i, t) => { const i1 = Math.min(i + 1, n - 1), age = clamp((T - (hist[i][3] * (1 - t) + hist[i1][3] * t)) / LIFE, 0, 1), a = hist[i][2] * (1 - t) + hist[i1][2] * t;
         cr(P(i - 1, 1), P(i, 1), P(i + 1, 1), P(i + 2, 1), t, tmp); cr(P(i - 1, 0), P(i, 0), P(i + 1, 0), P(i + 2, 0), t, tb); if (op) { sd(Math.min(i, n - 2), tmp); const c = _d0.dot(_d1.copy(tb).sub(tmp)) * sg, m = WPN.kind === 'dual' ? 0.42 : 0.62; if (c < m) tb.addScaledVector(_d0, (m - c) * sg); } tb.lerp(tmp, 0.7 * age * age);   // the tail narrows towards the path of the tip
         pos.set([tb.x, tb.y, tb.z], w * 6); pos.set([tmp.x, tmp.y, tmp.z], w * 6 + 3); uv.set([age, 0, age, 1], w * 4); al[w * 2] = al[w * 2 + 1] = a; w++; };
-      for (let i = 0; i < n - 1; i++) for (let s = 0; s < sub; s++) put(i, s / sub); put(n - 1, 0);
+      if (!RIBBON) { for (let i = 0; i < n - 1; i++) for (let s = 0; s < sub; s++) put(i, s / sub); put(n - 1, 0); }
       for (; w < M; w++) for (let k = 0; k < 2; k++) { const q = P(n - 1, 1); pos.set([q.x, q.y, q.z], (w * 2 + k) * 3); uv.set([1, k], (w * 2 + k) * 2); al[w * 2 + k] = 0; }
       g.attributes.position.needsUpdate = true; g.attributes.al.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeBoundingSphere(); } };
   return o; }
@@ -5138,6 +5159,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       float hz = 0.0;
       for (int i = 0; i < 4; i++) { vec4 H = heat[i]; if (H.w > 0.0) { vec2 q = vUv - H.xy; q.x *= aspect; q.y -= H.z * 0.5;   // heat haze: the air shimmers over anything that burns
           hz = max(hz, (1.0 - smoothstep(0.0, 1.0, length(q * vec2(1.0, 0.7)) / (H.z * 1.8))) * H.w); } }
+      ${Q.has('hazeold') ? '' : `if (hz > 0.0) uv += vec2(sin(vUv.y * 64.0 - time * 7.0 + sin(vUv.x * 31.0 + time * 2.3) * 1.6), 0.6 * cos(vUv.x * 47.0 + time * 4.0 + sin(vUv.y * 39.0 - time * 3.1) * 1.4)) * 0.0008 * hz; hz = 0.0;   // 12-25: 41 waves over the screen's height gave every straight stone edge near a blast the rim of a postage stamp; ten broad ones bend it softly`}
       if (hz > 0.0) uv += vec2(sin(vUv.y * 260.0 - time * 13.0 + sin(vUv.x * 150.0 + time * 3.0) * 1.3), cos(vUv.x * 210.0 + time * 10.0 + sin(vUv.y * 120.0 - time * 2.0) * 1.3)) * 0.0011 * min(hz, 1.0);   // about a pixel of shimmer, never a wobble; sources that overlap do not add up
       vec2 d = (uv - .5); float r2 = dot(d,d);
       vec2 off = d * (0.0007 + chroma * 0.008) * (0.3 + r2 * 2.0);
