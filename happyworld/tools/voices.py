@@ -2,13 +2,13 @@
 python tools/voices.py <Qwen3-TTS-12Hz-1.7B-VoiceDesign folder> <work folder> take [seed] [names...]   records what has no take yet for this seed
 python tools/voices.py - <work folder> pick <faster-whisper folder>   listens back to every take, keeps the best of each line, writes voice/ and game/mouth.json; says which lines to do again
 python tools/voices.py <Qwen3-TTS-12Hz-1.7B-Base folder> <work folder> same   how much each take is still the person in voice/ref; pick reads it
-then tools/reel.py e1 and tools/reel.py talk.   (Qwen3-TTS: Apache-2.0)"""
+then tools/reel.py e1, tools/reel.py lb and tools/reel.py talk.   (Qwen3-TTS: Apache-2.0)"""
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1; R = os.path.join(H, '..'); FPS = 30
-READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분'}   # how a figure is said
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last; R = os.path.join(H, '..'); FPS = 30
+READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
 def script():
-    q = dict(ep1.spoken()); J = json.load(open(f'{R}/game/lines.json'))
+    q = {**ep1.spoken(), **last.spoken()}; J = json.load(open(f'{R}/game/lines.json'))
     for w, d in J.items():
         a = acting.TALK[w]; q[f'{w}_hi'] = (w, a['hi'], d['hi']); q.update({f'{w}_a{i}': (w, a['a'].split()[i], x[1]) for i, x in enumerate(d['ask'])}); q.update({f'{w}_m{i}': (w, a['m'].split()[i], x) for i, x in enumerate(d['mutter'])})
     return q
@@ -89,12 +89,12 @@ def pick(out, wh):
             if not S: again.append(k); continue
             z, p, a = min(S, key=lambda x: x[0]); best[k] = p
             if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < (1.7 if len(clean(q[k][2])) > 4 else .8): again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
-            e = 'e1' if '_e1_' in k else 'talk'; y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
+            e = next((e for e in ('e1', 'lb') if f'_{e}_' in k), 'talk'); y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
             y = brisk(y, a['rate'] * r, q[k][1])
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
             h = 44100 // FPS; E = np.array([np.sqrt((y[max(0, i - h // 2):i + h] ** 2).mean()) for i in range(0, len(y), h)]); E = E / (np.percentile(E, 93) + 1e-9); lo = np.array([E[max(0, i - 4):i + 5].min() for i in range(len(E))]); E = np.clip((E - lo * .72) * 1.5, 0, 1); o = np.round(E * 9).astype(int); o[-2:] = 0; mouth[k] = ''.join(map(str, o)); os.makedirs(f'{R}/voice/{e}', exist_ok=True); sf.write(f'{R}/voice/{e}/{k}.mp3', np.r_[np.zeros(400), y, np.zeros(2600)].astype('f4'), 44100)
     if len(mouth) == len(q):
-        for e in ('e1', 'talk'): [os.remove(p) for p in glob.glob(f'{R}/voice/{e}/*.mp3') if os.path.basename(p)[:-4] not in q]
+        for e in ('e1', 'lb', 'talk'): [os.remove(p) for p in glob.glob(f'{R}/voice/{e}/*.mp3') if os.path.basename(p)[:-4] not in q]
     json.dump(mouth, open(f'{R}/game/mouth.json', 'w')); print(len(mouth), 'lines of', len(q), round(sum(map(len, mouth.values())) / FPS), 's; again:', ' '.join(again))
 if __name__ == '__main__': same(sys.argv[1], sys.argv[2]) if sys.argv[3] == 'same' else take(sys.argv[1], sys.argv[2], int(sys.argv[4]) if sys.argv[4:] else 1, sys.argv[5:]) if sys.argv[3] == 'take' else pick(sys.argv[2], sys.argv[4])
