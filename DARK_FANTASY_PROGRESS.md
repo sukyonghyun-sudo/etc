@@ -1267,3 +1267,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 05:57 새 보스 밀랍의 성자 (K55)
 - `game/src/wax.js`, `assets/chr3/waxsaint.glb`. 보고서 31절. 크레딧 5,195.
+
+### 12-25 06:36 돌의 맹세와 보스 명부 (K56)
+- `game/src/oath.js`, R86. 보고서 32절.

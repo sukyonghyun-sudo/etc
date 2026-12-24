@@ -38,7 +38,7 @@ function nextToast() { if (toastQ.length && document.body.classList.contains('ci
   setTimeout(() => { if (document.body.classList.contains('cine')) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
 // buffs
-function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } }
+function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }
 // quest tracker
 // In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
 const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';

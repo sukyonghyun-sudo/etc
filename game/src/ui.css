@@ -696,3 +696,9 @@
   #hint{position:absolute;left:50%;bottom:calc(150px * var(--ui,1));transform:translate(-50%,8px);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;white-space:nowrap;padding:.6em 1.5em;font-size:calc(15px * var(--big,1));color:#ece2cc;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8);background:radial-gradient(closest-side,rgba(8,6,4,.82),rgba(8,6,4,.55) 55%,transparent)}
   #hint.on{opacity:1;transform:translate(-50%,0)}#hint .keycap{font-size:12.5px;min-width:22px;height:22px;margin-right:4px;color:#f0dcae}
   body.touch #hint{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 122px * var(--ui));font-size:14px}
+/* oaths and the ledger of thirteen (12-25) */
+.led{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}.qd .led .qo.done{text-decoration-color:rgba(122,22,13,.75);text-decoration-thickness:1px;color:#54432f}.qd p.rw span[style]{filter:brightness(.5) saturate(1.5)}
+.opt small{display:block;font-family:var(--fb);font-size:15px;font-weight:500;line-height:1.35;color:#a1978a}.opt:hover small{color:#cfc6b8}
+.bf.vow{box-shadow:0 0 0 1px #8a6a42}
+.opt small{word-break:keep-all}
+@media (max-width:640px){.led{gap:4px 6px}.led .qo{word-break:keep-all}#dtx{text-align:center;padding:0 18px;word-break:keep-all}}

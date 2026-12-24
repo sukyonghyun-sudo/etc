@@ -1,6 +1,6 @@
 // R80: bosses (12-24 K44). 1) the decks: 16 boss waves and 15 mid waves drawn, none twice running, every boss seen, the draw survives a save. 2) a real fight with each of the thirteen
 // on the autopilot (hero kept alive): which of its own moves fired, what they hit, that every hazard is gone after a revive, errors. node gbossfight.js [outdir] [seconds] [ids]
-const { open } = require('./lib'); const fs = require('fs'); const [,, O = '', SEC = '34', IDS = ''] = process.argv; if (O) fs.mkdirSync(O, { recursive: true });
+const { open } = require('./lib'); const fs = require('fs'); const [,, O = '', SEC = '60', IDS = ''] = process.argv; if (O) fs.mkdirSync(O, { recursive: true });
 (async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq&auto&nosave', width: 1280, height: 720 }); let bad = 0;
   const dk = await p.evaluate(() => { const D = __dbg, out = {}, PS = D.ui.PS; delete PS.bdk; for (const [k, big, n] of [['boss', true, 16], ['mid', false, 15]]) { const L = []; for (let i = 0; i < n; i++) L.push(D.bx.draw(big)); out[k] = L; } out.saved = JSON.stringify(PS.bdk || null); return out; });
   for (const k of ['boss', 'mid']) { const L = dk[k], rep = L.filter((x, i) => i && x === L[i - 1]).length, kinds = new Set(L).size, want = k === 'boss' ? 8 : 5; const ok = !rep && kinds === want; if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', k, 'repeats', rep, 'kinds', kinds + '/' + want, L.join(' ')); }

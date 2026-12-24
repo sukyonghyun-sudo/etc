@@ -136,11 +136,11 @@ function calcStats(eq = EQ) {
   for (const S of ARMSETS) { const n = setCount(S, eq); for (const [need, add] of S.b) if (n >= need) for (const k in add) g[k] += add[k]; }
   const L = PS.level, rk = k => PS.skills[k] || 0, o = { legs };
   o.power = g.power || 55; o.dmgPct = g.dmgPct;
-  o.dmgMul = o.power / 100 * (1 + g.dmgPct / 100) * (1 + (L - 1) * 0.03);
+  o.dmgMul = o.power / 100 * (1 + g.dmgPct / 100) * (1 + (L - 1) * 0.03) * (1 + vowMarks() * 0.01);
   o.aspd = 1 + (g.aspd + rk('trance') * 4) / 100;
   o.crit = Math.min(75, 5 + g.crit + rk('exec') * 2.5); o.critDmg = 100 + g.critDmg + rk('exec') * 10;
   o.armor = Math.round((20 + g.armor) * (1 + rk('iron') * 0.12)); o.dr = o.armor / (o.armor + 260 + L * 40);
-  o.maxHp = Math.round((1000 + (L - 1) * 70 + g.maxHp) * (1 + rk('oath') * 0.06)); o.maxMana = 100 + (L - 1) * 4 + g.maxMana;
+  o.maxHp = Math.round((1000 + (L - 1) * 70 + g.maxHp) * (1 + rk('oath') * 0.06)) + vowMarks() * 15; o.maxMana = 100 + (L - 1) * 4 + g.maxMana;
   o.lifeHit = g.lifeHit + rk('oath') * 3; o.regen = 6 + g.regen + L * 0.5; o.manaRegen = 4 + rk('font') * 1.2; o.manaHit = 2 + g.manaHit + rk('font') * 0.5;
   o.cdr = Math.min(45, g.cdr + rk('vigil') * 4); o.move = 1 + g.move / 100; o.goldPct = g.gold;
   o.thunderN = 7 + (legs.has('storm') ? 4 : 0) + rk('storm2'); o.thunderMul = (legs.has('storm') ? 1.4 : 1) * (1 + rk('storm2') * 0.08);
@@ -616,7 +616,7 @@ const SK = {
 const skillCost = k => Math.max(10, SK[k].cost - ((PS.skills[k] || 1) - 1) * 2);
 const skillCD = k => SK[k].cd * (1 - ST.cdr / 100);
 const canCast = k => player.cds[k] <= 0 && player.mana >= skillCost(k);
-function trySkill(k) { if (player.cds[k] > 0) { denySkill(k, 'cd'); return false; } const c = skillCost(k); if (player.mana < c) { denySkill(k, 'mana'); return false; }
+function trySkill(k) { if (vowDeny('hush')) return false; if (player.cds[k] > 0) { denySkill(k, 'cd'); return false; } const c = skillCost(k); if (player.mana < c) { denySkill(k, 'mana'); return false; }
   player.mana -= c; player.cds[k] = skillCD(k); player.CD[k] = player.cds[k]; return true; }
 let denyT = 0; function denySkill(k, why) { if (now - denyT < 0.4) return; denyT = now; uiSnd.deny(); const s = $('.sk.' + k); if (s) { s.classList.remove('deny'); void s.offsetWidth; s.classList.add('deny'); } if (why === 'mana') feed('마나가 부족합니다', '#7f9dff'); if (why === 'roll' && now - (denySkill.rT ?? -99) > 30) (denySkill.rT = now, feed('구르기 충전 중', '#a48e68')); }
 const TREE = [
@@ -645,11 +645,11 @@ function hitE(e, mn, mx, sk, from, o = {}) { if (!e.alive) return 0; const crit 
   hurtEnemy(e, dmg, from, { ...o, sk, col: crit ? '#ffd451' : o.col || '#f4ecd8', big: (o.big || 1) * (crit ? 1.35 : 1) });
   const Pl = player; Pl.hp = Math.min(Pl.maxHp, Pl.hp + ST.lifeHit + (ST.legs.has('leech') ? dmg * 0.03 : 0)); Pl.mana = Math.min(ST.maxMana, Pl.mana + (sk === 'strike' ? ST.manaHit : ST.manaHit * 0.25) + (crit && ST.legs.has('crown') ? 4 : 0));
   return dmg; }
-function mitigate(n) { let k = 1 - ST.dr; if (ST.legs.has('bulwark') && player.hp > player.maxHp * 0.5) k *= 0.8; return Math.max(1, Math.round(n * k)); }
+function mitigate(n) { let k = 1 - ST.dr; if (ST.legs.has('bulwark') && player.hp > player.maxHp * 0.5) k *= 0.8; return Math.max(1, Math.round(n * k * vowHurt())); }
 function uiRegen(dt) { player.hp = Math.min(player.maxHp, player.hp + ST.regen * dt); player.mana = Math.min(ST.maxMana, player.mana + ST.manaRegen * dt); tickBuffs(dt); PS.time += dt;
   if (potCd > 0) potCd -= dt; }
 let potCd = 0;
-function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0) return; if (PS.potions <= 0) { uiSnd.deny(); feed('물약이 없습니다 — 돌의 왕에게서 살 수 있습니다', '#ff8a6a'); return; }
+function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0 || vowDeny('dry')) return; if (PS.potions <= 0) { uiSnd.deny(); feed('물약이 없습니다 — 돌의 왕에게서 살 수 있습니다', '#ff8a6a'); return; }
   if (player.hp >= player.maxHp - 1 && !hasBuff('chill') && !hasBuff('bile') && !hasBuff('wax')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
   PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); for (const k of ['chill', 'bile', 'wax']) { const ci = BUFFS.findIndex(b => b.k === k); if (ci >= 0) BUFFS.splice(ci, 1); } uiDirty.buffs = true;
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
@@ -677,7 +677,7 @@ function questEvent(k, val = 1, set = false) { for (const Q of QUESTS) { const s
 function completeQuest(Q) { const s = qState(Q.id); s.st = 'done'; const rw = Q.rw; PS.gold += rw.gold; uiSnd.quest();
   let itemTxt = ''; if (rw.item) { const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)), 0, null, rw.item); if (!addToInv(it)) dropItem(player.pos, it); itemTxt = ' · ' + RAR[it.rar].n + ' 아이템'; }
   toast('퀘스트 완료', Q.n, `경험치 +${fmt(rw.xp)} · 골드 +${fmt(rw.gold)}${itemTxt}`); gainXP(rw.xp);
-  for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('새 퀘스트: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); }
+  for (const N of QUESTS) if (N.after === Q.id) { qState(N.id).st = 'active'; setTimeout(() => feed('새 퀘스트: ' + N.n, '#f0cf86'), 2500); questEvent('wave', Math.max(1, wave), true); ledSeen(); if (N.id === 'q5') setTimeout(() => feed('돌의 왕이 맹세를 기다립니다', '#f0cf86'), 5500); }
   uiDirty.quests = true; save(); }
 
 // ---------------- loot on the ground
@@ -736,12 +736,12 @@ const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellr
 const ELITE_N = ['모드락', '이졸데', '수척한 테오드릭', '헤스크', '늙은 바로우', '브래녹', '일제 수녀', '코빈'];
 const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아홉 번째 종의', '창백한', '목매달린'];
 const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것', waxsaint: '밀랍의 성자' };
-function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind];
+function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
-  if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
+  if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < vowElite()) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
-function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills');
+function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills'); vowEvent('kills'); if (e.elite) vowEvent('elite'); ledKill(e);
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) { PS.bosses++; if (BXON) questEvent('boss'); }   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
@@ -760,7 +760,7 @@ function lootOld(e, w, ilvl, gm, DR) {
   if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((180 + w * 40) * gm) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: Math.round((40 + w * 12) * gm) }); return; }
   if (RS() < DR[0]) dropItem(e.pos, rollItem(ilvl)); if (RS() < DR[1]) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((4 + RS() * 8 + w * 2.5) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2]) spawnLoot(e.pos, { kind: 'potion' }); }
-function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); uiSnd.bell(); uiDirty.hud = true; save(); }
+function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); vowWave(); uiSnd.bell(); uiDirty.hud = true; save(); }
 let bossPhase = 0;
 function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; return; } const f = b.hp / b.maxHp;
   if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('그의 맹세가 불타오른다', 1.8); shock(b.pos, 8, 0.9, 0.8); ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('잊혀진 기사가 격노했습니다 — 공격이 빨라집니다', '#ff8a6a'); }
@@ -769,8 +769,8 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 // ---------------- death / revive
 let deadT = -1;
 const WAKE = !Q.has('wakeold'), wakeEl = document.createElement('div'); wakeEl.id = 'wake'; wakeEl.className = 'off'; document.body.appendChild(wakeEl);   // the dark he wakes from
-function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01);
-  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}`;
+function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01); const vb = vowBreak();
+  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}${vb}`;
   setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; if (WAKE) { Pl.set('rise'); Pl.root.rotation.y = 0; if (!Pl.die) { Pl.play('MG Death', false, 0, 0); Pl.cur.time = 2.6; } Pl.kb.set(0, 0, 0); wakeEl.classList.remove('off'); void wakeEl.offsetWidth; wakeEl.classList.add('off'); } else { Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); } Pl.iframe = WAKE ? 3.2 : 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); if (player.rootT > 0 || player.mound) unburyHero(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
@@ -790,8 +790,8 @@ function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if
     d.buf = (Array.isArray(d.buf) ? d.buf : []).filter(b => b && KEEP_BUFF.has(b.k) && b.t > 0 && b.t <= 600).map(b => ({ k: b.k, t: +b.t, dur: Math.max(+b.dur || 0, +b.t) })); return d; } catch (e) { return null; } }
 function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.skills = Object.assign({ strike: 1, s1: 1, s2: 1, s3: 1 }, d.PS.skills); d.INV.forEach((it, i) => INV[i] = it); for (const s of SLOTS) EQ[s] = d.EQ[s] || null; itemSeq = d.seq || 1000; for (const it of [...INV, ...Object.values(EQ)]) if (it) koName(it);
   BUFFS.length = 0; for (const b of d.buf || []) BUFFS.push({ k: b.k, t: b.t, dur: b.dur }); uiDirty.buffs = true;
-  for (const Q of QUESTS) qState(Q.id); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
-function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {};
+  for (const Q of QUESTS) qState(Q.id); vowLoad(); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
+function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {}; delete PS.vow; delete PS.bk;
   PS.skills = { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }; INV.fill(null); for (const s of SLOTS) EQ[s] = null;
   EQ.weapon = makeItem('weapon', 0, 0); EQ.weapon.name = '낡은 대검'; EQ.weapon.v = 0; EQ.weapon.power = 100; EQ.weapon.isNew = false;
   EQ.chest = makeItem('chest', 0, 0); EQ.chest.name = '해진 사슬 갑옷'; EQ.chest.v = 0; EQ.chest.isNew = false;

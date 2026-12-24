@@ -104,7 +104,7 @@ $('#isx').onclick = closeSheet;
 addEventListener('pointerdown', e => { if (sheetC && !e.target.closest('#isheet') && !e.target.closest('#p-inv .cell, #sgrid .cell')) closeSheet(); }, true);
 document.addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const t = e.target.closest?.('[data-tip]'); if (t) { tipEl.innerHTML = skillTip(t.dataset.tip); placeTip(tipEl, t.getBoundingClientRect(), 'top'); tip2El.classList.remove('on'); } });
 document.addEventListener('pointerout', e => { if (e.target.closest?.('[data-tip]') && !tipPinned) hideTip(); });
-H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.debuff ? '약화 효과' : '강화 효과'}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'top'); });
+H.buffs.addEventListener('pointerover', e => { const b = e.target.closest('.bf'); if (!b) return; const D = BUFF_DEF[b.dataset.buff]; tipEl.innerHTML = `<div class="tt-h" style="--tc:${D.debuff ? '#ff8a6a' : '#f3dcaa'}"><b>${D.n}</b><i>${D.kind || (D.debuff ? '약화 효과' : '강화 효과')}</i></div><div class="tt-f" style="font-style:normal;color:#ddd0b5">${D.d}</div>`; placeTip(tipEl, b.getBoundingClientRect(), 'top'); });
 H.buffs.addEventListener('pointerout', hideTip);
 
 // ---------------- inventory
@@ -164,7 +164,7 @@ function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</spa
   $('#cstats').innerHTML = (UI2 ? '<div>' : '') + sh('공격') + row('평균 공격 피해', fmt(avgStrike())) + row('무기 공격력', fmt(o.power)) + row('추가 피해', '+' + o.dmgPct + '%') + row('공격 속도', (aspdNow() * 100).toFixed(0) + '%', hasBuff('lust')) + row('치명타 확률', o.crit.toFixed(1) + '%') + row('치명타 피해', '+' + o.critDmg + '%') + row('재사용 대기시간 감소', o.cdr + '%')
     + sh('방어') + row('체력', `${fmt(player.hp)} / ${fmt(o.maxHp)}`) + row('방어력', fmt(o.armor)) + row('피해 감소', (o.dr * 100).toFixed(1) + '%') + row('초당 체력 회복', o.regen.toFixed(1)) + row('적중 시 체력 회복', fmt(o.lifeHit))
     + sh('자원') + row('마나', `${fmt(player.mana)} / ${fmt(o.maxMana)}`) + row('초당 마나 회복', o.manaRegen.toFixed(1)) + row('적중 시 마나 회복', o.manaHit.toFixed(1)) + row('이동 속도', (moveMul() * 100).toFixed(0) + '%')
-    + sh('기록') + row('경험치', `${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))}`) + row('처치한 적', fmt(PS.kills)) + row('최고 웨이브', PS.bestWave) + row('골드', `<span class="coin"></span>${fmt(PS.gold)}`) + row('플레이 시간', `${Math.floor(PS.time / 60)}분 ${Math.floor(PS.time % 60)}초`) + row('사망 횟수', PS.deaths) + (UI2 ? '</div>' : ''); }
+    + sh('기록') + row('경험치', `${fmt(PS.xp)} / ${fmt(xpNeed(PS.level))}`) + row('처치한 적', fmt(PS.kills)) + row('최고 웨이브', PS.bestWave) + (vowMarks() ? row('돌의 각인', `${vowMarks()}/${VOWMAX}`) : '') + row('골드', `<span class="coin"></span>${fmt(PS.gold)}`) + row('플레이 시간', `${Math.floor(PS.time / 60)}분 ${Math.floor(PS.time % 60)}초`) + row('사망 횟수', PS.deaths) + (UI2 ? '</div>' : ''); }
 
 // ---------------- skill tree
 let selNode = 's1';
@@ -187,11 +187,13 @@ function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, 
 
 // ---------------- quest log
 let selQuest = 'q1';
-function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== 'locked'); if (!vis.find(q => q.id === selQuest)) selQuest = vis[0].id;
+function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== 'locked'); if (!(selQuest === 'vow' && vowOpen()) && !vis.find(q => q.id === selQuest)) selQuest = vis[0].id;
   $('#qlist').innerHTML = vis.map(Q => { const s = qState(Q.id); return `<div class="qi${Q.id === selQuest ? ' on' : ''}${s.st === 'done' ? ' done' : ''}" data-q="${Q.id}">${Q.n}<small>${s.st === 'done' ? '완료' : '진행 중'}</small></div>`; }).join('');
+  if (vowOpen()) { const v = vowS(); $('#qlist').insertAdjacentHTML('beforeend', `<div class="qi${selQuest === 'vow' ? ' on' : ''}" data-q="vow">돌의 맹세<small>${v.id ? `${VOWS[v.id].n} ${v.p}/${v.need}` : `지킨 맹세 ${v.n}`}</small></div>`); }
   $$('#qlist .qi').forEach(e => e.onclick = () => { selQuest = e.dataset.q; renderQuestLog(); });
+  if (selQuest === 'vow') { vowPage(); return; }
   const Q = QUESTS.find(q => q.id === selQuest), s = qState(Q.id);
-  $('#qdet').innerHTML = `<div class="lbl">${s.st === 'done' ? '완료' : '목표'}</div><h3>${Q.n}</h3><p>${Q.d}</p>` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('')
+  $('#qdet').innerHTML = `<div class="lbl">${s.st === 'done' ? '완료' : '목표'}</div><h3>${Q.n}</h3><p>${Q.d}</p>${Q.led ? '<div class="led">' : ''}` + Q.obj.map((o, i) => `<div class="qo${s.p[i] >= o.need ? ' done' : ''}">${o.t}${o.need > 1 ? `<span class="num">${s.p[i]}/${o.need}</span>` : ''}</div>`).join('') + (Q.led ? '</div>' : '')
     + `<div class="rule" style="margin:16px 0 10px"></div><div class="lbl">보상</div><p class="rw" style="font-family:var(--ft);font-size:13px">경험치 ${fmt(Q.rw.xp)} &nbsp;·&nbsp; <span class="coin"></span>${fmt(Q.rw.gold)} 골드${Q.rw.item ? ` &nbsp;·&nbsp; <span style="color:${RAR[Q.rw.item].c}">${RAR[Q.rw.item].n}${Q.rw.item < RAR.length - 1 ? ' 이상' : ''} 아이템</span>` : ''}</p>`; }
 
 // ---------------- world map
@@ -253,8 +255,9 @@ let DLG_LAST = '';
 function say(t) { DLG_LAST = t; const el = $('#dsay'); clearInterval(sayTimer); const t0 = performance.now(); el.textContent = ''; sayTimer = setInterval(() => { const i = Math.ceil((performance.now() - t0) * 0.09); el.textContent = t.slice(0, i); if (i >= t.length) clearInterval(sayTimer); }, 16); snd('ui_page', 0.3, 0.9, 0.05); }
 $('#dsay').addEventListener('pointerdown', () => { clearInterval(sayTimer); const o = DLG_LAST; if (o) $('#dsay').textContent = o; });
 function dlgOptions() { const blessP = 60 + PS.level * 15; const opts = [['그대는 누구인가?', () => say(DLG.who)], ['이곳에 무슨 일이 있었나?', () => say(DLG.what)], ['거래를 하고 싶다.', () => openPanel('shop')],
-    [`내 검에 축복을. (<span class="coin"></span>${blessP})`, () => { if (hasBuff('bless')) { say('“돌은 이미 네게 응답했다. 그 힘이 다하면 다시 오너라.”'); uiSnd.deny(); return; } if (PS.gold < blessP) { say(DLG.poor); uiSnd.deny(); return; } PS.gold -= blessP; addBuff('bless', 120); say(DLG.bless); uiSnd.legend(); feed('왕의 축복: 2분 동안 피해 +15%', '#f0cf86'); }], ['이만 가겠다.', () => { say(DLG.bye); setTimeout(() => closePanel('dlg'), 900); }]];
-  $('#dopt').innerHTML = opts.map(([t], i) => `<div class="opt" data-i="${i}"><span class="keycap">${i + 1}</span>${t}</div>`).join(''); $$('#dopt .opt').forEach(o => o.onclick = () => opts[+o.dataset.i][1]()); DLGOPT = opts; }
+    [`내 검에 축복을. (<span class="coin"></span>${blessP})`, () => { if (hasBuff('bless')) { say('“돌은 이미 네게 응답했다. 그 힘이 다하면 다시 오너라.”'); uiSnd.deny(); return; } if (PS.gold < blessP) { say(DLG.poor); uiSnd.deny(); return; } PS.gold -= blessP; addBuff('bless', 120); say(DLG.bless); uiSnd.legend(); feed('왕의 축복: 2분 동안 피해 +15%', '#f0cf86'); }], ...(vowOpen() ? [[vowS().id ? '내가 한 맹세 말인데.' : '맹세를 하겠다.', vowTalk]] : []), ['이만 가겠다.', () => { say(DLG.bye); setTimeout(() => closePanel('dlg'), 900); }]];
+  dlgSet(opts); }
+function dlgSet(opts) { $('#dopt').innerHTML = opts.map(([t], i) => `<div class="opt" data-i="${i}"><span class="keycap">${i + 1}</span>${t}</div>`).join(''); $$('#dopt .opt').forEach(o => o.onclick = () => opts[+o.dataset.i][1]()); DLGOPT = opts; }
 let DLGOPT = [];
 function talk() { if (!PS.talked) { PS.talked = true; questEvent('talk'); } openPanel('dlg'); say(DLG.hello); }
 H.prompt.addEventListener('click', () => talk());
@@ -307,7 +310,7 @@ function menuKeys(e, k) { if (!UI2 || IS_TOUCH || e.target.matches?.('input')) r
   return false; }
 addEventListener('keydown', e => { const k = keyOf(e); if (!AUTO && menuKeys(e, k)) return; if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
   if (openP.has('dead')) return;
-  if (openP.has('dlg') && /^[1-5]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
+  if (openP.has('dlg') && /^[1-6]$/.test(k)) { DLGOPT[+k - 1]?.[1](); return; }
   if (openP.has('conf') && k === 'enter') { if (document.activeElement !== $('#cfn') && document.activeElement !== $('#cfy')) $('#cfy').click(); return; }
   if (k === 'escape') { if (drag) { drag.c.classList.remove('ghost'); for (const s of SLOTS) eqCells[s].classList.remove('ok', 'no'); drag = null; dragEl.style.display = 'none'; return; } const top = [...openP].pop(); if (top) closePanel(top); else openPanel('pause'); return; }
   if (k === 'v') { toggleView(); return; }   // close view / high view

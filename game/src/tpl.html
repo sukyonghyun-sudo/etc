@@ -736,7 +736,7 @@ function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fir
 // the bombardment: fire comes down on the hero from every side, aimed a little ahead of where they are running
 let fbT = 6, fbSide = 1; const FB_GAP = +(Q.get('fbgap') || 1);
 function updBombard(dt) { if (player.st === 'dead' || cineT > 0 || wave < 1) return; fbT -= dt; if (fbT > 0) return;
-  const own = BXON && (boss && boss.alive || mid && mid.alive); const n = own ? 1 : boss ? 2 : RS() < (wave >= 4 ? 0.4 : 0) ? 2 : 1; fbT = Math.max(3.5, 7 - wave * 0.35) * (0.8 + RS() * 0.4) * (own ? 2.4 : boss ? 0.85 : 1) * FB_GAP;   // 12-12 23:2x (user DM 22:55 "fireballs everywhere"): was every 1.3-3.3 s, 1-3 at a time (65 a minute at wave 1, 204 with the boss); now every 3.5-7 s, one (two from wave 4 at times, two with the boss); ?fbgap= scales the gap
+  const own = BXON && (boss && boss.alive || mid && mid.alive); const n = own ? 1 : boss ? 2 : RS() < (wave >= 4 ? 0.4 : 0) ? 2 : 1; fbT = Math.max(3.5, 7 - wave * 0.35) * (0.8 + RS() * 0.4) * (own ? 2.4 : boss ? 0.85 : 1) * FB_GAP * vowFire();   // 12-12 23:2x (user DM 22:55 "fireballs everywhere"): was every 1.3-3.3 s, 1-3 at a time (65 a minute at wave 1, 204 with the boss); now every 3.5-7 s, one (two from wave 4 at times, two with the boss); ?fbgap= scales the gap
   // 12-12: the bombardment was the one enemy damage that did not grow with the wave (always 70-105); it grows at half the enemies' rate, since it
   // also comes more often each wave (x1.1 at wave 1, x1.7 at 5, x2.75 at 10; enemies x1.2 / x2.4 / x4.5)
   const fk = 1 + (WAVE_DMG(wave) - 1) * 0.5;
