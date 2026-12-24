@@ -601,7 +601,7 @@ function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(S
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
 const aspdNow = () => ST.aspd * (hasBuff('lust') ? 1.15 : 1);
-const moveMul = () => player.rootT > 0 ? 0 : ST.move * (hasBuff('chill') || hasBuff('bile') ? 0.7 : 1);
+const moveMul = () => player.rootT > 0 ? 0 : ST.move * (hasBuff('chill') || hasBuff('bile') || hasBuff('wax') ? 0.7 : 1);
 const dmgNow = () => ST.dmgMul * (hasBuff('bless') ? 1.15 : 1);
 const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1 + o.crit / 100 * o.critDmg / 100));
 
@@ -636,7 +636,7 @@ function learn(id) { const N = TREE.find(n => n.id === id), s = nodeState(N); if
 function respec() { let n = 0; for (const N of TREE) { const base = N.act ? 1 : 0; n += Math.max(0, (PS.skills[N.id] || 0) - base); PS.skills[N.id] = base; } PS.pts += n; recalc(); uiDirty.skills = true; save(); }
 
 // ---------------- buffs
-const BUFFS = []; const BUFF_DEF = { chill: { n: '저주', d: '이단자의 저주가 몸을 짓누릅니다. 이동 속도 30% 감소.', debuff: true }, bile: { n: '담즙', d: '부푼 망자의 담즙을 뒤집어썼습니다. 이동 속도 30% 감소.', debuff: true }, buried: { n: '매장', d: '무덤 파는 자가 던진 흙에 발이 묻혔습니다. 움직이지도 구르지도 못합니다. 구르기를 연타하면 빨리 빠져나옵니다.', debuff: true }, daze: { n: '귀울림', d: '합창하는 살덩이의 비명에 귀가 먹먹합니다. 잠시 움직이지도 구르지도 못합니다.', debuff: true }, lust: { n: '피의 갈망', d: '공격 속도 +15%.' }, regen: { n: '회복', d: '매초 최대 체력의 5%를 회복합니다.' }, bless: { n: '왕의 축복', d: '주는 피해 +15%.' } };
+const BUFFS = []; const BUFF_DEF = { chill: { n: '저주', d: '이단자의 저주가 몸을 짓누릅니다. 이동 속도 30% 감소.', debuff: true }, bile: { n: '담즙', d: '부푼 망자의 담즙을 뒤집어썼습니다. 이동 속도 30% 감소.', debuff: true }, wax: { n: '밀랍', d: '뜨거운 밀랍이 발에 엉겨 붙었습니다. 이동 속도 30% 감소, 그 위에 있는 동안 체력이 줄어듭니다.', debuff: true }, buried: { n: '매장', d: '무덤 파는 자가 던진 흙에 발이 묻혔습니다. 움직이지도 구르지도 못합니다. 구르기를 연타하면 빨리 빠져나옵니다.', debuff: true }, daze: { n: '귀울림', d: '합창하는 살덩이의 비명에 귀가 먹먹합니다. 잠시 움직이지도 구르지도 못합니다.', debuff: true }, lust: { n: '피의 갈망', d: '공격 속도 +15%.' }, regen: { n: '회복', d: '매초 최대 체력의 5%를 회복합니다.' }, bless: { n: '왕의 축복', d: '주는 피해 +15%.' } };
 function addBuff(k, dur) { const b = BUFFS.find(o => o.k === k); if (b) { b.t = Math.max(b.t, dur); b.dur = Math.max(b.dur, dur); } else { BUFFS.push({ k, t: dur, dur }); uiDirty.buffs = true; } }
 function tickBuffs(dt) { for (let i = BUFFS.length - 1; i >= 0; i--) { const b = BUFFS[i]; b.t -= dt; if (b.k === 'regen') player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * dt); if (b.t <= 0) { BUFFS.splice(i, 1); uiDirty.buffs = true; } } }
 
@@ -650,8 +650,8 @@ function uiRegen(dt) { player.hp = Math.min(player.maxHp, player.hp + ST.regen *
   if (potCd > 0) potCd -= dt; }
 let potCd = 0;
 function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0) return; if (PS.potions <= 0) { uiSnd.deny(); feed('물약이 없습니다 — 돌의 왕에게서 살 수 있습니다', '#ff8a6a'); return; }
-  if (player.hp >= player.maxHp - 1 && !hasBuff('chill') && !hasBuff('bile')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
-  PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); for (const k of ['chill', 'bile']) { const ci = BUFFS.findIndex(b => b.k === k); if (ci >= 0) BUFFS.splice(ci, 1); } uiDirty.buffs = true;
+  if (player.hp >= player.maxHp - 1 && !hasBuff('chill') && !hasBuff('bile') && !hasBuff('wax')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
+  PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); for (const k of ['chill', 'bile', 'wax']) { const ci = BUFFS.findIndex(b => b.k === k); if (ci >= 0) BUFFS.splice(ci, 1); } uiDirty.buffs = true;
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
 
 // ---------------- xp / level
@@ -732,10 +732,10 @@ let walkTo = null;
 function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (!LOOT.includes(walkTo) || l < 0.4) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
 
 // ---------------- kill / spawn / wave hooks
-const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48, eater: 26, bloat: 36, flagellant: 32, choir: 44, digger: 34, hanged: 32 };
+const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48, eater: 26, bloat: 36, flagellant: 32, choir: 44, digger: 34, hanged: 32, waxsaint: 60 };
 const ELITE_N = ['모드락', '이졸데', '수척한 테오드릭', '헤스크', '늙은 바로우', '브래녹', '일제 수녀', '코빈'];
 const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아홉 번째 종의', '창백한', '목매달린'];
-const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것' };
+const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것', waxsaint: '밀랍의 성자' };
 function uiOnSpawn(e) { e.uid = itemSeq++; e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < 0.075) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
@@ -746,7 +746,7 @@ function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) { PS.bosses++; if (BXON) questEvent('boss'); }   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
-  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
+  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], waxsaint: [0.3, 0.65, 0.11], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
   if (ECO_OLD) { lootOld(e, w, ilvl, gm, DR); return; }
   // new drop table: an item about a third as often (Path of Exile's ordinary monster: about 8 %), gold half as often and about a third as much, potions 60 %

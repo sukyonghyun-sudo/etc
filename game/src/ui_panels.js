@@ -332,7 +332,7 @@ $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게�
 // (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
 const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
 const GAL_ROWS = [['helm', '투구', 0, SETS ? 5 : 3], ['chest', '갑옷', -1, SETS ? 5 : 3], ['gloves', '장갑', -1, SETS ? 4 : 2], ['boots', '장화', -1, SETS ? 4 : 2],   /* 12-22 user DM 12:54: with ?sets the gallery steps through the two new sets too */ ['weapon', '무기', 0, 15], ['rar', '등급', 0, 3]];
-const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k]).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
+const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k] && !ET[k].only).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
 const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
 const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }

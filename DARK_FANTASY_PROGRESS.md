@@ -1264,3 +1264,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 05:13 심판·도약 몸동작 (K54)
 - `game/src/smash.js`. R85 강화. 보고서 30절.
+
+### 12-25 05:57 새 보스 밀랍의 성자 (K55)
+- `game/src/wax.js`, `assets/chr3/waxsaint.glb`. 보고서 31절. 크레딧 5,195.

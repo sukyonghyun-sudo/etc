@@ -12,6 +12,7 @@ MB.gdig = { n: '무덤을 파는 왕', t: '제 백성을 모두 묻은 자', kin
 const BOSS_DECK = ['fknight', 'gwarden', 'gchoir', 'gflag', 'gbell', 'gbloat', 'ghang'], MID_DECK = ['ghoulking', 'abbot', 'exec', 'geater', 'gdig'];
 function bossDraw(big) { const A = big ? BOSS_DECK : MID_DECK; if (BXONE && A.includes(BXONE)) return BXONE; if (!BXON) return big ? bossOf(wave) : MB_ORDER[Math.floor((wave - 2) / 3) % 3];
   const D = PS.bdk || (PS.bdk = {}), k = big ? 'b' : 'm', l = big ? 'lb' : 'lm'; let L = (Array.isArray(D[k]) ? D[k] : []).filter(x => A.includes(x));
+  if (big && WAXON && !D.wx) { D.wx = 1; if (D[l] !== undefined && !L.includes('gwax')) L.unshift('gwax'); }   // a save from before he existed meets him next, not a whole deck later
   if (!L.length) { L = A.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
     const kn = big ? 'fknight' : 'exec'; if (D[l] === undefined) { L.splice(L.indexOf(kn), 1); L.push(kn); }   // first time through, the knights come last: they are the ones everybody has met
     if (L.length > 1 && L[0] === D[l]) L.push(L.shift()); }
