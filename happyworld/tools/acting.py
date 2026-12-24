@@ -7,6 +7,7 @@ WHO = dict(   # everyone is a Seoul Korean and an adult; nobody does a cartoon v
  yeong=('Korean woman, fifty, an elegant actress who has seen everything. Unmistakably feminine, smoky, rounded middle voice, lazy and teasing', 208),
  nugu=('Korean man, about forty, very shy. Male, light soft tenor, breathy and gentle, hesitant', 145),
  call=('Korean housewife in her forties, on the telephone. Clear, polite, well brought up voice', 222),
+ oks=('Korean woman, seventy-eight, market-stall grandmother. Elderly female voice, slightly hoarse and creaky, loud, playful, laughs at her own jokes', 234),
  pd=('Korean man in his late fifties, tired arrogant television boss. Very low, thick, rough chest voice of a heavy smoker', 118))   # and the pitch the voice sits at, in Hz
 REAL = 'Sounds like a real person talking, in the same voice and register as always, natural rhythm, no cartoon voice'
 HOW = dict(

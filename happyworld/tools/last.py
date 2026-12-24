@@ -12,7 +12,7 @@ S = [
  # ---------------------------------------------------------------- half an hour before: the only one who sees
  dict(id='a', title='방송 삼십 분 전', stage='alone', lines=[
   L('nugu', 'shy', '22년째 제일 먼저 옵니다. 인사를 받으려고요. 아직 못 받았습니다.', c='nugu'),
-  L('pd', 'hush', '영영이 잔이 어느 거야. 분홍. 분홍이지.', c='pink', on='hand', sfx='creak', p=.4),
+  L('pd', 'hush', '루시 잔이 어느 거야. 분홍. 분홍이지.', c='pink', on='hand', sfx='creak', p=.4),
   L('pd', 'cold', '남의 바지 속을 녹음해서 돈을 달래? 그래, 마셔라. 실컷 마셔.', c='pink', on='powder', sfx='flop', p=.8),
   L('nugu', 'hush', '저거, 보풀인데. 저만큼이면 말도 재우는데.', c='nugu', off='hand', p=.5),
   dict(do='say', t='연출님, 지금 뭐 하셨어요?', secs=2.0, cut=.6, by=[L('pd', 'ham', '어, 거기 옷걸이! 테이블 좀 닦아!', c='wide')], out=[], none=[L('pd', 'ham', '뭐야, 옷걸이가 왜 눈이 달렸어.', c='wide')], hint=1),
@@ -38,7 +38,7 @@ S = [
   L('nubi', 'whoop', '야바위 하자! 하얀 거 묻은 컵 찾기! 잘 봐!', c='table', do=dict(nubi='flail')),
   dict(do='watch', ask='분홍 잔을 눈으로 따라간다', moves=[['chuk', 'nubi'], ['bang', 'chuk'], ['nubi', 'band'], ['band', 'chuk'], ['nubi', 'bang'], ['chuk', 'bang'], ['bang', 'nubi']]),
   L('nubi', 'laugh', '짠! 이제 나도 몰라!', c='nubi', p=.3),
-  L('bang', 'crack', '누비 씨가 잔을 전부 뒤집어썼네요! 색깔이 하나도 안 보여요! 하하!', c='bang'),
+  L('bang', 'crack', '에이미 씨가 잔을 전부 뒤집어썼네요! 색깔이 하나도 안 보여요! 하하!', c='bang'),
   L('nubi', 'hush', '근데 진짜로, 한 잔에 하얀 거 묻었어. 나 봤어.', c='nubi'),
   L('yeong', 'bored', '쟤는 맨날 봤대. 지난주엔 유에프오도 봤잖아.', c='yeong', p=.4)]),
  dict(id='c', title='잔 하나', stage='party', lines=[
@@ -56,7 +56,7 @@ S = [
   L('bang', 'laugh', '하하하! 양육권 없는 아빠들, 안녕하세요!', c='bang', p=.4),
   dict(do='smile', ask='2번 카메라가 나를 잡았다. 웃는다.', secs=4.2, good=[L('bang', 'bright', '저기 씨도 저렇게 웃고 있잖아요!', c='bang')], bad=[L('band', 'hush', '웃으십시오. 월세 내셔야죠.', c='band')]),
   L('band', 'flat', '그럼, 잘 마시겠습니다.', c='band', lift=1, p=.6),
-  dict(do='say', t='반듯 씨. 잔 내려놓으세요. 거기 독이 들었습니다.', secs=5.0, cut=.36, by=[L('nubi', 'whoop', '원샷! 원샷! 원샷!', c='nubi')], out=[], none=[L('nubi', 'whoop', '원샷! 원샷! 원샷!', c='nubi')])]),
+  dict(do='say', t='벤 씨. 잔 내려놓으세요. 거기 독이 들었습니다.', secs=5.0, cut=.36, by=[L('nubi', 'whoop', '원샷! 원샷! 원샷!', c='nubi')], out=[], none=[L('nubi', 'whoop', '원샷! 원샷! 원샷!', c='nubi')])]),
  # ---------------------------------------------------------------- the four seconds
  dict(id='d', title='사 초', stage='party', lines=[
   L('band', 'worry', '저기. 방금 저한테 하실 말씀 있으셨습니까?', c='band', gaze='nugu', p=.8),
@@ -81,7 +81,7 @@ S = [
   L('band', 'scold', '박사님. 광고 끝나 갑니다. 일어나십시오.', c='chuk'),
   L('yeong', 'bored', '또 약에 취했네. 저 영감 하루 이틀이야?', c='yeong'),
   L('nubi', 'hush', '숨 안 쉬는데. 나 봤어. 아까부터 안 쉬어.', c='nubi', gaze='chuk', p=.6),
-  L('bang', 'crack', '누비 씨, 그런 말 하면 안 돼요. 9분 남았어요. 딱 9분이요.', c='bang'),
+  L('bang', 'crack', '에이미 씨, 그런 말 하면 안 돼요. 9분 남았어요. 딱 9분이요.', c='bang'),
   L('yeong', 'cold', '잠깐. 저 잔, 내 거였잖아. 분홍은 내 거잖아.', c='yeong', p=1.0),
   L('pd', 'ham', '자, 30초 전! 누가 죽어도 방송은 나간다! 박사 똑바로 세워!', c='wide'),
   L('bang', 'hush', '저기 씨. 저기 씨는 화면에 안 나와도 아무도 모르죠? 식탁 밑으로 들어가요. 막대를 잡아요.', c='nugu', gaze='nugu', p=.4),
@@ -104,9 +104,9 @@ S = [
  # ---------------------------------------------------------------- eleven years
  dict(id='f', title='룸메이트', stage='party', lines=[
   L('band', 'flat', '다음 순서는, 알려 드릴 말씀입니다. 제가 읽겠습니다.', c='band', p=.5),
-  L('band', 'flat', '반듯 씨는 봄부터 단독 프로그램을 맡습니다. 조건은 하나입니다. 룸메이트는 룸메이트로 남을 것.', c='band', p=1.0),
+  L('band', 'flat', '벤 씨는 봄부터 단독 프로그램을 맡습니다. 조건은 하나입니다. 룸메이트는 룸메이트로 남을 것.', c='band', p=1.0),
   L('band', 'confess', '서명했습니다. 어제요. 박사님께 아직 말씀을 못 드렸습니다.', c='band', gaze='chuk', p=1.2),
-  dict(do='rod', ask='반듯이 박사를 보고 있다', want='any', n=1, secs=9, late=[L('band', 'worry', '화나셨군요.', c='band')], by=dict(nod=[L('band', 'worry', '알고 계셨습니까.', c='band')], shake=[L('band', 'worry', '서운하셨군요.', c='band')], wave=[L('band', 'worry', '손 흔들지 마십시오. 헤어지는 것 같습니다.', c='band')])),
+  dict(do='rod', ask='벤이 박사를 보고 있다', want='any', n=1, secs=9, late=[L('band', 'worry', '화나셨군요.', c='band')], by=dict(nod=[L('band', 'worry', '알고 계셨습니까.', c='band')], shake=[L('band', 'worry', '서운하셨군요.', c='band')], wave=[L('band', 'worry', '손 흔들지 마십시오. 헤어지는 것 같습니다.', c='band')])),
   L('band', 'confess', '저도 하나 더 있습니다. 반년 전에, 아래층에서 하룻밤 잤습니다.', c='band', p=1.0),
   L('nubi', 'hush', '나 봤어.', c='nubi', p=.5),
   L('yeong', 'gossip', '아래층이면, 저기?', c='yeong', gaze='nugu', p=.9),
@@ -120,7 +120,7 @@ S = [
   L('band', 'warm', '졸고 계십니까.', c='band', p=1.8),
   dict(do='pick', ask='박사의 손이 내 손안에 있다.', secs=16, opts=[
    ['nod', '고개를 끄덕여 준다', [L('band', 'warm', '그럴 줄 알았습니다. 끝나면 깨워 드리겠습니다.', c='band', act='nod', p=1.6), L('band', 'lull', '집에 가서 마저 주무십시오.', c='band', p=2.0)]],
-   ['hold', '반듯의 손을 잡아 준다', [L('band', 'worry', '손이 차십니다.', c='band', act='hold', p=1.6), L('band', 'hush', '박사님. 손이, 왜 이렇게 차십니까.', c='band', p=2.4)]],
+   ['hold', '벤의 손을 잡아 준다', [L('band', 'worry', '손이 차십니다.', c='band', act='hold', p=1.6), L('band', 'hush', '박사님. 손이, 왜 이렇게 차십니까.', c='band', p=2.4)]],
    ['drop', '막대를 놓는다', [L('nubi', 'cold', '거봐. 나 봤다니까.', c='chuk', act='drop', sfx='flop', p=2.2), L('band', 'panic', '박사님. 박사님! 여보!', c='band', p=2.4)]]]),
   L('bang', 'crack', '네, 여러분. 오늘의 낱말은, 차였어요.', c='bang', p=1.2),
   L('bang', 'confess', '식기 전에 말하세요.', c='bang', p=2.0, air=0),
