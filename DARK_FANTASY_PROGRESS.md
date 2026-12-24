@@ -1270,3 +1270,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 06:36 돌의 맹세와 보스 명부 (K56)
 - `game/src/oath.js`, R86. 보고서 32절.
+
+### 12-25 07:56 스킬 중 다리 (K53·K57)
+- `tpl.html` whirlPose·flowPose, R87. 보고서 33절.

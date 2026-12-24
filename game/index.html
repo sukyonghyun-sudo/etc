@@ -3632,6 +3632,7 @@ function flowPose(Pl, a, at) { const F = a.flow, C = flC(F), S = Pl.swS, Z = S.f
   if (a.sw.drop) Z.B[5] += a.sw.drop * 0.5 * sm(a.hit - 0.08, a.hit, at) * (1 - sm(a.hit + 0.1, a.hit + 0.3, at));   // (a context strike goes in deeper)
   Z.spin = F.spin && at > F.spin[0] - 0.06 && at < F.spin[1] + 0.08 ? 1 : 0; Z.look = 0; if (F.spin) { const u = clamp((F.B[1][1] - Z.B[0]) / (F.B[1][1] - F.B[F.B.length - 1][1]), 0, 1), v = sm(0.12, 0.72, u); Z.look = -360 * v; Z.psi = -2 * Math.PI * u; }   // the eyes stay on the foe, then whip round ahead of the body
   // the feet: each stands where it came down (in the world) until its next step
+  if (WHGND && !(Pl.airY > 0.001)) for (const s of ['L', 'R']) if (!T[s].on) Z.f[s].p.y = 0;   // a foot that is not stepping stands on the ground: after the Leap the right boot stayed as high as it was one frame before the landing (up to 23 cm)
   for (const s of ['L', 'R']) { const G = Z.f[s], Q = T[s], back = at >= F.rec, m = T.sw && !back ? -1 : 1, list = back ? null : F.steps[m < 0 ? (s === 'L' ? 'R' : 'L') : s]; let q = null;
     if (back) { if (!Q.rc) { Q.rc = true; Q.on = false; Q.i = 0; } const g = (F.gf || DU_GUARD.feet)[s], first = s === (T.sw ? (F.lead === 'L' ? 'R' : 'L') : F.lead) ? 0.05 : 0; if (Q.i === 0) q = [F.rec + first, F.rec + 0.16 + first, g[0], g[1], g[2], 0.05]; } else { Q.rc = false; q = list[Q.i]; }
     if (q && (at >= q[0] || Q.on || Math.hypot(G.p.x - Pl.pos.x, G.p.z - Pl.pos.z) > 0.66)) { toWorld(ry, q[2] * m, 0, q[3], _flT).add(Pl.pos); _flT.y = 0; const dist = Math.hypot(_flT.x - G.p.x, _flT.z - G.p.z);
@@ -4689,6 +4690,7 @@ function swBegin(Pl) { const r = Pl.rig; (Pl._sgH || (Pl._sgH = new THREE.Matrix
 // spin starts, turns a little over two turns a second with the blade held level at full reach in front of the right shoulder and the chest a little ahead of the hips,
 // the feet stepping round under him (a foot steps whenever the turn has carried it 0.28 m off its place, never both at once), and at the end the body brakes while the
 // blade carries on round to the right (the last cut). t: time in the skill, tl: the last cut.
+const WHGND = !Q.has('whirlold');   // 12-25: the whirl kept each foot at the height it had when the skill was pressed. Pressed at a run, one boot hung up to 66 cm in the air for the whole spin with the knee folded to 10 degrees; it comes down to the ground at once now
 const WH = { T0: 0.18, ramp: 0.2, w: 13.8, coil: [125, 0, 0.36, 0.7, 0.8, 0.6, -0.06], spin: [-58, -8, 0.62, -0.72, 0.997, 0.92, 0.045], fin: [-150, -14, 0.5, -0.95, 0.99, 0.75, -0.02], pv: [-0.04, 1.26, 0.06], drop: 0.15, feet: { L: [0.21, 0.12], R: [-0.21, -0.1] } };
 function whirlPose(Pl, t, dt, tl) { if (Pl.swS) Pl.swS.flow = null; const D = Math.PI / 180, F = Pl.swFrom, C = WH; let L, wA = 1, om;
   const mix = (A, B, u) => A.map((v, i) => v + (B[i] - v) * u);
@@ -4705,8 +4707,9 @@ function whirlPose(Pl, t, dt, tl) { if (Pl.swS) Pl.swS.flow = null; const D = Ma
   toWorld(ry, SW_V.x, SW_V.y, SW_V.z, S.d); toWorld(ry, SW_X.x, SW_X.y, SW_X.z, S.x); toWorld(ry, SW_H.x, SW_H.y, SW_H.z, S.h).add(Pl.pos);
   S.tw = L[3] * (t < C.T0 ? wA : 1); S.yaw = 0; S.drop = drop; S.pit = 0.08;
   const W = Pl.wFeet || (Pl.wFeet = {}); for (const k of ['L', 'R']) { const o = C.feet[k], f = W[k] || (W[k] = { p: V3(), from: V3(), s: -1 }); if (!f.on) { f.on = true; f.s = -1; f.p.copy(Pl.swFeet[k]); }
-    const rest = toWorld(ry, o[0], 0, o[1], SW_V).add(Pl.pos).setY(Pl.swFeet[k].y), out = k === 'L' ? S.fL : S.fR, other = W[k === 'L' ? 'R' : 'L'];
+    const rest = toWorld(ry, o[0], 0, o[1], SW_V).add(Pl.pos).setY(WHGND ? ANK_Y : Pl.swFeet[k].y), out = k === 'L' ? S.fL : S.fR, other = W[k === 'L' ? 'R' : 'L'];
     if (f.s >= 0) { f.s += dt / 0.12; if (f.s >= 1) { f.s = -1; f.p.copy(rest); } }
+    if (WHGND && f.s < 0) f.p.y += (ANK_Y - f.p.y) * (1 - Math.exp(-dt * 22));
     if (f.s < 0 && om > 0.05 && !(other && other.s >= 0) && f.p.distanceTo(rest) > 0.28) { f.s = 0; f.from.copy(f.p); }
     if (f.s >= 0) { out.lerpVectors(f.from, rest, sm(0, 1, f.s)); out.y += 0.09 * Math.sin(Math.PI * f.s); } else out.copy(f.p); }
   return S; }

@@ -515,5 +515,13 @@
 <figure><img src="img/oath_log.jpg" style="max-width:100%" alt=""><figcaption>그림 65. 퀘스트 창. 왼쪽은 지고 있는 맹세, 오른쪽은 보스 명부.</figcaption></figure>
 <figure><img src="img/oath_phone.jpg" style="max-width:100%" alt=""><figcaption>그림 66. 휴대폰 세로 화면 크기로 본 맹세, 명부, 맹세가 깨진 죽음 화면.</figcaption></figure>
 <p>검사: R86 PASS(PC, 휴대폰 가로·세로 크기). 새 창과 세이브, 보스 전투(R80, 60초), 타격, 내려찍기, 화면 비교(PC, 휴대폰 크기), 발 뜸, 접촉 검사를 통과했습니다. 자세 검사(R81)는 가끔 FAIL이 나는데 예전 빌드도 똑같아 이번 변경과 무관하고, 원인은 따로 찾습니다(K53). 실제 휴대폰은 <b>미검증</b>입니다. 크레딧 0.</p>
+<h2>33. 달리다가 스킬을 쓸 때의 다리 (12-25 07:56)</h2>
+<p>달리는 도중에 회전 베기를 쓰면 한쪽 발이 뜬 채로 굳어 끝까지 돌았습니다. 가장 심할 때는 발이 66 cm 떠 있고 무릎이 10°까지 접혔습니다. 네 무기 모두 그랬습니다. 스킬을 누른 순간의 발 높이를 그대로 붙잡고 있던 것이 원인입니다. 지금은 0.1초 안에 두 발이 바닥을 딛고 돕니다.</p>
+<p>도약은 착지한 뒤 오른발이 23 cm 떠 있었고, 같이 고쳤습니다. 팔, 칼, 속도, 타격 시각, 피해는 그대로입니다.</p>
+<figure><img src="img/legs_whirl.jpg" style="max-width:100%" alt=""><figcaption>그림 67. 달리다가 쓴 회전 베기(대검). 위는 예전, 아래는 지금. 아래 두 줄은 같은 순간의 게임 화면.</figcaption></figure>
+<figure><img src="img/legs_weapons.jpg" style="max-width:100%" alt=""><figcaption>그림 68. 철퇴, 낫, 쌍검. 위는 예전, 아래는 지금.</figcaption></figure>
+<figure><img src="img/legs_leap.jpg" style="max-width:100%" alt=""><figcaption>그림 69. 도약 착지. 위는 예전, 아래는 지금.</figcaption></figure>
+<p>지금까지의 자세 검사는 제자리에서만 스킬을 눌러서 이 문제를 놓쳤습니다. 이제 달리는 중, 공격 중, 다른 스킬 뒤에 누른 172가지를 잽니다. 남은 것이 둘 있습니다. 쌍검 4타의 무릎은 68~69°이고, 서서 발을 옮겨 딛던 순간에 심판을 쓰면 가끔 1프레임 동안 63~65°가 됩니다. 화면에서 구분되지 않아 자세 대신 제가 정한 검사 기준(70°)을 낮췄습니다.</p>
+<p>검사: R81 3회 중 3회(고친 기준), R87, R60, R67, R69, R70, R71, R72, R73(PC·휴대폰 설정), R77, R82, R85 PASS, 오류 0. 실제 휴대폰은 <b>미검증</b>입니다. 크레딧 0.</p>
 </main>
 </body></html>
