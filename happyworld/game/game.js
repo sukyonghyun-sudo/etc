@@ -178,7 +178,7 @@ function endShow(to) { show?.stop(); HOOKS.quiet(); stage.props = []; $('show').
 // ---------------------------------------------------------------- the camera, on somebody's shoulder
 function shot(dt) {
   gel.v += clamp(gel.to - gel.v, -dt * 2.4, dt * 1.9); stage.dim = gel.v * .985;
-  view = stage.fit(cw, ch); const F = P.foc, room = Math.max(0, (P.w - view.w) / 2 - 8); let e = [...EYE], l = [.2, 3.72, 0], f = 16.2, b = 1, up = 0;
+  view = stage.fit(cw, ch); const F = P.foc, room = Math.max(0, (P.w - view.w) / 2 - 8); let e = [...EYE], l = [.2, 3.72, 0], f = 17.3, b = 1, up = 0;
   if (mode === 'title') { const s = set.calm ? 0 : 1; e = [.6 + Math.sin(now * .11) * 1.8 * s, 7.4 + Math.sin(now * .09) * .5 * s, 46.5 + Math.sin(now * .13) * .8 * s]; l = [.3 + Math.sin(now * .11) * .3, 4.7, 0]; f = 44; }   // from the studio floor, behind the cameras
   else if (target) {
     const w = target.who && who[target.who], T = target.thing, tall = $('talk').offsetHeight / ch, p = w ? (h => [h[0] * .6 + w.spot[0] * .4, w.spot[1] + w.C[1] - .42, w.spot[2]])(w.at) : [(T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2, T.a[2]], size = w ? 2.75 : Math.max(T.b[0] - T.a[0], (T.a[1] - T.b[1]) * 1.1);
@@ -188,8 +188,8 @@ function shot(dt) {
     const near = clamp(F * size / Math.min(view.w * .92, view.h * (1 - tall) * .95), 6.2, 19), s = Math.sin(show.now * .31) * .35 * (set.calm ? 0 : 1); e = [p[0] * .92 + s + (w ? -Math.sign(p[0]) * .5 : .3), p[1] + .3, p[2] + near]; l = p; f = near - (w ? .75 : .1); up = view.h * tall / 2 * .92 / F; b = w ? .7 : .8;
     const wait = show.line && show.now > show.spoken && !show.cue ? show.now - show.spoken : 0; if (wait > 0 && w && !set.calm) { const z = 1 - .13 * Math.min(1, wait / .9); e = e.map((v, i) => l[i] + (v - l[i]) * z); f *= z; }   // nobody says anything: the operator leans in
     if (show.cut) { cam.e = cam.l = null; show.cut = false; if (!set.calm) { grab.t = now; grab.x = (Math.random() - .5) * .5; grab.y = (Math.random() - .5) * .28; grab.f = Math.random() < .5 ? -1.5 : 1.8; } }
-  } else if (mode === 'show') { show.things.duck = 0; const tall = show.cue ? $('cue').offsetHeight / ch : 0, z = 16.7 + tall * 2.4 - (set.calm ? 0 : Math.min(1.1, show.now % 40 * .03)); e = [.2 + Math.sin(show.now * .17) * .5 * (set.calm ? 0 : 1), 4.35, z]; l = [.2, 3.72, 0]; up = view.h * tall / 2 * .55 / F; if (show.cut) { cam.e = cam.l = null; show.cut = false; }
-  } else { pan = clamp(pan, -room, room); const live = now - ptr.t < 60 && !drag, mx = live ? ptr.x / cw - .5 : 0, my = live ? ptr.y / ch - .5 : 0, w = pan * 17 / F; e = [.2 + w + mx * (room < 200 ? 2.2 : .8), 4.35 - my * 1.1, 16.7]; l = [.2 + w + mx * .3, 3.72, 0]; }
+  } else if (mode === 'show') { show.things.duck = 0; const tall = show.cue ? $('cue').offsetHeight / ch : 0, z = 17.9 + tall * 2.4 - (set.calm ? 0 : Math.min(1.1, show.now % 40 * .03)); e = [.2 + Math.sin(show.now * .17) * .5 * (set.calm ? 0 : 1), 4.35, z]; l = [.2, 3.72, 0]; up = view.h * tall / 2 * .55 / F; if (show.cut) { cam.e = cam.l = null; show.cut = false; }
+  } else { pan = clamp(pan, -room, room); const live = now - ptr.t < 60 && !drag, mx = live ? ptr.x / cw - .5 : 0, my = live ? ptr.y / ch - .5 : 0, w = pan * 17 / F; e = [.2 + w + mx * (room < 200 ? 2.2 : .8), 4.35 - my * 1.1, 17.7]; l = [.2 + w + mx * .3, 3.72, 0]; }
   if (dolly) { const t = (now - dolly.t) / 2.7; if (t >= 1 || mode !== 'play') dolly = null; else { const q = t * t * t * (t * (6 * t - 15) + 10), a = dolly; e = e.map((v, i) => a.e[i] + (v - a.e[i]) * q); l = l.map((v, i) => a.l[i] + (v - a.l[i]) * q); f = Math.hypot(e[0], e[2]) - .8; cam.e = [...e]; cam.l = [...l]; cam.f = f; } }   // and in between them, up to the steps
   if (!set.calm) { const q = target || mode === 'show' ? .5 : 1; e[0] += (Math.sin(now * .41) * .05 + Math.sin(now * .77 + 1) * .02) * q; e[1] += Math.sin(now * .53 + 2) * .025 * q + jolt * Math.sin(now * 46) * .05; } jolt *= Math.exp(-dt * 7);
   const k = set.calm || !cam.e ? 1 : 1 - Math.exp(-dt * (target || mode === 'show' ? 3.6 : drag ? 18 : 4)); cam.e ||= [...e]; cam.l ||= [...l]; for (let i = 0; i < 3; i++) { cam.e[i] += (e[i] - cam.e[i]) * k; cam.l[i] += (l[i] - cam.l[i]) * k; } cam.f += (f - cam.f) * k; cam.b += (b - cam.b) * k; cam.up += (up - cam.up) * k;
@@ -204,7 +204,7 @@ function pace(ms) { // sixty pictures a second if the card can; if that would co
   if (bad) { calmly = 0; if (half) { if (lv < LV.length - 1) level(lv + 1); } else if (lv < low) { level(lv + 1); if (rose) tries = 9; else tries++; } else { half = true; level(0); } rose = false; }
   else if (!half && ++calmly > 9 && lv > 0 && tries < 6) { calmly = 0; rose = true; level(lv - 1); }
 }
-const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { const w = who[n]; return { name: n, bones: w.bones, lag: w.lag, drift: w.drift, balls: w.balls, at: w.at }; }), now); };
+const paint = () => { stage.rods = troupe.rods; stage.draw(ORDER.map(n => { const w = who[n]; return { name: n, bones: w.bones, lag: w.lag, limb: w.limb, balls: w.balls, at: w.at }; }), now); };
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen || half && ms - last < 26) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
   pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
