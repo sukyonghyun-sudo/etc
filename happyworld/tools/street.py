@@ -200,6 +200,12 @@ def nugu(pose_=('belly', 'rail')):
     """The sixth one. Nobody has ever introduced him."""
     SK_ = (.180, .500, .400); A = pose(*pose_); P = Puppet((0, 3.62, .10), SK_, w=.70, h=1.0, jowl=1.06, my=-.38, mw=.56, D=.20, rise=.10, ex=.250, ey=.14, er=.158, ny=-.08, nose=(.180, .92, 1.25), nc=(.36, .56, .175), lids=(.16, .16), lidc=(.33, .20, .46), ears=(.72, -.04, .20), roll=-.12, neck=.33, open_=.85); hc = (.215, .085, .330); line = hairline(.72, 1.0, a=.10); yarn(mop(P, line, 620, .42, .25, .75, .25, .42, .012, kw=5), .0225, 46, yarnmat(), .0025, 4, .030, 3, 4, .85, hc, .30, fray=.8); P.cap(line, (.07, .025, .11)); P.brow((.17, .05, .22), y=.265, x=(.09, .37), arch=.02, tilt=-.09, th=.032); log('hair')
     B = Torso(A, .98); wh = cloth('tee', 'jersey_melange', (.76, .75, .72), .9, .25, con=.3); u = tee(B, wh, .035, .33); B.ribring(wh, (0, 2.575, .0), (0, 1, .10), .345, .034, 1); dn = cloth('denim', 'denim_fabric_05', (.036, .085, .175), .55, 1.0, .03, con=2.6, dirt=.35); d = B.garment('jacket', dn, .085, (.20, .30), bottom=.70, extra=[u], bend=.30, stiff=8, thick=.028); B.collar(dn, .030, r0=.38, r1=.68, y=2.55, gap=.50, drop=.22); br = setmetal(metal()); pockets(B, d, dn, br); cuffs(B, dn); edge_buttons(d, br, np.arange(2.2, .8, -.28)); hands(A, SK_, P.fl, P.fib)
+def dani(pose_=('belly', 'down')):
+    """The one they all said was a deer. Ten years of mending toys where nobody asks his name. The scarf, the buttons and the beard are in tools/guests.py."""
+    SK_ = (.44, .345, .575); A = pose(*pose_); P = Puppet((0, 3.58, .10), SK_, w=.71, h=1.0, d=.67, jowl=1.05, my=-.36, mw=.54, D=.30, rise=.015, ex=.248, ey=.15, er=.160, ny=-.06, nose=(.172, 1.0, 1.10), nc=(.54, .225, .37), lids=.44, lidc=(.36, .26, .47), ears=(.73, -.04, .19), roll=.07, neck=.33, cheek=.025); hc = (.014, .028, .095); line = hairline(.66, 1.7, a=-.20); yarn(mop(P, line, 700, .62, .8, .3, .3, .3, .03, kw=7), .0225, 20, yarnmat(), .0026, 6, .02, 3, 4, .9, hc, .3); P.cap(line, (.008, .014, .045)); P.brow((.012, .024, .085), y=.245, x=(.10, .37), arch=.045, tilt=-.10, th=.028); log('hair')
+    B = Torso(A, .96); kn = wool('jumper', (.46, .385, .275), scale=.40, bump=1.2, dist=.06); u = B.static(kn, .045, lambda q: np.maximum(1.0 - q[:, 1], np.minimum(.36 - np.hypot(q[:, 0], q[:, 2]), q[:, 1] - 2.45))); ml = cloth('melton', 'wool_boucle', (.034, .044, .066), 1.1, .7, .03, con=.55, sheen=.15, dirt=.15); d = B.garment('coat', ml, .105, (.17, .30), bottom=.70, extra=[u], bend=.7, stiff=9, thick=.040); B.collar(ml, .036, r0=.40, r1=.76, y=2.52, gap=.42, drop=.25); cuffs(B, ml, .182, .040)
+    for s in (-1, 1): x = sorted((s * .36, s * .64)); patch(d, x, (.98, 1.36), ml, .036, thick=.020)
+    patch(d, (.27, .50), (1.60, 1.86), cloth('scrap', 'ribbed_corduroy', (.45, .205, .045), .8, .9, .03, con=1.6), .034, thick=.016); hands(A, SK_, P.fl, P.fib)
 # ------------------------------------------------ daylight
 def day(cam, look, lens, wh, spp, f=4.0, focus=0, hdr='braustuble_alley', turn=2.4, sun=1.0):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; e = N.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f'{HD}/h/{hdr}.hdr'); c = N.new('ShaderNodeTexCoord'); m = N.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, og('turn', turn)); L.new(c.outputs['Generated'], m.inputs[0]); L.new(m.outputs[0], e.inputs[0]); L.new(e.outputs[0], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = og('env', 1.0)
@@ -209,8 +215,8 @@ def day(cam, look, lens, wh, spp, f=4.0, focus=0, hdr='braustuble_alley', turn=2
 def wallplane(): p = V([-14, -2, -6], [14, -2, -6], [14, 14, -6], [-14, 14, -6]); m = dict(p=p, n=p * 0 + V(0, 0, 1), i=np.array([[0, 1, 2], [0, 2, 3]])); obj(m, cloth('brick', 'factory_brick', None, .16, .8, .06, sheen=0), 'brick', smooth=False)
 def trousers(c, key='denim_fabric_05'):
     f = lambda p: smin(smin(ell(p, (0, .95, 0), (.60, .45, .44)), cap(p, (-.27, .7, 0), (-.32, -3.2, 0), .30, .26), .15), cap(p, (.27, .7, 0), (.32, -3.2, 0), .30, .26), .10) + .02 * noise(p, 2.5, 3); m = mesh(f, (-.9, -3.4, -.7), (.9, 1.3, .7), .05, 1); m['c'] = np.ones_like(m['p']); obj(m, cloth('trousers', key, c, .55, .9, .03, con=1.8), 'trousers')
-SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35)); POSE = dict(nugu=('belly', 'low'))
-TR = dict(band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
+SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35), dani=(0, .30, .30)); POSE = dict(nugu=('belly', 'low'))
+TR = dict(dani=(.045, .032, .026), band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
 BL = os.environ.get('BL', '/tmp/claude-0/s/767805560935/scratchpad/bl')
 class HeadDone(Exception): pass
 def bake(n, tag='a', **kw):
@@ -241,13 +247,13 @@ def group_live(who=None):
     for n in (who or O.get('who', 'band,nubi,chuk,bang,yeong,nugu')).split(','):
         k = set(bpy.data.objects); globals()[n](**(dict(pose_=POSE[n]) if n in POSE else {})); trousers(TR[n]) if n in TR else 0; log('=====', n)
         for o in set(bpy.data.objects) - k: o.location = mathutils.Vector(Y(V(*SPOT[n])[None])[0])
-PX = {}; TONE = dict(band=(.16, .16, .22), nubi=(.40, .28, .12), chuk=(.16, .07, .05), bang=(.45, .22, .06), yeong=(.62, .40, .30), nugu=(.09, .18, .22))
+PX = {}; TONE = dict(band=(.16, .16, .22), nubi=(.40, .28, .12), chuk=(.16, .07, .05), bang=(.45, .22, .06), yeong=(.62, .40, .30), nugu=(.09, .18, .22), dani=(.20, .16, .26))
 CAM = dict(cam=(.2, 4.35, 17), look=(.2, 3.72, 0), lens=47.8)
 def crop(P, wh, pad=.03):
     """Only expose the part of the frame that these points fill."""
     from bpy_extras.object_utils import world_to_camera_view as wv
     bpy.context.view_layer.update(); q = np.array([wv(sc, sc.camera, mathutils.Vector(p))[:2] for p in P]); a, b = q.min(0) - pad, q.max(0) + pad; r = sc.render; a, b = np.clip(a, 0, 1), np.clip(b, 0, 1); r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = a[0], a[1], b[0], b[1]
-WIDE = dict(band=.96, nubi=.92, chuk=1.02, yeong=.92, nugu=.98); NECK = dict(band=2.75, nubi=2.68, chuk=2.70, bang=2.72, yeong=2.68, nugu=2.80)
+WIDE = dict(band=.96, nubi=.92, chuk=1.02, yeong=.92, nugu=.98, dani=.96); NECK = dict(band=2.75, nubi=2.68, chuk=2.70, bang=2.72, yeong=2.68, nugu=2.80, dani=2.76)
 def limbs(n):
     import inspect; return pose('open', 'open') if O.get('pose') == 'open' else pose(*(POSE.get(n) or inspect.signature(globals()[n]).parameters['pose_'].default))
 def unstitch(me, n, keep):
