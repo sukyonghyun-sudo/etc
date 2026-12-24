@@ -1252,3 +1252,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 02:30 대검·쌍검·철퇴 공격과 베는 맛 (K47)
 - `strikes.js`, `SLASH2`, `scrapeFX`, R82. 보고서 26절.
+
+### 12-25 03:29 대검 되돌리기, 다리, 낫의 날, 타격감 (K49)
+- `natLegs`, `SCY_TURN`, `BLOW`, `dieTurn`, R83. 보고서 27절.
