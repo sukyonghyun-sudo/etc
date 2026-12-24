@@ -1261,3 +1261,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 04:26 심판·도약 내려찍기 타격감 (K52)
 - `game/src/slam.js`: 솟는 돌판, 먼지, 하늘에서 떨어지는 불기둥, 늦춘 멈춤, 적 띄우기. R85. 보고서 29절.
+
+### 12-25 05:13 심판·도약 몸동작 (K54)
+- `game/src/smash.js`. R85 강화. 보고서 30절.
