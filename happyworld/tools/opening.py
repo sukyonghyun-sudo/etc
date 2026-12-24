@@ -17,7 +17,8 @@ LINES = [
  L(24.1, 'pd', 'dry', '애정 장면 지도. 첫날 그만둠.', off=1),
  *[L(28.0 + d, w, 'whoop', '웃어요! 생방송입니다!', all=1) for w, d in (('bang', 0), ('nubi', .01), ('yeong', .02), ('band', .04), ('chuk', .05), ('nugu', .16))],
  L(32.6, 'nugu', 'hush', '저, 이거 언제 꺼져요?'),
- L(33.95, 'pd', 'cold', '웃어.', off=1)]
+ L(33.95, 'pd', 'cold', '웃어.', off=1),
+ L(26.15, 'pd', 'warm', '만든 사람. SUK YONG HYUN.', off=1)]   # the one true credit
 CARDS = [   # name, from bar, to bar, rows, colour of the board, on whom the camera is
  ('family', 4, 6, [('A FAMILY SHOW', .36), ('WITHOUT THE FAMILY', .22)], 'teal', 'wide'),
  ('bang', 6, 8, [('BANG-GEUL', .46), ('ALWAYS FINE', .23)], 'red', 'bang'),
@@ -28,12 +29,13 @@ CARDS = [   # name, from bar, to bar, rows, colour of the board, on whom the cam
  ('direct', 18, 20, [('DIRECTED BY', .24), ('A MAN WHO', .36), ('SAW NOTHING', .36)], 'plum', 'crew'),
  ('fluff', 20, 22, [('FLUFF SUPPLIED BY', .22), ("THE BOSS'S", .38), ('NOSE', .46)], 'blue', 'crew'),
  ('clothes', 22, 24, [('WARDROBE FOUND ON', .22), ('A BEDROOM', .38), ('FLOOR', .42)], 'green', 'crew'),
- ('coach', 24, 26, [('INTIMACY COACH', .24), ('QUIT ON', .40), ('DAY ONE', .42)], 'red', 'crew')]
+ ('coach', 24, 26, [('INTIMACY COACH', .24), ('QUIT ON', .40), ('DAY ONE', .42)], 'red', 'crew'),
+ ('created', 26, 28, [('CREATED BY', .26), ('SUK YONG HYUN', .46)], 'cream', 'crew')]
 def spoken(): return {l['v']: (l['w'], l['e'], l['t']) for l in named()}
 def named():
     n = {}; o = []
     for l in LINES: n[l['w']] = n.get(l['w'], -1) + 1; o.append({**l, 'v': f"{l['w']}_op_{n[l['w']]}"})
-    return o
+    return sorted(o, key=lambda l: l['at'])
 if __name__ == '__main__':
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../game/open.json')
     json.dump(dict(bpm=BPM, lines=named(), cards=[dict(k=k, a=a, b=b, on=w) for k, a, b, _, _, w in CARDS]), open(f, 'w'), ensure_ascii=False, separators=(',', ':')); print(len(LINES), 'lines', len(CARDS), 'cards')

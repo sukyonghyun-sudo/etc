@@ -6,7 +6,7 @@ then tools/reel.py e1, tools/reel.py lb, tools/reel.py op and tools/reel.py talk
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last, opening; R = os.path.join(H, '..'); REF = os.environ.get('REF', f'{R}/voice/ref'); FPS = 30
-READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
+READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', 'SUK YONG HYUN': '석용현', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
 def script():
     q = {**ep1.spoken(), **last.spoken(), **opening.spoken()}; J = json.load(open(f'{R}/game/lines.json'))
     for w, d in J.items():

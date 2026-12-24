@@ -34,11 +34,11 @@ export class Opening {
     const [x, y, s] = this.at(C), t = clamp(c.a, -.2, .2) + Math.sin(this.now * 2.1) * .012, co = Math.cos(t) * s, si = Math.sin(t) * s; return [{ name: C.k, m: new Float32Array([co, si, 0, 0, -si, co, 0, 0, 0, 0, s, 0, x + si * 2.4, y - 3.6 * clamp(c.x, -.2, 1.2), Z, 1]) }];
   }
   get kit() { return 'c_' + (this.card || 'family'); }
-  crew(k) { return { direct: .2, fluff: -2.3, clothes: 2.7, coach: -.7 }[k]; }
+  crew(k) { return { direct: .2, fluff: -2.3, clothes: 2.7, coach: -.7, created: .2 }[k]; }
   at(C) { const X = this.X; if (C.on === 'wide') return [this.slim ? .5 : .2, 2.35, 1.1]; if (C.on === 'crew') return [this.crew(C.k), this.slim ? 2.3 : 2.72, this.slim ? .74 : .88]; if (C.on === 'pair') return [-2.5, 2.75, this.slim ? .80 : .88]; const w = X.who[C.on]; return [w.spot[0] * .93, w.spot[1] + w.C[1] - 1.62, .74]; }
   get pan() { const b = this.b; return b < 3.1 ? -2.4 : b < 26 ? .5 : -2.2 + clamp((b - 26.4) / 3.2, 0, 1) * 4.6; }   // a tall screen cannot hold all six: the camera goes along them
   where(c, slim) {
-    this.slim = slim; const X = this.X, x = this.crew(c); if (c === 'wide') return slim ? { p: [this.pan, 3.25, 0], wide: 10.4, still: true } : null; if (c === 'far') return slim ? { p: [.2, 5.6, 0], wide: 10.8 } : { p: [.2, 5.5, 0], size: 8.4 }; if (x !== undefined) return { p: [x, 3.3, .8], size: 4.6, still: slim }; if (c === 'pair') return { p: [-2.5, 3.35, -.5], size: slim ? 5.2 : 5.0, still: slim };
+    this.slim = slim; const X = this.X, x = this.crew(c); if (c === 'wide') return slim ? { p: [this.pan, 3.25, 0], wide: 10.4, still: true } : null; if (c === 'far') return slim ? { p: [.2, 5.6, 0], wide: 10.8 } : { p: [.2, 5.5, 0], size: 8.4 }; if (x !== undefined) return { p: [x, 3.3, .8], size: c === 'created' ? 5.2 : 4.6, still: slim }; if (c === 'pair') return { p: [-2.5, 3.35, -.5], size: slim ? 5.2 : 5.0, still: slim };
     const w = X.who[c]; return w ? { p: [w.spot[0] * .97, w.spot[1] + w.C[1] - .92, w.spot[2]], size: slim ? 3.7 : 4.1 } : null;
   }
   skip() { if (!this.on) return; const X = this.X; if (this.b < HIT - .1) { this.now = HIT * this.bar; while (this.i < this.J.lines.length && this.J.lines[this.i].at < HIT) this.i++; X.hushed(); this.line = null; X.caption(null); X.lamp(true); this.done.add('lamp'); this.done.add('nubi').add('nubi2'); X.state({ air: true, heat: 0 }); X.music(this.now); } else { this.stop(); X.fin(); } }
