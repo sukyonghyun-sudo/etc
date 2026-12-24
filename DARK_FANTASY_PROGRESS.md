@@ -1240,3 +1240,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-24 23:21 피해 숫자·부활 (K42·K43)
 - 적마다 숫자 하나로 합침, 부활 때 몸을 일으킴. 보고서 23절.
+
+### 12-25 00:07 보스 12종 (K44)
+- 보스 웨이브 7종, 중간 보스 5종을 섞어 뽑음. 고유 공격은 `game/src/boss.js`의 `BXM`. 보고서 24절.

@@ -736,7 +736,7 @@ function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fir
 // the bombardment: fire comes down on the hero from every side, aimed a little ahead of where they are running
 let fbT = 6, fbSide = 1; const FB_GAP = +(Q.get('fbgap') || 1);
 function updBombard(dt) { if (player.st === 'dead' || cineT > 0 || wave < 1) return; fbT -= dt; if (fbT > 0) return;
-  const n = boss ? 2 : RS() < (wave >= 4 ? 0.4 : 0) ? 2 : 1; fbT = Math.max(3.5, 7 - wave * 0.35) * (0.8 + RS() * 0.4) * (boss ? 0.85 : 1) * FB_GAP;   // 12-12 23:2x (user DM 22:55 "fireballs everywhere"): was every 1.3-3.3 s, 1-3 at a time (65 a minute at wave 1, 204 with the boss); now every 3.5-7 s, one (two from wave 4 at times, two with the boss); ?fbgap= scales the gap
+  const own = BXON && (boss && boss.alive || mid && mid.alive); const n = own ? 1 : boss ? 2 : RS() < (wave >= 4 ? 0.4 : 0) ? 2 : 1; fbT = Math.max(3.5, 7 - wave * 0.35) * (0.8 + RS() * 0.4) * (own ? 2.4 : boss ? 0.85 : 1) * FB_GAP;   // 12-12 23:2x (user DM 22:55 "fireballs everywhere"): was every 1.3-3.3 s, 1-3 at a time (65 a minute at wave 1, 204 with the boss); now every 3.5-7 s, one (two from wave 4 at times, two with the boss); ?fbgap= scales the gap
   // 12-12: the bombardment was the one enemy damage that did not grow with the wave (always 70-105); it grows at half the enemies' rate, since it
   // also comes more often each wave (x1.1 at wave 1, x1.7 at 5, x2.75 at 10; enemies x1.2 / x2.4 / x4.5)
   const fk = 1 + (WAVE_DMG(wave) - 1) * 0.5;
@@ -2632,13 +2632,13 @@ function bloatPop(e) { const p = e.pos.clone().setY(0), R = 3.0, T = e.T; e.popp
   for (const o of [...enemies]) if (o !== e && o.alive && !o.boss && o.pos.distanceTo(p) < R) hurtEnemy(o, Math.floor(o.maxHp * 0.25), p, { kb: 5, fx: 'none', force: 1.6, col: '#b9bd8e' });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splatTex, color: 0x2b3008, roughness: 0.15, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   m.position.set(p.x, 0.025, p.z); m.rotation.y = RS() * 6.28; m.scale.setScalar(0.4); m.renderOrder = 2; scene.add(m); BILE.push({ p, r: 1.9, t: 0, life: 4.5, m, tk: 0 }); }
-function updBile(dt) { for (let i = BILE.length - 1; i >= 0; i--) { const b = BILE[i]; b.t += dt; const k = b.t < 0.3 ? b.t / 0.3 : 1; b.m.scale.setScalar(0.4 + 3.6 * Math.sqrt(k)); b.m.material.opacity = 1 - sm(b.life - 1.2, b.life, b.t);
+function updBile(dt) { for (let i = BILE.length - 1; i >= 0; i--) { const b = BILE[i]; b.t += dt; const k = b.t < 0.3 ? b.t / 0.3 : 1; b.m.scale.setScalar((0.4 + 3.6 * Math.sqrt(k)) * b.r / 1.9); b.m.material.opacity = 1 - sm(b.life - 1.2, b.life, b.t);
     if (Math.random() < dt * 5) { const a = RS() * 6.283, r = RS() * b.r * 0.85; burst(V3(b.p.x + Math.cos(a) * r, 0.05, b.p.z + Math.sin(a) * r), 1, new THREE.Color(0.4, 0.45, 0.12), 0.3, 1.2, 0.5, 6); }
     const Pl = player; if (Pl.st !== 'dead' && Pl.st !== 's3' && b.t < b.life - 0.6 && Math.hypot(Pl.pos.x - b.p.x, Pl.pos.z - b.p.z) < b.r) { addBuff('bile', 0.6);
       if (!bileSeen) { bileSeen = true; tipOnce('bile', '담즙 웅덩이 — 발이 느려지고 체력이 깎입니다. 밖으로 나가세요', '#b9bd8e'); }
       if ((b.tk -= dt) <= 0) { b.tk = 0.5; const n = Math.max(1, Math.round(Pl.maxHp * 0.015)); Pl.hp = Math.max(1, Pl.hp - n); Pl.flashT = now; Pl.flashCol.setRGB(0.45, 0.55, 0.15); dmgNum(Pl.pos, n, '#a8b060', 0.6); } }
     if (b.t >= b.life) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); BILE.splice(i, 1); } } }
-function clearBile() { for (const b of BILE) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); } BILE.length = 0; }
+function clearBile() { for (const b of BILE) { scene.remove(b.m); b.m.geometry.dispose(); b.m.material.dispose(); } BILE.length = 0; bxClear(); }
 // 사슬 고행자 (chain flagellant, 2026-12-12, user DM 02:27 "grotesque monsters, each with its own attack"): a gaunt penitent in an iron cage mask, chains biting into
 // his flesh, a hooked flail in his hand. Model, rig and six clips generated like the corpse-eater (Idle, Walk, Throw, Attack, Whip, Death).
 // - From 4-9.5 m he whirls the flail and hurls a hooked chain at the hero (drawn in code: iron links from his hand to the hook, sagging while slack). A roll
@@ -2807,6 +2807,7 @@ function hangThink(e, d, dt) { if (!e.hoisted && e.hp < e.maxHp * 0.4 && player.
     tipOnce('hangup', '목매단 것이 다시 어둠 속으로 끌려 올라갑니다', '#b8a98e'); return true; } return false; }
 function hangAct(e, A, dt, d) { if (A.hang === 'land' && !EPOP_OLD && e.cur && e.curName === A.n) e.cur.timeScale = 0.35 + 0.65 * sm(0, 0.15, e.stT);   // 12-13 (K9): the held landing clip used to resume at full speed in its fastest frames (hands 20 m/s in one frame)
   if (e.stT >= A.end) { e.set('chase'); e.cd = 0.5; } }
+{{BOSS}}
 function spawnEnemy(kind, mbId) {
   if (!kind) { const pool = Object.entries(ET).filter(([, t]) => t.w && (t.minWave || 1) <= wave && !(t.bell && enemies.filter(o => o.alive && o.T.bell).length >= 2) && !(t.eater && enemies.filter(o => o.alive && o.T.eater).length >= 3) && !(t.bloat && enemies.filter(o => o.alive && o.T.bloat).length >= 2) && !(t.flag && enemies.filter(o => o.alive && o.T.flag).length >= 2) && !(t.choir && enemies.some(o => o.alive && o.T.choir)) && !(t.digger && enemies.filter(o => o.alive && o.T.digger).length >= 2) && !(t.hang && enemies.filter(o => o.alive && o.T.hang).length >= 2)); const tw = pool.reduce((s, [, t]) => s + t.w, 0); let r = RS() * tw; kind = pool[0][0]; for (const [k, t] of pool) { if ((r -= t.w) < 0) { kind = k; break; } } }
   const T = ET[kind]; let x, z, tries = 0;
@@ -2821,8 +2822,8 @@ function spawnEnemy(kind, mbId) {
   const c = T.boss ? new THREE.Color(2.4, 0.35, 0.12) : T.float ? new THREE.Color(1.5, 0.22, 0.16) : new THREE.Color(0.8, 0.17, 0.08);
   if (!T.hang) ringFX(e.pos, c, 0.3, T.boss ? 4.5 : 1.8, 1.0, 0.12); if (!T.hang) discFX(e.pos, c.clone().multiplyScalar(0.5), T.boss ? 4 : 1.6, 1.0); if (!T.hang) puff(e.pos, T.boss ? 22 : 8, 1.4, 1.2); if (!T.hang) burst(e.pos.clone().add(V3(0, .2, 0)), 12, c, 1.4, 3.5, 1.0, 0.5);
   // (the floating apostate had a glow sprite at its feet: an upright card at floor level, so the ground and the steps cut it into a hard-edged patch; removed)
-  if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); if (!cineSeen.has(wave)) { cineSeen.add(wave); startCine(e); } else bossEl.style.display = 'block'; }   // the entrance is shown once per boss wave; after a death and a retry the fight starts at once
-  if (e.mb) { sfx.toll(70, 0.18, 5, 0.6); sfx.roar(); kick(0.5); bossEl.style.display = 'block'; }
+  if (T.boss) { boss = e; e.bl = bossLight; bossLight.position.set(e.pos.x, 2.4, e.pos.z); e.play(T.idle, true, 0.1); sfx.boom(); sfx.toll(55, 0.22, 7, 0.7); const ck = BXON ? 'fknight' : wave; if (!cineSeen.has(ck)) { cineSeen.add(ck); startCine(e); } else bossEl.style.display = 'block'; }   // the entrance is shown once per boss wave; after a death and a retry the fight starts at once
+  if (e.mb) { sfx.toll(70, 0.18, 5, 0.6); sfx.roar(); kick(0.5); bossDeco(e, mbId); if (BXON && e.mb.big && !cineSeen.has(mbId)) { cineSeen.add(mbId); startCine(e); } else bossEl.style.display = 'block'; }
   uiOnSpawn(e); enemies.push(e); return e;
 }
 let _hfxT = -1, _hfxN = 0;   // hits landed in the same frame: an area blow that catches six enemies gave six white flashes stacked into one blob
@@ -2837,7 +2838,7 @@ const _sa = V3(), _sb = V3();
 const screenAngle = (p, dir) => { _sa.copy(p).project(camera); _sb.copy(p).addScaledVector(dir, 0.6).project(camera); return Math.atan2(_sb.y - _sa.y, (_sb.x - _sa.x) * camera.aspect); };   // a world direction as an angle on screen (for the slash sprites)
 let guardSeen = false;
 function hurtEnemy(e, dmg, from, { kb = 4, kv = 0, col = '#f4ecd8', big = 1, fx = 'slash', force = 1, fk = 1, wk = '', reap = false, sdir = null, sk = '', at = null } = {}) {
-  if (!e.alive || e.st === 'hang' || e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) return;   // (the hanged thing is out of reach on its rope)
+  if (!e.alive || e.under || e.st === 'hang' || e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) return;   // (the hanged thing is out of reach on its rope)
   e.hitT = now;   // the world bar shows for 3.5 s after the last blow (ui_hud.js)
   let gbrk = false;   // the warden's shield: blades from the front glance off, the heavy third strike breaks it
   if (e.T.guard && !(e.gb > 0) && e.st !== 'spawn' && e.st !== 'down' && !(e.st === 'atk' && !e.ak?.bash) && (sk === 'strike' || sk === 's2')) { const v = from.clone().sub(e.pos).setY(0).normalize();
@@ -2911,7 +2912,7 @@ function autopilot() { const out = { mx: 0, mz: 0, acts: new Set() }; const aliv
   return out; }
 
 // ---------------- player update
-function nearestEnemies(p, r) { return enemies.filter(e => e.alive && e.st !== 'hang' && !(e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) && e.pos.distanceTo(p) < r + e.rad).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); }
+function nearestEnemies(p, r) { return enemies.filter(e => e.alive && !e.under && e.st !== 'hang' && !(e.st === 'spawn' && (e.stT < 0.5 || e.T.hang)) && e.pos.distanceTo(p) < r + e.rad).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p)); }
 function updatePlayer(dt) {
   const Pl = player; Pl.tickBase(dt);
   if (Pl.st !== 'dodge' || cineT > 0) { if (Pl.rollK || Pl.rollA) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); } if (Pl.st === 'dodge') Pl.set('idle'); }
@@ -3385,7 +3386,7 @@ function updateEnemy(e, dt) {
   if (e.st === 'hang') { hangTick(e, dt); return; }
   if (e.st === 'spawn') { const k = sm(0, 1.0, e.stT); if (T.float) e.mats.forEach(m => m.opacity = k); else { e.lift.position.y = -2.2 * (1 - k); if (Math.random() < 0.3 && k < 1) puff(e.pos, 1, 1, 0.8); }
     if (e.boss && e.stT > 1.2 && !e.roared) { e.roared = true; sfx.roar(); kick(0.9); ringFX(e.pos, new THREE.Color(2.4, .35, .12), 1, 9, 1.2, 0.05); cracks(e.pos, 6, new THREE.Color(2.6, 0.45, 0.12)); chroma = 1; }
-    if (e.stT > (e.boss ? 3.6 : T.rise ? 1.3 : 1.05)) { e.set('chase'); if (T.float) e.mats.forEach(m => { m.transparent = false; m.opacity = 1; }); } return; }
+    if (e.stT > (e.boss ? 3.6 : cineE === e ? 3.4 : T.rise ? 1.3 : 1.05)) { e.set('chase'); if (T.float) e.mats.forEach(m => { m.transparent = false; m.opacity = 1; }); } return; }
   if (e.kdB) { e.kdBw = Math.min(1, e.kdBw + dt / e.kdBs); e.lift.position.x = e.kdB.x * (1 - e.kdBw); e.lift.position.z = e.kdB.z * (1 - e.kdBw); if (e.kdBw >= 1) e.kdB = null; }
   if (e.st === 'down') { const K = e.kd, t = e.stT, F = K.fall, G = K.rise, t1 = F[3] + K.hold, c = e.cur; c.timeScale = 0;
     if (!e.kdR) { const w = Math.min(1, t / 0.06); e.lift.position.x = e.kdA.x * w; e.lift.position.z = e.kdA.z * w; }   // the chest stays put while the fall blends in
@@ -3402,11 +3403,11 @@ function updateEnemy(e, dt) {
   if (T.flag) flagTick(e, dt);
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
-  for (const o of enemies) { if (o === e || !o.alive || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
-  { const Pl = player; if (Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, FW[e.kind] && (e.st === 'chase' || e.st === 'atk') ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
+  if (!e.under) for (const o of enemies) { if (o === e || !o.alive || o.under || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
+  { const Pl = player; if (!e.under && Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, FW[e.kind] && (e.st === 'chase' || e.st === 'atk') ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { const fk = EPOP_OLD ? 1 : sm(0, 1, e.flK = Math.min(1, (e.flK || 0) + dt * 2.5)); e.lift.position.y = (0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15) * fk; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06 * fk; }   // 12-13 (K9): it rose 0.44 m in one frame when the spawn ended; now over 0.4 s
   eTread(e); const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
-  if (e.st === 'atk') { const A = e.ak; e.fw = 0; if (A.pnc) { pncAct(e, dt); return; } if (A.mb) { mbAct(e, A, dt, d); return; }
+  if (e.st === 'atk') { const A = e.ak; e.fw = 0; if (A.pnc) { pncAct(e, dt); return; } if (A.mb) { mbAct(e, A, dt, d); return; } if (A.bx) { bxAct(e, A, dt); return; }
     if (A.eat) { eaterAct(e, A, dt, d); return; }
     if (A.bloat) { bloatAct(e, A, dt, d); return; }
     if (A.flag) { flagAct(e, A, dt, d); return; }
@@ -3443,9 +3444,10 @@ function updateEnemy(e, dt) {
   if (player.st === 'dead') { e.play(T.idle, true, 0.3, T.idleSp || 1); return; }
   e.cd -= dt * (e.bellT > 0 ? 1.4 : 1);
   if (e.mb && mbThink(e, d, dt)) return;
-  if (T.bell && bellThink(e, d, dt)) return;
+  if ((e.mb || e.boss) && bxThink(e, d, dt)) return;
+  if (T.bell && !(BXON && e.mb) && bellThink(e, d, dt)) return;
   if (T.eater && eaterThink(e, d, dt)) return;
-  if (T.bloat && bloatThink(e, d, dt)) return;
+  if (T.bloat && !(BXON && e.mb) && bloatThink(e, d, dt)) return;
   if (T.flag && flagThink(e, d, dt)) return;
   if (T.choir && choirThink(e, d, dt)) return;
   if (T.digger && digThink(e, d, dt)) return;
@@ -3478,13 +3480,13 @@ let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.ge
 // A blow that would have landed inside the roll's safe window (once per roll): the charge comes back, a beat of slow motion, a pale mark where it missed.
 function perfectDodge() { const Pl = player; Pl.pdDone = true; Pl.pdAt = now; Pl.pdN = (Pl.pdN || 0) + 1; if (Pl.rolls < ROLL_N) { Pl.rolls++; if (Pl.rolls >= ROLL_N) Pl.rollCd = 0; }
   slowmoT = Math.max(slowmoT, 0.22); dmgNum(Pl.pos, '회피', '#d8cdb8', 0.85); chroma = Math.max(chroma, 0.35); sfx.whoosh(1.5); }
-function startCine(e) { cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
+function startCine(e) { cineEl.children[0].textContent = e.mb ? e.mb.t : '십자군의 맹세를 깬 자'; cineEl.children[1].textContent = e.mb ? e.mb.n : '잊혀진 기사'; cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossOf(wave) : '', mid0 = bw && bid !== 'fknight' ? bid : MB_ORDER[Math.floor((wave - 2) / 3) % 3]; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
+  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossDraw(true) : '', mid0 = bw && bid !== 'fknight' ? bid : mw ? bossDraw(false) : ''; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
     if (mw || bw && bid !== 'fknight') { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
@@ -3597,10 +3599,10 @@ function updateCamera(dt) { const Pp = player.pos;
   const wantZoom = userZoom * ((boss ? 1.18 : mid ? 1.1 : 1) + Math.min(0.14, near.length * 0.011)) - zoomKick * 0.08 + camPull * 0.1 + (player.st === 'run' ? 0.05 * sm(0, 1, player.spr || 0) : 0) - (player.st === 'atk' && near.length ? 0.035 : 0); camZoom += (wantZoom - camZoom) * (1 - Math.exp(-dt * 1.5)); zoomKick = Math.max(0, zoomKick - dt * 2.5); camPull = Math.max(0, camPull - dt * 1.3);
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
-  let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
+  let tgtLook = Pp.clone().add(lead).add(bxLean(dt)).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
   if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize(); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
-    tgtLook = B.clone().add(V3(0, 2.3, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6, 0)); rate = 2.2; }
+    const up = cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0; tgtLook = B.clone().add(V3(0, 2.3 + up * 0.75, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6 + up * 0.35, 0)); rate = 2.2; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * rate)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * (rate + 2)));
   // damped spring for directional impacts + light noise shake
@@ -3678,7 +3680,7 @@ function frame(dtReal) {
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
     pressed.clear(); if (trail) trail.update(d); if (trailL) { dualSkTrail(); trailL.update(d); } dt += d; }
@@ -3768,11 +3770,11 @@ seeProps();
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
   // 12-12: the flagellant's chain is an instanced mesh made on its first throw; its instanced program (and shadow / AO forms) compiled mid-fight, ~0.3 s
   const wch = new THREE.InstancedMesh(chainGeo, chainMat, 1); wch.castShadow = true; wch.position.set(0, 1, -3); scene.add(wch);
-  updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1))), new THREE.Mesh(shellGeo, shellMat())];   /* the shell's material is kept (never disposed): each choir shell disposes its own, and once the last was gone three.js dropped the program and the next scream compiled it again */ wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
+  updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1))), new THREE.Mesh(shellGeo, shellMat()), ...bxWarm()];   /* the shell's material is kept (never disposed): each choir shell disposes its own, and once the last was gone three.js dropped the program and the next scream compiled it again */ wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
   renderer.setRenderTarget(composer.renderTarget2); await renderer.compileAsync(scene, camera);
   warm[2].mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await renderer.compileAsync(scene, camera); warm[2].mats.forEach(m => { m.transparent = false; m.needsUpdate = true; });   /* the floating apostate fades in and out: both forms of its material */
   renderer.setRenderTarget(null); wx.forEach(m => scene.remove(m));
-  for (const o of scene.children) if (o.isInstancedMesh && o !== wch) STATICS.push(o); for (const o of STATICS) { o.updateMatrixWorld(true); o.traverse(x => { x.matrixAutoUpdate = false; x.matrixWorldAutoUpdate = false; }); }   /* compiled for the HDR target the scene is really drawn into, or every prop recompiles the first time it comes into view */
+  for (const o of scene.children) if (o.isInstancedMesh && o !== wch && !o.userData.live) STATICS.push(o); for (const o of STATICS) { o.updateMatrixWorld(true); o.traverse(x => { x.matrixAutoUpdate = false; x.matrixWorldAutoUpdate = false; }); }   /* compiled for the HDR target the scene is really drawn into, or every prop recompiles the first time it comes into view */
   // One frame with nothing culled, under the loading screen: every material is drawn once (program linked by the driver, textures uploaded, shadow and AO
   // variants too). Before, only what the opening camera saw was ready, and the boss cinematic's camera swing met the rest of the vale for the first time:
   // ten-odd programs finished linking and their textures went up in one frame (86–139 ms hitches as he arrived, again when the camera came back).
@@ -3804,7 +3806,7 @@ if (PERF) { const noop = () => {}, SM = renderer.shadowMap, s0 = SM.render, fs =
 let PWQ = null, pwT = 0, pwN = 0; function portWarm() { if (!PERF || (pwT = (pwT + 1) % 3)) return; if (!PWQ) { const seen = new Set(); PWQ = []; const foe = new Set(enemies.map(e => e.root)); for (const c of scene.children) if (!foe.has(c)) c.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && !seen.has(o.material)) { seen.add(o.material); PWQ.push(o); } }); const pd = o => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - player.pos.x, e[14] - player.pos.z); }; PWQ = PWQ.map(o => [pd(o), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   if (!PWQ.length) { if (pwN < 0) return; const L = renderer.info.programs; for (; pwN < L.length; pwN++) { if (!L[pwN].isReady()) return; const t = performance.now(); L[pwN].getUniforms(); if (performance.now() - t > 1) { pwN++; return; } } pwN = -1; return; }   // each finished form is asked for its result once, one a frame: the first asking is what waits
   const h = new THREE.Object3D(); h.children = PWQ.splice(0, 2).map(o => o.children.length ? Object.assign(Object.create(o), { children: [] }) : o); const cur = renderer.getRenderTarget(); renderer.setRenderTarget(null); renderer.compile(h, portCam, scene); renderer.setRenderTarget(cur); }
-window.__dbg = { shc: SHC, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { shc: SHC, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, bx: { BXM, BXH, MB, draw: b => bossDraw(b), get n() { return bxLive; }, go: (e, id) => { const m = BXM[e.boss ? 'fknight' : e.mbId].find(x => x.id === id); e.bxs = {}; e.hd = false; e.vel.set(0, 0, 0); e.set('atk'); if (m.go) { m.go(e); return; } e.ak = { bx: m, n: m.n, sp: 1, hit: m.dur, end: m.dur, heavy: true }; if (e.clip(m.n)) e.play(m.n, false, 0.16, 1, true); } }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)

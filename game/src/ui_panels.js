@@ -246,7 +246,7 @@ $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'
 // ---------------- the Stone King: dialog + shop
 const DLG = { hello: '“또 한 자루의 검이 골짜기에 왔군… 마지막 검이 쓰러진 뒤로 종이 세 번 울렸다. 이 무덤들에 아직 이름이 있던 시절, 나는 이곳의 왕이었다. 이제 나는 돌이다 — 그리고 돌은 기억한다.”',
   who: '“수도승들은 납골당을 지키라며 내 모습을 돌에 새겼다. 내가 죽자 그들은 내게 남은 것을 그 안에 봉인했지. 나는 이 원을 떠날 수 없다. 그저 지켜보고, 거래할 수 있을 뿐.”',
-  what: '“납골당 아래에서 이단을 섬기던 자들을 불태우러 십자군이 왔다. 이단자들은 불타면서 그들을 저주했고, 십자군은 핏속에 저주를 품은 채 다시 일어났다. 그들의 지휘관은 아직도 맹세를 지키고 있다 — 누구에게 맹세했는지 잊었을 뿐. 종이 세 번째로 울리면 그가 제단 아래에서 일어난다. 그를 쓰러뜨려라. 그러면 골짜기도 잠시나마 잠들 수 있으리라.”',
+  what: '“납골당 아래에서 이단을 섬기던 자들을 불태우러 십자군이 왔다. 이단자들은 불타면서 그들을 저주했고, 십자군은 핏속에 저주를 품은 채 다시 일어났다. 그들의 지휘관은 아직도 맹세를 지키고 있다 — 누구에게 맹세했는지 잊었을 뿐. 종이 세 번째로 울리면 그가, 아니면 그와 함께 묻힌 다른 우두머리가 일어난다. 쓰러뜨려라. 그러면 골짜기도 잠시나마 잠들 수 있으리라.”',
   shop: '“망자에게 금은 아무 의미가 없다. 내게는 아직 의미가 있지만.”', bless: '“무릎을 꿇어라… 됐다. 한동안 돌의 힘이 네 팔에 깃들 것이다. 헛되이 쓰지 마라.”', poor: '“돈이 모자라는구나, 기사여.”', bye: '“그럼 가라. 망자는 끈기가 있다. 나는 그보다 더하지.”' };
 let sayTimer = 0;
 let DLG_LAST = '';
@@ -288,7 +288,7 @@ $('#drev').onclick = () => revive(); $('#dquit').onclick = () => toTitle();
 // (enemies, orbs, loot), the hero stands up where the title shows him, and the title's Continue / New Vigil start from the save as on a fresh load.
 let bootPos = null, bootRy = 0;
 function toTitle() { save(); SOLD.length = 0; try { sessionStorage.removeItem('av_play'); } catch (er) { } for (const n of [...openP]) closePanel(n, true); const Pl = player;
-  for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
+  for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
   for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
   Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
   wave = 0; waveLeft = 0; waveTimer = 1.5; banner('', 0.01); started = false; titleOn = true; document.body.classList.add('title'); refreshTitle();

@@ -241,3 +241,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-23 props/w_dual.glb (+ m/ 512 px, k/ KTX2): 쌍검 한 자루(양손에 같은 모델). 출처: Magnific 이미지(컨셉 1장, 135 크레딧, 우리 프롬프트만: 고딕 한 손 검, 검게 그은 강철, 피홈, 가시 무늬 가드, 가죽 손잡이, 핏빛 석류석 폼멜, 빛 없음) → Magnific Tripo 이미지→3D(1,035 크레딧) → `bake.mjs` 원점·크기 맞춤 → gltf-transform meshopt/webp 1024. 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인**. 다른 게임 무기를 참고·복제하지 않음. 계정 spent 약 739,757(한도 818,112 안). 12-23 07:0x: 게임 안에서 칼날만 1.4배로 늘려 씀(코드 DUAL_BLADE, 파일은 그대로).
 
 - 12-24: 새 에셋 없음. `c_mailset` `c_templset` `{c,h,g,b}_setA` `{c,h,g,b}_setB`(12-21~22 등록)가 스위치 없이 기본으로 쓰임.
+
+- 12-25 보스 공격용 돌기둥, 해골, 쇠종, 올가미, 들보, 가시: 모두 코드로 만든 도형(`game/src/boss.js`). 새로 받은 에셋 없음.
