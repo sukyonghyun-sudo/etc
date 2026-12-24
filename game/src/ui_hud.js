@@ -106,7 +106,7 @@ function titleCamera() { const t = performance.now() / 1000 * 0.05 + 2.2; camera
 // ---------------- per-frame HUD
 let hudT = 0, lastMana = 100;
 let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
-function uiFrame(dt, paused) { rimTick(); if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
+function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.016)); hintTick(paused ? 0 : dt); if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
   if (titleOn && !GAL.on) titleCamera();   // the gallery's own camera (updateCamera) while it is open
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
@@ -136,7 +136,7 @@ function uiFrame(dt, paused) { rimTick(); if (started && performance.now() - hbT
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? '파수가 시작된다' : wave === 0 ? '파수가 시작된다' : (alive + waveLeft > 0 ? `웨이브 ${wave} · 남은 적 ${alive + waveLeft}` : '종이 숨을 고른다…');
   { const bb = boss || mid; if (bb) { const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
-  updateWorldLabels(dt);
+  updateWorldLabels(dt); markTick();
   vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${Math.max(vignHit * .6, low).toFixed(2)})`;
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }

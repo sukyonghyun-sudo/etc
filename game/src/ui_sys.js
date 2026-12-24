@@ -4,7 +4,7 @@
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SETS = !Q.has('nosets');   // 12-22: the two full armour sets (ash pilgrim, mourning knight). 12-24 (user DM 20:32: put the finished armours in): in the game by default, with the templar and mail suits and the gold rim; ?nosets, ?notempl, ?nomail, ?rim=0 give the old state
 const SET_KEY = 'ashenvale.settings.v1', SAVE_KEY = 'ashenvale.save.v1';
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false, rumble: true };
 const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };

@@ -137,7 +137,7 @@ function equipFromInv(i) { const it = INV[i]; if (!it) return; let s = it.base; 
 function unequip(s) { const it = EQ[s]; if (!it) return; const i = INV.indexOf(null); if (i < 0) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } INV[i] = it; EQ[s] = null; afterEquip(null); }
 function afterEquip(s) { recalc(); uiSnd.equip(); renderInv(); if (s) { const c = eqCells[s]; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } hideTip(); save(); }
 const cellItem = c => c.dataset.s ? EQ[c.dataset.s] : INV[+c.dataset.i];
-const tipFor = c => { const it = cellItem(c); if (!it) return; showItemTip(it, c, { compare: !c.dataset.s, hint: IS_TOUCH ? (c.dataset.s ? '두 번 탭: 해제 · 끌기: 이동' : '두 번 탭: 장착 · 끌기: 이동') : (c.dataset.s ? '우클릭: 해제 · 끌기: 이동' : '우클릭: 장착 · 끌기: 이동/버리기') }); };
+const tipFor = c => { const it = cellItem(c); if (!it) return; showItemTip(it, c, { compare: !c.dataset.s, hint: PAD.on ? padKey('dodge') + (c.dataset.s ? ': 해제' : ': 장착') : IS_TOUCH ? (c.dataset.s ? '두 번 탭: 해제 · 끌기: 이동' : '두 번 탭: 장착 · 끌기: 이동') : (c.dataset.s ? '우클릭: 해제 · 끌기: 이동' : '우클릭: 장착 · 끌기: 이동/버리기') }); };
 $('#p-inv').addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && cellItem(c)) tipFor(c); });
 $('#p-inv').addEventListener('pointerout', e => { if (!IS_TOUCH && e.target.closest('.cell')) hideTip(); });
 const useCell = c => { if (c.dataset.s) unequip(c.dataset.s); else equipFromInv(+c.dataset.i); };
@@ -219,10 +219,10 @@ let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
 // ---------------- settings
 const SET_ROWS = [['master', '전체 음량', 'range', 0, 1], ['sfx', '효과음 음량', 'range', 0, 1], ['amb', '환경음 음량', 'range', 0, 1], ['shake', '화면 흔들림', 'range', 0, 1.5], ['uiScale', '인터페이스 크기', 'range', 0.75, 1.3],
-  ['nums', '피해 숫자 표시', 'tog'], ['bars', '적 체력 바', 'tog'], ['fps', '프레임 표시 (FPS)', 'tog'], ['nearcam', '근접 카메라 (V)', 'tog'], ['maxres', '최대 해상도', 'tog'], ['quality', '그래픽 품질', 'seg'], ['music', '음악 음량', 'range', 0, 1]];   // music last: rows before it keep their place
+  ['nums', '피해 숫자 표시', 'tog'], ['bars', '적 체력 바', 'tog'], ['fps', '프레임 표시 (FPS)', 'tog'], ['nearcam', '근접 카메라 (V)', 'tog'], ['rumble', '게임패드 진동', 'tog'], ['maxres', '최대 해상도', 'tog'], ['quality', '그래픽 품질', 'seg'], ['music', '음악 음량', 'range', 0, 1]];   // music last: rows before it keep their place
 // Settings in side tabs (UI style A step 3, 12-12 22:40): every row is still built in the same order (probes and saved settings unchanged); the tab only
 // shows its own rows. Sound / screen / combat display / accessibility.
-const SET_TABS = [['snd', '소리'], ['gfx', '화면'], ['cmb', '전투 표시'], ['acc', '접근성']], SET_GRP = { master: 'snd', sfx: 'snd', amb: 'snd', music: 'snd', quality: 'gfx', maxres: 'gfx', fps: 'gfx', nums: 'cmb', bars: 'cmb', nearcam: 'cmb', shake: 'acc', uiScale: 'acc' }; let setTab = 'snd';
+const SET_TABS = [['snd', '소리'], ['gfx', '화면'], ['cmb', '전투 표시'], ['acc', '접근성']], SET_GRP = { master: 'snd', sfx: 'snd', amb: 'snd', music: 'snd', quality: 'gfx', maxres: 'gfx', fps: 'gfx', nums: 'cmb', bars: 'cmb', nearcam: 'cmb', rumble: 'acc', shake: 'acc', uiScale: 'acc' }; let setTab = 'snd';
 function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam);
   const nav = mkEl('div', 'stabs', SET_TABS.map(([g, n]) => `<button class="st${g === setTab ? ' on' : ''}" data-g="${g}">${n}</button>`).join('')); b.append(nav); const rows = mkEl('div', 'srows'); rows.dataset.g = setTab; b.append(rows);
   nav.onclick = e => { const t = e.target.closest('.st'); if (!t || t.dataset.g === setTab) return; setTab = t.dataset.g; rows.dataset.g = setTab; nav.querySelectorAll('.st').forEach(x => x.classList.toggle('on', x === t)); uiSnd.click(); };

@@ -1228,3 +1228,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-24 새 갑옷 기본 적용 (K36)
 - 사슬(`c_mailset`)·성전기사(`c_templset`)·잿빛 순례·상복의 기사 세트를 기본으로 드롭·착용, 등급 금빛 테두리(마법 0.1, 희귀 0.28, 전설 0.45 + 느린 숨쉬기 + 드문 금빛 티끌). 어깨 판이 위팔 방향을 따라감. 검사 R75.
+
+### 12-24 게임패드·화면 밖 적 표시·첫 조작 안내 (K37)
+- `game/src/ui_pad.js`, 검사 R76, 보고서 20절.
