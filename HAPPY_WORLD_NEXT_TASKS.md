@@ -1,5 +1,6 @@
 # SMILE! WE'RE LIVE (웃어요, 생방송입니다) — 다음 할 일
 
+00. **제일 새로운 방향(2026-12-24)**: 폭설에 갇힌 집의 살인추리. `HAPPY_WORLD_SNOWBOUND_CONCEPTS.md`의 네 이야기 중 사용자가 고르기를 기다림(추천 1번 〈사슴이었을 거야〉). 고르면 그 이야기로 시나리오와 세트를 새로 만든다. 대표 그림은 `happyworld/tools/art/keyart.py`로 다시 찍을 수 있다. 그 전 제안은 `HAPPY_WORLD_JUST_A_HANDFUL.md`
 0. 새 콘셉트 THIN WALLS가 승인되면: 제목, 간판(`tools/stoop.py` sign), 오프닝, 메뉴, 시작 화면의 촬영 장비를 바꾸고, 1화를 거실로 옮길지 정하고, 2화 〈저 사람 누구 거야〉 대본과 새 인물 데이브(도둑) 제작. 번외 SIX UP, FIVE DOWN은 따로 승인
 1. 시트콤 1화 〈계약서상 부부〉를 사용자가 해 보고 준 의견 반영. 그다음 2화 (후보는 `HAPPY_WORLD_SITCOM.md` 끝)
 2. (끝남) 여섯의 새 이름: 조쉬, 벤, 맥스, 에이미, 루시, 샘
