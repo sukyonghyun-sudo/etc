@@ -310,7 +310,7 @@ def layer(n, tag, out, part=None):
         if O.get('z') != 'only' and not (a == 0 and og('skip0', 0)): shoot(q)
         shootz(q.replace('.png', '_z.png'), dist - 1.8, dist + 1.8)
 if __name__ == '__main__' and sys.argv[1] == 'sign':
-    import stoop; stoop.sign(sys.argv[2]); px = int(og('px', 1500)); day((0, .55, 22), (0, .75, 0), 62, (px, int(px * .56)), int(og('spp', 24)), f=9); sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; shoot(sys.argv[3])
+    import stoop, felt; felt.wear(); stoop.sign(sys.argv[2]); px = int(og('px', 1500)); day((0, .55, 22), (0, .75, 0), 62, (px, int(px * .56)), int(og('spp', 24)), f=9); sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; shoot(sys.argv[3])
 elif __name__ == '__main__' and sys.argv[1] == 'layer':
     n, _, t = sys.argv[2].partition(':'); layer(n, t or 'a', sys.argv[3], O.get('part'))
 elif __name__ == '__main__' and sys.argv[1] == 'bake':

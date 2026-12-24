@@ -19,7 +19,7 @@ S = [
   L('nugu', 'shy', '네. 닦겠습니다.', c='nugu', p=.8)]),
  # ---------------------------------------------------------------- on air
  dict(id='b', title='생방송: 다과회', stage='party', lines=[
-  L('bang', 'bright', '안녕하세요, 어린이 여러분! 해피 리틀 월드, 마지막 생방송이에요! 22년 동안 감사했습니다!', c='wide', air=1, sfx='jingle'),
+  L('bang', 'bright', '안녕하세요, 어린이 여러분! 웃어요, 생방송입니다! 오늘이 마지막 방송이에요! 22년 동안 감사했습니다!', c='wide', air=1, sfx='jingle'),
   L('bang', 'crack', '마지막이래요! 하하! 저는 이제 어디서 자죠!', c='bang', gaze='bang'),
   L('band', 'flat', '대본에 없는 말입니다.', c='band'),
   L('bang', 'bright', '오늘의 낱말은, 차! 따뜻한 차!', c='bang', sfx='ding'),

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>Happy Little World</title>
+<title>SMILE! WE'RE LIVE</title>
 <meta name="claude:search" content="A playable prototype of a dark comedy adventure game with hand-puppet characters on the front steps of a brick street. The player looks around, talks to six felt puppets who chatter without stopping, picks replies and inspects things. Real-time 3D puppet show look, Korean voices, works with mouse, keyboard and touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&display=swap">
@@ -26,12 +26,15 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #sign { position: absolute; left: 50%; top: 0; width: min(640px, 92vw, 74vh); transform: translate(-50%, -13%); transform-origin: 50% -30%; transition: transform .9s cubic-bezier(.6, -.2, .7, .4); filter: drop-shadow(0 26px 30px #0009); }
 #title.up #sign { transform: translate(-50%, -125%); }
 #title.up .menu { opacity: 0; transition: opacity .2s; }
-.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(580px, 92vw); }
+.menu { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; width: min(580px, 92vw); } .menu button { grid-column: span 2; padding-inline: 8px; } .menu #ep, .menu #lb { grid-column: span 3; }
 .big { min-height: 54px; padding: 6px 22px 4px; border-radius: 7px; background: var(--ochre); color: #2a1606; font: 27px/1.2 "Do Hyeon", sans-serif; box-shadow: 0 5px 0 #8a5c14, 0 14px 26px #0007; transition: transform .08s, box-shadow .08s; }
 .big:hover { background: #ebb751; } .big:active { transform: translateY(4px); box-shadow: 0 1px 0 #8a5c14, 0 6px 14px #0007; }
 .lb #heat { display: none; } .menu #ep, .menu #lb { display: grid; padding: 9px 22px 7px; } .menu #ep small, .menu #lb small { font-size: 17px; opacity: .72; } .big.b { background: var(--board); color: var(--cream); box-shadow: 0 5px 0 #0a1a16, 0 14px 26px #0007; } .big.b:hover { background: #21493f; }
 #load { width: min(300px, 78vw); height: 12px; border-radius: 6px; background: #0009; overflow: hidden; } #load i { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .2s; }
 #fail { max-width: 30em; text-align: center; background: var(--board); padding: 14px 18px; border-radius: 7px; }
+#title.op .menu { display: none; } #title.op { pointer-events: none; } #title.drop #sign { animation: drop .95s both; } @keyframes drop { 0% { transform: translate(-50%, -125%) rotate(-3deg); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 26% { transform: translate(-50%, -8%) rotate(1.6deg); animation-timing-function: ease-out; } 48% { transform: translate(-50%, -19%) rotate(-1.2deg); animation-timing-function: ease-in; } 68% { transform: translate(-50%, -11.5%) rotate(.7deg); } 85% { transform: translate(-50%, -14.4%) rotate(-.3deg); } 100% { transform: translate(-50%, -13%) rotate(0); } }
+#power { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; } #power p { margin: 0; font-size: 18px; } #power .big { min-height: 72px; padding: 8px 40px 5px; font-size: 34px; } #tvno { min-height: 44px; padding: 6px 14px; color: #cbbf9f; text-decoration: underline; text-underline-offset: 5px; }
+#pass { display: none; } .op #pass { display: block; position: absolute; right: 14px; bottom: calc(16px + var(--sab)); min-height: 46px; padding: 3px 18px 0; border-radius: 7px; background: #17362fe8; font: 20px/1 "Do Hyeon", sans-serif; box-shadow: 0 4px 0 #0a1a16; } .op #heat { display: none; } .op #cap { padding: 6px 20px 8px; bottom: calc(12px + var(--sab)); } .op #cap b { font-size: 16px; } .op #capsay { font-size: 20px; margin-top: 1px; } @media (max-width: 760px) { .op #cap { bottom: calc(76px + var(--sab)); } }
 /* playing */
 #spots { isolation: isolate; }
 #hud { position: absolute; right: 14px; top: calc(14px + var(--sat)); display: flex; gap: 10px; }
@@ -70,7 +73,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-width: 760px) { .under #cap, .under #act { bottom: calc(168px + var(--sab)); max-width: calc(100% - 20px); } .under #act { width: calc(100% - 20px); } .under #act.slim { width: max-content; } #actsay { font-size: 25px; } #actask { font-size: 19px; } #throat { left: 12px; top: 66px; } #scene { top: 118px; font-size: 21px; } #opts { grid-auto-flow: row; } #opts button { min-height: 54px; } }
 @media (max-height: 480px) { #act { padding: 8px 14px 10px; gap: 6px; } #press { min-height: 52px; font-size: 20px; } #actsay { font-size: 21px; } #actask { font-size: 17px; } #opts button { min-height: 48px; font-size: 17px; } .grip { width: 104px; height: 104px; } .grip i { width: 50px; height: 50px; margin: -25px; } #throat { top: 58px; } }
 @media (max-width: 760px) { #cards { grid-template-columns: 1fr 1fr; gap: 8px; } #cards button { min-height: 112px; padding: 10px 11px 7px; } #cards b { font-size: 20px; } #cards span { font-size: 16px; } #cueask { font-size: 20px; } #capsay { font-size: 20px; } #lamp { flex-direction: column; align-items: flex-start; gap: 11px; } }
-@media (max-height: 480px) { #end .board { width: min(720px, 100%); grid-template-columns: 1.25fr 1fr; padding: 16px 20px; column-gap: 20px; gap: 8px; } #endno, #endname, #end dl, #end h3, #keep { grid-column: 1; } #end button { grid-column: 2; } #retry { grid-row: 1 / span 2; } #again { grid-row: 3; } #roam { grid-row: 5; } #keep { font-size: 16px; line-height: 1.45; } #cue { gap: 7px; padding: 9px 11px 10px; } #cueask { font-size: 18px; } #cards { grid-template-columns: repeat(4, 1fr); } #cards button { min-height: 78px; padding: 8px 10px 5px; } #cards b { font-size: 18px; } #cards span { font-size: 14px; } #cards small { font-size: 12px; } #cap { padding: 6px 18px 8px; } #capsay { font-size: 18px; margin: 0; } .menu { grid-template-columns: 1.6fr 1fr 1fr; width: min(640px, 94vw); } .menu #ep { grid-column: auto; padding: 5px 14px; } }
+@media (max-height: 480px) { #end .board { width: min(720px, 100%); grid-template-columns: 1.25fr 1fr; padding: 16px 20px; column-gap: 20px; gap: 8px; } #endno, #endname, #end dl, #end h3, #keep { grid-column: 1; } #end button { grid-column: 2; } #retry { grid-row: 1 / span 2; } #again { grid-row: 3; } #roam { grid-row: 5; } #keep { font-size: 16px; line-height: 1.45; } #cue { gap: 7px; padding: 9px 11px 10px; } #cueask { font-size: 18px; } #cards { grid-template-columns: repeat(4, 1fr); } #cards button { min-height: 78px; padding: 8px 10px 5px; } #cards b { font-size: 18px; } #cards span { font-size: 14px; } #cards small { font-size: 12px; } #cap { padding: 6px 18px 8px; } #capsay { font-size: 18px; margin: 0; } .menu { grid-template-columns: 1.7fr 1.5fr 1fr 1fr .8fr; width: min(780px, 96vw); gap: 9px; } .menu button { grid-column: auto !important; font-size: 20px; white-space: nowrap; } .menu #ep, .menu #lb { padding: 6px 8px 4px; } .menu #ep small, .menu #lb small { font-size: 14px; } }
 #pause { position: absolute; inset: 0; display: grid; place-items: center; background: #0a1613a8; padding: 16px; }
 .board { width: min(430px, 100%); max-height: 100%; overflow: auto; background: var(--board); border-radius: 10px; padding: 22px 24px 26px; box-shadow: 0 0 0 5px var(--ochre), 0 26px 60px #000c; display: grid; gap: 14px; }
 .board h2 { margin: 0 0 2px; font: 34px/1.1 "Do Hyeon", sans-serif; }
@@ -78,7 +81,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (min-width: 760px) { #ask { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; } }
 @media (max-width: 620px) { #say { font-size: 18px; } #ask button { font-size: 17px; } #card { padding: 14px 16px; } }
 @media (max-height: 480px) { #title { padding-bottom: 12px; } #sign { width: min(520px, 78vh); } #say { min-height: 1.6em; font-size: 18px; } #ask { grid-template-columns: 1fr 1fr; } #card { padding: 11px 16px 12px; } }
-@media (prefers-reduced-motion: reduce) { #sign, .tag, .mut { transition: none; } #talk.in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #sign, .tag, .mut { transition: none; } #title.drop #sign { animation: none; } #talk.in { animation: none; } }
 </style>
 </head>
 <body>
@@ -87,8 +90,9 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   <div id="spots" hidden></div>
   <div id="over" aria-hidden="true"></div>
   <section id="title">
-    <img id="sign" src="img/sign.webp" alt="Happy Little World" hidden>
-    <div class="menu" id="menu" hidden><button class="big" id="ep"><small>1화 방송 시작</small>오늘의 낱말: 안녕</button><button class="big" id="lb"><small id="lbs">직접 조종하는 이야기</small>마지막 방송</button><button class="big b" id="start">둘러보기</button><button class="big b" id="opt">설정</button></div>
+    <img id="sign" src="img/sign.webp" alt="SMILE! WE'RE LIVE (웃어요, 생방송입니다)" hidden>
+    <div class="menu" id="menu" hidden><button class="big" id="ep"><small>1화 방송 시작</small>오늘의 낱말: 안녕</button><button class="big" id="lb"><small id="lbs">직접 조종하는 이야기</small>마지막 방송</button><button class="big b" id="start">둘러보기</button><button class="big b" id="op">오프닝</button><button class="big b" id="opt">설정</button></div>
+    <div id="power" hidden><button class="big" id="tv">텔레비전 켜기</button><p>소리를 켜고 보세요</p><button id="tvno">오프닝 없이 메뉴로</button></div>
     <div id="load" role="progressbar" aria-label="불러오는 중"><i></i></div>
     <p id="fail" hidden></p>
   </section>
@@ -104,6 +108,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     <div id="slots" hidden></div>
     <div id="act" role="group" aria-labelledby="actask" hidden><div id="actfuse"><i id="actleft"></i></div><p id="actask"></p><p id="actsay"></p><div id="gauge" hidden><b></b><i></i></div><button id="press"></button><div id="opts"></div></div>
     <div id="grips" hidden><button class="grip" id="gh" aria-label="머리 막대. 방향키로 움직인다"><i></i><span>머리</span></button><button class="grip" id="ga" aria-label="손 막대. 스페이스 키로 흔든다"><i></i><span>손</span></button></div>
+    <button id="pass">넘기기</button>
     <div id="bars" hidden></div>
     <div id="end" hidden><div class="board" role="dialog" aria-labelledby="endname"><p id="endno"></p><h2 id="endname"></h2><dl><div><dt>시청률</dt><dd id="rate"></dd></div><div><dt id="moodt">시청자</dt><dd id="mood"></dd></div></dl><h3 id="keeph">다음 화로 따라가는 것</h3><ul id="keep"></ul><button class="big" id="retry">방금 그 순간부터</button><button class="big b" id="again">다시 방송하기</button><button class="big b" id="roam">골목 둘러보기</button></div></div>
   </section>

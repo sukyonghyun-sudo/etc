@@ -146,7 +146,7 @@ S = [
    O(TRUTH, '방글이가 고백한다', [L('bang', 'confess', '제가 때렸어요. 22년을 웃었는데, 표정이 좆같대서요.', c='bang', gaze='bang', p=1.0), L('pd', 'ham', '방금 그 표정이야. 그거 좋다. 한 번 더 해 봐.', c='legs', kick='hand'), L('yeong', 'cold', '이 새끼 더 맞아야겠네.', c='yeong')], '방글이의 새 표정')],
    none=[L('pd', 'groan', '아무도 없어요?', c='legs', kick='hand', p=.4), L('nugu', 'shy', '저도 그 말 자주 해요.', c='nugu')])),
  dict(id='5', lines=[
-  L('bang', 'bright', '지금까지 해피 리틀 월드였어요! 여러분, 안녕!', c='wide', sfx='jingle', do=dict(nubi='wave', chuk='wave', yeong='wave', nugu='wave', band='wave'), p=.8),
+  L('bang', 'bright', '지금까지, 웃어요, 생방송입니다! 여러분, 안녕!', c='wide', sfx='jingle', do=dict(nubi='wave', chuk='wave', yeong='wave', nugu='wave', band='wave'), p=.8),
   L('band', 'flat', '방송 끝났습니다.', c='wide', air=0, sfx='click', gaze='floor', p=1.0),
   L('band', 'flat', '구급차 왔습니다. 몇 분 다치셨냐고 묻는데요.', c='band', need='amb'),
   L('yeong', 'cold', '아직은 한 명이라고 해.', c='yeong', need='amb'),
