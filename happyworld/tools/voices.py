@@ -60,9 +60,9 @@ def hear(p):
     k = os.path.basename(p).split('~')[0]; w, sr = librosa.load(p, sr=16000); s, _ = EAR.transcribe(w, language='ko', beam_size=3); h = ''.join(x.text for x in s); y, _ = librosa.effects.trim(w, top_db=36); f0, _ = pw.harvest(y.astype('f8'), sr); v = f0[f0 > 0]; c = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=20)[1:].mean(1); g = jamo(Q[k][2])
     return os.path.basename(p), dict(h=h, cer=ed(g, jamo(h)) / max(1, len(g)), f0=float(np.median(v)) if len(v) > 4 else 0, c=c.tolist(), s=len(y) / sr, rate=len(clean(Q[k][2])) / (len(y) / sr))
 SLOW = dict(lull=2.4, laugh=0, sing=3.4, groan=2.6, cold=4.2, dry=4.4, confess=4.4, shy=4.4, bored=4.4, sly=4.3, smug=4.6, warm=4.6, hush=5, dizzy=4.4)
-def brisk(y, rate, mood):   # nobody on this street ever stops talking: long gaps close up and the slow lines are hurried, without touching the pitch
+def brisk(y, rate, mood, gap_=0):   # nobody on this street ever stops talking: long gaps close up and the slow lines are hurried, without touching the pitch
     import librosa, subprocess
-    keep = int(44100 * (.62 if mood in ('cold', 'dry', 'confess', 'shy') else .34)); iv = librosa.effects.split(y, top_db=36); out = []; end = 0; fade = 441
+    keep = int(44100 * (gap_ or .62 if mood in ('cold', 'dry', 'confess', 'shy') else .34)); iv = librosa.effects.split(y, top_db=36); out = []; end = 0; fade = 441
     for i, (a, b) in enumerate(iv):
         gap = a - end if i else 0
         if gap > keep: z = keep // 2; out += [y[end:end + z] * np.r_[np.ones(z - fade), np.linspace(1, 0, fade)], y[a - z:a] * np.r_[np.linspace(0, 1, fade), np.ones(z - fade)]]
@@ -92,7 +92,7 @@ def pick(out, wh, only=()):   # some names: only those lines, the rest stay as t
             if a['cer'] > .1 or a['me'] < -.16 or abs(np.log2(max(a['f0'], 40) / b)) > 1.5 or a['rate'] < (1.7 if len(clean(q[k][2])) > 4 else .8): again.append(k); print(k, len(S), round(a['cer'], 2), round(a['me'], 2), round(a['f0']), '/', b, round(a['rate'], 1), q[k][2], '=>', a['h'])
             e = next((e for e in ('e1', 'lb', 'op') if f'_{e}_' in k), 'talk'); y, sr = librosa.load(p, sr=44100); y, _ = librosa.effects.trim(y, top_db=40); r = 1   # the throat is always the same one now, so the tape is left alone
             if abs(r - 1) > .02: y = librosa.resample(y, orig_sr=int(44100 * r), target_sr=44100)
-            if 'SUK' not in q[k][2]: y = brisk(y, a['rate'] * r, q[k][1])   # nobody hurries over that name
+            y = brisk(y, 99 if 'SUK' in q[k][2] else a['rate'] * r, q[k][1], .15 if 'SUK' in q[k][2] else 0)   # nobody hurries over that name
             y = y - y.mean(); n = max(1, 44100 // 20); en = np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'same')); lv = np.percentile(en, 90); soft_ = dict(hush=.62, confess=.72, shy=.66, lull=.75, cold=.78).get(q[k][1], 1); y = np.tanh(y / (lv + 1e-6) * .26 * soft_ * 1.25) / 1.25; y = y / max(1, np.abs(y).max() / .92)
             h = 44100 // FPS; E = np.array([np.sqrt((y[max(0, i - h // 2):i + h] ** 2).mean()) for i in range(0, len(y), h)]); E = E / (np.percentile(E, 93) + 1e-9); lo = np.array([E[max(0, i - 4):i + 5].min() for i in range(len(E))]); E = np.clip((E - lo * .72) * 1.5, 0, 1); o = np.round(E * 9).astype(int); o[-2:] = 0; mouth[k] = ''.join(map(str, o)); os.makedirs(f'{R}/voice/{e}', exist_ok=True); sf.write(f'{R}/voice/{e}/{k}.mp3', np.r_[np.zeros(400), y, np.zeros(2600)].astype('f4'), 44100)
     if len(mouth) == len(q) and not only:
