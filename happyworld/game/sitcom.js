@@ -2,7 +2,7 @@
 import { BIT } from './puppets.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = u => u * u * (3 - 2 * u), KEY = 'hlw_sit', $ = i => document.getElementById(i), near = (v, to, k) => v + clamp(to - v, -k, k);
 export const SPOT = [-4.92, -2.28, .58, 1.555, 2.53, 4.98], TOP = 1.325, Z = 2.44, ITEMS = ['beer', 'fluff', 'mass', 'photo', 'brush', 'toast'];
-const BX = 3.80, BZ = 3.10, STAND = { hand: 4.0, wide: 3.02, pair: 4.30, two: 4.4, trio: 4.5 }, LAUGH = [0, .35, .95, 1.6];
+const BX = 3.80, BZ = 3.10, STAND = { choose: 4.4, hand: 4.0, wide: 3.02, pair: 4.30, two: 4.4, trio: 4.5 }, LAUGH = [0, .35, .95, 1.6];
 const put = (name, kit, x, y, z, o = {}) => { // one piece of cloth, somewhere, leaning somehow: yaw, then pitch, then roll
   const { yaw = 0, pitch = 0, roll = 0, w = 1, h = w } = o, c = Math.cos(yaw), s = Math.sin(yaw), T = Math.cos(roll), S = Math.sin(roll), N = Math.cos(pitch), Q = Math.sin(pitch), R = ([p, q, r]) => { [p, q] = [p * T - q * S, p * S + q * T];[q, r] = [q * N - r * Q, q * Q + r * N]; return [p * c + r * s, q, -p * s + r * c]; }, A = R([1, 0, 0]), B = R([0, 1, 0]), C = R([0, 0, 1]);
   return { name, kit, m: new Float32Array([...A.map(v => v * w), 0, ...B.map(v => v * h), 0, ...C.map(v => v * w), 0, x, y, z, 1]) };
@@ -88,7 +88,7 @@ export class Sitcom {
   // -------------------------------------------------------------- waiting for the player
   begin(q) {
     const X = this.X, w = X.who[q.w]; this.lower(); if (q.do === 'say') q.me ||= q.out?.[0]?.v; this.step = q; this.t = 0; this.run0 = 0; this.press = false; q.limit = this.left = { pick: q.secs, arm: q.secs, stash: q.secs, drown: q.secs }[q.do] || 0; this.cue = null; if (q.do !== 'punch' && q.do !== 'hold') { X.caption(null); this.line = null; }
-    if (q.do === 'pick') { if (q.id !== 'name' && q.id !== 'object') this.mark(q); this.look({ hus: 'wide', eat: 'hand', truth: 'two', name: 'nugu', object: 'wide' }[q.id] || 'wide'); }
+    if (q.do === 'pick') { if (q.id !== 'name' && q.id !== 'object') this.mark(q); this.look({ hus: 'choose', eat: 'hand', truth: 'two', name: 'nugu', object: 'choose' }[q.id] || 'wide'); }
     if (q.do === 'punch') { this.saved = this.step; this.step = null; this.say(q.setup); this.step = q; this.end0 = this.spoken; this.look(q.setup.d?.c || 'wide'); }
     if (q.do === 'stash') { this.look('table'); this.next0 = .5; for (const k of ITEMS) this.items[k].hat = 0; this.pace = 1.15; }
     if (q.do === 'guess') { this.look('table'); this.tries ??= 0; for (const k of ITEMS) this.items[k].hat = 1; }
@@ -137,8 +137,8 @@ export class Sitcom {
   }
   finish() { if (this.over) return; this.over = true; this.line = null; this.X.caption(null); this.shut(); this.X.crowd('clap', 3, 0); const e = this.ep.ends.find(e => e.id === this.ans.end) || this.ep.ends[0], S = Sitcom.saved(), seen = [...new Set([...(S.seen || []), e.id])]; Sitcom.save({ go: null, seen }); this.X.end(this, { ...e, seen: seen.length, all: this.ep.ends.length }); }
   where(c, slim) {
-    const w = this.X.who, X = n => w[n].X, B = this.betty.at; if (c === 'hand') return this.betty.on > .3 ? { p: [B[0] - .35, 3.02, 1.7], size: 3.9 } : { p: [0, 3.1, 0], size: 4.9 }; if (c === 'two') { const d = Math.abs(X('band') - X('chuk')); return { p: [(X('band') + X('chuk')) / 2, 3.35, -.6], size: Math.max(4.1, d * 1.15 + 2.1) }; } if (c === 'pair') { const h = { ben: 'band', max: 'chuk', josh: 'bang' }[this.sc?.id === 'z4' ? 'ben' : this.ans.hus] || 'band'; return { p: [(X(h) + X('yeong')) / 2 + .1, 3.2, -.2], size: 4.9 }; } if (c === 'trio') return { p: [(X('band') + X('yeong')) / 2, 3.2, -.2], size: slim ? 5.6 : 6.0 };
-    if (c === 'it') return { p: [((this.itx ?? 0) + (this.betty.gx ?? 0)) / 2, 2.75, 1.9], size: 3.9 }; if (c === 'table') { if (slim) { const hot = this.step?.do === 'stash' ? ITEMS.map(k => this.items[k]).filter(i => !i.hat).sort((a, b) => b.t - a.t)[0] : null; if (hot) this.pan = near(this.pan, clamp(SPOT[hot.slot], -3.2, 3.2), .09); return { p: [clamp(this.pan, -3.4, 3.4), 2.7, 1.2], wide: 5.9, still: true }; } return { p: [.05, 2.45, 1.2], wide: 13 }; } return null;
+    const w = this.X.who, X = n => w[n].X, B = this.betty.at; if (c === 'hand') return this.betty.on > .3 ? { p: [B[0] - .35, 3.02, 1.7], size: 3.9 } : { p: [0, 3.1, 0], size: 4.9 }; if (c === 'two') { const d = Math.abs(X('band') - X('chuk')); return { p: [(X('band') + X('chuk')) / 2, 3.35, -.6], size: Math.max(4.1, d * 1.15 + 2.1) }; } if (c === 'pair') { const h = { ben: 'band', max: 'chuk', josh: 'bang' }[this.sc?.id === 'z4' ? 'ben' : this.ans.hus] || 'band'; return { p: [(X(h) + X('yeong')) / 2 + .1, 3.2, -.2], size: slim ? 5.4 : 4.9 }; } if (c === 'choose') return slim ? { p: [w[this.step?.w]?.X ?? 0, 3.3, 0], size: 4.0 } : { p: [0, 3.2, 0], size: 6.4 }; if (c === 'trio') return { p: [(X('band') + X('yeong')) / 2, 3.2, -.2], size: slim ? 5.6 : 6.0 };
+    if (c === 'it') return { p: [((this.itx ?? 0) + (this.betty.gx ?? 0)) / 2, 2.75, 1.9], size: 3.9 }; if (c === 'table') { if (slim) { const hot = this.step?.do === 'stash' ? ITEMS.map(k => this.items[k]).filter(i => !i.hat).sort((a, b) => b.t - a.t)[0] : null; if (hot) this.pan = near(this.pan, clamp(SPOT[hot.slot], -3.2, 3.2), .09); return { p: [clamp(this.pan, -3.4, 3.4), 3.5, 1.2], wide: 5.3, still: true }; } return { p: [.05, 2.45, 1.2], wide: 13 }; } return null;
   }
   // -------------------------------------------------------------- the desk: what the player's hands are on
   shut() { for (const i of ['act', 'hit', 'pads', 'grab', 'ear', 'swing']) $(i).hidden = true; $('act').classList.remove('lost'); if (this.ear) this.lower(); this.murmur(false); }

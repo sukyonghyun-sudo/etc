@@ -21,10 +21,10 @@ LINES = [
  L(26.05, 'pd', 'warm', '만든 사람. SUK YONG HYUN.', off=1)]   # the one true credit
 CARDS = [   # name, from bar, to bar, rows, colour of the board, on whom the camera is
  ('family', 4, 6, [('A FAMILY SHOW', .36), ('WITHOUT THE FAMILY', .22)], 'teal', 'wide'),
- ('bang', 6, 8, [('BANG-GEUL', .46), ('ALWAYS FINE', .23)], 'red', 'bang'),
- ('nubi', 8, 10, [('NUBI', .56), ('AGE 9 SINCE 2004', .22)], 'yellow', 'nubi'),
- ('pair', 10, 14, [('BANDEUT', .34), ('& DR. CHUKCHUK', .34), ('JUST ROOMMATES', .21)], 'blue', 'pair'),
- ('yeong', 14, 16, [('YEONG-YEONG', .40), ('HEARD EVERYTHING', .22)], 'pink', 'yeong'),
+ ('bang', 6, 8, [('JOSH', .56), ('ALWAYS FINE', .23)], 'red', 'bang'),
+ ('nubi', 8, 10, [('AMY', .56), ('AGE 9 SINCE 2004', .22)], 'yellow', 'nubi'),
+ ('pair', 10, 14, [('BEN', .40), ('& DR. MAX', .38), ('JUST ROOMMATES', .21)], 'blue', 'pair'),
+ ('yeong', 14, 16, [('LUCY', .54), ('HEARD EVERYTHING', .22)], 'pink', 'yeong'),
  ('nugu', 16, 18, [('AND ALSO', .24), ('WHO?', .60)], 'teal', 'nugu'),
  ('direct', 18, 20, [('DIRECTED BY', .24), ('A MAN WHO', .36), ('SAW NOTHING', .36)], 'plum', 'crew'),
  ('fluff', 20, 22, [('FLUFF SUPPLIED BY', .22), ("THE BOSS'S", .38), ('NOSE', .46)], 'blue', 'crew'),
