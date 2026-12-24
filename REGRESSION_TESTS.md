@@ -99,3 +99,5 @@
 | R75 | `node game/tools/qa/gpauld.js` · `node game/tools/qa/gsetdef.js` (12-24 K36) | 갑옷 5벌 × 대검·쌍검 × 대기·달리기·연속 공격·스킬·구르기에서 어깨 판과 위팔 방향의 차이 / 새 갑옷이 드롭·로딩되고 `?nosets&notempl&nomail`이면 안 나오나 | PASS(30° 이하; 12-24 최대 21°), 드롭 8/8과 0/8, 오류 0 |
 | R76 | `node game/tools/qa/gpad.js [사진 폴더]` (12-24 K37) | 가짜 게임패드로 처음 화면 → 새 게임 → 이동·공격·구르기·스킬·물약 → 가방 장착 → 탭 → 메뉴 → 설정 슬라이더 → 키보드로 되돌아오기, 화면 밖 적 표시, 첫 안내. 모두 ok, 오류 0 |
 | R77 | `node game/tools/qa/gfloat.js` (12-24 K38) | 배교자가 무덤을 돌아 나오고 칼이 닿음, 목매단 것끼리 겹치지 않고 하나씩 내려옴, 전투 중 알림 한 줄, 보스 등장 중 알림 없음. PASS |
+| R78 | `node game/tools/qa/ground.js` (12-24 K39) | 적 11종이 12곳에서 묘비를 돌아 옴: 너무 늦음 1 이하, 비비는 시간 합 약 10초(예전 38초). PASS |
+| R79 | `node game/tools/qa/gsee.js` (12-24 K41) | 소품 뒤 12곳에서 플레이어가 50 % 이상 보임(`&seeold`는 0~70 %로 FAIL). PASS |

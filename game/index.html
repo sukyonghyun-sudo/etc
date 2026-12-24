@@ -1089,6 +1089,8 @@ groundMat.onBeforeCompile = sh => {
 L0c.repeat.set(1, 1);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD, 1, 1).rotateX(-Math.PI / 2), groundMat);
 ground.receiveShadow = true; scene.add(ground);
+// how far the hero is from the lens: trees nearer than that melt away (12-24, K40: the test had its sign turned round, so near trunks were never drawn and only their ambient-occlusion ghosts showed, as black shards before the lens)
+const NEARU = { value: 12 }, NEARFIX = !Q.has('pineold');
 // ---------------------------------------------------------------- chunked instanced scatter
 function variants(g) { return g.scene.children.map(c => { const p = c.clone(); p.position.set(0, 0, 0); p.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(p), ctr = b.getCenter(V3()); const off = new THREE.Matrix4().makeTranslation(-ctr.x, -b.min.y, -ctr.z);
@@ -1105,8 +1107,8 @@ function scatter(vars, list, { cast = true, receive = true, tint, chunk = CHUNK,
     const mat = tint ? (() => { const m = part.mat.clone(); m.color.multiply(tint); return m; })() : part.mat;
     if (mat.transparent || mat.alphaMap || mat.map?.format === THREE.RGBAFormat) { mat.transparent = false; mat.alphaTest = 0.45; mat.depthWrite = true; mat.alphaToCoverage = HQ; }
     if (fadeNear && !mat.userData.fade) { mat.userData.fade = true; mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      { float dz = -vViewPosition.z; float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-        if (dz < 13.0 && vViewPosition.y > -2.5 && th > smoothstep(8.0, 13.0, dz)) discard; }`); }; mat.customProgramCacheKey = () => 'fadeNear'; }
+      { float dz = ${NEARFIX ? '' : '-'}vViewPosition.z; float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+        if (${NEARFIX ? 'th > smoothstep(nearD - 0.5, nearD + 2.0, dz)' : 'dz < 13.0 && vViewPosition.y > -2.5 && th > smoothstep(8.0, 13.0, dz)'}) discard; }`); sh.uniforms.nearD = NEARU; sh.fragmentShader = 'uniform float nearD;\n' + sh.fragmentShader; }; mat.customProgramCacheKey = () => 'fadeNear'; }
     const im = new THREE.InstancedMesh(part.geo, mat, items.length); im.castShadow = cast; im.receiveShadow = receive;
     items.forEach((it, i) => { q.setFromAxisAngle(V3(0, 1, 0), it.ry ?? R() * 6.28); m4.compose(V3(it.x, -(it.sink || 0), it.z), q, V3(it.s, it.s * (it.sy || 1), it.s)); im.setMatrixAt(i, m4.multiply(part.local)); });
     im.computeBoundingSphere(); scene.add(im); }
@@ -1132,7 +1134,7 @@ const NEAR_T = ARENA + (HQ ? 12 : 7);
   nearT.forEach(t => { t.ry = R3() * 6.28; });
   scatter(V.pine, nearT, { fadeNear: true, cast: false, tint, chunk: 12 });
   if (!MOB) { const n0 = scene.children.length; scatter(V.pineFar, nearT, { cast: true, receive: false, tint, chunk: 12 }); for (let i = n0; i < scene.children.length; i++) scene.children[i].userData.shadowOnly = true; } }
-scatter(V.pineFar, trees.filter(p => Math.hypot(p.x, p.z) >= NEAR_T), { cast: false, tint: new THREE.Color(0.5, 0.52, 0.52), chunk: 12 });
+scatter(V.pineFar, trees.filter(p => Math.hypot(p.x, p.z) >= NEAR_T), { fadeNear: NEARFIX, cast: false, tint: new THREE.Color(0.5, 0.52, 0.52), chunk: 12 });
 trees.forEach(p => { if (Math.hypot(p.x, p.z) < ARENA + 3) solids.push({ x: p.x, z: p.z, r: 0.6 }); });
 scatter(V.rk, ringPos(7, 55, 90, false, 1.5).map(p => ({ ...p, s: 0.5 + R() * 0.9, sink: 0.1 })), { tint: new THREE.Color(0.62, 0.6, 0.58) });
 const bigs = ringPos(ARENA - 2, ARENA + 6, 8, false, 7); scatter(V.boulder, bigs.map(p => ({ ...p, s: 1.3 + R() * 1.1, sink: 0.3 }))); bigs.forEach(p => solids.push({ x: p.x, z: p.z, r: 1.7 }));
@@ -1178,10 +1180,20 @@ for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], [-
 
 // ---------------------------------------------------------------- battlefield set-dressing (crusade aftermath): chapel ruin, gate ruin, cliffs, dead wood,
 // crusader banners, torches, swords in the earth, fallen shields, broken coffins, chains, candles. Every prop is graded into the palette.
+const CAPS = !Q.has('capold');   // the abbey's cut faces: broken stone instead of a smooth, shining sheet (12-24, K41)
 function gradeProp(o, sat = 0.6, mul = 0.75, warm = 0, killRed = 0) {   // killRed: repaint flat red cap faces (cut sections) as dark stone
   o.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material];
   m.material = ms.map(q => { q = q.clone(); q.color.multiplyScalar(mul); if (warm) q.color.multiply(new THREE.Color(1 + warm, 1, 1 - warm));
-    q.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n { float gRed = smoothstep(0.08, 0.22, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * ${killRed.toFixed(2)}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.095, 0.09), gRed);
+    q.onBeforeCompile = sh => { const cap = killRed > 0 && CAPS;
+      if (cap) { sh.uniforms.capT = { value: L1c }; sh.vertexShader = 'varying vec3 vCap, vCapN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vCap = (modelMatrix * vec4(transformed, 1.0)).xyz; vCapN = mat3(modelMatrix) * objectNormal;');
+        sh.fragmentShader = 'uniform sampler2D capT; varying vec3 vCap, vCapN; vec4 capS; float gRed;\n' + sh.fragmentShader
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 1.0, gRed);')
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ if (gRed > 0.01) { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), n0 = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), r1 = cross(dpy, n0), r2 = cross(n0, dpx); float dt = dot(dpx, r1), hh = capS.a * 0.16; vec3 g = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(mix(normal, normalize(abs(dt) * n0 - g), gRed)); }`); }
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+ { float gR = smoothstep(0.08, 0.22, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * ${killRed.toFixed(2)}; vec3 gC = vec3(0.1, 0.095, 0.09);
+ ${cap ? 'gRed = gR; { vec3 w = pow(abs(normalize(vCapN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 u = vCap * 0.42; capS = texture2D(capT, u.zy) * w.x + texture2D(capT, u.xz) * w.y + texture2D(capT, u.xy) * w.z; float m = dot(texture2D(capT, u.xy * 0.23 + u.zy * 0.11).rgb, vec3(.333)); gC = vec3(0.30, 0.29, 0.275) * dot(capS.rgb, vec3(.333)) * 4.0 * (0.55 + m * 2.2) * (0.6 + 0.4 * smoothstep(0.0, 2.4, vCap.y)); }' : ''}
+ diffuseColor.rgb = mix(diffuseColor.rgb, gC, gR);
  float gLum = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = mix(vec3(gLum), diffuseColor.rgb, ${sat.toFixed(2)}); }`); };
     q.customProgramCacheKey = () => 'grade' + sat.toFixed(2) + killRed.toFixed(2); return q; }); if (m.material.length === 1) m.material = m.material[0]; }); return o; }
 const deco = (g, h, x, z, ry, { sat = 0.6, mul = 0.75, warm = 0, col = 0, sink = 0, tiltX = 0, tiltZ = 0, cast = true } = {}) => { const o = gradeProp(place(g, h, x, z, ry, col, sink), sat, mul, warm); o.rotation.x = tiltX; o.rotation.z = tiltZ; if (!cast) o.traverse(m => { if (m.isMesh) m.castShadow = false; }); return o; };
@@ -1723,11 +1735,26 @@ const _fr = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphe
 // Nothing that stands on the ground can be seen beyond the point where the top edge of the view meets it, so the volume used to cull the scattered
 // trees, rocks and shrubs ends there. Tested against the full view volume, a camera that looks down "sees" the whole forest through the floor and
 // draws a few million triangles that never reach the screen. Shadow casters keep their place in the shadow pass: only their main-view draw is dropped.
-let CULL_IM = null; const _cfr = new THREE.Frustum(), _cray = V3(), _cfw = V3(), cullCam = new THREE.PerspectiveCamera();
+// Ruins, statues, banners and boulders that stand between the lens and the hero open up round him (12-24, K41: 40 of 1265 spots on the field hid him whole;
+// ?seeold = without). The hole lies in his own plane, so whatever is behind or beside him stays whole. The same test runs in the normal pass, or its AO would draw the missing wall.
+const SEE = !Q.has('seeold'), SEEU = { value: new THREE.Vector4(0, 0, -12, 0) }, _seeV = V3();
+function seePatch(m) { if (m.userData.see) return m; const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.userData.see = 1;
+  m.onBeforeCompile = function (sh, r) { b0.call(this, sh, r); sh.uniforms.seeU = SEEU;
+    sh.vertexShader = 'varying vec3 vSee;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSee = mvPosition.xyz;');
+    sh.fragmentShader = 'uniform vec4 seeU; varying vec3 vSee;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+ if (seeU.w > 0.0 && vSee.z > seeU.z + 0.15) { vec2 q = (vSee.xy * (seeU.z / vSee.z) - seeU.xy) * vec2(1.0, 0.85); float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (th < seeU.w * (1.0 - smoothstep(0.85, 1.45, length(q)))) discard; }`); };
+  m.customProgramCacheKey = () => 'see' + k0; return m; }
+function seeProps() { if (!SEE) return; const bb = new THREE.Box3(), M = new THREE.Matrix4(); scene.updateMatrixWorld(true);
+  for (const top of scene.children) top.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o === ground) return; const ms = [o.material].flat(); if (ms.some(m => !m || !(m.isMeshStandardMaterial) || (m.userData.fade && NEARFIX) || (m.transparent && !m.depthWrite))) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    let h = 0, w = 0; for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { bb.copy(g.boundingBox); if (o.isInstancedMesh) { o.getMatrixAt(i, M); bb.applyMatrix4(M); } bb.applyMatrix4(o.matrixWorld); h = Math.max(h, bb.max.y); w = Math.max(w, bb.max.x - bb.min.x); }
+    if (h < 1.3 || w > 25) return; ms.forEach(seePatch); o.userData.see = 1; }); }
+function seeTick() { const on = SEE && started && !GAL.on && !document.body.classList.contains('cine') ? 1 : 0; _seeV.copy(player.pos); _seeV.y += 1; _seeV.applyMatrix4(camera.matrixWorldInverse); SEEU.value.set(_seeV.x, _seeV.y, _seeV.z, SEEU.value.w + (on - SEEU.value.w) * 0.15); if (SEEU.value.w < 0.01) SEEU.value.w = 0; }
+let CULL_IM = null; const _nbs = new THREE.Sphere(); const _cfr = new THREE.Frustum(), _cray = V3(), _cfw = V3(), cullCam = new THREE.PerspectiveCamera();
 function cullScatter() {
   if (!CULL_IM) { CULL_IM = []; scene.traverse(o => { if (o.isInstancedMesh && o.parent === scene && o.boundingSphere) CULL_IM.push(o); });
-    for (const o of CULL_IM) if (o.castShadow) { const n = o.count, so = !!o.userData.shadowOnly; o.onBeforeRender = () => { if (so || o.userData.cv === false) o.count = 0; }; o.onAfterRender = () => { o.count = n; }; } }
-  camera.updateMatrixWorld(); camera.getWorldDirection(_cfw); let far = 0;
+    for (const o of CULL_IM) if (o.castShadow) { const n = o.count, so = !!o.userData.shadowOnly; o.onBeforeRender = () => { if (so || o.userData.cv === false) o.count = 0; }; o.onAfterRender = () => { o.count = n; }; }
+    else if (NEARFIX && o.material.userData && o.material.userData.fade) { const n = o.count; o.onBeforeRender = (r, sc, cam, g, mat) => { if (mat !== o.material && _nbs.copy(o.boundingSphere).center.distanceTo(camera.position) < o.boundingSphere.radius + NEARU.value + 3) o.count = 0; }; o.onAfterRender = () => { o.count = n; }; } }
+  camera.updateMatrixWorld(); seeTick(); camera.getWorldDirection(_cfw); let far = 0;
   for (let i = 0; i < 4; i++) { _cray.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, 0.5).unproject(camera).sub(camera.position).normalize();
     if (_cray.y > -0.03) { far = camera.far; break; } far = Math.max(far, (camera.position.y + 1) / -_cray.y * _cray.dot(_cfw)); }
   cullCam.fov = camera.fov; cullCam.aspect = camera.aspect; cullCam.zoom = camera.zoom; cullCam.near = camera.near; cullCam.far = Math.min(camera.far, far + 1); cullCam.updateProjectionMatrix();
@@ -3522,7 +3549,7 @@ function bellThink(e, d, dt) { const T = e.T, others = enemies.some(o => o !== e
   if (!others || d < T.reach + 0.4) return false;
   e.bw = d > 6.5 ? 1 : d < 3.8 ? -1 : e.bw === 1 && d < 5.5 || e.bw === -1 && d > 5 ? 0 : e.bw || 0;   // walks in to 5.5 m, backs off to 5 m (stays on a phone screen); no flicker at one edge
   const want = e.bw, dir = player.pos.clone().sub(e.pos).setY(0).normalize();
-  if (want > 0) e.faceTo(player.pos, dt, 6); else if (want < 0) e.turn(Math.atan2(-dir.x, -dir.z), dt, 7); else e.faceTo(player.pos, dt, 4);
+  const rn = want > 0 ? goRound(e, dir, d) : 0; if (Math.abs(rn) > 0.4) e.turn(Math.atan2(dir.x, dir.z), dt, 6); else if (want > 0) e.faceTo(player.pos, dt, 6); else if (want < 0) e.turn(Math.atan2(-dir.x, -dir.z), dt, 7); else e.faceTo(player.pos, dt, 4);
   if (want) { e.vel.lerp(dir.multiplyScalar(want * e.spd * (want < 0 ? 0.9 : 1)), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd)); e.leanT.set(0.06, 0, 0); }
   else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.play(T.idle, true, 0.3); e.leanT.set(0, 0, 0); }
   return true; }
@@ -4292,10 +4319,20 @@ const FW = { templar: { gap: 1.3, ring: 2.3, v: 1.25, s: 1.1 }, ghoul: { gap: 1.
 const fwK = e => e.mb ? 1 + (e.mb.s - 1) * 0.6 : 1, fwGap = e => FOOT && FW[e.kind] ? FW[e.kind].gap * fwK(e) : e.T.reach * 0.55, fwGo = e => FOOT && FW[e.kind] ? Math.max(e.T.reach, fwGap(e) + 0.15) + 0.3 : e.T.reach;
 // 12-24 (K38): the floating caster. It had no way round a prop (hung behind a grave for good, out of its own range), started and stopped in one frame and hovered on the spot between casts.
 // Now it eases in and out, drifts sideways between casts, slides round what stands in its way and, if that keeps failing, comes back in from 9 m like the others
+// 12-24 (K39): walking round what stands in the way. Until now an enemy walked into a grave, rubbed along it for a second and then stepped aside; the bell-ringer never got off it.
+// It looks up to 3 m ahead for the first prop on its line and aims past the nearer free side of it, keeping to the side it has chosen (dir: the way it wants to go, turned in place; returns the turn)
+const RND = !Q.has('roundold');
+function goRound(e, dir, d) { if (!RND) return 0;
+  if (now >= (e.rnT || 0) || now < (e.rnT || 0) - 1) { e.rnT = now + 0.1 + Math.random() * 0.05; const L = Math.min(3, d - 0.4), R = e.rad + 0.1, dx = dir.x, dz = dir.z, px = e.pos.x, pz = e.pos.z; let bs = null, be = L, ba = 0, bl = 0;
+    for (const s of solids) { const x = s.x - px, z = s.z - pz, al = x * dx + z * dz; if (al <= 0) continue; const la = z * dx - x * dz, c = s.r + R; if (la >= c || la <= -c) continue; const en = al - Math.sqrt(c * c - la * la); if (en < be) { be = en; bs = s; ba = al; bl = la; } }
+    if (!bs) { e.rnA = 0; if (now > (e.rnK || 0)) e.rnS = 0; } else { let bc = 9, a0 = 0, s0 = 0;
+      for (const sd of [1, -1]) { let o = bs.r + R + 0.12, k = 0; for (; k < 9; k++, o += 0.4) if (!inSolid(px + dx * ba - dz * (bl + sd * o), pz + dz * ba + dx * (bl + sd * o), R)) break; const a = Math.atan2(bl + sd * o, ba), c = Math.abs(a) + (k > 8 ? 2 : 0) - (sd === e.rnS ? 0.8 : 0); if (c < bc) { bc = c; a0 = a; s0 = sd; } }
+      e.rnA = clamp(a0, -1.75, 1.75); e.rnS = s0; e.rnK = now + 0.8; } }
+  const a = e.rnA || 0; if (a) { const c = Math.cos(a), n = Math.sin(a), x = dir.x; dir.x = x * c - dir.z * n; dir.z = dir.z * c + x * n; } return a; }
 function floatGo(e, d, dt, want) { const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), cast = e.castIn < 0.7 || now - (e.castAt ?? -9) < 0.5;
   e.flT = (e.flT || 0) - dt; if (e.flT <= 0) { e.flT = 1.6 + Math.random() * 1.8; e.flS = e.flS ? (Math.random() < 0.6 ? -e.flS : e.flS) : Math.random() < 0.5 ? -1 : 1; }
   e.stkT = (e.stkT || 0) + dt; if (e.stkT > 1.1) { if (d > 8.5 && e.stkX !== undefined && Math.hypot(e.pos.x - e.stkX, e.pos.z - e.stkZ) < 0.5) { e.stkN = (e.stkN || 0) + 1; e.sideS = e.stkN & 1 ? 1 : -1; e.sideT = 1.4; if (e.stkN >= 5) { e.pos.set(player.pos.x - Math.sin(a) * 9, 0, player.pos.z - Math.cos(a) * 9); e.stkN = 0; } } else if (d < 8.5) e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
-  let m = a, v = 0; if (e.sideT > 0) { e.sideT -= dt; m = a + e.sideS * 1.25; v = e.spd; } else if (want > 0) { m = a + e.flS * 0.25; v = e.spd; } else if (want < 0) { m = a + Math.PI + e.flS * 0.7; v = e.spd; } else if (!cast) { m = a + e.flS * 1.5; v = e.spd * 0.42; }
+  let m = a, v = 0; if (e.sideT > 0) { e.sideT -= dt; m = a + e.sideS * 1.25; v = e.spd; } else if (want > 0) { _rnV.set(Math.sin(a), 0, Math.cos(a)); m = goRound(e, _rnV, d) ? Math.atan2(_rnV.x, _rnV.z) : a + e.flS * 0.25; v = e.spd; } else if (want < 0) { m = a + Math.PI + e.flS * 0.7; v = e.spd; } else if (!cast) { m = a + e.flS * 1.5; v = e.spd * 0.42; }
   _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 4)); e.pos.addScaledVector(e.vel, dt); }
 function footwork(e, d, dt) { const F = FW[e.kind], T = e.T; if (!FOOT || !F) return false; const ring = F.ring * fwK(e) + (e.fwV ?? (e.fwV = Math.random() * 0.6)), free = e.boss || e.mb || ATKN < ATKCAP;
   if (free && e.cd <= Math.max(0, (d - fwGo(e)) / e.spd) + 0.08 || d > ring + (e.fw ? 1.1 : 0.3)) { e.fw = 0; return false; }   // its wait is over (or it is not there yet): the walk in
@@ -4308,7 +4345,7 @@ function footwork(e, d, dt) { const F = FW[e.kind], T = e.T; if (!FOOT || !F) re
   _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 7)); e.pos.addScaledVector(e.vel, dt); e.turn(yaw, dt, 5); e.leanT.set(v ? walkLean(e) * 0.5 : 0, 0, 0);
   if (v) e.play(F.n || T.walk, true, 0.22, (e.fwM === 'back' ? -1 : 1) * clamp(e.vel.length() / F.v, 0.35, 1.9), true); else e.play(T.idle, true, 0.25, T.idleSp || 1, true);
   return true; }
-const _fwV = V3();
+const _fwV = V3(), _rnV = V3();
 // the ghoul's pounce (its own jump clip): from 3.2-6.2 m it crouches, springs and comes down claws first; counts as one of those that may strike at once
 const PNC = { T1: 0.44, T2: 0.92, T3: 1.32 };
 function pncGo(e) { evAt = now; e.ak = { pnc: true }; e.hd = false; e.lg = false; e.glint = false; e.ws = false; e.fw = 0; e.vel.set(0, 0, 0); e.leapFrom = e.pos.clone(); e.leapTo = e.pos.clone(); e.pn = 5 + Math.random() * 5; e.cd = 1.5 + Math.random(); e.set('atk'); ATKN++; e.play('jump', false, 0.12, 1, true); sfx.groan(); }
@@ -4425,7 +4462,7 @@ function updateEnemy(e, dt) {
   if (e.boss && e.cd <= 0 && d > 4.5 && d < 11) { leapGo(e); return; }
   if (e.boss && e.cd <= 0 && d < 3.4 && RS() < (e.enraged ? 0.45 : 0.25)) { whirlGo(e); return; }
   if (footwork(e, d, dt)) return;
-  if (d > reach) { e.faceTo(player.pos, dt, 8); const dir = player.pos.clone().sub(e.pos); dir.y = 0;
+  if (d > reach) { const dir = player.pos.clone().sub(e.pos).setY(0).normalize(), rn = e.sideT > 0 ? 0 : goRound(e, dir, d); if (Math.abs(rn) > 0.4) e.turn(Math.atan2(dir.x, dir.z), dt, 8); else e.faceTo(player.pos, dt, 8);
       // wedged behind a prop: step round it to one side, then the other; if that keeps failing, come back in from 9 m on the same bearing so a wave can always end
       e.stkT = (e.stkT || 0) + dt; if (e.stkT > 1.1) { if (e.stkX !== undefined && Math.hypot(e.pos.x - e.stkX, e.pos.z - e.stkZ) < 0.3) { e.stkN = (e.stkN || 0) + 1; e.sideS = e.stkN & 1 ? 1 : -1; e.sideT = 1.3;
           if (e.stkN >= 5 && d > 9) { e.pos.copy(player.pos).addScaledVector(dir.clone().normalize(), -9); e.stkN = 0; } } else e.stkN = 0; e.stkX = e.pos.x; e.stkZ = e.pos.z; e.stkT = 0; }
@@ -4472,8 +4509,8 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
   // instanced or plain one, three.js rebuilt that material's program parameters and key (about 19 times a frame, 2.6 ms of CPU). One normal
   // material per mesh type keeps each program settled; the meshes get their own materials back after the pass. Same normals, same culling.
   const nm = ao.normalMaterial, NV = new Map(), swp = [], NVON = !Q.has('aoold');   // ?aoold: the shared material, for comparison
-  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, k = (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
-    let v = NV.get(k); if (!v) { v = nm.clone(); NV.set(k, v); } return v; };
+  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, k = (o.userData.see ? 'h' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
+    let v = NV.get(k); if (!v) { v = nm.clone(); if (o.userData.see) seePatch(v); NV.set(k, v); } return v; };
   const rv0 = ao._restoreVisibility; ao._restoreVisibility = function () { for (let i = 0; i < swp.length; i += 2) swp[i].material = swp[i + 1]; swp.length = 0; rv0.call(this); };
   const ro0 = ao._renderOverride; ao._renderOverride = function (r, mat, rt, cc, ca) { if (mat !== nm || !NVON) return ro0.apply(this, arguments);
     const c0 = r.getClearColor(this._originalClearColor), a0 = r.getClearAlpha(), ac = r.autoClear; r.setRenderTarget(rt); r.autoClear = false;
@@ -6339,7 +6376,7 @@ function frame(dtReal) {
       const wx = x + now * 0.35 + Math.sin(now * 0.5 + p) * 0.6, wz = z + now * 0.12 + Math.cos(now * 0.4 + p) * 0.6;
       wispPos.set([px + ((wx - px) % 26 + 39) % 26 - 13, i % 9 === 0 ? 0.2 + f * 0.8 : 6.2 - f, pz + ((wz - pz) % 26 + 39) % 26 - 13], i * 3); } wispG.attributes.position.needsUpdate = true; }
   for (const c of candles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph)));
-  for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); windU.value = now; scene.fog.near = now; smkMat.uniforms.time.value = now;
+  for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); windU.value = now; NEARU.value = document.body.classList.contains('cine') ? 4 : clamp(camera.position.distanceTo(player.pos), 4, 18); scene.fog.near = now; smkMat.uniforms.time.value = now;
   rays.children.forEach(r => r.material.opacity = r.userData.o0 * (0.7 + 0.3 * Math.sin(now * 0.35 + r.userData.ph)));
   mists.forEach((m, i) => { m.material.map.offset.set(now * 0.006 * (i + 1), now * 0.004 * (i % 2 ? -1 : 1)); m.position.x = player.pos.x * 0.0; });
   for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = (e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1) * (d.out ? Math.max(0, 1 - (now - d.out) / 1.4) : 1); continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
@@ -6405,6 +6442,8 @@ const playState = () => JSON.stringify({ w: wave, b: !!boss, n: enemies.length, 
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (started) { save(); sessionStorage.setItem('av_lost', playState()); } } catch (er) { } });
 renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
 if (window.__diag) __diag('world built; shader warm-up');
+if (!Q.has('ruinold')) for (const [x, z, r] of [[15.3, -9.6, 3.1], [14.2, -12.7, 1.6], [12.9, -10.2, 1.9], [15.3, -7.7, 1.7], [17.3, -10, 1.9], [16, -12.3, 1.3]]) solids.push({ x, z, r });   /* the abbey was one circle in the middle of a hollow ring of walls: bodies walked through the masonry and stood inside it (12-24, K41) */
+seeProps();
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged'].map((n, i) => new Actor(n, -3 + i * 2, -2)); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
