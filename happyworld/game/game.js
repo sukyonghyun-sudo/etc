@@ -262,7 +262,7 @@ function tick(ms) {
   if (!paused) { gossip(); direct(dt); troupe.update(dt, now, set.calm); } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); place();
 }
 // ---------------------------------------------------------------- menus
-const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('grain').checked = set.grain; $('calm').checked = set.calm; $('time').checked = set.time; if (lastKey) $('go').focus(); };
+const board = (h, home) => { paused = true; AC?.suspend(); $('ph').textContent = h; $('go').textContent = home ? '계속하기' : '닫기'; $('home').hidden = !home; $('pause').hidden = false; $('vol').value = set.vol; $('chat').value = set.chat; $('film').checked = set.film; $('calm').checked = set.calm; $('time').checked = set.time; if (lastKey) $('go').focus(); };
 const unboard = () => { paused = false; AC?.resume(); $('pause').hidden = true; };
 const begin = () => { audio(); $('title').classList.add('up'); mode = 'play'; if (!set.calm && cam.e) dolly = { t: now, e: [...cam.e], l: [...cam.l] }; sink(false); nextMutter = now + 2.4; setTimeout(() => { $('title').hidden = true; if (mode === 'play') { $('hud').hidden = false; $('spots').hidden = false; } }, set.calm ? 0 : 2300); };
 const resume = () => { const q = Last.saved(); $('lbs').textContent = q ? `이어 하기: ${LAST?.scenes[q.n]?.title || ''}` : '직접 조종하는 이야기'; };

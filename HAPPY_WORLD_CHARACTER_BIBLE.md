@@ -1,4 +1,4 @@
-# HAPPY LITTLE WORLD — 캐릭터 바이블
+# SMILE! WE'RE LIVE (웃어요, 생방송입니다) — 캐릭터 바이블
 
 > **2026-12-23 방향 변경 (이 문단이 아래 내용보다 우선한다)**
 > 현재 등장인물은 여섯. 생김새는 `happyworld/tools/street.py`, 성격별 버릇은 `happyworld/game/puppets.js`의 `TASTE`, 임시 대사는 `happyworld/game/lines.json`.
