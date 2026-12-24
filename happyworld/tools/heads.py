@@ -44,9 +44,18 @@ SIT = dict(bang=(-.17, .07, .9), nubi=(-.13, .06, .45), band=(-.15, .07, .25), c
 TONE = dict(bang=((.72, .59, .74), (.70, .33, .30)), nubi=((.74, .66, .24), (.60, .27, .06)), nugu=((.68, .62, .57), (.54, .62, .60)), band=((.93, .86, .82), (.67, .55, .67)), chuk=((.92, .90, .88), (.58, .47, .50)), yeong=((.90, .625, .600), (.98, .60, .64)), dani=((1, 1, 1), (1, 1, 1)))   # against the photograph: tone.py
 LOOK = dict(   # lid: how far down it hangs (1 = a sliver, 0 = half shut); none: none. lash: how many. brow: half length, thickness
     bang=dict(lid=None, lash=0, brow=(.125, .0265)), nubi=dict(lid=None, lash=5, brow=(.108, .0235)), band=dict(lid=.60, lash=0, brow=(.130, .0325)), chuk=dict(lid=.36, lash=0, brow=None), yeong=dict(lid=None, lash=5, brow=(.115, .0205)), nugu=dict(lid=.30, lash=0, brow=(.128, .0305)), dani=dict(lid=.44, lash=0, brow=(.120, .0225)))
+def taper(H):
+    """Lips that run out to a point: a mouth with blunt corners cannot shut without leaving a step in the cheek."""
+    def lens(x): u = x / H.mw; a = np.abs(u); up = H.my + H.rise * np.minimum(a, 1.15) ** 2.2 + H.tilt * u; return up, up - H.D * np.where(a < 1, (1 - np.minimum(a, 1) ** 3.0) ** .86, (1 - a) * .8)
+    H.lens = lens; return H
+def thumb(H, p, ang):
+    """How far the jaw takes each point: the lower lip exactly to the upper one, nothing at the corners, and the cheek under them gives way over a good distance."""
+    x, y, z = p.T; g = np.clip((z - H.zb) / (H.zf - H.zb), 0, 1.25); u = x / (.62 + .38 * np.minimum(g, 1)); up, lo = H.lens(u); ym = H.my + .02; q = g ** .85; U, L = ym + (up - ym) * q, ym + (lo - ym) * q; r = np.maximum(z - H.zb, .06); a = np.abs(u) / H.mw
+    need = np.where(a < 1, np.clip((np.arctan2(U - ym, r) - np.arctan2(L - ym, r)) / ang * 1.03, 0, 1), 0); under = need + (1 - need) * ss(.02, .42 + .24 * ss(.55, 1.1, a), L - y) * (1 - .40 * ss(.9, 1.5, a)); wall = need * np.clip((U - y) / np.maximum(U - L, 1e-3), 0, 1)
+    return np.where(y < L, under, np.where(y < U, wall, 0)) * ss(-.35, .15, z - H.zb) * ss(-1.25, -.75, y)
 def cutting(n):
     """The plan of the head with the corrections of this file."""
-    H, C, R, g = plan(n); k = CUT[n]; g = dict(g); g.update(mw=k.get('mw', g['mw']), er=k.get('er', g['er']), D=k.get('D', g['D'])); H = Mup((0, 0, 0), w=g['w'], h=g['h'], d=g['d'], jowl=g['jowl'], my=g['my'], mw=g['mw'], rise=g['rise'], D=g['D'], eye=(g['ex'], g['ey'], g['er']), nose=g['nose'], ny=g['ny'], cheek=g['cheek'], lump=g['lump'], lip=.055, zb=-.18); g['pear'] = k.get('pear', 0); return H, C, R, g
+    H, C, R, g = plan(n); k = CUT[n]; g = dict(g); g.update(mw=k.get('mw', g['mw']), er=k.get('er', g['er']), D=k.get('D', g['D'])); H = Mup((0, 0, 0), w=g['w'], h=g['h'], d=g['d'], jowl=g['jowl'], my=g['my'], mw=g['mw'], rise=g['rise'], D=g['D'], eye=(g['ex'], g['ey'], g['er']), nose=g['nose'], ny=g['ny'], cheek=g['cheek'], lump=g['lump'], lip=.055, zb=-.18); g['pear'] = k.get('pear', 0); return taper(H), C, R, g
 def build(n, H, g, dye):
     """dye: colours (as they are drawn) of skin, nose, ear, lid, brow. Returns parts with p, n, i, c, fur, st, jaw, m ('fleece' or 'mouth')."""
     o = []; L_ = LOOK[n]; E = eyes(H, g); my, mw, zf, zb = H.my, H.mw, H.zf, H.zb; rng_ = np.random.default_rng(3)
