@@ -5,7 +5,7 @@ python tools/voices.py <Qwen3-TTS-12Hz-1.7B-Base folder> <work folder> same   ho
 then tools/reel.py e1, tools/reel.py lb and tools/reel.py talk.   (Qwen3-TTS: Apache-2.0)"""
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last; R = os.path.join(H, '..'); FPS = 30
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last; R = os.path.join(H, '..'); REF = os.environ.get('REF', f'{R}/voice/ref'); FPS = 30
 READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분'}   # how a figure is said
 def script():
     q = {**ep1.spoken(), **last.spoken()}; J = json.load(open(f'{R}/game/lines.json'))
@@ -22,17 +22,17 @@ class Late:   # the model asks twice: is there a speaker vector (no), is there a
 def take(model, out, seed, only):   # everybody has one voice, kept in voice/ref: the model hears it first and carries on in it, told how this line feels
     import torch, time, librosa; from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); m.model.generate_speaker_prompt = lambda p: [None] * len(p['icl_mode']); q = script(); os.makedirs(out, exist_ok=True); L = [k for k in q if (not only or k in only) and not os.path.exists(f'{out}/{tag(k, q)}.{seed}.wav')]; L.sort(key=lambda k: len(q[k][2])); B = int(os.environ.get('BATCH', 6)); t0 = time.time(); s = 0
-    T = json.load(open(f'{R}/voice/ref/said.json')); C = {w: m.model.speech_tokenizer.encode([librosa.load(f'{R}/voice/ref/{w}.flac', sr=24000)[0]], sr=24000).audio_codes[0] for w in T}; tk = m._tokenize_texts
+    T = json.load(open(f'{REF}/said.json')); C = {w: m.model.speech_tokenizer.encode([librosa.load(f'{REF}/{w}.flac', sr=24000)[0]], sr=24000).audio_codes[0] for w in T}; tk = m._tokenize_texts
     for j in range(0, len(L), B):
         b = L[j:j + B]; W = [q[k][0] for k in b]; torch.manual_seed(seed * 1000 + 7); P = dict(ref_code=[C[w] for w in W], ref_spk_embedding=[torch.zeros(1)] * len(b), x_vector_only_mode=[False] * len(b), icl_mode=[Late() for _ in b])
-        c, _ = m.model.generate(input_ids=tk([m._build_assistant_text(said(q[k][2])) for k in b]), instruct_ids=tk([m._build_instruct_text(f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}.") for k in b]), ref_ids=tk([m._build_ref_text(said(T[w])) for w in W]), voice_clone_prompt=P, languages=['Korean'] * len(b), non_streaming_mode=False, **m._merge_generate_kwargs(max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3)))
+        c, _ = m.model.generate(input_ids=tk([m._build_assistant_text(said(q[k][2])) for k in b]), instruct_ids=tk([m._build_instruct_text(f"{acting.WHO[q[k][0]][0]}. {acting.HOW[q[k][1]][0].upper()}{acting.HOW[q[k][1]][1:]}. {acting.REAL}.") for k in b]), ref_ids=tk([m._build_ref_text(said(T[w])) for w in W]), voice_clone_prompt=P, languages=['Korean'] * len(b), non_streaming_mode=False, **m._merge_generate_kwargs(max_new_tokens=40 + 12 * max(4, max(len(q[k][2]) for k in b) // 3 + 3)))
         for k, w, x in zip(b, W, c): r = C[w].to(x.device); a, sr = m.model.speech_tokenizer.decode([{'audio_codes': torch.cat([r, x])}]); a = a[0][int(len(r) / (len(r) + len(x)) * len(a[0])):]; sf.write(f'{out}/{tag(k, q)}.{seed}.wav', a, sr); s += len(a) / sr
         print(j + len(b), '/', len(L), round(s), 's of sound in', round(time.time() - t0), 's', flush=True)
 def same(model, out):   # is it still the person in voice/ref? each take against everybody's own recording
     import torch, librosa; from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model; q = script(); f = f'{out}/same.json'; M = json.load(open(f)) if os.path.exists(f) else {}
     def E(p): y, _ = librosa.effects.trim(librosa.load(p, sr=24000)[0], top_db=40); return torch.nn.functional.normalize(m.extract_speaker_embedding(audio=y, sr=24000).float().flatten(), dim=0)
-    C = {w: E(f'{R}/voice/ref/{w}.flac') for w in acting.WHO}
+    C = {w: E(f'{REF}/{w}.flac') for w in acting.WHO}
     for k in q:
         for p in glob.glob(f'{out}/{glob.escape(tag(k, q))}.*.wav'):
             n = os.path.basename(p)

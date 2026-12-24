@@ -10,7 +10,7 @@ CAST = dict(
  nubi=(['A Korean woman, thirty-four, a loud funny friend at a bar. Clearly female, bright slightly raspy voice, energetic, laughs easily, talks fast.', 'A Korean woman in her mid thirties, comedian. Female, high lively voice with a scratchy edge, impulsive, blunt and warm.'], '야, 나 다 봤어. 진짜라니까? 아무도 내 말을 안 믿어. 됐어, 맥주나 마시러 가자.', (230, 320)),
  yeong=(['A Korean woman in her early fifties, owner of a small bar. Clearly female, mature, velvety, slightly husky, sensual and amused, takes her time.', 'A Korean woman, fifty, an elegant actress who has seen everything. Unmistakably feminine, smoky, rounded middle voice, lazy and teasing.'], '어머, 자기 왔어? 앉아. 세 번 결혼해 보면 알아. 남자는 다 거기서 거기야.', (185, 230)),
  nugu=(['A Korean man, about forty, very shy. Male, light soft tenor, breathy and gentle, hesitates, almost apologises for speaking.', 'A Korean man in his late thirties, lonely and kind. Quiet, airy, slightly high male voice, fragile, speaks close and low in volume.'], '저기, 그게요. 아, 아닙니다. 별일 아니에요. 그냥, 오래 생각한 게 있어서요.', (135, 185)),
- pd=(['A Korean man in his mid fifties, an arrogant television producer. Thick, rough, chesty bass-baritone, heavy smoker, bossy.', 'A Korean man, fifty-five, a loud company boss. Coarse, hoarse, heavy voice from the belly, impatient.'], '야, 카메라 돌려. 내가 이 방송국에서 삼십 년이야. 누구 앞에서 큰소리야, 지금.', (95, 145)))
+ pd=(['A Korean man in his late fifties, a tired, arrogant television boss. Very low, thick, rough chest voice of a heavy smoker, speaks slowly and quietly, menacing.', 'A Korean man, sixty, a gruff company chairman. Deep, coarse, heavy bass, low and close to the microphone, unhurried.'], '내가 이 방송국에서만 삼십 년이야. 조용히 하고, 시키는 대로 해. 그래야 다 같이 먹고살지.', (90, 135)))
 def read(model, out, seeds, only):
     import torch, time; from qwen_tts import Qwen3TTSModel
     torch.set_num_threads(int(os.environ.get('TH', 4))); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16, attn_implementation='sdpa'); os.makedirs(out, exist_ok=True); t0 = time.time()
@@ -20,11 +20,16 @@ def read(model, out, seeds, only):
             b = J[j:j + 6]; torch.manual_seed(s * 977 + j); W, sr = m.generate_voice_design(text=[CAST[w][1] for w, _, _ in b], instruct=[d + REAL for _, _, d in b], language=['Korean'] * len(b), max_new_tokens=170)
             for (w, i, _), a in zip(b, W): sf.write(f'{out}/{w}.{i}.{s}.wav', a, sr)
             print('seed', s, j + len(b), '/', len(J), round(time.time() - t0), 's', flush=True)
+def pitch(p):   # how high it sits, how much it moves, how often it breaks
+    import librosa, pyworld as pw
+    y, _ = librosa.effects.trim(librosa.load(p, sr=16000)[0], top_db=40); f0, _ = pw.harvest(y.astype('f8'), 16000, f0_floor=60, f0_ceil=600, frame_period=10); v = f0[f0 > 0]; g = np.abs(np.diff(np.log2(np.where(f0 > 0, f0, np.nan)))); return dict(f0=float(np.median(v)), swing=float(np.log2(np.percentile(v, 90) / np.percentile(v, 10)) * 12), rough=float(np.nanmean(g > .10)), s=len(y) / 16000, gaps=float((f0 == 0).mean()))
 def rank(model, out):
-    import torch, librosa, pyworld as pw; from qwen_tts import Qwen3TTSModel
-    torch.set_num_threads(4); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model; P = {os.path.basename(p)[:-4]: p for p in sorted(glob.glob(f'{out}/*.wav'))}; P.update({f'{w}.old.0': f'{R}/voice/ref/{w}.flac' for w in ('chuk', 'call')}); A = {}
-    for k, p in P.items():
-        y, _ = librosa.effects.trim(librosa.load(p, sr=24000)[0], top_db=40); e = torch.nn.functional.normalize(m.extract_speaker_embedding(audio=y, sr=24000).float().flatten(), dim=0).numpy(); x = librosa.resample(y, orig_sr=24000, target_sr=16000).astype('f8'); f0, _ = pw.harvest(x, 16000, f0_floor=60, f0_ceil=600); v = f0[f0 > 0]; g = np.abs(np.diff(np.log2(np.where(f0 > 0, f0, np.nan)))); A[k] = dict(e=e, f0=float(np.median(v)), swing=float(np.log2(np.percentile(v, 90) / np.percentile(v, 10)) * 12), rough=float(np.nanmean(g > .06)), s=len(y) / 24000, gaps=float((f0 == 0).mean()))
+    from multiprocessing import get_context
+    P = {os.path.basename(p)[:-4]: p for p in sorted(glob.glob(f'{out}/*.wav'))}; P.update({f'{w}.old.0': f'{R}/voice/ref/{w}.flac' for w in ('chuk', 'call')})
+    with get_context('spawn').Pool(3) as q: A = dict(zip(P, q.map(pitch, P.values(), chunksize=4)))
+    import torch, librosa; from qwen_tts import Qwen3TTSModel
+    torch.set_num_threads(4); m = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.bfloat16).model
+    for k, p in P.items(): A[k]['e'] = torch.nn.functional.normalize(m.extract_speaker_embedding(audio=librosa.effects.trim(librosa.load(p, sr=24000)[0], top_db=40)[0], sr=24000).float().flatten(), dim=0).numpy()
     E = np.stack([a['e'] for a in A.values()]); mu = E.mean(0)   # what all voices share says nothing about who it is
     for a in A.values(): c = a['e'] - mu; a['c'] = c / np.linalg.norm(c)
     json.dump({k: {**{q: a[q] for q in ('f0', 'swing', 'rough', 's', 'gaps')}, 'c': a['c'].tolist()} for k, a in A.items()}, open(f'{out}/rank.json', 'w'))
