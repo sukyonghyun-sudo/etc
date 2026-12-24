@@ -290,7 +290,7 @@ let bootPos = null, bootRy = 0;
 function toTitle() { save(); SOLD.length = 0; try { sessionStorage.removeItem('av_play'); } catch (er) { } for (const n of [...openP]) closePanel(n, true); const Pl = player;
   for (const e of [...enemies]) e.remove(); enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
   for (const L of [...LOOT]) removeLoot(L); walkTo = null; BUFFS.length = 0; uiDirty.buffs = true;
-  Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
+  Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; dieEnd(Pl); Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); Pl.iframe = 0; if (bootPos) { Pl.pos.copy(bootPos); Pl.root.rotation.y = bootRy; } deadT = -1;
   wave = 0; waveLeft = 0; waveTimer = 1.5; banner('', 0.01); started = false; titleOn = true; document.body.classList.add('title'); refreshTitle();
   const T = $('#title'); T.classList.remove('out'); T.classList.add('on'); uiDirty.all = true; }
 

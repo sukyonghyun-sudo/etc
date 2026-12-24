@@ -1243,3 +1243,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 00:07 보스 12종 (K44)
 - 보스 웨이브 7종, 중간 보스 5종을 섞어 뽑음. 고유 공격은 `game/src/boss.js`의 `BXM`. 보고서 24절.
+
+### 12-25 01:10 손목·다리·죽는 동작 (K45, K46)
+- `tpl.html` LEG2·FIST2·LAG2, `fall.js` DIE_FL. 보고서 25절.

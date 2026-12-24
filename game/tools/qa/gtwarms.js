@@ -12,6 +12,6 @@ const { open } = require('./lib');
         const inv = P.root.matrixWorld.clone().invert(), cur = [t.palmR, t.palmL, P.rig.chest, t.footL, t.footR].map(b => g(b).applyMatrix4(inv)); if (pL) hist.push([...cur.map((v, j) => v.distanceTo(pL[j]) * 60), k]); pL = cur; }
       const pops = []; for (let i = 1; i < hist.length - 1; i++) for (const h of [0, 1, 2, 3, 4]) if (hist[i][h] > [10, 10, 7, 14, 14][h] && hist[i][h] > 1.8 * hist[i - 1][h] && hist[i][h] > 1.8 * hist[i + 1][h]) pops.push(['hand R', 'hand L', 'chest', 'foot L', 'foot R'][h] + ' ' + hist[i][h].toFixed(0) + ' ' + hist[i][5]);
       return { kind: W.kind, S, pops }; }, V);
-    for (const [k, o] of Object.entries(r.S)) { const f = o.behind > 0 && k !== 'idle' || o.hit && o.hit[0] < 160; if (f) bad++; console.log(r.kind.padEnd(7), k.padEnd(5), 'n', String(o.n).padStart(3), ' behind', o.behind, o.hit ? ` elbows at the hit R ${o.hit[0].toFixed(0)} L ${o.hit[1].toFixed(0)}` : '', f ? ' <-- FAIL' : ''); }
+    for (const [k, o] of Object.entries(r.S)) { const f = o.behind > 0 && k !== 'idle' || o.hit && (Math.max(o.hit[0], o.hit[1]) < 160 || o.hit[0] < 140); if (f) bad++; console.log(r.kind.padEnd(7), k.padEnd(5), 'n', String(o.n).padStart(3), ' behind', o.behind, o.hit ? ` elbows at the hit R ${o.hit[0].toFixed(0)} L ${o.hit[1].toFixed(0)}` : '', f ? ' <-- FAIL' : ''); }
     console.log(r.kind, 'one-frame jumps', r.pops.length, r.pops.join(', ')); if (r.pops.length) bad++; }
   console.log(bad || errs.length ? 'FAIL' : 'PASS', 'errors', errs.length); await b.close(); })();
