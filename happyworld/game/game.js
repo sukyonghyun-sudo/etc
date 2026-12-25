@@ -18,7 +18,10 @@ const STREET = [
   { id: 'shop', name: '책방', box: [1970, 70, 2400, 720], text: '불은 켜져 있다. 책등에 제목이 하나도 없다.' }];
 const EYE = [.2, 4.35, 17], TILT = -Math.atan(.63 / 17), onWall = (x, y, z = -4.9) => { const F = 3186.67, d = EYE[2] - z; return [EYE[0] + (x - 1200) / F * d, EYE[1] - ((y - 675) / F - Math.tan(TILT)) * d, z]; };
 // The other sets on this stage. Things are [x0, y0, x1, y1, z] in the set itself; low: how deep the friends stand behind the counter.
-const LOW = { band: .55, nubi: -.48, chuk: .62, bang: -.34, yeong: -.36, nugu: .62 };
+const LOW = { band: .55, nubi: -.48, chuk: .62, bang: -.34, yeong: -.36, nugu: .46 };
+// What stands before them, and how near they step up to it: how high the wall, the rail and the counter are at x, and where they begin. A hand with nothing to do is laid there.
+const FULL = { kitchen: [[-5.8, -3.05], [-1.8, -.1], [3.15, 5.8]], classroom: [[-4.8, -2.6], [-1.4, .45], [2.55, 4.6]], laundry: [[-9, -3], [-1.6, .4], [3.2, 9]], waiting: [[-9, -3], [-1.25, -.4], [3.2, 9]] };   // where the counter is taken up by things
+const EDGE = { street: { rim: x => x < -1.35 ? [1.16, 2.15] : x > .75 ? [1.063 + .2525 * x, 2.10 - .105 * x] : null, at: { band: [-4.38, -.85, .84], nubi: [-2.50, 1.00], chuk: [-1.18, -1.40], bang: [.92, .86], yeong: [3.08, .60], nugu: [5.10, .36] }, sign: { nubi: [-2.75, 1.00], chuk: [-.98, -1.00], bang: [.95, .80], yeong: [3.05, .52], nugu: [4.95, .30] } }, room: { rim: () => [1.30, 1.97], at: { band: [-4.38, -.85, .66], nubi: [-2.52, .80], chuk: [-1.20, -1.40], bang: [.84, .84], yeong: [2.96, .76], nugu: [4.96, -.50] } } };
 const PLACES = {
   street: { name: '벽돌 골목', things: STREET },
   kitchen: { name: '부엌', low: LOW, things: [
@@ -166,6 +169,17 @@ async function travel(k) {
 function clack(x) { if (!AC) return; thud(x); setTimeout(() => thud(x * .5), 90); }   // the big switch
 function map() { // which set next
   $('trip').hidden = false; paused = true; $('list').replaceChildren(...Object.entries(PLACES).map(([k, p]) => { const b = document.createElement('button'), i = new Image(), s = document.createElement('span'); s.textContent = p.name; i.alt = ''; twice(() => picture(`img/${k}.webp`)).then(q => { i.src = q.src; }, () => { }); b.append(i, s); b.disabled = k === here; if (k === here) b.setAttribute('aria-current', 'true'); b.onclick = () => { unmap(); travel(k); }; return b; })); $('list').querySelector('button:not(:disabled)').focus({ preventScroll: true });
+}
+function ledge(dt) { // between the shows they step up to the wall; in a show everybody stands where the play wants him
+  const E = mode === 'play' || mode === 'title' ? EDGE[here] || (PLACES[here]?.low === LOW ? EDGE.room : null) : null, k = Math.min(1, dt * 1.7);
+  for (const n of ORDER) {
+    const w = who[n], s = w.d.spot, a = (mode === 'title' && E?.sign || E?.at)?.[n]; w.rim = a ? E.rim : null; w.full = a ? FULL[here] : null;
+    if (a) w.lent = w.spot; else if (!w.lent) continue;
+    if (w.lent !== w.spot) { if (w.wall === w.lentWall) w.wall = 1.66; w.lent = null; continue; }   // a show has given him a place of its own
+    const low = PLACES[here]?.low?.[n] ?? s[1], [x, z, y = low] = a || [s[0], s[2]], r = a && (E.rim(x + .3) || E.rim(x - .3)), to = r ? r[1] - (n === 'nugu' ? .26 : .12) : 1.66;
+    w.spot[0] += (x - w.spot[0]) * k; w.spot[2] += (z - w.spot[2]) * k; w.spot[1] += (y - w.spot[1]) * k; w.X = w.spot[0]; w.lentWall = w.wall += (to - w.wall) * k;
+    if (!a && Math.abs(w.spot[2] - z) < .01) { w.wall = 1.66; w.lent = null; }
+  }
 }
 const unmap = () => { $('trip').hidden = true; paused = false; };
 // ---------------------------------------------------------------- sound
@@ -365,7 +379,7 @@ const paint = () => { if (mode === 'room') { const q = booth.pic(); if (q) { sta
 function tick(ms) {
   requestAnimationFrame(tick); if (frozen || half && ms - last < 26) return; const ms0 = ms - last, dt = Math.min(.1, ms0 / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
   pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
-  if (!paused) { if (mode === 'room') booth.update(dt, now, set.calm); else if (mode === 'tour') tour.update(dt, now, set.calm); else { gossip(); direct(dt); home(dt); troupe.update(dt, now, set.calm); } } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); if (mode !== 'room' && mode !== 'tour') place();
+  if (!paused) { if (mode === 'room') booth.update(dt, now, set.calm); else if (mode === 'tour') tour.update(dt, now, set.calm); else { gossip(); direct(dt); home(dt); ledge(dt); troupe.update(dt, now, set.calm); } } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); if (mode !== 'room' && mode !== 'tour') place();
 }
 // ---------------------------------------------------------------- the back room, one friend at a time
 let booth = null, own = null; const grips = new Map();
@@ -450,4 +464,4 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) AC?.s
 window.claude?.hot?.snapshot?.(() => ({ mode: mode === 'title' ? 'title' : 'play' }));
 load().then(() => { const go = d => { if (d?.mode === 'play') { $('title').classList.add('up'); $('title').hidden = true; mode = 'play'; sink(false); $('hud').hidden = $('spots').hidden = false; addEventListener('pointerdown', audio, { once: true }); } }; window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data); }).catch(e => { console.error(e); $('load').hidden = true; $('fail').hidden = false; $('fail').textContent = e.message === 'webgl2' ? '이 브라우저에서는 화면을 그릴 수 없습니다. 최신 크롬이나 사파리로 열어 주세요.' : '파일을 불러오지 못했습니다. 새로고침해 주세요. (' + e.message + ')'; });
 window.__hlw = { visit, goTo, deck, get tour() { return tour; }, enter, stand, quit, get room() { return booth; }, get stocked() { return stocked; }, set res(v) { res = v; }, who, get troupe() { return troupe; }, get stage() { return stage; }, BIT, cam, meet, leave, travel, programme, finale, titles, sitcom, get sit() { return sit1; }, get last() { return last1; }, get show() { return show; }, get clips() { return Object.keys(clips).length; }, PLACES, get house() { return house; }, stroll, get here() { return here; }, get gel() { return gel; }, get moving() { return moving; }, get mode() { return mode; }, get now() { return now; }, // for the test rig: advance and draw without waiting for the clock
-  step(s, draw = true) { const was = paused; paused = false; const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { now += 1 / 60; if (mode === 'room') booth.update(1 / 60, now, set.calm); else if (mode === 'tour') tour.update(1 / 60, now, set.calm); else { gossip(); direct(1 / 60); home(1 / 60); troupe.update(1 / 60, now, set.calm); } shot(1 / 60); } paused = was; if (draw) { paint(); if (mode !== 'room' && mode !== 'tour') place(); } }, paint, set paused(v) { paused = v; }, set frozen(v) { frozen = v; paused = v; }, size(w, h, r) { const b = $('game').getBoundingClientRect(); cw = b.width; ch = b.height; stage.resize(r || 1); } };
+  step(s, draw = true) { const was = paused; paused = false; const n = Math.max(1, Math.round(s * 60)); for (let i = 0; i < n; i++) { now += 1 / 60; if (mode === 'room') booth.update(1 / 60, now, set.calm); else if (mode === 'tour') tour.update(1 / 60, now, set.calm); else { gossip(); direct(1 / 60); home(1 / 60); ledge(1 / 60); troupe.update(1 / 60, now, set.calm); } shot(1 / 60); } paused = was; if (draw) { paint(); if (mode !== 'room' && mode !== 'tour') place(); } }, paint, set paused(v) { paused = v; }, set frozen(v) { frozen = v; paused = v; }, size(w, h, r) { const b = $('game').getBoundingClientRect(); cw = b.width; ch = b.height; stage.resize(r || 1); } };

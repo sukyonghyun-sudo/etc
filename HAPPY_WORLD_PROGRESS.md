@@ -8,6 +8,11 @@
   - **옷은 지은 옷처럼**: 옷감 조각이 만나는 자리마다 접어 박은 자리와 바늘땀이 있다(`tools/seam.py`, `engine.js`의 `sewn`). 팔을 굽히면 소매가 접히고 당기면 결이 선다(`gather`). 뜨개옷은 코를 하나씩 떠서 만든 그림을 쓴다(`tools/weave.py` → `knit_plain`, `knit_rib`, `knit_aran`; 옷에 입히는 것은 `tools/knit.py`). 맥스 셔츠의 체크는 화면 코드가 그린다(`checked`)
   - **입**: 더 크게 벌어지고 목구멍은 어둡다(`tools/gape.py`, json의 `gape`). 쉴 때도 입이 조금 벌어져 있고(`puppets.js`의 `ajar`), 이따금 여섯이 함께 이쪽을 보고 활짝 웃는다(`beam`). 시트콤과 밤 무대에서는 활짝 웃는 버릇을 끈다(`sunny`, `star`)
   - **자세**: 인형마다 고개와 몸이 저마다 다르게 기울고, 손을 두는 자리도 다르다(`WAY`의 `tilt`, `sway`, `habit`)
+  - **난간에 얹은 손**: 단체 사진처럼 할 일 없는 손을 담, 난간, 책상에 얹는다(`puppets.js`의 `perch`, 인형마다 얹을 확률은 `WAY`의 `rim`). 말할 때 센 낱말에서 톡톡 두드리고(`hop`), 조종쇠는 손목 밑으로 내려간다. 손은 먼저 올라간 다음 앞으로 나가고, 내려올 때는 먼저 뒤로 물러난다(`edge`, `hem`). 몸을 낮출 때는 먼저 손을 뗀다
+    - 담과 책상의 높이, 앞으로 나서는 자리는 `game.js`의 `EDGE`(골목, 네 방, 첫 화면), 책상 위에 물건이 있는 곳은 `FULL`. 방송이 시작되면 `ledge`가 저마다 제자리로 돌려보낸다. 여섯 얼굴이 서로 가리지 않게 고른 자리다
+    - 재는 법: 90초 동안 손과 소매의 일곱 점이 담 속에 들어간 비율(0.1~2%, 손을 올리고 내리는 순간뿐)과 손이 갑자기 튄 횟수
+  - **샘 티셔츠**: 허리에서 끊겨 열린 재킷 사이로 바지가 까맣게 보이던 것을 길게 늘어뜨렸다(`tools/hem.py`)
+  - **세트의 까만 틈**: 골목 담 윗면의 줄과 부엌 냉장고 손잡이 한 면은 빛 그림의 어두운 틈을 읽고 있었다(`tools/mend.py`, 빛을 구운 뒤 한 번)
   - **머리**: 루시는 가장자리가 풀어진 도톰한 양털 묶음이 고리로 말려 내려온다(`wig.py`의 `perm`, 무늬는 `strand_lock.webp`). 벤·샘·조쉬는 정수리 한 점에서 털실이 사방으로 뻗고 끝이 몇 가닥씩 뭉친다(`tuft`). 에이미 앞머리는 눈썹이 보이게 짧다
   - **눈썹, 눈꺼풀, 코**: `tools/brows.py`(한 번만; json에 `felt`가 있으면 멈춤). 끝이 뭉툭한 도톰한 펠트 막대, 맥스의 처진 눈꺼풀, 사진에서 잰 코 색. 귀 밑에 비치던 자국도 여기서 메운다
   - **맥스 모자**: 굵은 바구니 짜임 트위드(`tools/weave.py 폴더 tweed` → `c_boucle.webp`)
@@ -107,9 +112,9 @@
 3. `tools/street.py sign 글꼴 결과.png`
 4. `tools/live.py look|yarn|pup|set|expose|develop` 로 옷감 질감, 털실, 인형 여섯, 빛을 구운 세트를 만들고 `tools/live.py gather game/3d` 로 모은 뒤 `tools/pile.py`로 플리스 털 무늬 `nap.webp`를 다시 만든다 (모으기가 옛 무늬를 덮어쓰기 때문). 이어서 `tools/weave.py game/3d`로 뜨개 무늬 셋과 트위드(`c_boucle.webp`)를 만든다 (같은 까닭)
    스튜디오와 촬영 장비는 `tools/studio.py game/3d/studio.json`, 인형 높이는 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
-   새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`
+   새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`. 골목과 부엌은 마지막에 `tools/mend.py game/3d`
 5. 목소리: 여덟 명의 기준 목소리는 `voice/ref/*.flac`(읽은 글은 `said.json`)이고 바꾸지 않는다. `tools/voices.py VoiceDesign폴더 녹음폴더 take 1 [이름…]`은 기준 목소리를 먼저 들려주고 줄마다 감정을 지시해 녹음한다(없는 것만). `tools/voices.py Base폴더 녹음폴더 same`은 기준 목소리와 같은 사람인지 재고, `tools/voices.py - 녹음폴더 pick 받아쓰기모델`은 글자·목소리·속도로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만든 뒤 다시 할 줄을 알려 준다. 그다음 `tools/reel.py e1`, `tools/reel.py talk`
-6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `tools/hands.py game/3d`(새 손) → `tools/tuck.py game/3d` → `tools/knit.py`(뜨개옷; 조쉬는 건너뜀) → `tools/seam.py`(박음질 자리) → `tools/gape.py`(입) → `tools/brows.py`(눈썹, 눈꺼풀, 코) → `tools/wig.py` 한 번 더(머리카락만) → `tools/small.py`(실밥, 단추처럼 작은 조각의 그늘을 둘레 천에 맞춤; 여러 번 돌려도 된다) → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
+6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `tools/hands.py game/3d`(새 손) → `tools/tuck.py game/3d` → `tools/knit.py`(뜨개옷; 조쉬는 건너뜀) → `tools/seam.py`(박음질 자리) → `tools/gape.py`(입) → `tools/brows.py`(눈썹, 눈꺼풀, 코) → `tools/wig.py` 한 번 더(머리카락만) → `tools/small.py`(실밥, 단추처럼 작은 조각의 그늘을 둘레 천에 맞춤; 여러 번 돌려도 된다) → `tools/hem.py`(샘 티셔츠 길이) → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
 
 ## 실행
 
