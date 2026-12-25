@@ -53,7 +53,7 @@ export class Tour { // X: stage, pup(n) -> puppet, room(k) -> set.json's night, 
   noise(k, x = 1, at = 0) { this.X.noise(k, x, clamp(at / 7, -1, 1)); }
   run(g) { this.jobs.push({ g, w: 0 }); }
   once(k, g) { if (this.busy.has(k)) return false; this.busy.add(k); const me = this; this.run((function* () { try { yield* g; } finally { me.busy.delete(k); } })()); return true; }
-  act(k) { const a = (ACTS[this.k] || {})[k]; if (!a) return; if (this.once(k, a.f(this)) && a.at) this.watch(a.at[0]); }
+  act(k) { const a = (ACTS[this.k] || {})[k]; if (!a) return; if (this.once(k, a.f(this)) && a.at) this.watch((a.at[0] + a.at[2]) / 2); }
   watch(x) { this.px = x; }   // a narrow screen turns to where it is happening
   // ---- the friends in the room
   all(f) { for (const p of this.cast) if (!p.away && !p.road) f(p); }
@@ -149,7 +149,7 @@ const MOVES = {
     const f = T.get('fire', 0); for (let k = 0; k < 3; k++) T.show('c_flame' + k, mat([5.95 + .6 * k, 1.36, -2.62], 0, 0, .06 * Math.sin(t * 9 + k * 2), [1 + f * .5, (.42 + f * 1.1) * (1 + .18 * Math.sin(t * 12 + k * 2.1)), 1])); if (T.roll) T.roll.forEach((b, k) => T.show('c_button' + k, mat(b.p, .3, 0, b.a))); if (T.slide) T.show('c_snow', mat(T.slide, T.slide[1], T.slide[1] * .3, 0)); if (T.peer && (t * .6 % 2.3) > .13) T.show('c_eyes', mat([-3.1 + T.peer.x, 2.94, -3.36], 0, 0, 0, .9)); else T.hide('c_eyes');
   },
   attic(T, dt, t) {
-    T.show('a_trap', mat([.45, .02, -2.1], 0, -clamp(T.get('trap'), 0, 2), 0)); const d = clamp(T.get('ward'), 0, 2); T.show('a_doorl', mat([3.12, 3.15, -3.46], -d)); T.show('a_doorr', mat([5.88, 3.15, -3.46], Math.PI + d * .86)); const h = T.get('hump'); if (h > .02) T.show('a_hump', mat([-1.75 + T.get('hx'), 2.12 + h * .16 + .04 * h * Math.sin(t * 2.2), -2.75], .2 * Math.sin(t * .7), 0, 0, [1, .5 + h * .95, 1])); else T.hide('a_hump');
+    T.show('a_gable', mat([0, 0, 0], 0, 0, 0, 5)); T.show('a_trap', mat([.45, .02, -2.1], 0, -clamp(T.get('trap'), 0, 2), 0)); const d = clamp(T.get('ward'), 0, 2); T.show('a_doorl', mat([3.12, 3.15, -3.46], -d)); T.show('a_doorr', mat([5.88, 3.15, -3.46], Math.PI + d * .86)); const h = T.get('hump'); if (h > .02) T.show('a_hump', mat([-1.75 + T.get('hx'), 2.12 + h * .16 + .04 * h * Math.sin(t * 2.2), -2.75], .2 * Math.sin(t * .7), 0, 0, [1, .5 + h * .95, 1])); else T.hide('a_hump');
     if (T.reels) T.turn = (T.turn || 0) + dt * 2.4; for (const k of [0, 1]) T.show('a_reel' + k, mat([-7.42 + .84 * k, 3.13, -3.72], -(T.turn || 0))); T.gallop = (T.gallop || 0) + dt * 5.2; T.show('a_horse', mat([6.55, 0, -1.9], -.75, Math.sin(T.gallop) * T.get('horse'), 0)); T.show('a_box', mat([-3.0, 1.34, 2.55])); const b = T.get('box'); if (T.play) T.spin = (T.spin || 0) + dt * 1.6; if (b > .03) T.show('a_boy', mat([-3.0, 1.41 + b * .40, 2.55], T.spin || 0, 0, 0, [1, b, 1])); else T.hide('a_boy'); if (T.face) T.show('a_face', mat([-1.55 + T.face.x, 3.35, -6.55 + T.face.z], 0, 0, T.face.r || 0, 1)); else T.hide('a_face');
   },
   dining(T, dt, t) {
