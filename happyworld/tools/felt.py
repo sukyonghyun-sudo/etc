@@ -73,18 +73,40 @@ def outward(m, name, toward=None):
     p, i = m['p'], m['i']; a, b, c = (p[i[:, k]] - p.mean(0) for k in range(3)); x = np.cross(b - a, c - a); v = (x @ V(*toward)).sum() if toward else (a * x).sum(); return normals(dict(m, i=i[:, ::-1], n=p * 0)) if v < 0 else m
 def pot(at, r=.45, h=.75, c=(.36, .125, .055)):
     turn([(0, 0), (.70 * r, 0), (.76 * r, .03 * h), (.93 * r, .78 * h), (1.07 * r, .80 * h), (1.12 * r, .90 * h), (1.05 * r, 1.0 * h), (.90 * r, .98 * h), (.86 * r, .84 * h)], at, fleece(c)); ball(V(*at) + V(0, h * .84, 0), r * .86, felt((.055, .032, .020)), (1, .10, 1))
+def tagged(o, m):
+    """Where on its own leaf or flower every point lies, so that the browser can sew veins on it: x, y, and how far out (0..1 for a leaf, 2..3 for a flower)."""
+    a = o.data.attributes.new('tag', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.asarray(m['t'], 'f4').ravel()); return o
+def heap(L): n = np.cumsum([0] + [len(m['p']) for m in L]); return dict(p=np.concatenate([m['p'] for m in L]), n=np.concatenate([m['p'] * 0 for m in L]), i=np.concatenate([m['i'] + k for m, k in zip(L, n)]), c=np.concatenate([m['c'] for m in L]), t=np.concatenate([m['t'] for m in L]))
+def round_(rings, K):   # a middle, then rings of K points round it
+    f = [[0, 1 + j, 1 + (j + 1) % K] for j in range(K)]
+    for r in range(rings - 1): f += [x for j in range(K) for a, b, c2, e in [(1 + r * K + j, 1 + r * K + (j + 1) % K, 1 + r * K + K + j, 1 + r * K + K + (j + 1) % K)] for x in ([a, c2, b], [b, c2, e])]
+    return np.array(f)
+def frond(g, p, F, s, w, near):
+    """One leaf of a geranium, cut from felt with small scissors: round, seven shallow scallops, open where the stalk comes in, pulled along the veins."""
+    K = 28 if near else 14; a = np.linspace(-np.pi, np.pi, K + 1)[:-1] + np.pi / K; cut = np.exp(-((np.pi - np.abs(a)) / .34) ** 2); rib = np.abs(np.cos(3.5 * a)); wide = (.86 + .17 * rib ** .6 + g.normal(0, .016, K)) * (1 - .62 * cut); ph, pj = g.uniform(0, 6.28, 2); cup = g.uniform(-.06, .30); fold = g.uniform(.02, .10); T, P, C = [V(0, -.12, 0)], [V(0, -.12 * s, -fold * .8 * s)], [.95]
+    for u in (.55, 1.0):
+        x, y = np.sin(a) * wide * u, np.cos(a) * wide * u - .12 * (1 - u); z = cup * u * u - fold * np.exp(-(x * 5.5) ** 2) - .085 * (1 - rib) * u + (.080 * np.sin(2 * a + ph) + .055 * np.sin(5 * a + pj)) * u ** 2 + g.normal(0, .012, K); P += list(np.stack([x * s, y * s, z * s], 1)); T += list(np.stack([x, y, np.full(K, u)], 1)); C += list(np.full(K, .94 + .20 * u))
+    return dict(p=np.array(P) @ F.T + p, i=round_(2, K)[:, ::-1], c=np.array(C)[:, None] * V(*w), t=np.array(T))
+def floret(g, p, F, s, w, near, R):
+    """Five petals in one snip, gathered in the middle by a knot, lying round a ball of radius R like tiles."""
+    n = 5 if near else 3; K = 5 * n; a = np.linspace(0, 2 * np.pi, K + 1)[:-1]; lobe = np.abs(np.cos(2.5 * a)) ** .5; wide = .46 + .54 * lobe + g.normal(0, .015, K); T, P, C = [V(0, 0, 2.)], [V(0, 0, -.16 * s)], [.62]; lift = g.uniform(-.05, .16); ph = g.uniform(0, 6.28)
+    for u in (.50, 1.0): x, y = np.cos(a) * wide * u, np.sin(a) * wide * u; z = -.5 * (u * u) * s / R + lift * u + .05 * u * np.sin(2 * a + ph) - .10 * (1 - lobe) * u + g.normal(0, .012, K); P += list(np.stack([x * s, y * s, z * s], 1)); T += list(np.stack([x, y, np.full(K, 2 + u)], 1)); C += list(np.full(K, .86 + .20 * u))
+    return dict(p=np.array(P) @ F.T + p, i=round_(2, K), c=np.array(C)[:, None] * V(*w), t=np.array(T))
 def geranium(at, r=.55, n=70, heads=7, c=(.62, .030, .035), seed=1):
-    """Leaves and petals cut out of felt with pinking shears, a stitch down the middle, a button of yellow yarn."""
-    g = np.random.default_rng(seed); at = V(*at); L = []; n = int(n * .62); K = 22; q = np.linspace(0, 2 * np.pi, K + 1)[:-1]
-    for i in range(n):
-        d = norm(g.normal(0, 1, 3) * V(1, .7, 1) + V(0, .5, .35)); p = at + d * r * g.uniform(.55, 1.0) * V(1.15, .85, 1); s = g.uniform(.13, .23) * min(1.25, .6 + r * .7); F = stoop.frame(norm(d + g.normal(0, .35, 3))); z = s * (1 + .055 * np.where(np.arange(K) % 2, 1, -1)); cup = .20 * s; w = V(.085, .175, .035) * g.uniform(.65, 1.35); rings = [(0, 0), (.5, .06), (1, 1)]
-        v = np.concatenate([[[0, 0, 0]]] + [np.stack([np.cos(q) * z * u, np.sin(q) * z * u, cup * h - .10 * s * np.exp(-(np.sin(q) * u * 6) ** 2) + .03 * s * np.sin(q * 3 + i)], 1) for u, h in rings[1:]]) @ F.T + p; t = norm(d) * .012; f = [[0, 1 + j, 1 + (j + 1) % K] for j in range(K)] + [x for j in range(K) for a, b, c2, e in [(1 + j, 1 + (j + 1) % K, 1 + K + j, 1 + K + (j + 1) % K)] for x in ([a, c2, b], [b, c2, e])]; f = np.array(f); L.append(dict(p=v, n=v * 0, i=f, c=np.ones((len(v), 3)) * w * np.r_[.8, np.full(K, .95), np.full(K, 1.12)][:, None]))
-    m = normals(stoop.join(L)); obj(m, stoop.mat('leaf', attr='col', rough=.9, spec=.15, sss=.05), 'leaf'); H, B = [], []
+    """Leaves and flowers cut out of felt one by one. The leaves hang over each other like tiles, tips down; a head is a dozen and a half little flowers on a ball of wool."""
+    g = np.random.default_rng(seed); q = np.random.default_rng(seed + 900); at = V(*at); L = []; near = at[2] > 0; [(g.normal(0, 1, 3), g.uniform(), g.uniform(), g.normal(0, .35, 3), g.uniform()) for i in range(int(n * .62))]   # the heads stay where they have always been
+    size = .118 * min(1.25, .6 + r * .7); N = int(10.6 * r * r / (2.5 * size * size) * min(1.15, .55 + n / 190)); j = np.arange(N) + .5; h_ = 1 - j / N * 1.55; b = j * 2.39996 + q.uniform(0, 6.28); D = np.stack([np.cos(b) * np.sqrt(1 - h_ * h_), h_, np.sin(b) * np.sqrt(1 - h_ * h_)], 1); D = norm(D + q.normal(0, .06, (N, 3)))
+    for e, d in enumerate(D):
+        if d[2] < -.45 and near: continue
+        s = size * q.uniform(.78, 1.24); p = at + d * r * (.93 + .035 * (e % 3) - (.24 if e % 5 == 0 else 0)) * V(1.15, .85, 1); z = norm(d + V(0, .42, 0) + q.normal(0, .13, 3)); y = V(0, -.75, 0) + d * .35 + q.normal(0, .30, 3); y = norm(y - z * (y @ z)); w = V(.055, .136, .024) * q.uniform(.68, 1.34); w = w * (V(1.65, 1.12, .6) if q.random() < .05 else 1); L.append(frond(q, p, np.stack([np.cross(y, z), y, z], 1), s, w, near))
+    m = heap(L); tagged(obj(normals(m), stoop.mat('leaf', attr='col', rough=.9, spec=.15, sss=.05), 'leaf'), m); H = []
     for i in range(heads):
-        a = g.uniform(0, 6.28); h = at + V(np.cos(a) * r * g.uniform(.1, .8), r * g.uniform(.85, 1.35), np.sin(a) * r * .7 + .1); obj(tube(np.stack([at, (at + h) / 2 + V(.03, 0, 0), h]), .022, 6), stoop.mat('stem', (.10, .19, .05)), 'stem')
-        for j in range(15): d = norm(g.normal(0, 1, 3) + V(0, .4, .45)); p = h + d * .125; b = move(sphere(1.0, a=9, b=6), p, stoop.frame(d), s=(.078, .078, .020)); b['c'] = np.ones_like(b['p']) * V(*c) * g.uniform(.7, 1.3); H.append(b)
-        b = move(sphere(1.0, a=8, b=5), h + V(0, .03, .17), None, s=(.045, .045, .03)); b['c'] = np.ones_like(b['p']) * V(.62, .42, .06); H.append(b)
-    if H: obj(stoop.join(H), stoop.mat('petal', attr='col', rough=.9, sss=.1), 'petal')
+        a = g.uniform(0, 6.28); h = at + V(np.cos(a) * r * g.uniform(.1, .8), r * g.uniform(.85, 1.35), np.sin(a) * r * .7 + .1); obj(tube(np.stack([at, (at + h) / 2 + V(.03, 0, 0), h]), .022, 6), stoop.mat('stem', (.10, .19, .05)), 'stem'); [(g.normal(0, 1, 3), g.uniform(.7, 1.3)) for j in range(15)]
+        k = 22 if near else 14; R = q.uniform(.118, .148); up = norm((h - at) * V(.6, 1, .6) + V(0, .1, .15)); j = np.arange(k) + .5; y = 1 - j / k * 1.62; b = j * 2.39996 + q.uniform(0, 6.28); D = np.stack([np.cos(b) * np.sqrt(1 - y * y), y, np.sin(b) * np.sqrt(1 - y * y)], 1); D = norm(D + q.normal(0, .08, (k, 3))); X = norm(np.cross(up, V(.3, .2, 1))); D = D @ np.stack([X, up, np.cross(X, up)]); hue = V(*c) * q.uniform(.82, 1.18)
+        for e, d in enumerate(D):   # one above, one below: they overlap and never cut each other
+            z = norm(d + q.normal(0, .07, 3)); y = q.normal(0, 1, 3); y = norm(y - z * (y @ z)); up_ = R * (.96 + .055 * (e % 3)); H.append(floret(q, h + d * up_ * V(1, .90, 1), np.stack([np.cross(y, z), y, z], 1), R * q.uniform(.56, .68) * (1 if near else 1.18), hue * q.uniform(.74, 1.24) * (V(1, 1, 1) + V(.0, .10, .08) * q.random()), near, R))
+        b = move(sphere(1.0, a=9, b=6), h, None, s=(R * .84, R * .74, R * .84)); b['c'] = np.ones_like(b['p']) * V(*c) * .34; b['t'] = np.zeros_like(b['p']) - 1; H.append(b)
+    if H: m = heap(H); tagged(obj(normals(m), stoop.mat('petal', attr='col', rough=.9, sss=.1), 'petal'), m)
 def flicker(at, h=.40, seed=3):
     """A candle flame cut out of felt: orange, a yellow one sewn on either side of it, a stitch all the way round. The mesh only."""
     g = np.random.default_rng(seed); at = V(*at); L = []
