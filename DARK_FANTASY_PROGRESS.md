@@ -1318,3 +1318,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 06:33 싸움 화면 정리(K85~K87)
 - 보고서 48절.
+
+### 12-26 08:02 그림자 끝·전리품·피해 숫자·보스 이름·핏자국(K88~K93)
+- 보고서 49절.

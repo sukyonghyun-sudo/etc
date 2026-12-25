@@ -706,16 +706,19 @@ let sigilTex = null; const sigil = () => sigilTex || (sigilTex = (() => { const 
 // kept for good, one more on the GPU for every new item kind picked up in a session).
 const lootTexCache = {}; const lootTex = url => { const c = lootTexCache[url] || (lootTexCache[url] = { t: new THREE.TextureLoader().load(url, t => { t.colorSpace = THREE.SRGBColorSpace; }), n: 0 }); c.n++; return c.t; };
 const lootTexFree = url => { const c = lootTexCache[url]; if (c && --c.n <= 0) { c.t.dispose(); delete lootTexCache[url]; } };
+// 12-26 (K89): gold and flasks lay on a mustard and a red disc. They lie on the ground now with a small shadow under them, and a glint runs over them now and then (?lootold = the discs)
+const LOOTOLD = Q.has('lootold'); let shadeTex = null; const lootShade = s => { if (!shadeTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.45, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); shadeTex = new THREE.CanvasTexture(c); }
+  const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s * 0.75); m.position.y = 0.03; m.renderOrder = 2; return m; };
 function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; else if (o.kind === 'gold') ECON.gold += o.amt; else ECON.potion++; const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
   const g = new THREE.Group(); g.position.copy(p); scene.add(g);
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
   const rc = o.kind === 'item' ? RAR[o.item.rar].c3 : o.kind === 'gold' ? new THREE.Color(1.6, 1.2, 0.3) : new THREE.Color(1.8, 0.2, 0.15);
-  g.add(floorGlow(rc.clone().multiplyScalar(0.35), 1.3));
+  const flat = !LOOTOLD && o.kind !== 'item'; if (flat) { g.add(lootShade(o.kind === 'gold' ? 0.8 : 0.6)); sp.renderOrder = 3; if (o.kind === 'gold') sp.material.color.setRGB(1.5, 1.02, 0.62); } else g.add(floorGlow(rc.clone().multiplyScalar(0.35), 1.3));
   let beam = null, sig = null; if (o.kind === 'item' && o.item.rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(1, o.item.rar === 3 ? 6 : o.item.rar === 2 ? 4 : 2.4, 1); g.add(beam); }
   if (o.kind === 'item' && o.item.rar >= 2) { sig = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: sigil(), color: rc.clone().multiplyScalar(o.item.rar === 3 ? 0.42 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     sig.rotation.x = -Math.PI / 2; sig.position.y = 0.03; g.add(sig); }
-  const L = { ...o, url, pos: p, g, sp, beam, sig, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
+  const L = { ...o, url, pos: p, g, sp, beam, sig, flat, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
@@ -726,7 +729,8 @@ function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); 
   else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
   removeLoot(L); uiDirty.hud = true; return true; }
 function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; const age = now - L.t0; const pop = Math.min(1, age * 4);
-    L.sp.position.y = 0.32 + Math.sin(now * 2.2 + L.pos.x) * 0.05 + (1 - pop) * 0.8 * Math.sin(pop * Math.PI); if (L.beam) L.beam.material.uniforms.t.value = now;
+    if (L.flat && pop >= 1 && now > L.emT) { L.emT = now + 0.9 + Math.random() * 1.6; emit(cinders, L.pos.x + (Math.random() - 0.5) * 0.3, 0.34, L.pos.z + (Math.random() - 0.5) * 0.12, 0, 0.25, 0, 0.55, 0.2, 0.04, 1, 0.8, 0.45); }
+    L.sp.position.y = (L.flat ? (L.kind === 'gold' ? 0.2 : 0.28) : 0.32 + Math.sin(now * 2.2 + L.pos.x) * 0.05) + (1 - pop) * 0.8 * Math.sin(pop * Math.PI); if (L.beam) L.beam.material.uniforms.t.value = now;
     if (L.sig) { L.sig.rotation.z = now * 0.25; if (now > L.emT) { L.emT = now + (L.item.rar === 3 ? 0.12 : 0.3); burst(L.pos.clone().add(V3((RS() - 0.5) * 0.5, 0.15, (RS() - 0.5) * 0.5)), 1, RAR[L.item.rar].c3, 0.25, 0.7, 1.4, -1.6); } }
     if (age > L.life) { removeLoot(L); continue; }
     const dP = L.pos.distanceTo(player.pos); if (L.noAuto && dP > 2.4) L.noAuto = false; if (!L.noAuto && player.st !== 'dead' && started && age > 0.45 && dP < (L.kind === 'item' ? 1.25 : 1.6)) pickLoot(L); }
