@@ -1,0 +1,16 @@
+// R95 (12-25, user DM 12:01 "the greatsword's third strike does not touch the ground and yet the floor cracks"): a blow that breaks the floor has its tip in the floor, and the crack starts there.
+// Greatsword and mace third strike, Judgement and the Leap with all four weapons; alone and with a foe in the way. AV_PAGE=game/index.html node gtipground.js [query]. With "&tipold" it must FAIL.
+const { open } = require('./lib'); const XQ = process.argv[2] || '', ONLY = (process.env.V || '0,5,9,12').split(',').map(Number);
+(async () => { const { b, p, errs } = await open({ query: '?fixed&hq&nostart' + XQ, width: 560, height: 420 }); const bad = [];
+ await p.evaluate(() => { const D = __dbg, u = D.ui; D.holdWaves(); for (const e of D.enemies.splice(0)) e.remove(); for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); });
+ for (const V of ONLY) for (const A of V === 0 || V === 5 ? ['atk', 's1', 's3'] : ['s1', 's3']) for (const foe of A === 'atk' ? [0, 1] : [0]) {
+  const r = await p.evaluate(([V, A, foe]) => { const D = __dbg, P = D.player, u = D.ui, T = D.THREE; for (const e of D.enemies.splice(0)) e.remove(); u.EQ.weapon = { ...u.INV.find(i => i && i.base === 'weapon'), v: V }; u.recalc(); P.maxHp = P.hp = 1e7; P.pos.set(0, 0, 0); P.vel.set(0, 0, 0); P.root.rotation.y = P.aimYaw = 0; P.combo = 0; P.mana = P.maxMana = 9999; for (const k in P.cds) P.cds[k] = 0; __step(120, 1 / 60);
+   const seen = new Set(); D.scene.traverse(o => seen.add(o)); let on = A !== 'atk', dec = null, low = 9, held = 0, at = 0, tip = null, pk = [];
+   if (A !== 'atk') D.press(A);
+   for (let i = 0; i < 260; i++) { if (A === 'atk' && !on) { if (i % 3 === 0) D.press('atk'); if (P.st === 'atk' && P.combo === 2) { on = true; if (foe) { const e = D.spawnEnemy('ghoul'); e.pos.set(P.pos.x + 0.1, 0, P.pos.z + 2.0); e.maxHp = e.hp = 1e7; } } }
+    __step(1, 1 / 60); const t = D.tip; if (!on) continue; const s = P.st === 'atk' ? P.atkT : P.stT; if (A === 'atk' ? P.st !== 'atk' || P.combo !== 2 : P.st !== A) { if (dec) break; continue; }
+    if (s > 0.38) { if (t.y < low) low = t.y; if (t.y < 0.05) held++; }
+    if (!dec) { const c = []; D.scene.traverse(o => { if (!seen.has(o)) { seen.add(o); if (o.isMesh && o.name === 'crack') c.push(o); } }); if (c.length) { dec = { x: c[0].position.x, z: c[0].position.z, t: +s.toFixed(3) }; tip = { x: t.x, y: t.y, z: t.z }; } } }
+   return { kind: D.WPN.kind, low: +low.toFixed(2), held, dec, off: dec ? +Math.hypot(dec.x - tip.x, dec.z - tip.z).toFixed(2) : null, tipY: tip && +tip.y.toFixed(2) }; }, [V, A, foe]);
+  const w = (r.low > 0.03 ? ' TIP NEVER IN THE GROUND' : '') + (r.held < 6 ? ' NOT HELD' : '') + (!r.dec ? ' NO CRACK' : r.off > 0.45 || r.tipY > 0.2 ? ' CRACK AWAY FROM THE TIP' : ''); if (w) bad.push(r.kind + ' ' + A); console.log(`${r.kind.padEnd(7)}${A.padEnd(4)}${foe ? 'foe  ' : 'alone'} lowest ${r.low} m, in the ground ${r.held} frames, crack at ${r.dec ? r.dec.t : '-'} s, ${r.off} m from the tip (tip ${r.tipY} m high)${w}`); }
+ console.log('errors', errs.length); console.log(bad.length || errs.length ? 'FAIL ' + bad.join(', ') : 'PASS'); await b.close(); process.exit(bad.length || errs.length ? 1 : 0); })();
