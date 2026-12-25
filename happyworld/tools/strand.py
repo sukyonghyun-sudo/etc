@@ -19,9 +19,9 @@ class Lane:   # heights are in dots, like widths, so that slopes come out true
 def fill(v, a): i = distance_transform_edt(a < .25, return_distances=False, return_indices=True); return v[tuple(i)]
 Y = np.arange(N, dtype='f4'); U = (Y / N)[None]
 def wander(g, amp, lo, hi): return amp * (.6 * np.sin(U[0] * g.uniform(lo, hi) + g.uniform(0, 6.3)) + .4 * np.sin(U[0] * g.uniform(hi, hi * 2) + g.uniform(0, 6.3)))
-def thread(L, g, x0, R, plies, twist, end, fibres=150, z0=0., tone=1., fuzz=300, long_=1., soft=0., fray=.07, wob=5., even=0., wrap=.3, splay=1.):
+def thread(L, g, x0, R, plies, twist, end, fibres=150, z0=0., tone=1., fuzz=300, long_=1., soft=0., fray=.07, wob=5., even=0., wrap=.3, splay=1., cap=False):
     """One thread of woollen yarn: plies wound round each other by somebody who was not counting, stray fibres wound over all of them, and what stands off."""
-    path = x0 + wander(g, wob * S, 6, 14); ph0 = g.uniform(0, 6.3); w_ = lambda f, a: a * np.sin(U[0] * f * g.uniform(.7, 1.4) + g.uniform(0, 6.3)); jit = w_(9, .9) + w_(23, .55) + w_(47, .3); R_ = R * (1 + w_(16, .10) + w_(38, .09) + w_(90, .05)); open_ = ss(end - fray, end, U[0]) * splay; tw = 2 * np.pi * twist; core = {1: 0., 2: .40, 3: .46, 4: .52}[plies] * (1 - even); own = {1: 1., 2: .62, 3: .56, 4: .50}[plies] + even * .4
+    path = x0 + wander(g, wob * S, 6, 14); ph0 = g.uniform(0, 6.3); w_ = lambda f, a: a * np.sin(U[0] * f * g.uniform(.7, 1.4) + g.uniform(0, 6.3)); jit = w_(9, .9) + w_(23, .55) + w_(47, .3); R_ = R * (1 + w_(16, .10) + w_(38, .09) + w_(90, .05)); open_ = ss(end - fray, end, U[0]) * splay; R_ = R_ * np.sqrt(np.clip((end - U[0]) / .045, .02, 1)) if cap else R_; tw = 2 * np.pi * twist; core = {1: 0., 2: .40, 3: .46, 4: .52}[plies] * (1 - even); own = {1: 1., 2: .62, 3: .56, 4: .50}[plies] + even * .4
     for p in range(plies):
         ph = ph0 + p * 2 * np.pi / plies + tw * U[0] + jit; fat = 1 + w_(20, .14) + w_(55, .08); cx, cz = path + np.cos(ph) * R_ * core * (1 + .8 * open_), np.sin(ph) * R_ * core; a0 = g.uniform(0, 2 * np.pi, (fibres, 1)); r = np.sqrt(g.uniform(.2, 1, (fibres, 1))); r = r * (1 + .16 * np.sin(U * g.uniform(20, 120, (fibres, 1)) + a0 * 5)); a = a0 - tw * g.uniform(.7, 1.7, (fibres, 1)) * U + .5 * np.sin(U * g.uniform(10, 50, (fibres, 1)) + a0 * 3); rr = own * fat * R_ * (1 + 1.3 * open_ * g.uniform(.2, 1.3, (fibres, 1))); x = cx + np.cos(a) * r * rr + g.normal(0, 1, (fibres, 1)) * open_ * R * .5; z = cz + np.sin(a) * r * rr
         t = tone * g.uniform(.80, 1.20, (fibres, 1)) * (1 + .12 * np.sin(U * g.uniform(8, 30, (fibres, 1)) + a0)); on = U < end + g.normal(0, fray * .35, (fibres, 1)); L.lay(x, Y[None], z + z0, t, on, 2, (x - path) / (R_ * 1.08))
@@ -30,7 +30,7 @@ def thread(L, g, x0, R, plies, twist, end, fibres=150, z0=0., tone=1., fuzz=300,
 def yarn(g, k):
     L = Lane(); q = W / 2
     if k < 4: thread(L, g, q, g.uniform(.28, .32) * W, 2 + k % 2, g.uniform(6.0, 9.0) * (1 if k % 2 == 0 else .8), g.uniform(.88, .985), 170, fuzz=1300, fray=.12, wob=4, wrap=1.0, even=.12, splay=.55); return L.out(1.1, .72, round_=.62)
-    thread(L, g, q, g.uniform(.33, .36) * W, 3 + k % 2, g.uniform(5.0, 6.4), g.uniform(.94, .985), 130, fuzz=3600, long_=.40, soft=-.05, fray=.03, wob=2, wrap=1.6, even=.30, splay=.12); return L.out(1.0, .62, round_=.80)
+    thread(L, g, q, g.uniform(.32, .35) * W, 2 + k % 2, g.uniform(9.5, 12.5), g.uniform(.95, .985), 130, fuzz=4200, long_=.34, soft=-.06, fray=.02, wob=2, wrap=.8, even=.10, splay=.0, cap=True); return L.out(1.9, .85, round_=.85)
 def fur(g, k):   # combed mohair: single hairs that drift apart, never a blade
     L = Lane()
     for c in range(g.integers(15, 20)):
@@ -46,9 +46,12 @@ def lock(g, k):
     for c in range(9):   # carded wool: hundreds of hairs that all make the same wave
         x0 = (.16 + .68 * (c + .5) / 9) * W + g.normal(0, 5); w1, w2 = wander(g, .035 * W, 7, 13), wander(g, .02 * W, 18, 30); q = 46; e = g.normal(0, 1, (q, 1)).clip(-2.2, 2.2); d = g.normal(0, 1, (q, 1)).clip(-2.2, 2.2); sp = g.uniform(.030, .050) * W * (1 + .35 * np.sin(U * g.uniform(6, 14) + g.uniform(0, 6))); close = 1 - .55 * ss(.75, 1, U); x = W / 2 + (x0 + w1 + w2 - W / 2 + e * sp) * close + g.normal(0, 3, (q, 1)) * np.sin(U * g.uniform(8, 26, (q, 1)) + e * 5); z = g.normal(0, 7) + 9 * np.sin(U * g.uniform(9, 16) + c * 1.7) + d * sp * .8; end = g.uniform(.86, .995) - np.abs(g.normal(0, .05, (q, 1))); tone = g.uniform(.88, 1.12) * g.choice([.80, 1.0, 1.24], (q, 1), p=[.25, .5, .25]); L.lay(x, Y[None], z, tone, U < end, 1, (x - W / 2) / (.38 * W)); L.lay(x + 1, Y[None], z - .4, tone, U < end - .05, 1, (x - W / 2) / (.38 * W))
     m, kk = 90, 120; t = np.linspace(0, 1, kk)[None]; s0 = g.uniform(0, .9, (m, 1)) * N; l = g.uniform(60, 240, (m, 1)); sd = g.choice([-1, 1], (m, 1)); x = W / 2 + sd * W * (.30 + .17 * np.sin(np.pi * t * g.uniform(.5, 1, (m, 1)))) + g.normal(0, 6, (m, 1)); L.lay(x, s0 + l * t, 4., g.uniform(1.05, 1.35, (m, 1)), True, 1); return L.out(.58, .36, round_=.55)
+def fuzz(g, k):   # the outside of any woolly thread: short crimped fibres standing off it all the way along, thick at the core and thinning out to nothing
+    L = Lane(); m, kk = 2600, 60; t = np.linspace(0, 1, kk)[None]; y0 = g.uniform(-.02, 1, (m, 1)) * N; sd = g.choice([-1, 1], (m, 1)); out = g.gamma(2.0, .085, (m, 1)).clip(.03, .40) * W; l = g.uniform(30, 120, (m, 1)); w = lambda f, a: a * np.sin(t * f * g.uniform(.5, 1.5, (m, 1)) + g.uniform(0, 6.3, (m, 1)))
+    lump = 1 + .45 * np.sin(y0 / N * g.uniform(60, 90) + g.uniform(0, 6)) * np.sin(y0 / N * g.uniform(25, 40)); x = W / 2 + sd * (W * g.uniform(-.06, .12, (m, 1)) + out * lump * np.sin(t * np.pi * g.uniform(.45, 1.0, (m, 1)))) + w(11, 5) + w(4, 6); y = y0 + l * t * g.choice([-1, 1], (m, 1)) + w(9, 5); L.lay(x, y, g.normal(0, 6, (m, 1)), g.uniform(.85, 1.15, (m, 1)), y < .985 * N, 1); return L.out(.3, .3, round_=.3)
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
-    for kind in sys.argv[2:] or ('yarn', 'fur', 'lock'):
+    for kind in sys.argv[2:] or ('yarn', 'fur', 'lock', 'fuzz'):
         with ProcessPoolExecutor(4) as ex: o = list(ex.map(globals()[kind], [np.random.default_rng(500 + k) for k in range(8)], range(8)))
         c, a, n, m = (np.concatenate([q[i] for q in o], 1) for i in range(4)); c, n, m = (fill(v, a) for v in (c, n, m)); lane = lambda v: v.reshape(1024, 8, 128)
         for k in range(8): s = slice(k * 128, k * 128 + 128); c[:, s] /= (c[:, s] * a[:, s]).sum() / a[:, s].sum()   # every strand is as light as the next; its colour is dyed on later
