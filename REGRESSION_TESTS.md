@@ -132,5 +132,6 @@
 | R100 | `node game/tools/qa/gring.js [query] [사진 폴더]` (12-25 K77) | 아치 둘레 6곳, 석상, 기둥, 빈터에서 적 6마리에게 둘러싸임: 적이 구조물이 없을 때의 85 % 넘게 보임, 오류 0 | PASS(94 % 이상). `"&ringold"`면 FAIL(아치 안 69 %) |
 | R101 | `node game/tools/qa/ghangway.js [query]` (12-26 K78) | 맵 전체 16곳 × 목매단 것·교수대의 주인: 11.5초 안에 머리 위로 옴, 0.5초 넘게 멈추지 않음 | PASS. `"&hangold"`면 FAIL |
 | R102 | `node game/tools/qa/gcineway.js [query] [사진 폴더]` (12-26 K79) | 보스 등장 12번: 화면 속 보스가 75 % 넘게 보이고 가림 점수 1.2 이하, 오류 0 | PASS(모두 100 %). `"&cinesame"`면 FAIL |
+| R103 | `node game/tools/qa/gfoejolt.js [out.json] [query]` (env K= SEC=40 WV= V=1 자세히) (12-26 K80) | 적 12종이 자동 전투에서 맞고 넘어지고 일어나고 죽는 동안(60프레임), 큰 관절이 한 프레임에 50 cm 넘게 튀는 횟수. 화면 밖은 뺌 | 튐이 적 수의 12 % 이하(12-26: 161마리에 4번), 오류 0, PASS. `"&foetipold&foeflowold&shoveold&kdturnold&kddeadold"`면 FAIL(155마리에 557번) |
 | - | R81에 `TR=1`(한계에 가까운 프레임 모두 출력), `A=s3`(동작 고르기) 추가. 쌍검만 단독으로 돌리면(V=12) 부활 왼 손목으로 FAIL이 알려져 있음(K48) | | |
 | - | R81 기준 강화(12-25 01:36): 손목 70° 넘는 프레임 3 이하. 낫으로 일어날 때 오른 손목이 104°까지 꺾인 것을 이 기준이 잡음 | |

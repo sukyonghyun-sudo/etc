@@ -1303,3 +1303,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 00:37 보스 등장과 매달린 것(K78·K79)
 - 보고서 43절.
+
+### 12-26 02:59 적이 맞고 넘어지고 죽는 움직임(K80)
+- 보고서 44절.
