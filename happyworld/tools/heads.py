@@ -65,8 +65,9 @@ def build(n, H, g, dye):
         for sd in (-1, 1):
             a = V(sd * mw * .985, my + H.rise * .92 + .012, 0); a[2] = H.front(a[0], a[1]); b = V(sd * mw * 1.075, my + H.rise * 1.15 + .095, 0); b[2] = H.front(b[0], b[1]); d, t = seg(p, a, b); s = s + .019 * (1 - .85 * t) * np.exp(-(d / .038) ** 2); d2 = np.linalg.norm(p - (b + V(-sd * .13, .03, .03)), axis=1); s = s - .012 * np.exp(-(d2 / .11) ** 2)
         return s
-    f = lambda p: smax(shell(p), -H.gape(p), .060)
-    m = mesh(f, (-1.15, -1.25, -1), (1.15, 1.3, 1.1), .0205, 3); p = m['p']; de = np.min([np.abs(np.linalg.norm(((p - e['c']) @ e['F'])[:, :2] / V(e['r'], e['ry']), axis=1) - 1) * e['r'] + 3 * (p[:, 2] < .2) for e in E], 0); gp = np.abs(H.gape(p)) + (p[:, 2] < .05); keep = np.clip(np.maximum.reduce([.96 * ss(.09, .02, de), .92 * ss(.10, .02, gp), .45 * (p[:, 2] > .0), .10 + 0 * gp]), 0, 1); m = thin(m, 16500, keep); m['p'] = onto(f, m['p'], 2); m = tidy(m, f); p = m['p']; gp = H.gape(p); ins = H.inside(p); lx = np.abs(p[ins > .5, 0]).max(); st = ins * (1 - ss(.90, .98, np.abs(p[:, 0]) / lx))
+    hollow = lambda p: np.maximum(H.gape(p), np.abs(p[:, 0]) - .50 - .80 * ss(-.05, .25, p[:, 2]))   # at the back its corners must not come out below the ears
+    f = lambda p: smax(shell(p), -hollow(p), .060)
+    m = mesh(f, (-1.15, -1.25, -1), (1.15, 1.3, 1.1), .0205, 3); p = m['p']; de = np.min([np.abs(np.linalg.norm(((p - e['c']) @ e['F'])[:, :2] / V(e['r'], e['ry']), axis=1) - 1) * e['r'] + 3 * (p[:, 2] < .2) for e in E], 0); gp = np.abs(hollow(p)) + (p[:, 2] < .05); keep = np.clip(np.maximum.reduce([.96 * ss(.09, .02, de), .92 * ss(.10, .02, gp), .45 * (p[:, 2] > .0), .10 + 0 * gp]), 0, 1); m = thin(m, 16500, keep); m['p'] = onto(f, m['p'], 2); m = tidy(m, f); p = m['p']; gp = hollow(p); ins = H.inside(p); lx = np.abs(p[ins > .5, 0]).max(); st = ins * (1 - ss(.90, .98, np.abs(p[:, 0]) / lx))
     de = np.min([np.where(p[:, 2] > .2, np.linalg.norm(((p - e['c']) @ e['F'])[:, :2] / V(e['r'], e['ry']), axis=1) - 1, 9) * e['r'] for e in E], 0); fur = (1 - .80 * ss(.055, .0, gp)) * (.03 + .97 * ss(.004, .085, de)); blot = 1 + .05 * fbm(p, 1.3, 3) + .03 * noise(p, 4.5, 9); C = dye['skin'] * blot[:, None]
     nr = np.linalg.norm((p - H.noseat) / V(1, 1, 1.4), axis=1); warm = .55 * np.exp(-(np.maximum(nr - g['nose'][0], 0) / .13) ** 2) + .45 * np.exp(-(np.maximum(de, 0) / .055) ** 2) * (p[:, 2] > .2) + .35 * np.exp(-(np.maximum(gp, 0) / .07) ** 2); C = C * (1 - warm[:, None] * V(.05, .20, .24)); ang = float(np.arctan2(H.D * 1.02, zf - zb)); o.append(dict(m, c=C, fur=fur, st=st, jaw=thumb(H, p, ang), cloth='fleece', tag='skin'))
     # the tongue: a pad of foam under felt, glued to the floor of the mouth
@@ -169,7 +170,7 @@ if __name__ == '__main__':
         for v, c in brows_:
             o_ = v.mean(0); ax_ = np.linalg.svd((v - o_) * V(1, 1, 0), full_matrices=False)[2][0]; ax_ = ax_ * np.sign(ax_[0]) * V(1, 1, 0); up = np.cross(V(0, 0, 1), ax_); u, w = (v - o_) @ ax_, (v - o_) @ up; co = np.polynomial.polynomial.polyfit(u, w, 2); B_.append(((o_ + up * co[0] * .6, ax_, float(np.clip(-co[2] * .01, .010, .030)), np.sign(o_[0])), c * .92))
         dye['brow'] = B_; parts, E = build(n, H, g, dye)
-        if n == 'chuk': parts += cap(H); J['mats'][names.index('tweed')].update(pic=0, wash=1, tint=[.56, .385, .285], scale=2.6, bump=.017)
+        if n == 'chuk': parts += cap(H); J['mats'][names.index('tweed')].update(pic=0, wash=1, tint=[.59, .48, .47], scale=2.0, bump=.010)
         if n == 'nubi':
             for s_ in (-1, 1):
                 for m in bow(V(s_ * .84, .55, -.05), s_): parts.append(dict(m, c=np.ones_like(m['p']) * V(.47, .315, .50) * (1 + .05 * noise(m['p'], 12, 5))[:, None], fur=np.full(len(m['p']), .045), cloth='fleece', tag='ribbon'))

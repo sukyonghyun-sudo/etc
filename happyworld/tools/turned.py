@@ -23,8 +23,8 @@ def axes(N, x=(1, 0, 0)): N = norm(V(*N)); X = norm(V(*x) - N * (V(*x) @ N)); re
 def cord(P, r, k=7, close=False):
     g = tube(P, r, k, close=close); Q = np.r_[P, P[:1]] if close else P; return outward_tube(normals(dict(p=g['p'], i=g['i'])), Q, len(g['p']) // len(Q))
 class Bench:
-    def __init__(s, n):
-        s.n = n; s.f = f'{D}/{n}.json'; s.J = json.load(open(s.f)); assert not s.J.get('turned'), 'finished already'; s.a, s.ix = load(s.J); s.P = s.a['p'] / 32767. * 4; s.k = pieces(s.a, s.ix); s.size = np.bincount(s.k); s.names = [m['name'] for m in s.J['mats']]; s.hd = np.isin(s.a['b'][:, 0], (2, 3, 10, 11)); s.gone = np.zeros(len(s.a), bool); s.parts = []; H, _, R, g = cutting(n); s.H, s.R, s.C = H, R, V(*s.J['C'])
+    def __init__(s, n, late=False):
+        s.n = n; s.f = f'{D}/{n}.json'; s.J = json.load(open(s.f)); assert late or not s.J.get('turned'), 'finished already'; s.a, s.ix = load(s.J); s.P = s.a['p'] / 32767. * 4; s.k = pieces(s.a, s.ix); s.size = np.bincount(s.k); s.names = [m['name'] for m in s.J['mats']]; s.hd = np.isin(s.a['b'][:, 0], (2, 3, 10, 11)); s.gone = np.zeros(len(s.a), bool); s.parts = []; H, _, R, g = cutting(n); s.H, s.R, s.C = H, R, V(*s.J['C'])
         # the head as it is with the mouth shut, and as it is with the mouth open, both where they stand on the shoulders
         h = np.isin(s.a['b'][:, 0], (2, 3)); q = s.P[h]; b, w = s.a['b'][h], s.a['w'][h] / 255.; jw = np.where(b == 3, w, 0).sum(1); pv = s.J['jaw']['piv']; t = -s.J['jaw']['ang'] * jw; y, z = q[:, 1] - pv[1], q[:, 2] - pv[2]; new = np.cumsum(h) - 1; s.htri = new[s.ix[h[s.ix].all(1)]]; s.shut = np.stack([q[:, 0], pv[1] + y * np.cos(t) - z * np.sin(t), pv[2] + y * np.sin(t) + z * np.cos(t)], 1) @ R.T + s.C; s.open = q @ R.T + s.C
     def of(s, name, least=0, most=10 ** 9): return ~s.hd & (s.a['m'] == s.names.index(name)) & (s.size[s.k] >= least) & (s.size[s.k] <= most)
@@ -40,6 +40,7 @@ class Bench:
     def done(s):
         a, ix = s.a, s.ix; keep = ~s.gone; body = ~s.hd & keep; V0 = [s.P, s.shut]; I0 = [ix[body[ix].all(1)], s.htri + len(s.P)]; o = len(s.P) + len(s.shut)
         for q in s.parts: V0.append(q['p']); I0.append(q['i'] + o); o += len(q['p'])
+        if not s.parts: new = np.cumsum(keep) - 1; s.J['turned'] = True; a, ix = pack(s.J, a[keep], new[ix[keep[ix].all(1)]], []); json.dump(s.J, open(s.f, 'w')); print(s.n, 'verts', len(a), 'tris', len(ix)); return   # only things taken away
         tris = (np.concatenate(V0), np.concatenate(I0)); at = np.concatenate([q['p'] for q in s.parts]); nn = np.concatenate([q['n'] for q in s.parts]); ao = np.clip(.06 + .94 * shade(at, nn, tris, None, 44, 1.1), 0, 1); o = 0
         for q in s.parts:
             m = len(q['p']); v = ao[o:o + m]; o += m; i = q['i']; e = np.concatenate([i[:, [0, 1]], i[:, [1, 2]], i[:, [2, 0]]]); t = v * 2; c = np.full(m, 2.); [(np.add.at(t, e[:, u], v[e[:, 1 - u]]), np.add.at(c, e[:, u], 1)) for u in (0, 1)]; q['ao'] = t / c * q.get('dim', 1.)
