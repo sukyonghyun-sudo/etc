@@ -62,6 +62,19 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #rsay { position: absolute; left: 50%; bottom: calc(176px + var(--sab)); transform: translateX(-50%); margin: 0; width: max-content; max-width: min(620px, 100% - 28px); padding: 8px 20px 9px; background: #0a1613d9; border-radius: 9px; font-size: 21px; line-height: 1.4; text-align: center; word-break: keep-all; text-wrap: balance; pointer-events: none; } #rsay:empty { display: none; }
 #rhint { position: absolute; left: 50%; bottom: calc(172px + var(--sab)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 28px); font-size: 16px; text-align: center; word-break: keep-all; text-wrap: balance; color: #fff7e4; text-shadow: 0 1px 2px #000, 0 0 10px #000d, 0 0 3px #000; pointer-events: none; transition: opacity .6s; } #rhint.gone { opacity: 0; }
 @media (max-height: 520px) { #rcast img { width: 44px; height: 44px; } #rcast button { width: 52px; font-size: 15px; } #racts button { min-height: 40px; font-size: 17px; } #rname p { display: none; } #rsay, #rhint { bottom: calc(136px + var(--sab)); } }
+.at-tour #hud { display: none; }
+#tour { position: absolute; inset: 0; touch-action: none; } #tour[hidden] { display: none; }
+#tname { position: absolute; left: 16px; top: calc(14px + var(--sat)); max-width: min(330px, 62vw); pointer-events: none; } #tname h2 { display: inline-block; margin: 0; padding: 6px 18px 3px; background: #d8e4ee; color: #14202c; border-radius: 7px; font: 28px/1.2 "Do Hyeon", sans-serif; font-weight: 400; } #tname p { margin: 9px 0 0; font-size: 16px; line-height: 1.5; word-break: keep-all; text-wrap: pretty; color: #eef4fa; text-shadow: 0 1px 2px #000, 0 0 10px #000d, 0 0 3px #000; transition: opacity 1.2s; } #tname p.gone { opacity: 0; }
+#tout, #thold button { background: #16222fe0; border-radius: 7px; box-shadow: 0 4px 0 #080d13; font: 20px/1 "Do Hyeon", sans-serif; } #tout { position: absolute; right: 14px; top: calc(14px + var(--sat)); height: 46px; padding: 3px 17px 0; } #tout:hover, #thold button:hover { background: #24374b; }
+#thold { position: absolute; right: 14px; top: calc(76px + var(--sat)); display: grid; gap: 11px; justify-items: end; } #thold button { width: 48px; height: 48px; font-size: 27px; } #thold #ttorch { width: auto; padding: 3px 13px 0; font-size: 19px; } #ttorch[aria-pressed=true] { background: #ffe2a8; color: #2a1606; }
+#tdeck { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 11px; padding: 26px 0 calc(12px + var(--sab)); justify-items: center; pointer-events: none; background: linear-gradient(#0000, #04070bb0 60%); } #tacts { display: flex; gap: 8px; max-width: 100%; min-height: 54px; align-items: end; padding: 3px 14px 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; pointer-events: auto; } #tacts::-webkit-scrollbar { display: none; }
+#tacts button { flex: none; min-height: 46px; padding: 5px 15px 3px; border-radius: 7px; background: #16222fe8; font: 19px/1.1 "Do Hyeon", sans-serif; box-shadow: 0 3px 0 #080d13; } #tacts button:hover { background: #24374b; } #tacts button:active { transform: translateY(2px); box-shadow: 0 1px 0 #080d13; } #tacts button[aria-pressed=true], #tacts button[aria-current] { background: #d8e4ee; color: #14202c; } #tacts button:disabled { opacity: .5; }
+#tacts .face { display: grid; justify-items: center; gap: 3px; width: 62px; min-height: 0; padding: 0; background: none; box-shadow: none; font-size: 16px; text-shadow: 0 1px 3px #000; } #tacts .face img { display: block; width: 54px; height: 54px; border-radius: 9px; background: #0e1722; box-shadow: 0 0 0 2px #080d13; opacity: .62; } #tacts .face[aria-pressed=true] { background: none; color: #ffe2a8; } #tacts .face[aria-pressed=true] img { opacity: 1; box-shadow: 0 0 0 3px #ffe2a8; }
+#ttabs { display: flex; gap: 4px; padding: 4px; background: #0a111ae8; border-radius: 9px; pointer-events: auto; } #ttabs button { min-width: 84px; min-height: 40px; padding: 3px 14px 0; border-radius: 6px; font: 18px/1 "Do Hyeon", sans-serif; color: #b9c8d6; } #ttabs button[aria-selected=true] { background: #2b4058; color: #fff; }
+#tcap, #tfoot { position: absolute; left: 0; right: 0; display: none; pointer-events: none; background: #070b11; } #tour.tall #tcap, #tour.tall #tfoot { display: block; } #tcap { top: 0; height: var(--top); box-shadow: 0 0 26px 18px #070b11; } #tfoot { bottom: 0; height: var(--foot); box-shadow: 0 0 10px 5px #070b11; } #tour.tall #tdeck { background: none; padding-top: 0; }
+#thint { position: absolute; left: 50%; bottom: calc(148px + var(--sab)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 28px); font-size: 16px; text-align: center; word-break: keep-all; color: #eef4fa; text-shadow: 0 1px 2px #000, 0 0 10px #000d, 0 0 3px #000; pointer-events: none; transition: opacity .6s; } #thint.gone { opacity: 0; }
+#tour.ride #tdeck, #tour.ride #thold, #tour.ride #thint { opacity: 0; pointer-events: none; } #tour.ride #tdeck > div { pointer-events: none; } #tdeck, #thold { transition: opacity .4s; }
+@media (max-height: 520px) { #tname p { display: none; } #tacts .face img { width: 40px; height: 40px; } #tdeck { gap: 6px; } }
 #show { position: absolute; inset: 0; } #show [hidden], #show[hidden], #gate[hidden] { display: none; }
 #lamp { position: absolute; left: 14px; top: calc(14px + var(--sat)); display: flex; align-items: center; gap: 14px; pointer-events: none; }
 #air { padding: 8px 15px 6px; border-radius: 6px; background: #1b0f0d; color: #7d4a42; font: 22px/1 "Do Hyeon", sans-serif; letter-spacing: .06em; box-shadow: 0 0 0 2px #3a1b17; } #air.on { background: #c3261b; color: #fff3e4; box-shadow: 0 0 0 2px #ff8a6c, 0 0 26px #ff3a1fb0; }
@@ -116,7 +129,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   <div id="over" aria-hidden="true"></div>
   <section id="title">
     <img id="sign" src="img/sign.webp" alt="SMILE! WE'RE LIVE (웃어요, 생방송입니다)" hidden>
-    <div class="menu" id="menu" hidden><button class="big" id="sit"><small id="sits">1화</small>계약서상 부부</button><button class="big b" id="rgo">인형 방</button><button class="big b" id="start">둘러보기</button><button class="big b" id="past">지난 방송</button><button class="big b" id="op">오프닝</button><button class="big b" id="opt">설정</button></div>
+    <div class="menu" id="menu" hidden><button class="big" id="sit"><small id="sits">1화</small>계약서상 부부</button><button class="big b" id="dgo"><small id="dgs">〈사슴이었을 거야〉 무대</small>폭설 속의 집</button><button class="big b" id="rgo">인형 방</button><button class="big b" id="start">둘러보기</button><button class="big b" id="past">지난 방송</button><button class="big b" id="op">오프닝</button><button class="big b" id="opt">설정</button></div>
     <div id="power" hidden><button class="big" id="tv">텔레비전 켜기</button><p>소리를 켜고 보세요</p><button id="tvno">오프닝 없이 메뉴로</button></div>
     <p id="fail" hidden></p>
   </section>
@@ -124,6 +137,13 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
   <div id="where" role="status"></div>
   <nav id="hud" hidden><button id="travel">장소</button><button id="look" aria-pressed="false">둘러보기</button><button id="stop">멈춤</button></nav>
   <section id="talk" hidden aria-live="polite"><div id="who"></div><div id="card"><p id="say"></p><div id="ask"></div></div></section>
+  <section id="tour" hidden aria-label="폭설 속의 집">
+    <i id="tcap"></i><i id="tfoot"></i>
+    <div id="tname"><h2 id="twho"></h2><p id="tof"></p></div><button id="tout">나가기</button>
+    <div id="thold"><button id="tin" aria-label="가까이">+</button><button id="tfar" aria-label="멀리">−</button><button id="ttorch" aria-pressed="false">손전등</button></div>
+    <p id="thint">물건을 누르면 움직입니다. 끌면 둘러봅니다.</p>
+    <div id="tdeck"><div id="tacts" role="group"></div><div id="ttabs" role="tablist" aria-label="무엇을 할까"><button role="tab" data-t="acts">장치</button><button role="tab" data-t="cast">인형</button><button role="tab" data-t="rooms">다른 방</button></div></div>
+  </section>
   <section id="room" hidden aria-label="인형 방">
     <div id="rname"><h2 id="rwho"></h2><p id="rof"></p></div><button id="rout">나가기</button>
     <div id="rhold"><button id="rin" aria-label="가까이 보기">+</button><button id="rfar" aria-label="멀리서 보기">−</button></div>

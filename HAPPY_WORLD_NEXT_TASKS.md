@@ -1,5 +1,6 @@
 # SMILE! WE'RE LIVE (웃어요, 생방송입니다) — 다음 할 일
 
+000. **폭설 속의 집 무대 여섯(2026-12-25)**: 무대, 장치, 이동은 끝. 다음은 사용자의 의견 반영, 그다음 〈사슴이었을 거야〉 1장 대본과 녹음(아직 요청받지 않음)
 00. **제일 새로운 방향(2026-12-24)**: 폭설에 갇힌 집의 살인추리. 사용자가 〈사슴이었을 거야〉를 골라 더 세게 다듬어 달라고 했고, 강화판이 `HAPPY_WORLD_ONLY_A_DEER.md`(세부 승인 대기). 새 콘셉트 열 개는 `HAPPY_WORLD_TEN_CONCEPTS.md`(고르기 대기). 승인되면: 전체 대본, 새 인형 둘(대니, 개 단추), 눈길과 집 세트, 콧노래 녹음. 인형을 갈아입거나 겹쳐 입는 설정은 쓰지 않는다. 대표 그림은 `happyworld/tools/art/keyart.py`, `keyart2.py`로 다시 찍는다. 그 전 제안은 `HAPPY_WORLD_SNOWBOUND_CONCEPTS.md`, `HAPPY_WORLD_JUST_A_HANDFUL.md`
 0. 새 콘셉트 THIN WALLS가 승인되면: 제목, 간판(`tools/stoop.py` sign), 오프닝, 메뉴, 시작 화면의 촬영 장비를 바꾸고, 1화를 거실로 옮길지 정하고, 2화 〈저 사람 누구 거야〉 대본과 새 인물 데이브(도둑) 제작. 번외 SIX UP, FIVE DOWN은 따로 승인
 1. 시트콤 1화 〈계약서상 부부〉를 사용자가 해 보고 준 의견 반영. 그다음 2화 (후보는 `HAPPY_WORLD_SITCOM.md` 끝)
