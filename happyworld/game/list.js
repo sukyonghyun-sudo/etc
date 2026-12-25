@@ -33,7 +33,7 @@ export const SIZE = {
   '3d/deer/r_cellar.json': [715861, 528201],
   '3d/deer/r_dining.json': [670764, 495684],
   '3d/deer/r_hall.json': [1225882, 910251],
-  '3d/deer/r_mini.json': [1459592, 1090361],
+  '3d/deer/r_mini.json': [1459572, 1090351],
   '3d/deer/r_upstairs.json': [1432100, 1067970],
   '3d/deer/r_yard.json': [1216760, 895291],
   '3d/deer/upstairs/light.webp': [545422, 545422],
