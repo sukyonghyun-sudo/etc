@@ -1297,3 +1297,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 22:01 비명의 유리 돔, 가려진 죽음(K75·K76)
 - 보고서 41절.
+
+### 12-25 23:03 싸움을 가리는 아치(K77)
+- 보고서 42절.

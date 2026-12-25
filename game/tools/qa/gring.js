@@ -1,0 +1,16 @@
+// R100 (12-25 K77): foes that fight round the hero can be seen when a tall ruin stands between them and the lens (the broken gate, columns, statues).
+// Foes are painted flat magenta; their pixels with the ruins standing are compared with the same view without any ruin.
+// node game/tools/qa/gring.js [query] [picture folder]     "&ringold" is as it was (FAIL)
+const { open } = require('./lib'); const fs = require('fs'); const Q = process.argv[2] || '', O = process.argv[3] || ''; if (O) fs.mkdirSync(O, { recursive: true });
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq&nostart&nohint' + Q, width: 1280, height: 720 }); await step(30);
+  const cnt = async f => { const j = (await p.screenshot({ type: 'jpeg', quality: 90, ...(f ? { path: f } : {}) })).toString('base64'); return p.evaluate(async j => { const im = new Image(); im.src = 'data:image/jpeg;base64,' + j; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > d[i + 1] * 1.6 + 25 && d[i + 2] > d[i + 1] * 1.6 + 25) n++; return n; }, j); };
+  const S = [['gate', 0, 14.6], ['gate_in', 0.4, 16.6], ['gate_left', -2.6, 15.2], ['gate_right', 2.6, 14.8], ['gate_side', -5, 15.6], ['gate_south', 1, 18.6], ['statue', -7.5, -9.5], ['pillar', 17.5, 2.6], ['open', 5, 4]]; let bad = 0;
+  for (const [nm, x, z] of S) {
+    await p.evaluate(([x, z]) => { const D = __dbg, P = D.player; for (const e of D.enemies.splice(0)) e.remove(); D.holdWaves(1e9); P.maxHp = P.hp = 1e7; P.pos.set(x, 0, z); P.vel.set(0, 0, 0); P.st = 'idle';
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.4, e = D.spawnEnemy(i % 2 ? 'templar' : 'ghoul'); e.pos.set(x + Math.sin(a) * 2.5, 0, z + Math.cos(a) * 2.3); if (e.lift) e.lift.position.y = 0; e.st = 'idle'; e.stT = -99; e.cd = 1e9; e.__at = [e.pos.x, e.pos.z]; } }, [x, z]);
+    const hold = async n => { for (let i = 0; i < n; i++) { await p.evaluate(([x, z]) => { const P = __dbg.player; P.pos.set(x, 0, z); for (const e of __dbg.enemies) { e.pos.x = e.__at[0]; e.pos.z = e.__at[1]; e.vel.set(0, 0, 0); e.st = 'idle'; } }, [x, z]); await step(2); } };
+    await hold(50); if (O) await p.screenshot({ path: `${O}/${nm}.jpg`, type: 'jpeg', quality: 88 });
+    await p.evaluate(() => { const D = __dbg, m = new D.THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false }); for (const e of D.enemies) e.root.traverse(o => { if (o.isMesh) o.material = m; }); }); await hold(2); const a = await cnt(O ? `${O}/${nm}_m.jpg` : '');
+    await p.evaluate(() => { __dbg.scene.traverse(o => { if (o.isMesh && o.userData.see && o.visible) { o.visible = false; o.userData.__h = 1; } }); }); await hold(2); const c = await cnt();
+    await p.evaluate(() => { __dbg.scene.traverse(o => { if (o.userData.__h) { o.visible = true; o.userData.__h = 0; } }); }); const r = a / c; if (c < 3000 || r < 0.85) bad++; console.log(nm.padEnd(11), 'seen', (r * 100).toFixed(0) + ' %', a, c); }
+  console.log(!bad && !errs.length ? 'PASS' : 'FAIL', bad, 'errors', errs.length, errs.slice(0, 2)); await b.close(); })().catch(e => { console.log('FAIL', e); process.exit(1); });

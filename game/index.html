@@ -1176,7 +1176,7 @@ graveSpots.forEach(([x, z], i) => { const r = R(); const tilt = (R() - .5) * 0.2
   const o = r < 0.22 ? gradeProp(place(P.headstone, 1.25 + R() * .3, x, z, Math.PI + (R() - .5) * .4, 0.5, 0.05), 0.5, 0.5) : r < 0.32 ? place(P.cross, 2.4, x, z, Math.PI + (R() - .5) * .4, 0.5) : place(graveParts[Math.floor(R() * graveParts.length)], 0.8 + R() * 0.7, x, z, Math.PI + (R() - .5) * .5, 0.6);
   o.rotation.z = tilt * 0.4; });
 place(angelParts[0], 2.3, 7.5, -6, -0.6, 0.7); place(angelParts[Math.min(1, angelParts.length - 1)], 2.1, -7.5, -6.5, 0.6, 0.7);
-place(P.arch, 4.2, 0, 17.5, 0); solids.push({ x: -1.9, z: 17.5, r: 0.8 }, { x: 1.9, z: 17.5, r: 0.8 });
+place(P.arch, 4.2, 0, 17.5, 0).traverse(o => { o.userData.seeAt = [0, 17.5]; }); solids.push({ x: -1.9, z: 17.5, r: 0.8 }, { x: 1.9, z: 17.5, r: 0.8 });
 gradeProp(place(P.abbey, 5.5, 15, -10, -0.9, 2.2), 0.25, 0.62, 0, 1).traverse(m => { if (m.isMesh) for (const q of [m.material].flat()) { if ('specularIntensity' in q) { q.specularIntensity = 0.15; q.specularColorMap = null; q.specularIntensityMap = null; } q.roughness = Math.max(q.roughness, 0.85); } }); place(P.pillar, 3.6, -15.5, -11, 0.3, 1.0); place(P.pillar, 2.6, 17.5, 5, 1.2, 1.0);
 colParts.forEach((c, i) => gradeProp(place(c, 2.2 + R() * 1.6, -17 + i * 1.8, 12 + R() * 2, R() * 6, 0.5), 0.4, 0.78));
 place(P.skulls, 0.7, MON.x + 2.6, MON.z + 0.6, 0.4, 0.7); place(P.skulls, 0.6, MON.x - 2.8, MON.z + 0.4, 2.1, 0.7); place(P.skulls, 0.5, -12, 2, 1, 0.5);
@@ -1755,12 +1755,20 @@ const _fr = new THREE.Frustum(), _fm = new THREE.Matrix4(), _fs = new THREE.Sphe
 // Ruins, statues, banners and boulders that stand between the lens and the hero open up round him (12-24, K41: 40 of 1265 spots on the field hid him whole;
 // ?seeold = without). The hole lies in his own plane, so whatever is behind or beside him stays whole. The same test runs in the normal pass, or its AO would draw the missing wall.
 const SEE = !Q.has('seeold'), SEEU = { value: new THREE.Vector4(0, 0, -12, 0) }, _seeV = V3();
-function seePatch(m) { if (m.userData.see) return m; const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.userData.see = 1;
-  m.onBeforeCompile = function (sh, r) { b0.call(this, sh, r); sh.uniforms.seeU = SEEU;
-    sh.vertexShader = 'varying vec3 vSee;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSee = mvPosition.xyz;');
-    sh.fragmentShader = 'uniform vec4 seeU; varying vec3 vSee;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
- if (seeU.w > 0.0 && vSee.z > seeU.z + 0.15) { vec2 q = (vSee.xy * (seeU.z / vSee.z) - seeU.xy) * vec2(1.0, 0.85); float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (th < seeU.w * (1.0 - smoothstep(0.85, 1.45, length(q)))) discard; }`); };
-  m.customProgramCacheKey = () => 'see' + k0; return m; }
+// In a fight the whole ring of it opens (12-25, K77: the broken gate stood before the foes for 40 s, only he himself showed through): what stands on the lens's side of him and
+// hides ground inside the ring keeps its foot and loses the rest. seeF = his place on the ground and how far it is open; seeM = the lens's matrix. ?ringold = only the hole round him.
+const RING = !Q.has('ringold'), SEEF = { value: new THREE.Vector4(0, 0, 1, 0) }, SEEM = { value: new THREE.Matrix4() }; let ringOn = 0, ringT = 0;
+// at = [x, z]: this one opens as a whole, judged at its middle (a gate cut at the rim of the ring left a piece of its beam in the air)
+function seePatch(m, at) { if (m.userData.see) return m; const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(), f1 = x => x.toFixed(2); m.userData.see = 1;
+  m.onBeforeCompile = function (sh, r) { b0.call(this, sh, r); sh.uniforms.seeU = SEEU; sh.uniforms.seeF = SEEF; sh.uniforms.seeM = SEEM;
+    sh.vertexShader = 'uniform mat4 seeM; varying vec3 vSee, vSeeW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSee = mvPosition.xyz; vSeeW = (seeM * mvPosition).xyz;');
+    sh.fragmentShader = 'uniform vec4 seeU, seeF; uniform mat4 seeM; varying vec3 vSee, vSeeW;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+ if (seeU.w > 0.0 && vSee.z > seeU.z + 0.15) { vec2 q = (vSee.xy * (seeU.z / vSee.z) - seeU.xy) * vec2(1.0, 0.85); float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (th < seeU.w * (1.0 - smoothstep(0.85, 1.45, length(q)))) discard; }
+ vec3 sw = ${at ? `vec3(${f1(at[0])}, 1.7, ${f1(at[1])})` : 'vSeeW'}; if (seeF.w > 0.0 && ${at ? `(viewMatrix * vec4(${f1(at[0])}, 1.0, ${f1(at[1])}, 1.0)).z > seeU.z - 1.2` : 'vSee.z > seeU.z - 0.4'}) { vec3 c = seeM[3].xyz; if (sw.y < c.y - 0.5) { vec2 g = mix(c.xz, sw.xz, c.y / (c.y - sw.y)) - seeF.xy, f = normalize(seeF.xy - c.xz); float d = dot(g, f); g = vec2(dot(g, vec2(-f.y, f.x)), d) / vec2(seeF.z * 1.08, seeF.z * (d > 0.0 ? 1.5 : 0.9));
+   float th = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (th < seeF.w * (1.0 - smoothstep(0.86, 1.0, length(g))) * step(1.2 + 0.09 * sin(vSeeW.x * 7.3 + vSeeW.z * 3.1) + 0.06 * sin(vSeeW.z * 17.0 - vSeeW.x * 9.0), vSeeW.y)) discard; } }`);
+    if (m.isMeshStandardMaterial) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ if (!gl_FrontFacing && seeF.w > 0.3 && distance(vSeeW.xz, seeF.xy) < seeF.z * 1.6) { normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz + 0.25 * normal); diffuseColor.rgb *= 0.55; }`); };   // what shows through the cut is the inside of the far wall: lit as if it faced up it reads as the broken top of the stump
+  m.customProgramCacheKey = () => 'see' + (at || '') + k0; return m; }
 // What comes down past the lens (the hanged thing and its rope) is gone near it and comes in over a stretch of the way to the hero (12-25, K71: a hand and a rope as large as the screen when a wave began; ?lensold = without). Its shadow stays on the ground.
 const LENS = !Q.has('lensold'), LENSU = { value: new THREE.Vector2(3.2, 5.4) };
 function lensPatch(m) { const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.onBeforeCompile = function (sh, r) { b0.call(this, sh, r); sh.uniforms.lensU = LENSU;
@@ -1774,8 +1782,11 @@ function seeProps() { if (!SEE) return; const bb = new THREE.Box3(), M = new THR
   for (const top of worn) top.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) body.add(m); });
   for (const top of scene.children) if (!worn.has(top)) top.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o === ground) return; const ms = [o.material].flat(); if (ms.some(m => !m || !(m.isMeshStandardMaterial) || (m.userData.fade && NEARFIX) || (m.transparent && !m.depthWrite))) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
     let h = 0, w = 0; for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { bb.copy(g.boundingBox); if (o.isInstancedMesh) { o.getMatrixAt(i, M); bb.applyMatrix4(M); } bb.applyMatrix4(o.matrixWorld); h = Math.max(h, bb.max.y); w = Math.max(w, bb.max.x - bb.min.x); }
-    if (h < 1.3 || w > 25) return; const f = m => { if (!body.has(m)) return seePatch(m); if (!own.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; own.set(m, seePatch(c)); } return own.get(m); }; o.material = Array.isArray(o.material) ? ms.map(f) : f(ms[0]); o.userData.see = 1; }); }
-function seeTick() { const on = SEE && started && !GAL.on && !document.body.classList.contains('cine') ? 1 : 0; _seeV.copy(player.pos); _seeV.y += 1; _seeV.applyMatrix4(camera.matrixWorldInverse); SEEU.value.set(_seeV.x, _seeV.y, _seeV.z, SEEU.value.w + (on - SEEU.value.w) * 0.15); if (SEEU.value.w < 0.01) SEEU.value.w = 0; const L = Math.max(4, -_seeV.z); LENSU.value.set(L * 0.36, L * 0.56); }
+    if (h < 1.3 || w > 25) return; const at = RING && o.userData.seeAt, f = m => { if (!body.has(m) && !at) return seePatch(m); if (!own.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; own.set(m, seePatch(c, at)); } return own.get(m); }; o.material = Array.isArray(o.material) ? ms.map(f) : f(ms[0]); o.userData.see = 1; }); }
+function seeTick() { const on = SEE && started && !GAL.on && !document.body.classList.contains('cine') ? 1 : 0; _seeV.copy(player.pos); _seeV.y += 1; _seeV.applyMatrix4(camera.matrixWorldInverse); SEEU.value.set(_seeV.x, _seeV.y, _seeV.z, SEEU.value.w + (on - SEEU.value.w) * 0.15); if (SEEU.value.w < 0.01) SEEU.value.w = 0;
+  if (RING) { if (--ringT <= 0) { ringT = 10; const P = player.pos; let n = 0; if (on) for (const e of enemies) if (e.alive && (e.pos.x - P.x) ** 2 + (e.pos.z - P.z) ** 2 < 49) n++; ringOn = n ? 1 : 0; }
+    const F = SEEF.value; F.set(player.pos.x, player.pos.z, 4.6, F.w + (ringOn * on - F.w) * 0.07); if (F.w < 0.01) F.w = 0; SEEM.value.copy(camera.matrixWorld); }
+  const L = Math.max(4, -_seeV.z); LENSU.value.set(L * 0.36, L * 0.56); }
 let CULL_IM = null; const _nbs = new THREE.Sphere(); const _cfr = new THREE.Frustum(), _cray = V3(), _cfw = V3(), cullCam = new THREE.PerspectiveCamera();
 function cullScatter() {
   if (!CULL_IM) { CULL_IM = []; scene.traverse(o => { if (o.isInstancedMesh && o.parent === scene && o.boundingSphere && o !== slbMesh && !o.userData.nocull) CULL_IM.push(o); });
@@ -5293,8 +5304,8 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
   // instanced or plain one, three.js rebuilt that material's program parameters and key (about 19 times a frame, 2.6 ms of CPU). One normal
   // material per mesh type keeps each program settled; the meshes get their own materials back after the pass. Same normals, same culling.
   const nm = ao.normalMaterial, NV = new Map(), swp = [], NVON = !Q.has('aoold');   // ?aoold: the shared material, for comparison
-  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, k = (o.userData.see ? 'h' : '') + (o.userData.lens ? 'l' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
-    let v = NV.get(k); if (!v) { v = nm.clone(); if (o.userData.see) seePatch(v); if (o.userData.lens) lensPatch(v); NV.set(k, v); } return v; };
+  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, sa = RING && o.userData.see && o.userData.seeAt, k = (o.userData.see ? 'h' + (sa || '') : '') + (o.userData.lens ? 'l' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
+    let v = NV.get(k); if (!v) { v = nm.clone(); if (o.userData.see) seePatch(v, sa); if (o.userData.lens) lensPatch(v); NV.set(k, v); } return v; };
   const rv0 = ao._restoreVisibility; ao._restoreVisibility = function () { for (let i = 0; i < swp.length; i += 2) swp[i].material = swp[i + 1]; swp.length = 0; rv0.call(this); };
   const ro0 = ao._renderOverride; ao._renderOverride = function (r, mat, rt, cc, ca) { if (mat !== nm || !NVON) return ro0.apply(this, arguments);
     const c0 = r.getClearColor(this._originalClearColor), a0 = r.getClearAlpha(), ac = r.autoClear; r.setRenderTarget(rt); r.autoClear = false;
