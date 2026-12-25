@@ -65,7 +65,7 @@ const FLIT = HEAD + `flat in vec3 lit; layout(location=0) out vec4 o; void main(
 const VMESH = HEAD + SKIN + SHEET + `
 uniform mat4 VP; uniform float shells, shell0, nap; out vec3 P, N, R, RN; out vec4 col; out float ao, key, st, k, fz, rk; flat out int mt;
 void main(){
-  fz = aR.w; if(shells > 0. && fz < .02){ gl_Position = vec4(2., 2., 2., 1.); return; }
+  fz = max(aR.w, 0.);
   mat4 S = skin(); vec3 p = cut(), n0 = face(aP.xyz * 4., aN); P = (S * vec4(p, 1.)).xyz; N = normalize(mat3(S) * n0); R = aR.xyz * 4.; RN = aN; st = aP.w * 8.; mt = int(aM + .5);
   vec3 q = lamps(gl_VertexID); key = q.x; ao = q.y; rk = q.z; col = vec4(aC.rgb * aC.rgb, 1.); k = shells > 0. ? (float(gl_InstanceID) + 1.) / shells : 0.;
   if(shells > 0.) P += (N * k + vec3(0., -.18, 0.) * k * k) * nap * fz;
