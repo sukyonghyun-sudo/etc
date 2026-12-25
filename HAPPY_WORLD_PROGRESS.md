@@ -33,10 +33,13 @@
 - **만져 보고 싶은 인형 (2026-12-25)**: 단체 사진과 나란히 놓고 다시 맞췄다
   - 플리스 무늬를 새로 만들고(`tools/pile.py` → `3d/nap.webp`), 빛이 천에 스며들게 했다(`engine.js`의 `sheen`, `dyed`, `in_`, `lit_`). 되비침은 천 색에 비례한다. 흰색으로 더하면 얼굴이 뿌옇게 된다
   - 얼굴의 낱올 솜털과 가발 둘레 잔머리는 켤 때 만든다(`game.js`의 `lint`). 가까울 때만 그린다(`engine.js`의 `yarns`). 가닥은 인형당 8192줄을 넘으면 안 된다
-  - 새 손: 엄지와 세 손가락의 통통한 장갑 손(`tools/hands.py`). 루시 머리는 촘촘한 곱슬(`tools/wig.py`). json의 `wool`은 머리가 빛을 머금는 정도
+  - **손 (사용자가 짚음: "너무 거대해지고 징그러워진거같네")**: 아침에 1.6배 키웠던 긴 손을 버리고 얼굴 너비의 4분의 1만 한 짧고 둥근 장갑 손으로 다시 빚었다(`tools/hands.py`의 `glove`, `SIZE`). 배에 얹으면 손등이 앞, 흔들면 손바닥이 앞을 본다(`puppets.js`의 `BACK`, `wrist`). 난간에서는 손가락이 카메라가 아니라 옆으로 눕는다. 조종쇠는 손 아래쪽에 묶는다. 루시 머리는 촘촘한 곱슬(`tools/wig.py`). json의 `wool`은 머리가 빛을 머금는 정도
   - **머리카락 (사용자가 따로 짚음)**: 단체 사진에서 실의 굵기, 색, 거칠기를 재서 여섯을 다시 심었다. 가닥 사이 밝기 차이는 ±10% 안쪽(전에는 ±24%라 끈처럼 보였다). 가닥을 다 그린 뒤 둘레에 솜털 층을 한 번 더 얹는다(`engine.js`의 `PUFF`, 무늬는 `3d/strand_fuzz.webp`). 벤은 셔닐사(`strand.py`의 `cap`), 샘은 홑실, 에이미는 두 가지 실, 루시는 둥근 타래(타래마다 넓은 가닥 2~5개, 고리 안쪽은 그늘)
   - **머리카락과 눈썹의 경계 (사용자가 짚음)**: 눈썹은 속심을 줄이고 짧은 털과 잔섬유로 덮는다(`wig.py`의 `brow_`, `SLIM`, `BROW`). 머리카락은 제 굵기만큼 이마 천에서 띄우고, 끝자락에서 한 올짜리 잔머리가 이마로 나온다. 두피 물감은 머리선보다 안쪽에서 흐려진다(`seam`). 그늘진 곳의 가는 가로줄은 `FNOOK`이 점과 점 사이를 읽던 반올림 탓이라 반 점 옮겨 없앴다
   - 재킷 안에 입은 옷은 옆구리를 안으로 당겼다(`tools/tuck.py`). 안 그러면 팔을 앞으로 뻗을 때 겨드랑이로 나온다
+  - **루시 머리**: 곱슬을 낱개로 떨어진 양털 고리로 다시 심고(`tools/curls.py`, `wig.py`가 부른다), 가까이서는 고리를 더 잘게 그려 끝이 잘려 보이지 않게 했다(`engine.js`의 `fine`, `VHAIR`의 `O`). 머리꽃은 펠트로 오린 꽃(`curls.py`의 `blossom`)
+  - **색 필름**: 밝은 볼이 살구색으로 바래던 것은 필름(AgX) 탓이었다. 밝기는 그대로 두고 색만 방송 카메라처럼 남긴다(`tools/film.py`, 원본은 `tools/agx.webp`). 여섯 얼굴의 색 오차가 .033에서 .014로 줄었고, 살결·코·머리·옷 물감도 이 필름에 맞췄다(`tools/vat.py`의 `FILM`)
+  - **입 안**: 혀에 가는 주름 한 줄, 먼지 낀 분홍(`tools/gape.py`). **얼굴 테두리**: 가까이서 머리 둘레에 번지던 띠는 털 층의 거리를 렌즈가 몰라서였다(`engine.js`의 `DPILE`)
 - **폭설 속의 집 (2026-12-25)**: 〈사슴이었을 거야〉의 새 무대 여섯(집 바깥, 현관, 2층 복도, 지하실, 다락방, 식당)과 장치 서른여 가지, 인형극다운 이동. 메뉴 '폭설 속의 집'. 자세한 내용과 만드는 순서는 `HAPPY_WORLD_ONLY_A_DEER.md`의 '지은 무대'
   - 밤 조명은 여섯 묶음을 따로 구워 게임에서 묶음마다 색과 세기를 바꾼다(`engine.js`의 `mood`, `deer.js`의 `lit`). 그림은 방마다 `light`, `sun`, `more` 세 장이고 `set.json`의 `night`에 등 위치가 있다
   - 손전등(`mood.beam`), 흔들리는 랜턴 그림자(`mood.moved`), 눈(`stage.snow`), 불빛 번짐(`stage.flares`)
@@ -124,7 +127,7 @@
    스튜디오와 촬영 장비는 `tools/studio.py game/3d/studio.json`, 인형 높이는 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
    새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`. 빛을 구운 뒤 마지막에 `tools/mend.py game/3d`(골목, 부엌, 빨래방, 거실, 앞판 틈 모두)
 5. 목소리: 여덟 명의 기준 목소리는 `voice/ref/*.flac`(읽은 글은 `said.json`)이고 바꾸지 않는다. `tools/voices.py VoiceDesign폴더 녹음폴더 take 1 [이름…]`은 기준 목소리를 먼저 들려주고 줄마다 감정을 지시해 녹음한다(없는 것만). `tools/voices.py Base폴더 녹음폴더 same`은 기준 목소리와 같은 사람인지 재고, `tools/voices.py - 녹음폴더 pick 받아쓰기모델`은 글자·목소리·속도로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만든 뒤 다시 할 줄을 알려 준다. 그다음 `tools/reel.py e1`, `tools/reel.py talk`
-6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `tools/hands.py game/3d`(새 손) → `tools/tuck.py game/3d` → `tools/knit.py`(뜨개옷; 조쉬는 건너뜀) → `tools/seam.py`(박음질 자리) → `tools/gape.py`(입) → `tools/brows.py`(눈썹, 눈꺼풀, 코) → `tools/wig.py` 한 번 더(머리카락만) → `tools/small.py`(실밥, 단추처럼 작은 조각의 그늘을 둘레 천에 맞춤; 여러 번 돌려도 된다) → `tools/hem.py`(샘 티셔츠 길이) → `tools/vat.py game/3d`(옷 색, 줄무늬, 겨드랑이) → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
+6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `tools/hands.py game/3d`(새 손) → `tools/tuck.py game/3d` → `tools/knit.py`(뜨개옷; 조쉬는 건너뜀) → `tools/seam.py`(박음질 자리) → `tools/gape.py`(입) → `tools/brows.py`(눈썹, 눈꺼풀, 코) → `tools/wig.py` 한 번 더(머리카락만) → `tools/small.py`(실밥, 단추처럼 작은 조각의 그늘을 둘레 천에 맞춤; 여러 번 돌려도 된다) → `tools/hem.py`(샘 티셔츠 길이) → `tools/vat.py game/3d`(옷 색, 줄무늬, 겨드랑이, 필름에 맞춘 물감) → `tools/film.py game/3d`(색 필름) → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
 
 ## 실행
 

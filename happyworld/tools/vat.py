@@ -14,6 +14,19 @@ DYE = dict(
     yeong=dict(blouse=(.96, .90, .80), floral=(.86, .68, .62), piping=(.90, .84, .76)),
     nugu=dict(denim=(.88, .88, .90), tee=(.86, .80, .72), ribs=(.86, .80, .72), seam=dict(denim=(.72, .82, 1.1)), thread=(.72, .82, 1.1)),
     chuk=dict(cardi=(.72, .64, .58), ribs=(.72, .64, .58), tweed=(.50, .45, .38)))
+SKIN = dict(yeong=(.89, .79, .77))   # and what they are made of themselves: Lucy came out paler than she is
+# and once more for the film the camera has now (tools/film.py), every dye by itself, at every step of brightness; hair is in tools/wig.py ROOT and TIP
+FILM = dict(
+    band=dict(skin=(.87, .95, .79), nose=(.97, 1.0, .90), sweater=[(.93, .97, 1.26), (1.12, .97, .98)], ribs=(.93, .97, 1.26)),
+    nubi=dict(skin=(1.02, .98, 1.35), nose=(.93, 1.05, .70), denim=(.92, 1.04, 1.01), trousers=(.92, 1.04, 1.01)),
+    bang=dict(skin=(1.0, .94, .85), cord=(1.0, .95, .74), polo=(.92, .76, .82)),
+    yeong=dict(skin=(.99, 1.03, 1.02)),
+    nugu=dict(skin=(.92, 1.0, 1.02), nose=(1.14, .98, 1.22), denim=(.92, 1.05, 1.03)),
+    chuk=dict(cardi=(1.0, .82, .85), ribs=(1.0, .82, .85)))
+NOSE = dict(band=(140, 109, 160), nubi=(165, 70, 28), nugu=(110, 147, 81))
+def same(c, ref, far=.24):
+    """dots dyed in the same vat, however light or dark"""
+    h = lambda q: np.log((q + .01) / (q @ np.array([.2126, .7152, .0722]) + .01)[..., None]); return np.abs(h(c) - h(np.asarray(ref, float))).max(1) < far
 def basis(p, o): x, y, z = p.T; return np.stack([x ** i * y ** j * z ** k for i in range(o + 1) for j in range(o + 1 - i) for k in range(o + 1 - i - j)], 1)
 def straight(d, v, mi, keep):
     """Every piece was cut from the bolt with the stripes running across it. What wavers is our own rounding: lay a smooth curve through it."""
@@ -37,6 +50,21 @@ def bare(d, v, mi):
 if __name__ == '__main__':
     for n in WHO:
         f = f'{D}/{n}.json'; d = json.load(open(f))
+        if n in SKIN and not d.get('skin'):
+            d['skin'] = 1; v = np.frombuffer(un(d['v']), T).copy(); c = (v['c'] / 255.) ** 2; k = (v['m'] == 0) & (c[:, 0] > c[:, 1] * 1.8) & (c[:, 2] < c[:, 1] * 1.08); v['c'][k] = np.round(np.sqrt(np.clip(c[k] * SKIN[n], 0, 1)) * 255); d['palm'] = [round(a * b, 5) for a, b in zip(d['palm'], SKIN[n])]; d['v'] = tight(v.tobytes(), 'v', 32); json.dump(d, open(f, 'w'), separators=(',', ':')); print(n, 'skin', int(k.sum()), 'dots of', int((v['m'] == 0).sum()))
+        if d.get('vat') and n in FILM and not d.get('film'):
+            q = FILM[n]; d['film'] = 1; v = np.frombuffer(un(d['v']), T).copy(); c = (v['c'] / 255.) ** 2; m0 = v['m'] == 0; note = []; x = lambda q, k: [round(float(a) * b, 4) for a, b in zip(q, k)]
+            nose = m0 & same(c, (np.array(NOSE[n]) / 255.) ** 2) if n in NOSE else m0 & False; skin = m0 & same(c, d['palm']) & ~nose; note.append(f'skin {skin.sum()} nose {nose.sum()} of {m0.sum()}')
+            for k, g in ((skin, q.get('skin')), (nose, q.get('nose'))):
+                if g: v['c'][k] = np.round(np.sqrt(np.clip(c[k] * g, 0, 1)) * 255)
+            if q.get('skin'): d['palm'] = [round(a * b, 5) for a, b in zip(d['palm'], q['skin'])]
+            for m in d['mats']:
+                k = q.get(m['name'])
+                if k is None: continue
+                if m.get('bands'): m['bands'] = [[b[0]] + x(b[1:], k[i % 2]) for i, b in enumerate(m['bands'])]
+                else: a = 'tint' if 'tint' in m else 'base'; m[a] = x(m[a], k)
+                note.append(m['name'])
+            d['v'] = tight(v.tobytes(), 'v', 32); json.dump(d, open(f, 'w'), separators=(',', ':')); print(n, 'for the film:', *note)
         if d.get('vat'): print(n, 'as it was'); continue
         v = np.frombuffer(un(d['v']), T).copy(); d['vat'] = 1; c = DYE.get(n, {}); note = []
         for i, m in enumerate(d['mats']):
