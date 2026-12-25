@@ -1306,3 +1306,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 02:59 적이 맞고 넘어지고 죽는 움직임(K80)
 - 보고서 44절.
+
+### 12-26 03:57 보스 움직임(K81), 대검 속도와 타격감(K82)
+- 보고서 45절.
