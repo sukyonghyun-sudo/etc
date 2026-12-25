@@ -235,7 +235,7 @@
   .ts{position:relative;padding:16px 70px 14px;white-space:nowrap;background:linear-gradient(90deg,transparent,rgba(0,0,0,.62) 22%,rgba(0,0,0,.62) 78%,transparent);animation:tsin .45s ease-out;transition:opacity .6s}
   .ts::before,.ts::after{content:'';position:absolute;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--bz2) 20%,var(--bz2) 80%,transparent)}
   .ts::before{top:0}.ts::after{bottom:0}
-  .ts.out{opacity:0}
+  .ts.out{opacity:0}.ts.cp.sl{animation:tsl .35s ease-out}@keyframes tsl{from{opacity:0}}
   @keyframes tsin{from{opacity:0;transform:translateY(8px)}}
   .ts .rays{display:none}
   body.cine #toast{opacity:0}#toast.cp{top:14%}.ts.cp{display:flex;align-items:baseline;justify-content:center;gap:.9em;padding:4px 64px 6px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.5) 25%,rgba(0,0,0,.5) 75%,transparent)}.ts.cp h3{font-size:20px;text-indent:0}.ts.cp p{margin:0;font-size:15px}.ts.cp .rw{display:none}
@@ -1449,12 +1449,12 @@ const SIL = Q.has('silold') ? null : { k: 0, c: 0, t: -9, L: new Map(), m: new T
     #include <skinning_vertex>
     vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalMatrix * objectNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: 'uniform float k, c; varying vec3 vN, vV; void main(){ float r = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.6, 0.5, 0.4) * (0.012 + 0.24 * r * r) * k + vec3(0.5, 0.57, 0.66) * (0.004 + 0.07 * r * r * r) * c, 1.0); }' }) };
-const _slV = V3(), _slD = V3();
+const _slV = V3(), _slD = V3(), RIMK = Q.has('rimold') ? 1 : 1.7;   // 12-25 (K72): at the size of a phone or a glance the edge was too faint
 if (SIL) { SIL.L2 = new Map(); SIL.m2 = SIL.m.clone(); SIL.m2.depthFunc = THREE.LessEqualDepth; SIL.m2.polygonOffset = true; SIL.m2.polygonOffsetFactor = SIL.m2.polygonOffsetUnits = -1; SIL.m2.fragmentShader = 'uniform float c; varying vec3 vN, vV; void main(){ vec3 V = normalize(vV), N = normalize(vN); float r = 1.0 - max(dot(N, V), 0.0); gl_FragColor = vec4(vec3(0.46, 0.55, 0.68) * smoothstep(0.45, 1.0, r) * (0.35 + 0.65 * smoothstep(-0.2, 0.7, N.y)) * 0.56 * c, 1.0); }'; }   // the edge of what is seen of him, in a press
 function silTick(dt) { if (!SIL || !player.rig) return; let on = 0, nb = 0; const h = _slD.copy(player.pos); h.y += 1.1; h.sub(camera.position); const L = h.length(); h.multiplyScalar(1 / L);
   if (started && player.alive !== false && player.st !== 'dead') for (const e of enemies) { if (e.st === 'spawn' || !e.root.visible) continue; _slV.copy(e.pos); _slV.y += (e.hgt || 2) * 0.55; _slV.sub(camera.position); const al = _slV.dot(h); if (al < L - 3.6 || al > L - 0.25) continue; if (_slV.addScaledVector(h, -al).length() < e.rad + 0.75) { on = 1; if (!CROWD || ++nb > 3) break; } }
   if (CROWD) { let nr = 0; if (started && player.st !== 'dead') for (const e of enemies) if (e.alive && !e.under && e.st !== 'hang' && Math.abs(e.pos.x - player.pos.x) < 3.6 && Math.abs(e.pos.z - player.pos.z) < 3.6) nr++; const w = Math.max(clamp((nb - 1) / 2, 0, 1), clamp((nr - 4) / 5, 0, 1)); SIL.c += (w - SIL.c) * (1 - Math.exp(-dt * 3)); if (SIL.c > 0.03) on = 1;
-    SIL.m.uniforms.c.value = SIL.m2.uniforms.c.value = SIL.c; }   // in a press the edge of him catches a cold light, hidden or not
+    SIL.m.uniforms.c.value = SIL.m2.uniforms.c.value = SIL.c * RIMK; }   // in a press the edge of him catches a cold light, hidden or not
   SIL.k = clamp(SIL.k + (on ? dt * 6 : -dt * 4), 0, 1); const vis = SIL.k > 0.01; SIL.m.uniforms.k.value = SIL.k; if (!vis) { for (const M of [SIL.L, SIL.L2]) for (const [, c] of M) c.visible = false; return; }
   // the outlines hang in the scene, not in him (code that walks his meshes - the weapon's glow, the armour - must not meet them); each takes its mesh's place as it is drawn
   if (now - SIL.t > 0.5) { SIL.t = now; const A = new Set(); player.root.traverse(o => { if (o.isMesh && !(Array.isArray(o.material) ? o.material[0] : o.material).transparent) A.add(o); });
@@ -1761,6 +1761,13 @@ function seePatch(m) { if (m.userData.see) return m; const b0 = m.onBeforeCompil
     sh.fragmentShader = 'uniform vec4 seeU; varying vec3 vSee;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
  if (seeU.w > 0.0 && vSee.z > seeU.z + 0.15) { vec2 q = (vSee.xy * (seeU.z / vSee.z) - seeU.xy) * vec2(1.0, 0.85); float th = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (th < seeU.w * (1.0 - smoothstep(0.85, 1.45, length(q)))) discard; }`); };
   m.customProgramCacheKey = () => 'see' + k0; return m; }
+// What comes down past the lens (the hanged thing and its rope) is gone near it and comes in over a stretch of the way to the hero (12-25, K71: a hand and a rope as large as the screen when a wave began; ?lensold = without). Its shadow stays on the ground.
+const LENS = !Q.has('lensold'), LENSU = { value: new THREE.Vector2(3.2, 5.4) };
+function lensPatch(m) { const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.onBeforeCompile = function (sh, r) { b0.call(this, sh, r); sh.uniforms.lensU = LENSU;
+    sh.vertexShader = 'varying float vLens;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLens = -mvPosition.z;');
+    sh.fragmentShader = 'uniform vec2 lensU; varying float vLens;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+ if (vLens < lensU.y && smoothstep(lensU.x, lensU.y, vLens) <= fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453)) discard;`); };
+  m.customProgramCacheKey = () => 'lens' + k0; return m; }
 // Never the hero, a foe or anything they wear or hold: helmets, pauldrons, gauntlets and weapons are plain meshes too, and what stood 15 cm nearer to the lens than his middle was eaten (12-25, K50: he walked about without a head; ?seehero = as it was).
 function seeProps() { if (!SEE) return; const bb = new THREE.Box3(), M = new THREE.Matrix4(), body = new Set(), own = new Map(); scene.updateMatrixWorld(true);
   const wears = top => { if (Q.has('seehero')) return false; if (top === player.root) return true; let s = false; top.traverse(o => { if (o.isSkinnedMesh) s = true; }); return s; }, worn = new Set(scene.children.filter(wears));
@@ -1768,7 +1775,7 @@ function seeProps() { if (!SEE) return; const bb = new THREE.Box3(), M = new THR
   for (const top of scene.children) if (!worn.has(top)) top.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o === ground) return; const ms = [o.material].flat(); if (ms.some(m => !m || !(m.isMeshStandardMaterial) || (m.userData.fade && NEARFIX) || (m.transparent && !m.depthWrite))) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
     let h = 0, w = 0; for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) { bb.copy(g.boundingBox); if (o.isInstancedMesh) { o.getMatrixAt(i, M); bb.applyMatrix4(M); } bb.applyMatrix4(o.matrixWorld); h = Math.max(h, bb.max.y); w = Math.max(w, bb.max.x - bb.min.x); }
     if (h < 1.3 || w > 25) return; const f = m => { if (!body.has(m)) return seePatch(m); if (!own.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; own.set(m, seePatch(c)); } return own.get(m); }; o.material = Array.isArray(o.material) ? ms.map(f) : f(ms[0]); o.userData.see = 1; }); }
-function seeTick() { const on = SEE && started && !GAL.on && !document.body.classList.contains('cine') ? 1 : 0; _seeV.copy(player.pos); _seeV.y += 1; _seeV.applyMatrix4(camera.matrixWorldInverse); SEEU.value.set(_seeV.x, _seeV.y, _seeV.z, SEEU.value.w + (on - SEEU.value.w) * 0.15); if (SEEU.value.w < 0.01) SEEU.value.w = 0; }
+function seeTick() { const on = SEE && started && !GAL.on && !document.body.classList.contains('cine') ? 1 : 0; _seeV.copy(player.pos); _seeV.y += 1; _seeV.applyMatrix4(camera.matrixWorldInverse); SEEU.value.set(_seeV.x, _seeV.y, _seeV.z, SEEU.value.w + (on - SEEU.value.w) * 0.15); if (SEEU.value.w < 0.01) SEEU.value.w = 0; const L = Math.max(4, -_seeV.z); LENSU.value.set(L * 0.36, L * 0.56); }
 let CULL_IM = null; const _nbs = new THREE.Sphere(); const _cfr = new THREE.Frustum(), _cray = V3(), _cfw = V3(), cullCam = new THREE.PerspectiveCamera();
 function cullScatter() {
   if (!CULL_IM) { CULL_IM = []; scene.traverse(o => { if (o.isInstancedMesh && o.parent === scene && o.boundingSphere && o !== slbMesh && !o.userData.nocull) CULL_IM.push(o); });
@@ -2153,7 +2160,7 @@ class Actor {
   constructor(name, x, z, scale = 1) { const T = TPL[name]; this.tp = T; this.root = new THREE.Group(); this.root.position.set(x, 0, z);
     if (name === 'digger') cutJoins(T.g.scene, /RightHand$/, /(Leg|Foot|Toe)/);
     this.model = SkeletonUtils.clone(T.g.scene); this.model.scale.multiplyScalar(T.k * scale); this.model.position.y = T.y * scale; this.lift = new THREE.Group(); this.lift.add(this.model); this.root.add(this.lift);
-    this.mats = []; this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); return c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; } });
+    this.mats = []; this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); return LENS && name === 'hanged' ? lensPatch(c) : c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; if (LENS && name === 'hanged') m.userData.lens = 1; } });
     scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); this.nm = name; this.fix = undefined; this.walkW = 0; this.thrK = 0; this.thrE = 0; this.stride = 0; this.my = T.y * scale; this.myD = 0; }
   clip(n) { const A = this.tp.g.animations, i = A.findIndex(a => a.name.includes(n)); if (i < 0) return undefined; if (SEAM && this !== player && this.T && n === this.T.walk && !SEAMED.has(A[i])) A[i] = seamClip(A[i], LOOP_END[this.nm]); return A[i]; }
   play(n, loop = true, fade = 0.12, speed = 1, ease = false) { if (this.curName === n && loop) { this.cur.timeScale = speed; return; } const c = this.clip(n); if (!c) return; const a = this.mx.clipAction(c), Xo = this._xf, E = (ease || !!Xo) && !EPOP_OLD, back = loop && E && Xo && Xo.outs.some(x => x[0] === a);
@@ -4127,7 +4134,7 @@ const HANG_Y = 2.1, ROPE_TOP = 14, ropeGeo = new THREE.CylinderGeometry(0.04, 0.
 let hangSeen = false;
 const hangNeck = e => { if (e.neckB === undefined) { e.neckB = null; e.model.traverse(o => { if (!e.neckB && o.isBone && /^neck/i.test(o.name)) e.neckB = o; }); if (!e.neckB) e.model.traverse(o => { if (!e.neckB && o.isBone && /^head$/i.test(o.name)) e.neckB = o; }); }
   e.root.updateMatrixWorld(true); return e.neckB ? V3().setFromMatrixPosition(e.neckB.matrixWorld) : e.pos.clone().setY(e.lift.position.y + 1.7); };
-function hangRope(e, shake = 0, bot = null) { if (!e.rope) { e.rope = new THREE.Mesh(ropeGeo, ropeMat); e.rope.castShadow = true; scene.add(e.rope); }
+function hangRope(e, shake = 0, bot = null) { if (!e.rope) { e.rope = new THREE.Mesh(ropeGeo, ropeMat); if (LENS) { e.rope.userData.lens = 1; if (!ropeMat.lens) { ropeMat.lens = 1; lensPatch(ropeMat); } } e.rope.castShadow = true; scene.add(e.rope); }
   const n = hangNeck(e); if (bot !== null) n.y = bot; e.rope.visible = true; e.rope.position.copy(n); e.rope.scale.set(1, Math.max(0.01, ROPE_TOP - n.y), 1); e.rope.rotation.set(shake * Math.sin(now * 40) * 0.025, 0, shake * Math.cos(now * 37) * 0.025); }
 const hangRopeOff = e => { if (e.rope) e.rope.visible = false; };
 // 12-24 (K38): two of them drifting to the same spot hung inside each other and dropped as one. They keep 1.4 m apart, and one waits while another beside it is coming down
@@ -5273,8 +5280,8 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
   // instanced or plain one, three.js rebuilt that material's program parameters and key (about 19 times a frame, 2.6 ms of CPU). One normal
   // material per mesh type keeps each program settled; the meshes get their own materials back after the pass. Same normals, same culling.
   const nm = ao.normalMaterial, NV = new Map(), swp = [], NVON = !Q.has('aoold');   // ?aoold: the shared material, for comparison
-  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, k = (o.userData.see ? 'h' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
-    let v = NV.get(k); if (!v) { v = nm.clone(); if (o.userData.see) seePatch(v); NV.set(k, v); } return v; };
+  const nvar = o => { const g = o.geometry, mp = g.morphAttributes.position, k = (o.userData.see ? 'h' : '') + (o.userData.lens ? 'l' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') + (o.morphTexture ? 'm' : '') : '') + (o.isBatchedMesh ? 'b' + (o._colorsTexture ? 'c' : '') : '') + (mp ? 'm' + mp.length + (g.morphAttributes.normal ? 'n' : '') : '');
+    let v = NV.get(k); if (!v) { v = nm.clone(); if (o.userData.see) seePatch(v); if (o.userData.lens) lensPatch(v); NV.set(k, v); } return v; };
   const rv0 = ao._restoreVisibility; ao._restoreVisibility = function () { for (let i = 0; i < swp.length; i += 2) swp[i].material = swp[i + 1]; swp.length = 0; rv0.call(this); };
   const ro0 = ao._renderOverride; ao._renderOverride = function (r, mat, rt, cc, ca) { if (mat !== nm || !NVON) return ro0.apply(this, arguments);
     const c0 = r.getClearColor(this._originalClearColor), a0 = r.getClearAlpha(), ac = r.autoClear; r.setRenderTarget(rt); r.autoClear = false;
@@ -6458,6 +6465,7 @@ function vowMark() { const v = PS.vow; if (!VOWON || !v || !v.id) return; const 
 // ================================================================ HUD
 const UI2 = !Q.has('uiold'); document.body.classList.toggle('ui2', UI2); let BIG = 1;   // 12-24 UI pass (ui.css, last block); ?uiold = as before. BIG: how much windows, menus and labels grow with the screen (1080p: 1.16)
 const ordinal = n => (['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'][n - 1] || n) + ' 번째';
+const NOTALK = !Q.has('talkold');   // 12-25 (K73): no 'talk to the Stone King' over a fight (the gamepad already kept to this: no foe within 7 m)
 const NPC_POS = V3(-12.5, 0, -3), NPC_STAND = V3(-11, 0, -3); let NPCCAM = V3(-9.8, 2.7, -3), NPCLOOK = V3(-12.5, 2.35, -3);
 // the Stone King's rune circle + spirit light (permanent, added before shader warm-up)
 const runeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 8;
@@ -6491,7 +6499,8 @@ const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (toastBusy) return; if (IS_TOUCH) { toastBusy = true; setTimeout(nextToast, 30); } else nextToast(); }   // (the talk that finishes a quest opens its window just after this call)
 const toastWait = () => document.body.classList.contains('cine') || IS_TOUCH && !Q.has('toastold') && (openP.has('dlg') || openP.has('shop'));   // 12-25: on a phone it lay over what the Stone King says and over his wares
 function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
-  const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const cp = !(IS_TOUCH && Q.has('toastold')) && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);   // in a fight: one slim line under the boss's bar, off the enemies
+  const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const slim = () => !(IS_TOUCH && Q.has('toastold')) && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15), cp = slim(); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);
+  if (!cp && !Q.has('slimold')) { const iv = setInterval(() => { if (!d.isConnected || d.classList.contains('out')) { clearInterval(iv); return; } if (slim()) { clearInterval(iv); d.classList.add('cp', 'sl'); H.toast.classList.add('cp'); } }, 200); }   // K74: a wave that comes while the big card is up makes it slim too   // in a fight: one slim line under the boss's bar, off the enemies
   H.toast.innerHTML = ''; H.toast.appendChild(d);
   setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
@@ -6595,7 +6604,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
   // minimap removed at the user's request (the M map panel stays)
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? '파수가 시작된다' : wave === 0 ? '파수가 시작된다' : (alive + waveLeft > 0 ? `웨이브 ${wave} · 남은 적 ${alive + waveLeft}` : '종이 숨을 고른다…');
   { const bb = boss || mid || H.bb; if (bb) { H.bb = bb; const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
-  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
+  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6 && !(NOTALK && (Pl.st === 'atk' || Pl.st === 'hurt' || enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7))); H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt); markTick();
   vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${Math.max(vignHit * .6, low).toFixed(2)})`;
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }

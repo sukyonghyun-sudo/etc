@@ -1291,3 +1291,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 18:38 몰려든 적끼리 겹치지 않음(K70)
 - 보고서 39절.
+
+### 12-25 20:00 싸움 화면을 가리는 것들 정리(K71~K74)
+- 보고서 40절.

@@ -223,7 +223,7 @@
   .ts{position:relative;padding:16px 70px 14px;white-space:nowrap;background:linear-gradient(90deg,transparent,rgba(0,0,0,.62) 22%,rgba(0,0,0,.62) 78%,transparent);animation:tsin .45s ease-out;transition:opacity .6s}
   .ts::before,.ts::after{content:'';position:absolute;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--bz2) 20%,var(--bz2) 80%,transparent)}
   .ts::before{top:0}.ts::after{bottom:0}
-  .ts.out{opacity:0}
+  .ts.out{opacity:0}.ts.cp.sl{animation:tsl .35s ease-out}@keyframes tsl{from{opacity:0}}
   @keyframes tsin{from{opacity:0;transform:translateY(8px)}}
   .ts .rays{display:none}
   body.cine #toast{opacity:0}#toast.cp{top:14%}.ts.cp{display:flex;align-items:baseline;justify-content:center;gap:.9em;padding:4px 64px 6px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.5) 25%,rgba(0,0,0,.5) 75%,transparent)}.ts.cp h3{font-size:20px;text-indent:0}.ts.cp p{margin:0;font-size:15px}.ts.cp .rw{display:none}

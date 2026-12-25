@@ -1,6 +1,7 @@
 // ================================================================ HUD
 const UI2 = !Q.has('uiold'); document.body.classList.toggle('ui2', UI2); let BIG = 1;   // 12-24 UI pass (ui.css, last block); ?uiold = as before. BIG: how much windows, menus and labels grow with the screen (1080p: 1.16)
 const ordinal = n => (['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'][n - 1] || n) + ' 번째';
+const NOTALK = !Q.has('talkold');   // 12-25 (K73): no 'talk to the Stone King' over a fight (the gamepad already kept to this: no foe within 7 m)
 const NPC_POS = V3(-12.5, 0, -3), NPC_STAND = V3(-11, 0, -3); let NPCCAM = V3(-9.8, 2.7, -3), NPCLOOK = V3(-12.5, 2.35, -3);
 // the Stone King's rune circle + spirit light (permanent, added before shader warm-up)
 const runeTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = '#fff'; x.shadowColor = '#fff'; x.shadowBlur = 8;
@@ -34,7 +35,8 @@ const toastQ = []; let toastBusy = false;
 function toast(h, p, rw) { toastQ.push([h, p, rw]); if (toastBusy) return; if (IS_TOUCH) { toastBusy = true; setTimeout(nextToast, 30); } else nextToast(); }   // (the talk that finishes a quest opens its window just after this call)
 const toastWait = () => document.body.classList.contains('cine') || IS_TOUCH && !Q.has('toastold') && (openP.has('dlg') || openP.has('shop'));   // 12-25: on a phone it lay over what the Stone King says and over his wares
 function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
-  const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const cp = !(IS_TOUCH && Q.has('toastold')) && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);   // in a fight: one slim line under the boss's bar, off the enemies
+  const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const slim = () => !(IS_TOUCH && Q.has('toastold')) && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15), cp = slim(); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);
+  if (!cp && !Q.has('slimold')) { const iv = setInterval(() => { if (!d.isConnected || d.classList.contains('out')) { clearInterval(iv); return; } if (slim()) { clearInterval(iv); d.classList.add('cp', 'sl'); H.toast.classList.add('cp'); } }, 200); }   // K74: a wave that comes while the big card is up makes it slim too   // in a fight: one slim line under the boss's bar, off the enemies
   H.toast.innerHTML = ''; H.toast.appendChild(d);
   setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
@@ -138,7 +140,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
   // minimap removed at the user's request (the M map panel stays)
   const alive = enemies.filter(e => e.alive).length; H.zw.textContent = !started ? '파수가 시작된다' : wave === 0 ? '파수가 시작된다' : (alive + waveLeft > 0 ? `웨이브 ${wave} · 남은 적 ${alive + waveLeft}` : '종이 숨을 고른다…');
   { const bb = boss || mid || H.bb; if (bb) { H.bb = bb; const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
-  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6; H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
+  const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6 && !(NOTALK && (Pl.st === 'atk' || Pl.st === 'hurt' || enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7))); H.prompt.classList.toggle('on', near); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt); markTick();
   vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${Math.max(vignHit * .6, low).toFixed(2)})`;
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
