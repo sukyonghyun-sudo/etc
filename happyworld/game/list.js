@@ -61,7 +61,7 @@ export const SIZE = {
   'ep1.json': [29139, 8056],
   'last.json': [18191, 5348],
   'lines.json': [4904, 2232],
-  'mouth.json': [64210, 22776],
+  'mouth.json': [65035, 23063],
   'open.json': [2536, 955],
   'sit1.json': [34976, 9334],
   'snd/crowd.json': [500, 251],
@@ -69,6 +69,6 @@ export const SIZE = {
   'snd/lb.json': [3729, 1419],
   'snd/op.json': [521, 259],
   'snd/s1.json': [6836, 2547],
-  'snd/talk.json': [1378, 580],
+  'snd/talk.json': [1528, 647],
   'stage.json': [49, 55]
 };
