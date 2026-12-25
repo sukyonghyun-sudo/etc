@@ -126,7 +126,7 @@ vec3 where(int i, mat4 B, vec3 r){ float u = float(i) / float(knots - 1); return
 vec3 across(vec3 t, vec3 w){ vec3 s = cross(t, w); float l = length(s); return l > .03 ? s / l : normalize(cross(vec3(.3, 1., .2), w)); }
 void main(){   // a strand is a flat strip turned to the camera, with a few real threads on it; see tools/strand.py. aK: bone, kind (lane + 8 if it is fur and not wool; 32 never swings; 64 a single loose fibre), how much of the lane it uses
   int end = knots - 1, i = min(gl_VertexID / 2 * hop, end), kind = int(aK.y + .5); float sd = float(gl_VertexID % 2) * 2. - 1., u = float(i) / float(end); mat4 B = grip(); vec3 r = knot(0).xyz, me = where(i, B, r), a = i > 0 ? where(max(i - hop, 0), B, r) : me, n = i < end ? where(min(i + hop, end), B, r) : me, W = normalize(eye - me);
-  T = normalize(n - a + 1e-5); S = across(T, W); float hw = aH.a * .064 * (kind < 64 ? (.18 + .82 * length(cross(T, W))) * min((kind >> 3 & 3) == 1 ? .35 + u * 4.5 : .25 + u * 5., 1.) : 1.), least = 1.3 * (VP * vec4(me, 1.)).w / (tall * length(vec3(VP[0][1], VP[1][1], VP[2][1]))), thin = min(1., hw / least); hw = max(hw, least) * (puff > 0. ? (kind < 64 ? puff : 0.) : 1.);   // a hair is never narrower than the screen can show; it gets fainter instead
+  T = normalize(n - a + 1e-5); S = across(T, W); float hw = aH.a * .064 * (kind < 64 ? (.18 + .82 * length(cross(T, W))) * min((kind >> 3 & 3) == 1 ? .35 + u * 4.5 : .25 + u * 5., 1.) * ((kind & 31) > 19 ? min(.12 + (1. - u) * 4.5, 1.) : 1.) : 1.), least = 1.3 * (VP * vec4(me, 1.)).w / (tall * length(vec3(VP[0][1], VP[1][1], VP[2][1]))), thin = min(1., hw / least); hw = max(hw, least) * (puff > 0. ? (kind < 64 ? puff : 0.) : 1.);   // a hair is never narrower than the screen can show; it gets fainter instead
   lm = lamps(gl_InstanceID * knots + i); if(puff > 0.) hw *= smoothstep(.07, .16, lm.y);
   P = me + W * hw * (kind < 64 ? .30 : .8) + S * sd * hw; int c = kind & 31; q = vec3(sd, kind > 63 ? -1. : 1. - (1. - u) * aK.z / 255., u); kd = vec4(float(c & 7) + .5, float(c >> 3), thin, gl_InstanceID % 3 == 0 ? -1. : 1.); C = aH.rgb * aH.rgb; gl_Position = VP * vec4(P, 1.);
 }`;
@@ -242,13 +242,13 @@ const FSPIN = HEAD + `uniform sampler2D tex; layout(location=0) out vec4 o; void
 const VPOST = `#version 300 es
 out vec2 uv; void main(){ uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(uv * 2. - 1., 0., 1.); }`;
 const FNOOK = HEAD + `
-in vec2 uv; layout(location=0) out vec4 o; uniform sampler2D dep; uniform vec2 px, nf, fov; uniform float focus;
+in vec2 uv; vec2 at; layout(location=0) out vec4 o; uniform sampler2D dep; uniform vec2 px, nf, fov; uniform float focus;
 float dist(vec2 u){ float z = textureLod(dep, u, 0.).r * 2. - 1.; return 2. * nf.x * nf.y / (nf.y + nf.x - z * (nf.y - nf.x)); }
 vec3 pos(vec2 u){ vec2 ts = vec2(textureSize(dep, 0)); u = (floor(u * ts) + .5) / ts; float d = dist(u); return vec3((u * 2. - 1.) * fov * d, -d); }
 void main(){ // where two things meet, no lamp gets in
-  vec3 p = pos(uv), a = pos(uv + vec2(px.x, 0.)) - p, b = p - pos(uv - vec2(px.x, 0.)), c = pos(uv + vec2(0., px.y)) - p, d = p - pos(uv - vec2(0., px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if(-p.z > 60.){ o = vec4(1.); return; }
+  at = uv + px * .5; vec3 p = pos(at), a = pos(at + vec2(px.x, 0.)) - p, b = p - pos(at - vec2(px.x, 0.)), c = pos(at + vec2(0., px.y)) - p, d = p - pos(at - vec2(0., px.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if(-p.z > 60.){ o = vec4(1.); return; }
   vec2 g = mod(floor(gl_FragCoord.xy), 4.); float t = (g.x * 4. + g.y) / 16. * 6.283 + fract(g.x * .5 + g.y * .25), j = fract((g.x * 7. + g.y * 5.) / 16. + .1), s = 0.; const float N = 14.; float R = .62;
-  for(float i = 0.; i < N; i++){ float f = (i + .3 + .6 * j) / N, r = R * f * f + .025, w = i * 2.39996 + t; vec2 q = uv + vec2(cos(w), sin(w)) * r / (fov * 2. * -p.z); vec3 v = pos(q) - p; float l = length(v); s += max(dot(n, v) / (l + 1e-4) - .12 - .012 / (l + .02), 0.) * smoothstep(R * 1.5, R * .5, l); }
+  for(float i = 0.; i < N; i++){ float f = (i + .3 + .6 * j) / N, r = R * f * f + .025, w = i * 2.39996 + t; vec2 q = at + vec2(cos(w), sin(w)) * r / (fov * 2. * -p.z); vec3 v = pos(q) - p; float l = length(v); s += max(dot(n, v) / (l + 1e-4) - .12 - .012 / (l + .02), 0.) * smoothstep(R * 1.5, R * .5, l); }
   o = vec4(clamp(1. - s / N * 2.3, 0., 1.), clamp(-p.z / 60., 0., 1.), 0., 1.); }`;
 const FDOF = HEAD + `
 in vec2 uv; layout(location=0) out vec4 o; uniform sampler2D tex, dep, nook; uniform vec2 px, nf, reach; uniform vec3 haze; uniform float focus, lens;
