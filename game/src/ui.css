@@ -703,3 +703,32 @@
 .bf.vow{box-shadow:0 0 0 1px #8a6a42}
 .opt small{word-break:keep-all}
 @media (max-width:640px){.led{gap:4px 6px}.led .qo{word-break:keep-all}#dtx{text-align:center;padding:0 18px;word-break:keep-all}}
+  /* === phone layout of 12-26 (user DM 03:09 "모바일 ui 합리적으로 재배치해 다른게임참고해서 바꿔"); ?muiold = as before =====
+     Measured before: the flask 34 mm from the thumb's rest, the dodge on the very edge of the glass, the boss's bar 100 px wide on a small phone, a stick that had to be found by touch.
+     Now two rings round the right thumb: the inner one holds the strike (92 px) and the dodge (62 px), the outer one, everywhere the same reach, the three skills and the flask. --tb: the size of the
+     buttons (screen height x the interface size setting). The stick comes to the thumb (ui_hud.js). Along the top: life left, the boss in the middle, four small buttons right. */
+  body.mui .slots{right:max(8px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:244px;height:230px;transform:scale(var(--tb,1));transform-origin:100% 100%}
+  body.mui .slots .sk,body.mui .slots .pslot{width:60px;height:60px}
+  body.mui .slots .sk.atk{width:92px;height:92px;right:18px;bottom:32px}
+  body.mui .slots .sk.dash{width:62px;height:62px;right:115px;bottom:8px}
+  body.mui .slots .sk.s1{right:135px;bottom:88px}
+  body.mui .slots .sk.s2{right:79px;bottom:137px}
+  body.mui .slots .sk.s3{right:11px;bottom:168px}
+  body.mui .slots .pslot{width:50px;height:50px;right:188px;bottom:31px}
+  body.mui #ab .sk.down,body.mui #ab .pslot.down{transform:scale(.93);filter:brightness(1.4)}
+  body.mui #stick{left:calc(max(12px,env(safe-area-inset-left)) + 24px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + 26px);opacity:.62;transition:opacity .25s,translate .18s;scale:var(--tb,1);transform-origin:0 100%}
+  body.mui #stick.on{opacity:1;transition:opacity .08s}
+  body.mui.title #stick,body.mui.cine #stick{opacity:0}
+  body.mui .vh,body.mui .xp{width:190px}body.mui .vbar.hp{width:190px}body.mui .vbar.mp{width:124px}
+  body.mui #mic{top:calc(max(12px,env(safe-area-inset-top)) + 3px);gap:13px}
+  body.mui #mic .mb{width:32px;height:32px}body.mui #mic .mb::before{content:'';position:absolute;inset:-7px}
+  body.mui #mic .mb.view{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.inv{order:3}body.mui #mic .mb.menu{order:4}
+  @media (orientation:landscape){
+    body.mui #boss{left:calc(max(14px,env(safe-area-inset-left)) + 268px * var(--ui) + 38px);right:calc(max(14px,env(safe-area-inset-right)) + 198px);max-width:340px}
+  }
+  @media (orientation:portrait){
+    body.mui .slots{height:300px}body.mui .slots .pslot{right:12px;bottom:243px}
+    body.mui #stick{left:calc(max(8px,env(safe-area-inset-left)) + 12px)}
+    body.mui #mic{gap:14px}body.mui #mic .mb.menu{order:0}body.mui #mic .mb.inv{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.view{order:3}
+    body.mui #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 312px * var(--tb,1))}
+  }

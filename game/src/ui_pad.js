@@ -73,7 +73,7 @@ function markTick() { if (!MARK) return; let n = 0; const show = started && play
 const HINT_KEY = 'ashenvale.hints.v1', HINT = { t: 0, key: '', done: null, cur: null, d0: 0, p: V3(), wait: 0, mv: 0 }, hintEl = mkEl('div', 'hudc'); hintEl.id = 'hint'; $('#hud').appendChild(hintEl); const HKB = { atk: '마우스 왼쪽', dodge: 'Space', s1: 'Q', s2: 'E', s3: 'R', pot: '1', inv: 'I', skill: 'K' };
 const hk = k => IS_TOUCH ? '' : `<span class="keycap">${PAD.on ? padKey(k) : HKB[k]}</span> `;
 const HINTS = [
-  { k: 'move', when: () => true, done: () => HINT.mv > 3, tx: () => IS_TOUCH ? '왼쪽 원을 밀어 움직입니다' : PAD.on ? '왼쪽 스틱으로 움직입니다' : '<span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> 움직이기' },
+  { k: 'move', when: () => true, done: () => HINT.mv > 3, tx: () => IS_TOUCH ? (Q.has('muiold') ? '왼쪽 원을 밀어 움직입니다' : '화면 왼쪽 아무 데나 누르고 밀면 움직입니다') : PAD.on ? '왼쪽 스틱으로 움직입니다' : '<span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> 움직이기' },
   { k: 'atk', when: () => HINT.foe < 9, done: () => player.st === 'atk' && player.combo >= 1, tx: () => IS_TOUCH ? '오른쪽 큰 단추를 눌러 벱니다. 이어 누르면 연속 공격' : hk('atk') + '베기. 이어 누르면 연속 공격' },
   { k: 'dodge', when: () => HINT.foe < 7, done: () => player.st === 'dodge', tx: () => IS_TOUCH ? '발 모양 단추로 굴러 피합니다' : hk('dodge') + '굴러서 피하기' },
   { k: 's', when: () => HINT.foe < 7 && player.mana >= skillCost('s1'), done: () => /^s[123]$/.test(player.st), tx: () => IS_TOUCH ? '둥근 스킬 단추로 여러 적을 한 번에 칩니다' : `${hk('s1')}${hk('s2')}${hk('s3')}스킬. 푸른 막대를 씁니다` },

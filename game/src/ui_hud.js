@@ -152,5 +152,19 @@ function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, i
   // 43 px under the attack button). The size is kept as chosen unless that happens; then it is cut just enough to leave a 12 px gap.
   if (!IS_TOUCH) { const v = $('#vit'), a = $('#ab'), m = $('#mic'); if (v && a && m && a.offsetWidth) { const W = innerWidth, g = 12, L = 22, R = 20;
     u = Math.min(u, (W / 2 - L - g) / (v.offsetWidth + a.offsetWidth / 2), (W / 2 - R - g) / (a.offsetWidth / 2 + m.offsetWidth)); } }
-  document.documentElement.style.setProperty('--ui', u.toFixed(3)); document.documentElement.style.setProperty('--big', BIG.toFixed(3)); for (const L of LOOT) L.w = 0; }
+  document.documentElement.style.setProperty('--ui', u.toFixed(3)); if (IS_TOUCH) document.documentElement.style.setProperty('--tb', clamp(clamp(Math.min(innerWidth, innerHeight) / 390, 0.92, 1.35) * SETTINGS.uiScale, 0.8, Math.min(1.6, innerWidth / 390)).toFixed(3)); document.documentElement.style.setProperty('--big', BIG.toFixed(3)); for (const L of LOOT) L.w = 0; }
+const MUI = IS_TOUCH && UI2 && !Q.has('muiold'); document.body.classList.toggle('mui', MUI);   // the phone layout of 12-26 (ui.css, last block)
 addEventListener('resize', uiResize); uiResize();
+/* 12-26: the stick comes to the thumb: a touch anywhere on the left of the screen (below the bars) sets it down there, it goes along when the thumb is dragged past its rim, and goes home when let go. On the right a touch
+   that just misses a button counts for the nearest one, up to 1.45 times its size. */
+const muiSt = { x: 0, y: 0 }; function muiAt(x, y) { muiSt.x = x; muiSt.y = y; stickEl.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : ''; }
+let muiMine = false;   // the last touch was taken by the stick or by a button: the mouse press the browser makes up after a tap is then no blow
+if (MUI) { const end = () => { if (stick.id === null) { stickEl.classList.remove('on'); stickEl.style.transition = ''; muiAt(0, 0); } };
+  const mid = () => { const r = stickEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
+  stickEl.addEventListener('pointerdown', () => stickEl.classList.add('on')); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(k, e => { if (k === 'lostpointercapture') endStick(e); end(); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const [cx, cy, R] = mid(), dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy); if (l > R * 1.12) { const k = (l - R * 1.12) / l; stickEl.style.transition = 'none'; muiAt(muiSt.x + dx * k, muiSt.y + dy * k); } });
+  addEventListener('mousedown', e => { if (muiMine && e.target === renderer.domElement) e.stopPropagation(); }, true);
+  addEventListener('pointerdown', e => { muiMine = false; if (e.pointerType === 'mouse' || !started || uiPaused() || player.st === 'dead' || cineT > 0 || !(e.target === renderer.domElement || e.target.id === 'hud' || e.target.id === 'ab')) return; const W = innerWidth, Hh = innerHeight;
+    if (e.clientX < W * 0.42 && e.clientY > Hh * 0.27) { muiMine = true; if (stick.id !== null) return; stickEl.style.transition = 'none'; const [cx, cy, R] = mid(), x = Math.max(R * 0.75, e.clientX), y = Math.min(Hh - R * 0.7, e.clientY); muiAt(muiSt.x + x - cx, muiSt.y + y - cy); stick.id = e.pointerId; stickEl.classList.add('on'); stickEl.setPointerCapture(e.pointerId); moveStick(e); void stickEl.offsetWidth; stickEl.style.transition = ''; e.stopPropagation(); return; }
+    let best = null, bd = 1.45; for (const b of document.querySelectorAll('#ab .sk[data-a], #ab .pslot')) { const r = b.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) / (r.width / 2); if (d < bd) { bd = d; best = b; } }
+    if (best) { muiMine = true; e.stopPropagation(); best.setPointerCapture(e.pointerId); best.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, pointerType: 'touch', clientX: e.clientX, clientY: e.clientY })); } }, true); }

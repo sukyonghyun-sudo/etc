@@ -715,6 +715,35 @@
 .bf.vow{box-shadow:0 0 0 1px #8a6a42}
 .opt small{word-break:keep-all}
 @media (max-width:640px){.led{gap:4px 6px}.led .qo{word-break:keep-all}#dtx{text-align:center;padding:0 18px;word-break:keep-all}}
+  /* === phone layout of 12-26 (user DM 03:09 "모바일 ui 합리적으로 재배치해 다른게임참고해서 바꿔"); ?muiold = as before =====
+     Measured before: the flask 34 mm from the thumb's rest, the dodge on the very edge of the glass, the boss's bar 100 px wide on a small phone, a stick that had to be found by touch.
+     Now two rings round the right thumb: the inner one holds the strike (92 px) and the dodge (62 px), the outer one, everywhere the same reach, the three skills and the flask. --tb: the size of the
+     buttons (screen height x the interface size setting). The stick comes to the thumb (ui_hud.js). Along the top: life left, the boss in the middle, four small buttons right. */
+  body.mui .slots{right:max(8px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));width:244px;height:230px;transform:scale(var(--tb,1));transform-origin:100% 100%}
+  body.mui .slots .sk,body.mui .slots .pslot{width:60px;height:60px}
+  body.mui .slots .sk.atk{width:92px;height:92px;right:18px;bottom:32px}
+  body.mui .slots .sk.dash{width:62px;height:62px;right:115px;bottom:8px}
+  body.mui .slots .sk.s1{right:135px;bottom:88px}
+  body.mui .slots .sk.s2{right:79px;bottom:137px}
+  body.mui .slots .sk.s3{right:11px;bottom:168px}
+  body.mui .slots .pslot{width:50px;height:50px;right:188px;bottom:31px}
+  body.mui #ab .sk.down,body.mui #ab .pslot.down{transform:scale(.93);filter:brightness(1.4)}
+  body.mui #stick{left:calc(max(12px,env(safe-area-inset-left)) + 24px);bottom:calc(max(6px,env(safe-area-inset-bottom)) + 26px);opacity:.62;transition:opacity .25s,translate .18s;scale:var(--tb,1);transform-origin:0 100%}
+  body.mui #stick.on{opacity:1;transition:opacity .08s}
+  body.mui.title #stick,body.mui.cine #stick{opacity:0}
+  body.mui .vh,body.mui .xp{width:190px}body.mui .vbar.hp{width:190px}body.mui .vbar.mp{width:124px}
+  body.mui #mic{top:calc(max(12px,env(safe-area-inset-top)) + 3px);gap:13px}
+  body.mui #mic .mb{width:32px;height:32px}body.mui #mic .mb::before{content:'';position:absolute;inset:-7px}
+  body.mui #mic .mb.view{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.inv{order:3}body.mui #mic .mb.menu{order:4}
+  @media (orientation:landscape){
+    body.mui #boss{left:calc(max(14px,env(safe-area-inset-left)) + 268px * var(--ui) + 38px);right:calc(max(14px,env(safe-area-inset-right)) + 198px);max-width:340px}
+  }
+  @media (orientation:portrait){
+    body.mui .slots{height:300px}body.mui .slots .pslot{right:12px;bottom:243px}
+    body.mui #stick{left:calc(max(8px,env(safe-area-inset-left)) + 12px)}
+    body.mui #mic{gap:14px}body.mui #mic .mb.menu{order:0}body.mui #mic .mb.inv{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.view{order:3}
+    body.mui #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 312px * var(--tb,1))}
+  }
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -6713,8 +6742,22 @@ function uiResize() { const base = IS_TOUCH ? clamp(Math.min(innerWidth / 900, i
   // 43 px under the attack button). The size is kept as chosen unless that happens; then it is cut just enough to leave a 12 px gap.
   if (!IS_TOUCH) { const v = $('#vit'), a = $('#ab'), m = $('#mic'); if (v && a && m && a.offsetWidth) { const W = innerWidth, g = 12, L = 22, R = 20;
     u = Math.min(u, (W / 2 - L - g) / (v.offsetWidth + a.offsetWidth / 2), (W / 2 - R - g) / (a.offsetWidth / 2 + m.offsetWidth)); } }
-  document.documentElement.style.setProperty('--ui', u.toFixed(3)); document.documentElement.style.setProperty('--big', BIG.toFixed(3)); for (const L of LOOT) L.w = 0; }
+  document.documentElement.style.setProperty('--ui', u.toFixed(3)); if (IS_TOUCH) document.documentElement.style.setProperty('--tb', clamp(clamp(Math.min(innerWidth, innerHeight) / 390, 0.92, 1.35) * SETTINGS.uiScale, 0.8, Math.min(1.6, innerWidth / 390)).toFixed(3)); document.documentElement.style.setProperty('--big', BIG.toFixed(3)); for (const L of LOOT) L.w = 0; }
+const MUI = IS_TOUCH && UI2 && !Q.has('muiold'); document.body.classList.toggle('mui', MUI);   // the phone layout of 12-26 (ui.css, last block)
 addEventListener('resize', uiResize); uiResize();
+/* 12-26: the stick comes to the thumb: a touch anywhere on the left of the screen (below the bars) sets it down there, it goes along when the thumb is dragged past its rim, and goes home when let go. On the right a touch
+   that just misses a button counts for the nearest one, up to 1.45 times its size. */
+const muiSt = { x: 0, y: 0 }; function muiAt(x, y) { muiSt.x = x; muiSt.y = y; stickEl.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : ''; }
+let muiMine = false;   // the last touch was taken by the stick or by a button: the mouse press the browser makes up after a tap is then no blow
+if (MUI) { const end = () => { if (stick.id === null) { stickEl.classList.remove('on'); stickEl.style.transition = ''; muiAt(0, 0); } };
+  const mid = () => { const r = stickEl.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
+  stickEl.addEventListener('pointerdown', () => stickEl.classList.add('on')); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(k, e => { if (k === 'lostpointercapture') endStick(e); end(); });
+  stickEl.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const [cx, cy, R] = mid(), dx = e.clientX - cx, dy = e.clientY - cy, l = Math.hypot(dx, dy); if (l > R * 1.12) { const k = (l - R * 1.12) / l; stickEl.style.transition = 'none'; muiAt(muiSt.x + dx * k, muiSt.y + dy * k); } });
+  addEventListener('mousedown', e => { if (muiMine && e.target === renderer.domElement) e.stopPropagation(); }, true);
+  addEventListener('pointerdown', e => { muiMine = false; if (e.pointerType === 'mouse' || !started || uiPaused() || player.st === 'dead' || cineT > 0 || !(e.target === renderer.domElement || e.target.id === 'hud' || e.target.id === 'ab')) return; const W = innerWidth, Hh = innerHeight;
+    if (e.clientX < W * 0.42 && e.clientY > Hh * 0.27) { muiMine = true; if (stick.id !== null) return; stickEl.style.transition = 'none'; const [cx, cy, R] = mid(), x = Math.max(R * 0.75, e.clientX), y = Math.min(Hh - R * 0.7, e.clientY); muiAt(muiSt.x + x - cx, muiSt.y + y - cy); stick.id = e.pointerId; stickEl.classList.add('on'); stickEl.setPointerCapture(e.pointerId); moveStick(e); void stickEl.offsetWidth; stickEl.style.transition = ''; e.stopPropagation(); return; }
+    let best = null, bd = 1.45; for (const b of document.querySelectorAll('#ab .sk[data-a], #ab .pslot')) { const r = b.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) / (r.width / 2); if (d < bd) { bd = d; best = b; } }
+    if (best) { muiMine = true; e.stopPropagation(); best.setPointerCapture(e.pointerId); best.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, pointerType: 'touch', clientX: e.clientX, clientY: e.clientY })); } }, true); }
 
 // ================================================================ PANELS & MENUS
 const PNL = {}; $$('.panel').forEach(p => PNL[p.id.slice(2)] = p);
@@ -7187,7 +7230,7 @@ function markTick() { if (!MARK) return; let n = 0; const show = started && play
 const HINT_KEY = 'ashenvale.hints.v1', HINT = { t: 0, key: '', done: null, cur: null, d0: 0, p: V3(), wait: 0, mv: 0 }, hintEl = mkEl('div', 'hudc'); hintEl.id = 'hint'; $('#hud').appendChild(hintEl); const HKB = { atk: '마우스 왼쪽', dodge: 'Space', s1: 'Q', s2: 'E', s3: 'R', pot: '1', inv: 'I', skill: 'K' };
 const hk = k => IS_TOUCH ? '' : `<span class="keycap">${PAD.on ? padKey(k) : HKB[k]}</span> `;
 const HINTS = [
-  { k: 'move', when: () => true, done: () => HINT.mv > 3, tx: () => IS_TOUCH ? '왼쪽 원을 밀어 움직입니다' : PAD.on ? '왼쪽 스틱으로 움직입니다' : '<span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> 움직이기' },
+  { k: 'move', when: () => true, done: () => HINT.mv > 3, tx: () => IS_TOUCH ? (Q.has('muiold') ? '왼쪽 원을 밀어 움직입니다' : '화면 왼쪽 아무 데나 누르고 밀면 움직입니다') : PAD.on ? '왼쪽 스틱으로 움직입니다' : '<span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span> 움직이기' },
   { k: 'atk', when: () => HINT.foe < 9, done: () => player.st === 'atk' && player.combo >= 1, tx: () => IS_TOUCH ? '오른쪽 큰 단추를 눌러 벱니다. 이어 누르면 연속 공격' : hk('atk') + '베기. 이어 누르면 연속 공격' },
   { k: 'dodge', when: () => HINT.foe < 7, done: () => player.st === 'dodge', tx: () => IS_TOUCH ? '발 모양 단추로 굴러 피합니다' : hk('dodge') + '굴러서 피하기' },
   { k: 's', when: () => HINT.foe < 7 && player.mana >= skillCost('s1'), done: () => /^s[123]$/.test(player.st), tx: () => IS_TOUCH ? '둥근 스킬 단추로 여러 적을 한 번에 칩니다' : `${hk('s1')}${hk('s2')}${hk('s3')}스킬. 푸른 막대를 씁니다` },

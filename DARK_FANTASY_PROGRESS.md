@@ -1309,3 +1309,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 03:57 보스 움직임(K81), 대검 속도와 타격감(K82)
 - 보고서 45절.
+
+### 12-26 04:32 모바일 UI 재배치(K83)
+- 보고서 46절.
