@@ -121,9 +121,8 @@ def laundry():
     for i in range(6):   # washers, two high; something is going round in each
         for j in range(2):
             x, y = -8.7 + i * 3.0, -.9 + j * 3.75; block((x, y - 1.7, Z), (x + 2.8, y + 1.95, -3.1), wh, .12); c = V(x + 1.4, y - .12, -3.1); turn([(1.06, 0), (1.06, .16), (.98, .24), (.84, .24), (.80, .12), (.80, -.2)], c, chrome, (0, 0, 1), 56); turn([(0, .02), (.5, -.01), (.81, .06)], c + V(0, 0, .03), dk, (0, 0, 1), 40); g = np.random.default_rng(i * 7 + j)
-            if (i, j) == (3, 1): ey = sheen((.72, .70, .64), .3); [(ball(c + V(s * .24, .08, -.02), .19, ey, (1, 1, .5)), ball(c + V(s * .24 + .02, .06, .08), .07, dk, (1, 1, .5))) for s in (-1, 1)]
-            else:
-                for q in range(5): a = g.uniform(-2.7, -.4); ball(c + V(np.cos(a) * .42, np.sin(a) * .40, .0), g.uniform(.24, .36), C('wash', 'jersey_melange', cl[int(g.integers(6))], .8, .8, .03), (1.2, .7, .35))
+            if (i, j) == (0, 1): ey = sheen((.72, .70, .64), .3); [(ball(c + V(.30 + s * .24, .08, -.02), .19, ey, (1, 1, .5)), ball(c + V(.32 + s * .24, .06, .08), .07, dk, (1, 1, .5))) for s in (-1, 1)]   # somebody lives in the first one, away from everybody's face
+            for q in range(5): a = g.uniform(-2.7, -.4); ball(c + V(np.cos(a) * .42, np.sin(a) * .40, .0), g.uniform(.24, .36), C('wash', 'jersey_melange', cl[int(g.integers(6))], .8, .8, .03), (1.2, .7, .35))
             block((x + .2, y + 1.2, -3.12), (x + 2.6, y + 1.75, -3.04), [teal, pink][(i + j) % 2], .04); [turn([(0, .13), (.12, .12), (.14, 0)], (x + .55 + .42 * q, y + 1.47, -3.05), chrome, (0, 0, 1), 18) for q in range(2)]; im, d = img(260, 110, (30, 40, 38)); write(d, (130, 18), 'DONE' if (i * 2 + j) % 5 else 'SOON', 'jua', 70, (250, 170, 70), 0, True); show(im, f'lcd{i}{j}', x + 1.5, y + 1.29, x + 2.4, y + 1.66, -3.035, emit=.9)
             block((x + 2.24, y - .35, -2.95), (x + 2.42, y + .1, -2.78), chrome, .05)
     # sign, price board, shelf of soap

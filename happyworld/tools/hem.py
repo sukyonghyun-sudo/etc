@@ -1,5 +1,6 @@
 """A shirt hangs out from under the coat. Sam's tee was cut off at the waist like the ones that are buttoned over, and between the two sides of his open jacket the trousers looked through as a black hole.
-usage: python tools/hem.py game/3d [nugu]      after tuck.py; twice does nothing more. Then hulls, pack.py, weigh.py"""
+usage: python tools/hem.py game/3d [nugu yeong]      after tuck.py; twice does nothing more. Then hulls, pack.py, weigh.py
+And the cord round Lucy's pinafore was thick, golden and had no weave, a pipe of plastic: it is a narrow strip of washed cotton now, cut on the bias and rolled, never quite as thick twice."""
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scipy.spatial import cKDTree
@@ -12,10 +13,15 @@ def loop(E):
         while L[-1] in nx: L.append(nx.pop(L[-1]))
         out.append(L[:-1] if L[-1] == a else L)
     return out
+def bias(d, n):
+    v = np.frombuffer(un(d['v']), V).copy(); k = [m['name'] for m in d['mats']].index('piping'); on = np.flatnonzero(v['m'] == k); d['mats'][k].update(base=[.68, .565, .42], rough=.9, cloth='jersey_melange', scale=2.4, bump=.007, con=1.15, linked=True, sheen=.1)
+    q = v['p'][on].reshape(-1, 8, 3) / 32767 * 4; c = q[:, :7].mean(1, keepdims=True); assert np.abs(np.linalg.norm(q - c, axis=2) - .0125).max() < .006, 'not the cord that was expected'; p = q.reshape(-1, 3)
+    w = sum(np.sin(p @ np.array(q_) + j_ * 1.7) for j_, q_ in enumerate(((31, 47, 22), (-58, 39, 71), (97, -83, 40), (-140, -122, 95)))) / 4; q = c + (q - c) * (.74 + .20 * w.reshape(-1, 8, 1)); v['p'][on] = np.round(q.reshape(-1, 3) / 4 * 32767); v['c'][on, 1] = np.round(255 * (.86 + .12 * w)); d['v'] = tight(v.tobytes(), 'v', 32); d['bias'] = 1; print(n, 'piping cut on the bias', len(on))
 if __name__ == '__main__':
-    D, WHO = sys.argv[1], sys.argv[2:] or list(HANG)
+    D, WHO = sys.argv[1], sys.argv[2:] or list(HANG) + ['yeong']
     for n in WHO:
         f = f'{D}/{n}.json'; d = json.load(open(f))
+        if n == 'yeong' and not d.get('bias'): bias(d, n); json.dump(d, open(f, 'w'), separators=(',', ':'), ensure_ascii=False); continue
         if d.get('hang') or n not in HANG: print(n, 'as it was'); continue
         mine, legs, coat, end = HANG[n]; name = [m['name'] for m in d['mats']]; v = np.frombuffer(un(d['v']), V).copy(); i = np.frombuffer(un(d['i']), '<u2' if d['verts'] < 65536 else '<u4').reshape(-1, 3).astype(int); p = v['p'] / 32767 * 4; k = name.index(mine)
         w = np.unique(np.round(p, 4), axis=0, return_inverse=True)[1].ravel(); t = i[v['m'][i[:, 0]] == k]; e = np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); has = set(map(tuple, w[e])); rim = np.array([q for q in e if (w[q[1]], w[q[0]]) not in has]); rim = rim[p[rim].max(1)[:, 1] < 1.3]; one = {}; [one.setdefault(w[q], q) for q in rim.ravel()]; rim = np.array([[one[w[a]], one[w[b]]] for a, b in rim]); L = max(loop(rim), key=len); print(n, len(L), 'along the old edge, y %.2f..%.2f' % (p[L, 1].min(), p[L, 1].max()))
