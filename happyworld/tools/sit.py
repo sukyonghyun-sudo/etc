@@ -1,6 +1,6 @@
-"""What the sitcom needs on the table, and the landlady. python tools/sit.py <Jua.ttf> game/3d/sit.json game/3d/betty.json
-Six things nobody may see, a cosy for each, the lease, the pencil, the key; and Betty, who is a hand in a cardigan with spectacles on its knuckles:
-four fingers are the upper lip, the thumb is the chin."""
+"""What the sitcom needs on the table. python tools/sit.py <Jua.ttf> game/3d/sit.json game/3d/betty.json
+Six things nobody may see, a cosy for each, the lease, the pencil, the key; and what goes round in front of somebody's eyes when he has had the brown toast.
+(Betty began here as a hand in a cardigan with spectacles on its knuckles: b_arm, b_top, b_jaw. She is a whole puppet now, see street.py, and the hand stays at home.)"""
 import sys, numpy as np; from props import *; import props; from cards import letters
 P = studio.parts; P.clear(); FONT = sys.argv[1]; pi = np.pi
 CREAM, RED, NAVY, GOLD, BUTTER = (.74, .66, .50), (.52, .045, .035), (.07, .12, .24), (.68, .42, .07), (.80, .62, .20); BEN, MAX = (.17, .19, .56), (.115, .125, .022)   # two faces, small enough for a frame
@@ -62,4 +62,4 @@ blob((0, .70, -.06), (.46, .50, .42), tuple(np.array(HAIR) * .80), a=30, b=20, k
 blob((.0, .10, .18), (.31, .13, .26), SKIN, a=30, b=18, kind=FLEECE, rough=.02); hose([(0, .09, .22), (.01, .045, .42), (.0, .045, .62), (-.01, .070, .72)], [.170, .162, .150, .130], SKIN, k=22, n=26, kind=FLEECE, cap=1, wr=.012); blob((-.01, .060, .835), (.105, .080, .036), NAIL, basis((0, -.10, 1)), a=20, b=12); done('b_jaw', (0, .22, .06))
 u = np.linspace(0, 1, 90); disc((0, 0, 0), .165, (0, 0, 1), (.80, .76, .66), h=.02, k=36); a = u * 2 * pi * 2.6; hose(np.stack([np.cos(a) * (.015 + .135 * u), np.sin(a) * (.015 + .135 * u), 0 * u + .028], 1), [.017] * 3, (.50, .04, .16), k=8, n=90); done('swirl', (0, 0, 0))
 out['swirl1'] = out['swirl']
-if __name__ == '__main__': B = ['b_arm', 'b_top', 'b_jaw', 'swirl', 'swirl1']; props.write(sys.argv[2], [f'cosy{j}' for j in range(6)] + ['beer', 'mass', 'photo', 'fluff', 'brush', 'toast', 'bite', 'lease', 'pencil', 'key']); props.write(sys.argv[3], B)
+if __name__ == '__main__': B = ['swirl', 'swirl1']; props.write(sys.argv[2], [f'cosy{j}' for j in range(6)] + ['beer', 'mass', 'photo', 'fluff', 'brush', 'toast', 'bite', 'lease', 'pencil', 'key']); props.write(sys.argv[3], B)

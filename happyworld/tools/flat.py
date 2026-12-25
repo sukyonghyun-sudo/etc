@@ -7,7 +7,7 @@ from live import *
 import scipy.sparse as sp
 from scipy.sparse.linalg import splu
 from heads import load, z_
-CLOTH = {'sweater', 'cardi', 'cord', 'denim', 'tee', 'polo', 'blouse', 'stripes', 'floral', 'plaid', 'trousers', 'melton', 'jumper', 'scrap'}
+CLOTH = {'sweater', 'cardi', 'cord', 'denim', 'tee', 'polo', 'blouse', 'stripes', 'floral', 'plaid', 'trousers', 'melton', 'jumper', 'scrap', 'crepe'}
 def lay(P, F, U, turns=80):
     """As stiff as cloth: every triangle keeps its shape and may only turn. P n x 3, F m x 3, U n x 2 is a first guess."""
     a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; e = b - a; l = np.linalg.norm(e, axis=1) + 1e-12; x = e / l[:, None]; n = np.cross(e, c - a); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12; y = np.cross(n, x); X = np.zeros((len(F), 3, 2)); X[:, 1, 0] = l; X[:, 2, 0] = ((c - a) * x).sum(1); X[:, 2, 1] = ((c - a) * y).sum(1)

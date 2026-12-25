@@ -18,7 +18,7 @@ const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp isampler2D;
 `;
 const LIGHT = `
-uniform vec3 eye, keyPos, keyCol, keyDir, rimDir, rimCol, sh[9]; uniform float hard; uniform mat4 lightM; uniform sampler2D shD, shS; uniform vec4 ball[12]; uniform int taps;
+uniform vec3 eye, keyPos, keyCol, keyDir, rimDir, rimCol, sh[9]; uniform float hard; uniform mat4 lightM; uniform sampler2D shD, shS; uniform vec4 ball[14]; uniform int taps;
 const float LS = 20.;                                                    // depth of the light's box in world units
 vec3 sky(vec3 n){ return .72 * max((sh[0]*.282095 + sh[1]*.488603*n.y + sh[2]*.488603*n.z + sh[3]*.488603*n.x + sh[4]*1.092548*n.x*n.y + sh[5]*1.092548*n.y*n.z + sh[6]*.315392*(3.*n.z*n.z-1.) + sh[7]*1.092548*n.x*n.z + sh[8]*.546274*(n.x*n.x-n.y*n.y)) / 3.14159, vec3(.01)); }
 vec2 disc(int i, float n, float a){ float f = float(i) + .5, r = sqrt(f / n), t = f * 2.39996 + a; return vec2(cos(t), sin(t)) * r; }
@@ -29,8 +29,8 @@ float soft(sampler2D m, vec3 P, vec3 N, float a, float wide){             // a b
   if(k < .5) return 1.; float w = clamp((s.z - z / k) * LS * .33, .012, wide), l = 0.; int T = taps + taps / 2;
   for(int i = 0; i < T; i++){ float r = length(disc(i, float(T), a)); l += step(s.z - .001 - w * r / LS * .5, textureLod(m, s.xy + disc(i, float(T), a) * w * u, 0.).r); } return l / float(T);
 }
-float crowd(vec3 P, vec3 N, int skip){ float o = 1.; for(int i = 0; i < 12; i++) if(i != skip){ vec3 d = ball[i].xyz - P; float l2 = dot(d, d), r2 = ball[i].w * ball[i].w; if(l2 > r2 * 22.) continue; float l = sqrt(l2); o *= 1. - clamp(dot(N, d) / l * .75 + .25, 0., 1.) * min(r2 / max(l2, r2), 1.) * .72; } return o; }   // neighbours keep the sky off each other
-float behind(vec3 P){ float o = 1.; for(int i = 0; i < 12; i++){ vec3 d = ball[i].xyz - P; float t = dot(d, rimDir); if(t > 0.){ float r = ball[i].w; o *= mix(1., smoothstep(r * .72, r * 1.12, length(d - rimDir * t)), smoothstep(0., r * .5, t)); } } return o; }   // who stands between here and the lamps at the back
+float crowd(vec3 P, vec3 N, int skip){ float o = 1.; for(int i = 0; i < 14; i++) if(i != skip){ vec3 d = ball[i].xyz - P; float l2 = dot(d, d), r2 = ball[i].w * ball[i].w; if(l2 > r2 * 22.) continue; float l = sqrt(l2); o *= 1. - clamp(dot(N, d) / l * .75 + .25, 0., 1.) * min(r2 / max(l2, r2), 1.) * .72; } return o; }   // neighbours keep the sky off each other
+float behind(vec3 P){ float o = 1.; for(int i = 0; i < 14; i++){ vec3 d = ball[i].xyz - P; float t = dot(d, rimDir); if(t > 0.){ float r = ball[i].w; o *= mix(1., smoothstep(r * .72, r * 1.12, length(d - rimDir * t)), smoothstep(0., r * .5, t)); } } return o; }   // who stands between here and the lamps at the back
 `;
 const SKIN = `
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aR; layout(location=2) in vec3 aN; layout(location=3) in float aM; layout(location=4) in vec4 aC; layout(location=5) in vec4 aB; layout(location=6) in vec4 aW;
@@ -344,7 +344,7 @@ export class Stage {
   coats(at, nap) { return Math.max(4, Math.min(this.shells, Math.ceil(this.scale(at) * nap * .95) + 1)); }
   bends(p, at) { const px = this.scale(at) * p.d.reach / (p.d.knots - 1); return Math.max(this.hop, Math.min(px < 1.6 ? 4 : p.d.most || 3, Math.floor(7 / px))); }
   draw(who, t) { // who: [{name, bones, lag, drift}]
-    if (this.props.length) who = [...who, ...this.things()]; if (this.lost) return; if (this.sized !== this.at0) this.sheet(); const D0 = this.D, g = this.g, X = this.X, L = { balls: new Float32Array(48) }; who.forEach((w, i) => { if (w.balls.length) L.balls.set(w.balls, i * 8); }); const use = x => { g.useProgram(x.p); return x.u; };
+    if (this.props.length) who = [...who, ...this.things()]; if (this.lost) return; if (this.sized !== this.at0) this.sheet(); const D0 = this.D, g = this.g, X = this.X, L = { balls: new Float32Array(56) }; who.forEach((w, i) => { if (w.balls.length) L.balls.set(w.balls, i * 8); }); const use = x => { g.useProgram(x.p); return x.u; };
     g.enable(g.DEPTH_TEST); g.depthMask(true); g.disable(g.BLEND); g.disable(g.CULL_FACE); g.viewport(0, 0, NS, NS); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.5, 3);
     if (!this.lit0) { this.lit0 = true; g.bindFramebuffer(g.FRAMEBUFFER, this.ss.f); g.clear(g.DEPTH_BUFFER_BIT); const u = use(X.dset); g.uniformMatrix4fv(u.VP, false, this.LM); g.bindVertexArray(this.S.a); g.drawElements(g.TRIANGLES, this.S.n, g.UNSIGNED_INT, 0); }
     g.bindFramebuffer(g.FRAMEBUFFER, this.sd.f); g.clear(g.DEPTH_BUFFER_BIT); let u = use(X.dskin); g.uniformMatrix4fv(u.VP, false, this.LM); for (const w of who) { const p = this.P[w.name]; g.uniformMatrix4fv(u.bone, false, w.bones); g.bindVertexArray(p.a); g.drawElements(g.TRIANGLES, p.d.dim[0], p.big, p.d.dim[1]); }

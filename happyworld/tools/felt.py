@@ -85,6 +85,21 @@ def geranium(at, r=.55, n=70, heads=7, c=(.62, .030, .035), seed=1):
         for j in range(15): d = norm(g.normal(0, 1, 3) + V(0, .4, .45)); p = h + d * .125; b = move(sphere(1.0, a=9, b=6), p, stoop.frame(d), s=(.078, .078, .020)); b['c'] = np.ones_like(b['p']) * V(*c) * g.uniform(.7, 1.3); H.append(b)
         b = move(sphere(1.0, a=8, b=5), h + V(0, .03, .17), None, s=(.045, .045, .03)); b['c'] = np.ones_like(b['p']) * V(.62, .42, .06); H.append(b)
     if H: obj(stoop.join(H), stoop.mat('petal', attr='col', rough=.9, sss=.1), 'petal')
+def flicker(at, h=.40, seed=3):
+    """A candle flame cut out of felt: orange, a yellow one sewn on either side of it, a stitch all the way round. The mesh only."""
+    g = np.random.default_rng(seed); at = V(*at); L = []
+    def leaf(h, w, z0, th, y0, c, lean, K=26, M=9):   # half as many rows again as anybody needs, so that the wool can be uneven
+        u = np.linspace(0, 1, K); half = w * np.sin(np.pi * np.clip(u, 0, 1) ** .62) ** .92 * (1 - .28 * u) + .002; mid = lean * (u ** 1.7 - .55 * np.sin(np.pi * u) * u); s = np.linspace(-1, 1, M); o = []
+        for sg in (1, -1):
+            x = mid[:, None] + half[:, None] * s; z = z0 + sg * th * np.sqrt(np.clip(1 - np.abs(s) ** 5, 0, 1))[None] * np.minimum(1, np.minimum(u, 1 - u) * 14 + .12)[:, None] + g.normal(0, th * .10, (K, M)); y = y0 + h * np.repeat(u[:, None], M, 1); q = np.stack([x, y, z], -1).reshape(-1, 3); r = np.arange(K - 1)[:, None] * M + np.arange(M - 1); r = r.ravel(); f = np.concatenate([np.stack([r, r + 1, r + M + 1], 1), np.stack([r, r + M + 1, r + M], 1)]); f = f if sg > 0 else f[:, ::-1]
+            fleck = 1 + .16 * g.normal(0, 1, len(q)).clip(-1.6, 1.6); edge = np.repeat((1 - .30 * np.abs(s) ** 6)[None], K, 0).ravel(); o.append(dict(p=q, n=q * 0, i=f, c=np.ones((len(q), 3)) * V(*c) * (fleck * edge * (.86 + .22 * np.repeat(u, M)))[:, None]))
+        L.extend(o); return lambda v, e: (np.interp(v, u, mid) + e * np.interp(v, u, half), y0 + h * v)
+    leaf(h, .105, 0, .020, 0, (.74, .150, .008), .050); at_ = leaf(h * .60, .060, .021, .013, h * .055, (.82, .42, .018), .022); leaf(h * .60, .060, -.021, .013, h * .055, (.82, .42, .018), .022)
+    for e in (-.74, .74):
+        for v in np.arange(.10, .86, .125):   # one big stitch after another, in darker thread
+            (x0, y0), (x1, y1) = at_(v, e), at_(v + .068, e); q = tube(np.array([[x0, y0, .031], [(x0 + x1) / 2, (y0 + y1) / 2, .0385], [x1, y1, .031]]), .0050, 6); L.append(dict(p=q['p'], n=q['p'] * 0, i=q['i'], c=np.ones((len(q['p']), 3)) * V(.50, .070, .006)))
+    m = stoop.join(L); m['p'] = m['p'] + at; return normals(m)
+def flame(at, h=.40): return obj(flicker(at, h), stoop.mat('petal', attr='col', rough=.9, sss=.1), 'petal')
 def wall():
     """A low padded wall hides where the friends end, as on any puppet stage; a trough of felt flowers on top."""
     TEAL, OCHRE, WINE, TAN = (.075, .200, .170), (.52, .300, .070), (.260, .045, .048), (.40, .215, .085); W = lambda c: tuple(np.array(c) * G.uniform(.90, 1.08))

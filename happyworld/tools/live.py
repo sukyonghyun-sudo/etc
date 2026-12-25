@@ -101,9 +101,9 @@ def resample(P, n):
     d = np.concatenate([np.zeros((len(P), 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1); o = np.empty((len(P), n, 3))
     for i in range(len(P)): t = np.linspace(0, d[i, -1], n); o[i] = np.stack([np.interp(t, d[i], P[i, :, k]) for k in range(3)], 1)
     return o, d[:, -1]
-YARN = dict(dani=(20, 12), bang=(23, 9), band=(28, 9), nubi=(23, 11), nugu=(32, 10), chuk=(70, 8), yeong=(120, 30))
-FELT = dict(cap=1.0, ribbon=.30, rose=.35, pupil=.20); DYE = dict(bang=(.300, .085, .042), band=(.022, .045, .175), nubi=(.022, .245, .310), chuk=(.30, .27, .25), yeong=(.70, .385, .085), nugu=(.215, .085, .330), dani=(.014, .028, .095))
-THREAD = dict(cord=(.66, .43, .13), denim=(.60, .27, .055), floral=(.72, .62, .46), polo=(.13, .30, .16), tee=(.70, .68, .62), blouse=(.70, .58, .46), stripes=(.70, .62, .50), plaid=(.10, .08, .07), melton=(.10, .125, .17), scrap=(.50, .040, .035)); KNIT = ('sweater', 'cardi', 'jumper')
+YARN = dict(oks=(20, 12), dani=(20, 12), bang=(23, 9), band=(28, 9), nubi=(23, 11), nugu=(32, 10), chuk=(70, 8), yeong=(120, 30))
+FELT = dict(cap=1.0, ribbon=.30, rose=.35, pupil=.20); DYE = dict(bang=(.300, .085, .042), band=(.022, .045, .175), nubi=(.022, .245, .310), chuk=(.30, .27, .25), yeong=(.70, .385, .085), nugu=(.215, .085, .330), dani=(.014, .028, .095), oks=(.50, .47, .55))
+THREAD = dict(cord=(.66, .43, .13), denim=(.60, .27, .055), floral=(.72, .62, .46), polo=(.13, .30, .16), tee=(.70, .68, .62), blouse=(.70, .58, .46), crepe=(.72, .64, .52), stripes=(.70, .62, .50), plaid=(.10, .08, .07), melton=(.10, .125, .17), scrap=(.50, .040, .035)); KNIT = ('sweater', 'cardi', 'jumper')
 def strap(p, body):   # six points round, all along: the same strap, cut with a straight blade
     from scipy.ndimage import gaussian_filter1d as gf
     k = len(p) // 6; q = p.reshape(k, 6, 3); m = gf(q.mean(1), 1.3, axis=0, mode='nearest'); m = m + norm(grad(body, m)) * np.maximum(.112 - body(m), 0)[:, None]; m = gf(m, .8, axis=0, mode='nearest'); t = norm(np.gradient(m, axis=0)); x = gf(q[:, 3] - q[:, 2], 2.5, axis=0, mode='nearest'); x = norm(x - t * (x * t).sum(1, keepdims=True)); s_ = norm(np.cross(x, t)); s_ = s_ * np.sign((s_ * (q[:, 2] - q[:, 0])).sum(1, keepdims=True)); w, h = .068, .022; return np.stack([m + x * w * a + s_ * h * b for a, b in ((-1, -.5), (-1, .3), (-.8, .6), (.8, .6), (1, .3), (1, -.5))], 1).reshape(-1, 3)
@@ -249,7 +249,7 @@ def pup(n, out):
     G_, CO, HW, BN, TY = [], [], [], [], []; K = YARN[n][1]
     def put(P, c, hw, bone, ty): Q, L = resample(P, K); G_.append(Q); CO.append(np.broadcast_to(c, (len(Q), 3)).astype(float)); HW.append(np.broadcast_to(np.asarray(hw, float), (len(Q),))); BN.append(np.full(len(Q), bone)); TY.append(np.full(len(Q), ty))
     base = lambda o: V(*o.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value[:3]); wig_ = []
-    hw = dict(bang=.0365, band=.0400, nubi=.0310, nugu=.0480, chuk=.046, yeong=.036, dani=.040)[n]; META['hw'] = hw
+    hw = dict(bang=.0365, band=.0400, nubi=.0310, nugu=.0480, chuk=.046, yeong=.036, dani=.040, oks=.036)[n]; META['hw'] = hw
     for o in fibres:
         mn = o.data.materials[0].name.split('.')[0]; N = len(o.data.curves); k_ = len(o.data.points) // N
         if mn == 'fib' or mn == 'yarn' and k_ == 4: continue

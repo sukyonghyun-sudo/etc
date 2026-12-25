@@ -206,6 +206,12 @@ def dani(pose_=('belly', 'down')):
     B = Torso(A, .96); kn = wool('jumper', (.46, .385, .275), scale=.40, bump=1.2, dist=.06); u = B.static(kn, .045, lambda q: np.maximum(1.0 - q[:, 1], np.minimum(.36 - np.hypot(q[:, 0], q[:, 2]), q[:, 1] - 2.45))); ml = cloth('melton', 'wool_boucle', (.034, .044, .066), 1.1, .7, .03, con=.55, sheen=.15, dirt=.15); d = B.garment('coat', ml, .105, (.17, .30), bottom=.70, extra=[u], bend=.7, stiff=9, thick=.040); B.collar(ml, .036, r0=.40, r1=.76, y=2.52, gap=.42, drop=.25); cuffs(B, ml, .182, .040)
     for s in (-1, 1): x = sorted((s * .36, s * .64)); patch(d, x, (.98, 1.36), ml, .036, thick=.020)
     patch(d, (.27, .50), (1.60, 1.86), cloth('scrap', 'ribbed_corduroy', (.45, .205, .045), .8, .9, .03, con=1.6), .034, thick=.016); hands(A, SK_, P.fl, P.fib)
+def oks(pose_=('clasp', 'belly')):
+    """The landlady. Seventy-eight; two husbands, one canary, all buried by her. The glasses, the lace, the pearls and the handkerchief are in tools/guests.py."""
+    SK_ = (.80, .475, .295); A = pose(*pose_); P = Puppet((0, 3.31, .12), SK_, w=.77, h=.85, d=.71, jowl=1.13, my=-.30, mw=.52, D=.32, rise=.075, ex=.262, ey=.150, er=.162, ny=-.055, nose=(.150, 1.12, .95), nc=(.78, .270, .200), lids=.30, lidc=(.095, .285, .445), ears=(.785, -.09, .17), roll=-.04, neck=.29, cheek=.065, lash=5, blush=.35); hc = (.50, .47, .55); line = hairline(.655, 1.60, a=-.26); yarn(mop(P, line, 700, .30, .3, .3, .3, .3, .03, kw=7), .0225, 20, yarnmat(), .0026, 6, .02, 3, 4, .9, hc, .3); P.cap(line, (.30, .28, .34)); P.brow((.250, .085, .050), y=.300, x=(.12, .39), arch=.075, tilt=.02, th=.022); log('hair')
+    B = Torso(A, 1.03); cr = cloth('crepe', 'jersey_melange', (.78, .70, .57), .7, .2, con=.18); u = tee(B, cr, .035, .30); kn = wool('cardi', (.335, .215, .480), scale=.40, bump=1.4, dist=.07); d = B.garment('cardi', kn, .100, (.05, .15), bottom=.68, extra=[u], vneck=.58, thick=.050, bend=.6, stiff=7, neck=(.39, 2.58)); cuffs(B, kn, .165, .048, .05, 24)
+    for s in (-1, 1): x = sorted((s * .30, s * .60)); patch(d, x, (.86, 1.20), kn, .040, thick=.024)
+    hands(A, SK_, P.fl, P.fib)
 # ------------------------------------------------ daylight
 def day(cam, look, lens, wh, spp, f=4.0, focus=0, hdr='braustuble_alley', turn=2.4, sun=1.0):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; e = N.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(f'{HD}/h/{hdr}.hdr'); c = N.new('ShaderNodeTexCoord'); m = N.new('ShaderNodeMapping'); m.inputs['Rotation'].default_value = (0, 0, og('turn', turn)); L.new(c.outputs['Generated'], m.inputs[0]); L.new(m.outputs[0], e.inputs[0]); L.new(e.outputs[0], N['Background'].inputs[0]); N['Background'].inputs[1].default_value = og('env', 1.0)
@@ -215,8 +221,8 @@ def day(cam, look, lens, wh, spp, f=4.0, focus=0, hdr='braustuble_alley', turn=2
 def wallplane(): p = V([-14, -2, -6], [14, -2, -6], [14, 14, -6], [-14, 14, -6]); m = dict(p=p, n=p * 0 + V(0, 0, 1), i=np.array([[0, 1, 2], [0, 2, 3]])); obj(m, cloth('brick', 'factory_brick', None, .16, .8, .06, sheen=0), 'brick', smooth=False)
 def trousers(c, key='denim_fabric_05'):
     f = lambda p: smin(smin(ell(p, (0, .95, 0), (.60, .45, .44)), cap(p, (-.27, .7, 0), (-.32, -3.2, 0), .30, .26), .15), cap(p, (.27, .7, 0), (.32, -3.2, 0), .30, .26), .10) + .02 * noise(p, 2.5, 3); m = mesh(f, (-.9, -3.4, -.7), (.9, 1.3, .7), .05, 1); m['c'] = np.ones_like(m['p']); obj(m, cloth('trousers', key, c, .55, .9, .03, con=1.8), 'trousers')
-SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35), dani=(0, .30, .30)); POSE = dict(nugu=('belly', 'low'))
-TR = dict(dani=(.045, .032, .026), band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
+SPOT = dict(band=(-4.05, 1.62, -.55), nubi=(-2.50, -.42, .75), chuk=(-1.02, 1.05, -.75), bang=(.78, -.12, .80), yeong=(2.78, -.08, .15), nugu=(4.42, 1.22, -.35), dani=(0, .30, .30), oks=(0, .10, .50)); POSE = dict(nugu=('belly', 'low'))
+TR = dict(oks=(.085, .030, .060), dani=(.045, .032, .026), band=(.020, .030, .055), chuk=(.060, .040, .028), nugu=(.03, .04, .07))
 BL = os.environ.get('BL', '/tmp/claude-0/s/767805560935/scratchpad/bl')
 class HeadDone(Exception): pass
 def bake(n, tag='a', **kw):
@@ -247,13 +253,13 @@ def group_live(who=None):
     for n in (who or O.get('who', 'band,nubi,chuk,bang,yeong,nugu')).split(','):
         k = set(bpy.data.objects); globals()[n](**(dict(pose_=POSE[n]) if n in POSE else {})); trousers(TR[n]) if n in TR else 0; log('=====', n)
         for o in set(bpy.data.objects) - k: o.location = mathutils.Vector(Y(V(*SPOT[n])[None])[0])
-PX = {}; TONE = dict(band=(.16, .16, .22), nubi=(.40, .28, .12), chuk=(.16, .07, .05), bang=(.45, .22, .06), yeong=(.62, .40, .30), nugu=(.09, .18, .22), dani=(.20, .16, .26))
+PX = {}; TONE = dict(band=(.16, .16, .22), nubi=(.40, .28, .12), chuk=(.16, .07, .05), bang=(.45, .22, .06), yeong=(.62, .40, .30), nugu=(.09, .18, .22), dani=(.20, .16, .26), oks=(.42, .26, .18))
 CAM = dict(cam=(.2, 4.35, 17), look=(.2, 3.72, 0), lens=47.8)
 def crop(P, wh, pad=.03):
     """Only expose the part of the frame that these points fill."""
     from bpy_extras.object_utils import world_to_camera_view as wv
     bpy.context.view_layer.update(); q = np.array([wv(sc, sc.camera, mathutils.Vector(p))[:2] for p in P]); a, b = q.min(0) - pad, q.max(0) + pad; r = sc.render; a, b = np.clip(a, 0, 1), np.clip(b, 0, 1); r.use_border = True; r.use_crop_to_border = False; r.border_min_x, r.border_min_y, r.border_max_x, r.border_max_y = a[0], a[1], b[0], b[1]
-WIDE = dict(band=.96, nubi=.92, chuk=1.02, yeong=.92, nugu=.98, dani=.96); NECK = dict(band=2.75, nubi=2.68, chuk=2.70, bang=2.72, yeong=2.68, nugu=2.80, dani=2.76)
+WIDE = dict(band=.96, nubi=.92, chuk=1.02, yeong=.92, nugu=.98, dani=.96, oks=1.03); NECK = dict(band=2.75, nubi=2.68, chuk=2.70, bang=2.72, yeong=2.68, nugu=2.80, dani=2.76, oks=2.66)
 def limbs(n):
     import inspect; return pose('open', 'open') if O.get('pose') == 'open' else pose(*(POSE.get(n) or inspect.signature(globals()[n]).parameters['pose_'].default))
 def unstitch(me, n, keep):

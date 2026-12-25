@@ -6,11 +6,11 @@ then tools/reel.py e1, tools/reel.py lb, tools/reel.py op, tools/reel.py s1 and 
 import sys, os, json, re, glob, warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import acting, ep1, last, opening, sit1; R = os.path.join(H, '..'); REF = os.environ.get('REF', f'{R}/voice/ref'); FPS = 30
-READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', 'SUK YONG HYUN': '석, 용, 현', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분', '5분': '오 분', '10단계': '십 단계', '3단계': '삼 단계', '제1조': '제일 조', '77님': '칠칠 님'}   # how a figure is said
+READ = {'PD': '피디', '24시간': '이십사 시간', '22년': '이십이 년', '11년': '십일 년', '38분': '삼십팔 분', '30초': '삼십 초', '40초': '사십 초', '2번': '이 번', '2004년': '이천사 년', 'SUK YONG HYUN': '석, 용, 현', '3년': '삼 년', '12조': '십이 조', '4만 개': '사만 개', '3만 원': '삼만 원', '6만 원': '육만 원', '3분': '삼 분', '2분': '이 분', '9분': '구 분', '5분': '오 분', '40년': '사십 년', '30년': '삼십 년', '10단계': '십 단계', '3단계': '삼 단계', '제1조': '제일 조', '77님': '칠칠 님'}   # how a figure is said
 def script():
     q = {**ep1.spoken(), **last.spoken(), **opening.spoken(), **sit1.spoken()}; J = json.load(open(f'{R}/game/lines.json'))
     for w, d in J.items():
-        a = acting.TALK[w]; q[f'{w}_hi'] = (w, a['hi'], d['hi']); q.update({f'{w}_a{i}': (w, a['a'].split()[i], x[1]) for i, x in enumerate(d['ask'])}); q.update({f'{w}_m{i}': (w, a['m'].split()[i], x) for i, x in enumerate(d['mutter'])})
+        a = acting.TALK[w]; q.update({f'{w}_hi': (w, a['hi'], d['hi'])} if 'hi' in d else {}); q.update({f'{w}_a{i}': (w, a['a'].split()[i], x[1]) for i, x in enumerate(d.get('ask', []))}); q.update({f'{w}_m{i}': (w, a['m'].split()[i], x) for i, x in enumerate(d['mutter'])})
     return q
 def said(t):
     for a, b in READ.items(): t = t.replace(a, b)

@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import un
 from scipy.spatial import cKDTree
 D, WHO = sys.argv[1], sys.argv[2:]; V = lambda *a: np.array(a, 'f8'); norm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
-STYLE = dict(bang=(1.0, .34, 1), band=(.8, .30, 2), nubi=(.8, .45, 3), chuk=(.7, .30, 4), yeong=(.9, .50, 5), nugu=(1.0, .85, 6), dani=(.7, .55, 7))   # how deep the folds are, how washed out, whose
+STYLE = dict(bang=(1.0, .34, 1), band=(.8, .30, 2), nubi=(.8, .45, 3), chuk=(.7, .30, 4), yeong=(.9, .50, 5), nugu=(1.0, .85, 6), dani=(.7, .55, 7), oks=(.7, .42, 8))   # how deep the folds are, how washed out, whose
 def wave(q, f, seed):   # smooth noise, a sum of a few plane waves, so that it can be asked anywhere
     g = np.random.default_rng(seed); k = norm(g.normal(0, 1, (9, 3))) * g.uniform(.6, 1.4, (9, 1)) * f; return np.sin(q @ k.T + g.uniform(0, 6.3, 9)).sum(1) / 3.2
 ridge = lambda x: 1 - np.abs(np.sin(x)) ** .75 * 1.55   # sharp crests, broad hollows

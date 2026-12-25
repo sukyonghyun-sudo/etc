@@ -19,5 +19,6 @@ HOW = dict(
  shy='mumbling, embarrassed, trailing off', ice='sweet and polite but ice cold underneath', groan='groaning, dazed, just waking up with a terrible headache', ham='booming, impatient, giving orders', sing='singing a happy children\'s song, melodic and bouncy')
 TALK = dict(   # the street: hello, two answers, six mutterings (see game/lines.json)
  bang=dict(hi='bright', a='bright cold', m='bright crack whoop scold flat crack'), band=dict(hi='flat', a='bored flat', m='flat scold scold prim prim prim'), nubi=dict(hi='bright', a='flat bright', m='whoop laugh whoop whoop hush dizzy'),
- chuk=dict(hi='dry', a='dry dry', m='dry dry scold dry smug giddy'), yeong=dict(hi='sly', a='bored warm', m='gossip gossip gossip sly sly bored'), nugu=dict(hi='shy', a='shy confess', m='shy shy worry worry confess shy'))
+ chuk=dict(hi='dry', a='dry dry', m='dry dry scold dry smug giddy'), yeong=dict(hi='sly', a='bored warm', m='gossip gossip gossip sly sly bored'), nugu=dict(hi='shy', a='shy confess', m='shy shy worry worry confess shy'),
+ oks=dict(m='sly gossip dry dry gossip sly'))   # and the landlady, who only ever talks to herself in the back room
 # the first take that says the words and sounds like the same person is kept; see voices.py

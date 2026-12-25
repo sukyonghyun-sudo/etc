@@ -11,7 +11,8 @@ export const CAST = {
   yeong: { name: '루시', of: '양털 곱슬머리, 꽃무늬 조끼. 머리의 꽃도 바느질로 달았다.', up: -.05, does: 'say laugh wave fuss bop shake doze' },
   nugu: { name: '샘', of: '보라색 털실, 물 빠진 데님 재킷. 솜이 남들보다 조금 적게 들었다.', up: -.10, does: 'say stare wave duck fuss scratch nod' },
   dani: { name: '대니', of: '풀어서 다시 쓴 남색 털실, 모직 코트. 단추 하나가 모자란다.', up: -.05, does: 'mend hum stare nod fuss doze scratch' },
-  button: { name: '단추', of: '긴 털 인조 모피, 가죽 목줄, 놋쇠 방울. 한쪽 눈은 누군가의 코트에서 왔다.', up: .30, does: 'wag cock sniff pant woof growl lick nap flick' } };
+  button: { name: '단추', of: '긴 털 인조 모피, 가죽 목줄, 놋쇠 방울. 한쪽 눈은 누군가의 코트에서 왔다.', up: .30, does: 'wag cock sniff pant woof growl lick nap flick' },
+  oks: { name: '베티', of: '손으로 만 뽀글머리, 손뜨개 카디건. 결혼반지가 두 개다.', up: -.05, does: 'say nod shake laugh fuss doze stare' } };
 export const DOES = { say: '한마디', wave: '인사', laugh: '웃기', bop: '춤', flail: '난리', nod: '끄덕', shake: '도리도리', doze: '졸기', fuss: '매만지기', stare: '빤히 보기', scratch: '긁적', duck: '숨기', mend: '바느질', hum: '콧노래', wag: '꼬리 치기', cock: '갸웃', sniff: '킁킁', pant: '헥헥', woof: '짖기', growl: '으르렁', lick: '핥기', nap: '낮잠', flick: '귀 털기' };
 const wig = (p, x, y, w) => { p.A[p.good].wig = [x, y, w]; }, shake = function* (p, n, a, dt = .085) { p.quick = 2.6; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, k = Math.sin((i + 1) / n * 3.14); p.set({ yaw: s * a * k, roll: s * a * .5 * k, twist: -s * a * .3 * k }); p.kick({ arms: 1.2 }); yield dt; } p.quick = 1; p.set({ yaw: 0, roll: 0, twist: 0 }); };
 // what happens when he is touched, and where
