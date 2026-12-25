@@ -4,6 +4,11 @@
 
 ## 끝난 것
 
+- **만져 보고 싶은 인형 (2026-12-25)**: 단체 사진과 나란히 놓고 다시 맞췄다
+  - 플리스 무늬를 새로 만들고(`tools/pile.py` → `3d/nap.webp`), 빛이 천에 스며들게 했다(`engine.js`의 `sheen`, `dyed`, `in_`, `lit_`). 되비침은 천 색에 비례한다. 흰색으로 더하면 얼굴이 뿌옇게 된다
+  - 얼굴의 낱올 솜털과 가발 둘레 잔머리는 켤 때 만든다(`game.js`의 `lint`). 가까울 때만 그린다(`engine.js`의 `yarns`). 가닥은 인형당 8192줄을 넘으면 안 된다
+  - 새 손: 엄지와 세 손가락의 통통한 장갑 손(`tools/hands.py`). 루시 머리는 촘촘한 곱슬(`tools/wig.py`). json의 `wool`은 머리가 빛을 머금는 정도
+  - 재킷 안에 입은 옷은 옆구리를 안으로 당겼다(`tools/tuck.py`). 안 그러면 팔을 앞으로 뻗을 때 겨드랑이로 나온다
 - **폭설 속의 집 (2026-12-25)**: 〈사슴이었을 거야〉의 새 무대 여섯(집 바깥, 현관, 2층 복도, 지하실, 다락방, 식당)과 장치 서른여 가지, 인형극다운 이동. 메뉴 '폭설 속의 집'. 자세한 내용과 만드는 순서는 `HAPPY_WORLD_ONLY_A_DEER.md`의 '지은 무대'
   - 밤 조명은 여섯 묶음을 따로 구워 게임에서 묶음마다 색과 세기를 바꾼다(`engine.js`의 `mood`, `deer.js`의 `lit`). 그림은 방마다 `light`, `sun`, `more` 세 장이고 `set.json`의 `night`에 등 위치가 있다
   - 손전등(`mood.beam`), 흔들리는 랜턴 그림자(`mood.moved`), 눈(`stage.snow`), 불빛 번짐(`stage.flares`)
@@ -91,7 +96,7 @@
    스튜디오와 촬영 장비는 `tools/studio.py game/3d/studio.json`, 인형 높이는 마지막에 `tools/front.py game/3d` (인형을 다시 뽑으면 꼭 다시 실행)
    새 장소는 `tools/places.py`에 있다. `tools/live.py set place=kitchen 폴더` → `expose dye|sun|soft|light` → `develop` 뒤 `set.json soft.json light.webp sun.webp`를 `game/3d/kitchen`에 넣는다 (`classroom`, `laundry`, `waiting`도 같음). 장소 목록과 물건 글은 `game/game.js`의 `PLACES`
 5. 목소리: 여덟 명의 기준 목소리는 `voice/ref/*.flac`(읽은 글은 `said.json`)이고 바꾸지 않는다. `tools/voices.py VoiceDesign폴더 녹음폴더 take 1 [이름…]`은 기준 목소리를 먼저 들려주고 줄마다 감정을 지시해 녹음한다(없는 것만). `tools/voices.py Base폴더 녹음폴더 same`은 기준 목소리와 같은 사람인지 재고, `tools/voices.py - 녹음폴더 pick 받아쓰기모델`은 글자·목소리·속도로 가장 좋은 것을 골라 `voice/`와 `game/mouth.json`을 만든 뒤 다시 할 줄을 알려 준다. 그다음 `tools/reel.py e1`, `tools/reel.py talk`
-6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
+6. 손질(4번으로 인형을 뽑은 뒤 이 순서대로): `tools/strand.py`(가닥 무늬) → `tools/wig.py 폴더 [이름…]`(가발, 얼굴색, 눈, 혀) → `tools/worn.py 폴더 이름…`(주름, 바램, 손때) → `tools/heads.py 폴더 [이름…]`(새 머리와 모자, 한 번만) → `tools/dress.py 폴더 [이름…]`(줄무늬, 옷깃, 구김, 한 번만) → `tools/front.py game/3d` → `tools/hands.py game/3d`(새 손) → `tools/tuck.py game/3d` → `node tools/hulls.mjs` → `tools/drapes.py game/3d`(골목의 천과 담쟁이) → `tools/pack.py` → `tools/weigh.py`(마지막). `wig.py`와 `worn.py`는 손대지 않은 인형에만 쓴다. 손대지 않은 원본은 `git show 09da62f:happyworld/game/3d/이름.json`
 
 ## 실행
 
