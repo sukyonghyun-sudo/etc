@@ -2650,6 +2650,9 @@ function bellThink(e, d, dt) { const T = e.T, others = enemies.some(o => o !== e
   const want = e.bw, dir = player.pos.clone().sub(e.pos).setY(0).normalize();
   const rn = want > 0 ? goRound(e, dir, d) : 0; if (Math.abs(rn) > 0.4) e.turn(Math.atan2(dir.x, dir.z), dt, 6); else if (want > 0) e.faceTo(player.pos, dt, 6); else if (want < 0) e.turn(Math.atan2(-dir.x, -dir.z), dt, 7); else e.faceTo(player.pos, dt, 4);
   if (want) { e.vel.lerp(dir.multiplyScalar(want * e.spd * (want < 0 ? 0.9 : 1)), 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.play(T.walk, true, 0.25, T.walkSp * (e.spd / T.spd)); e.leanT.set(0.06, 0, 0); }
+  else if (APART) { e.pcT = (e.pcT ?? 0) - dt; if (e.pcT <= 0) { e.pcW = !e.pcW; e.pcT = e.pcW ? 1.8 + Math.random() * 1.8 : 0.5 + Math.random() * 0.9; if (!e.pcS || Math.random() < 0.35) e.pcS = -(e.pcS || (Math.random() < 0.5 ? 1 : -1)); }   // 12-25 (K70): he stood like a post between two ringings; now he paces round the fight, the bell in his hand, with short halts
+    if (e.pcW) { const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), m = a + e.pcS * (1.5708 - clamp(d - 5.2, -1, 1) * 0.35), v = Math.min(e.spd, 0.85); _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); if (inSolid(e.pos.x + _fwV.x, e.pos.z + _fwV.z, e.rad)) { e.pcS = -e.pcS; } e.vel.lerp(_fwV, 1 - Math.exp(-dt * 5)); e.pos.addScaledVector(e.vel, dt); e.turn(a + e.pcS * 0.95, dt, 5); e.play(T.walk, true, 0.3, T.walkSp * Math.max(0.3, e.vel.length()) / T.spd, true); e.leanT.set(0.04, 0, 0); }
+    else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.play(T.idle, true, 0.3); e.leanT.set(0, 0, 0); } }
   else { e.vel.multiplyScalar(Math.exp(-dt * 10)); e.play(T.idle, true, 0.3); e.leanT.set(0, 0, 0); }
   return true; }
 function bellToll(e, last) { const top = e.rig ? V3().setFromMatrixPosition(e.rig.head.matrixWorld).add(V3(0, 0.5, 0)) : e.pos.clone().add(V3(0, 2.3, 0));
@@ -3467,6 +3470,19 @@ function atkGo(e) { eVoice(e); e.tauntN = (e.tauntN || 0) + 1; e.tauntOk = e.tau
 function leapGo(e) { e.ws = false; const L = e.T.leap; e.ak = { ...L, leap: true }; e.cd = 4.2; e.hd = false; e.leapFrom = e.pos.clone(); const to = player.pos.clone(); const dd = to.clone().sub(e.pos).setY(0); e.leapTo = e.pos.clone().addScaledVector(dd.normalize(), Math.max(0, dd.length() - 1.6)); collide(e.leapTo, e.rad); e.set('atk'); e.play(L.n, false, 0.1, L.sp); }
 function whirlGo(e) { e.ak = { whirl: true, dur: 2.6 }; e.wt = 0.3; e.set('atk'); e.play(e.T.whirl.n, true, 0.15, e.T.whirl.sp); e.cd = 3; }
 const walkLean = e => e.kind === 'ghoul' ? 0.13 : 0.05;
+/* 12-25 (K70): foes standing inside one another. Only those that walked or struck made room; a body reeling from a blow, or thrown down, made none, so whatever a wide cut threw together lay and stood in one
+   heap (in 7 % of the time some pair was half inside each other). Now every pair makes room, once a step, whatever the two are doing: the light one gives way to the heavy, one lying down is stepped round
+   rather than pushed, and nobody is shoved faster than a quick step. ?apartold: as before */
+const APART = !Q.has('apartold'), _apX = [], _apZ = [], _apU = [], _apV = [], _apR = [];
+// where the middle of a stooping body is, ahead of its feet, and how much room it takes (measured on the meshes, 0.5-1.7 m up: the ghoul's back and head reach 1.55 m past its feet, so ghouls a body apart still stood with their heads in one another)
+const BODY_C = { ghoul: [0.62, 0.6], eater: [0.3, 0.5], digger: [0.22, 0.45] };
+// a body on its way through a leap (its path is fixed from the crouch to the landing): the others make room for it, it for nobody. Once down it is one of them again
+const inLeap = e => { const A = e.ak, t = e.stT; if (e.st !== 'atk' || !A) return false; return A.leap ? t < A.hit / A.sp : A.eat === 'leap' ? t * A.sp < A.land : A.pnc ? t < PNC.T2 : A.mb === 'pounce' ? t < A.wind + A.air : false; };
+function crowdApart(dt) { if (!APART) return; const E = enemies, n = E.length, k = 1 - Math.exp(-dt * 55), cap = 7 * dt; for (let i = 0; i < n; i++) { const e = E[i], B = BODY_C[e.kind], o = B && e.st !== 'down' && e.st !== 'spawn' ? B[0] : 0; e.apO = (e.apO || 0) + (o - (e.apO || 0)) * (1 - Math.exp(-dt * 5)); const y = e.root.rotation.y; _apX[i] = _apZ[i] = 0; _apU[i] = Math.sin(y) * e.apO; _apV[i] = Math.cos(y) * e.apO; _apR[i] = B ? Math.max(e.rad, B[1] * (e.sc0 || 1)) : e.rad; }
+  const no = e => !e.alive || e.under || e.st === 'hang' || e.st === 'dead' || e.lift.position.y > 0.9, wt = e => inLeap(e) ? 60 : (MASS[e.kind] || 1) * (e.mb ? 2.5 : 1) * (e.st === 'down' ? 4 : e.st === 'spawn' ? 3 : 1);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const a = E[i]; if (no(a)) continue; for (let j = i + 1; j < n; j++) { const b = E[j]; if (no(b)) continue; const px = a.pos.x + _apX[i] + _apU[i] - b.pos.x - _apX[j] - _apU[j], pz = a.pos.z + _apZ[i] + _apV[i] - b.pos.z - _apZ[j] - _apV[j]; let dx = px, dz = pz; const m = _apR[i] + _apR[j] + 0.15; if (dx > m || dx < -m || dz > m || dz < -m) continue; let d = Math.hypot(dx, dz); if (d >= m) continue;
+    if (d < 0.02) { const q = i * 2.4 + j; dx = Math.cos(q); dz = Math.sin(q); d = 1; } const wa = wt(a), wb = wt(b), g = (m - Math.hypot(px, pz)) * k / d, ka = wb / (wa + wb); _apX[i] += dx * g * ka; _apZ[i] += dz * g * ka; _apX[j] -= dx * g * (1 - ka); _apZ[j] -= dz * g * (1 - ka); } }
+  for (let i = 0; i < n; i++) { let x = _apX[i], z = _apZ[i]; if (!x && !z) continue; const e = E[i], l = Math.hypot(x, z), c = e.st === 'down' ? cap * 0.3 : cap; if (l > c) { x *= c / l; z *= c / l; } e.pos.x += x; e.pos.z += z; collide(e.pos, e.rad); } }
 function updateEnemy(e, dt) {
   e.tickBase(dt); const T = e.T;
   if (e.st === 'dead') { e.deadT = (e.deadT || 0) + dt;
@@ -3499,7 +3515,7 @@ function updateEnemy(e, dt) {
   if (T.flag) flagTick(e, dt);
   if (e.st === 'hit') { if (e.stT > (e.hitDur || (T.hitA ? 0.5 : 0.42))) e.set('chase'); return; }
   if (e.boss && Math.random() < dt * 12) cinderAt(e.pos.clone().add(V3((Math.random() - .5) * 1.4, 0.8 + Math.random() * 2.2, (Math.random() - .5) * 1.4)), 1, 0.6, 1.6, 1.8, 0.2);   // the Forgotten Knight smoulders
-  if (!e.under) for (const o of enemies) { if (o === e || !o.alive || o.under || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
+  if (!APART && !e.under) for (const o of enemies) { if (o === e || !o.alive || o.under || o.st === 'hang') continue; const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = e.rad + o.rad + 0.15; if (d < m && d > 1e-4) { e.pos.x += dx / d * (m - d) * .5; e.pos.z += dz / d * (m - d) * .5; } }
   { const Pl = player; if (!e.under && Pl.st !== 'dodge' && Pl.st !== 's3' && Pl.st !== 'dead') { const dx = e.pos.x - Pl.pos.x, dz = e.pos.z - Pl.pos.z, d = Math.hypot(dx, dz), m = FOOT ? Math.max(e.rad + 0.5, FW[e.kind] && (e.st === 'chase' || e.st === 'atk') ? fwGap(e) - 0.3 : 0) : e.rad + 0.5; if (d < m && d > 1e-4) { const k = (m - d) / d, w = e.boss ? 0.08 : e.mb ? 0.2 : 0.65; e.pos.x += dx * k * w; e.pos.z += dz * k * w; Pl.pos.x -= dx * k * (1 - w); Pl.pos.z -= dz * k * (1 - w); } } }   // bodies do not pass through each other (a roll or a leap still goes through)
   if (T.float) { const fk = EPOP_OLD ? 1 : sm(0, 1, e.flK = Math.min(1, (e.flK || 0) + dt * 2.5)); e.lift.position.y = (0.35 + Math.sin(now * 1.6 + e.pos.x) * 0.15) * fk; e.lift.rotation.z = Math.sin(now * 1.1 + e.pos.z) * 0.06 * fk; }   // 12-13 (K9): it rose 0.44 m in one frame when the spawn ended; now over 0.4 s
   eTread(e); const d = e.pos.distanceTo(player.pos); const dmgRoll = () => Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK);
@@ -3781,7 +3797,7 @@ function frame(dtReal) {
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (player && player.post) { const f = player.post; player.post = null; f(); }   // a blow on the floor: once the blade is posed in it
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)

@@ -1288,3 +1288,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 12:37 땅을 찍는 공격(K69), 무리 속 주인공·휴대폰 알림(K68)
 - 보고서 38절.
+
+### 12-25 18:38 몰려든 적끼리 겹치지 않음(K70)
+- 보고서 39절.

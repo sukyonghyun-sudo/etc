@@ -41,7 +41,7 @@
 - 스테이징 금지: `_tools/`, `game/index_base.html`, `game/tools/ktx_probe.cjs`, `game/tools/qa/undefined_*.png`, 루트의 `undefined_*.png`.
 - 빌드: `cd game/src && PYTHONUTF8=1 python mk.py ../index.html`, 린트 `python -c "import lintc; print(lintc.scan(['../index.html']))"` → `[]`.
 - 사용자에게 하는 말과 진행 메모는 한국어. 지시는 사용자의 Slack DM(U05ESLE5QN6)에서만 받는다.
-- DM 말머리(사용자 12-23 12:53): "스트"·"[스트]"·"스트레인저스"로 시작하는 DM과 [스트] 보고의 스레드 답장은 다른 세션 몫이라 건너뛴다. 말머리가 없거나 "애쉬"면 처리하고, "둘다"면 애쉬 몫만 처리한다. 보내는 DM은 모두 `[애쉬]`로 시작하고, 긴 작업 중에도 10분마다 DM을 확인한다. 자세한 규칙은 `_qa/slack_loop.md` 맨 위.
+- DM 담당(사용자 12-25 12:45 "애쉬 - 둘다 맡아 … 모든작업은 슬랙dm을 통해서 한다. pc앱에서 사용자에게 뭔가 작동을 요구해서는 안돼"): 이 세션이 애쉬·스트(`D:\claude-work\strangers`)·활공(`D:\claude-work\aether`)을 모두 처리한다. 말머리가 없으면 애쉬로 본다. 보내는 DM은 게임에 맞게 `[애쉬]`·`[스트]`·`[활공]`으로 시작한다. PC에 창을 띄우는 도구는 쓰지 않고 물을 것은 DM으로만 묻는다. 긴 작업 중에도 10분마다 DM을 확인한다. 자세한 규칙은 `_qa/slack_loop.md` 맨 위.
 - 작업 보고는 보고서 형식(기준서 12장 10개 항목): 큰 보고는 `DARK_FANTASY_REPORTS/<날짜>/` HTML + DM 링크.
 - 매 작업 뒤 갱신: `TASK_LOG.md`, `KNOWN_ISSUES.md`(해당 시), `NEXT_SESSION.md`, 기존 5개 문서(`DARK_FANTASY_PROGRESS/NEXT_TASKS/DAILY_REPORT/ASSET_CATALOG/ANIMATION_CATALOG.md`).
 - 시각을 적기 전에 `date`를 실행한다(12-13에 시각을 틀리게 쓴 적 있음).
