@@ -1312,3 +1312,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 04:32 모바일 UI 재배치(K83)
 - 보고서 46절.
+
+### 12-26 05:38 배경 배치(K84)
+- 보고서 47절.

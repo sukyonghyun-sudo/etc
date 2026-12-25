@@ -172,8 +172,15 @@ const mud = new Float32Array(MASK_N * MASK_N), grs = new Float32Array(MASK_N * M
   for (const [n, w, sd] of [[8, .5, 11], [16, .3, 12], [48, .2, 13]]) { const G = g(n, sd); for (let y = 0; y < MASK_N; y++) for (let x = 0; x < MASK_N; x++) {
     const fx = x / MASK_N * n, fy = y / MASK_N * n, ix = fx | 0, iy = fy | 0, tx = sm(0, 1, fx - ix), ty = sm(0, 1, fy - iy), at = (u, v) => G[(v % n) * n + (u % n)];
     nse[y * MASK_N + x] += w * (at(ix, iy) * (1 - tx) * (1 - ty) + at(ix + 1, iy) * tx * (1 - ty) + at(ix, iy + 1) * (1 - tx) * ty + at(ix + 1, iy + 1) * tx * ty); } } }
+/* 12-26 (user DM 03:04: what stands in the background looks thrown about, think it through and place it): the ground is laid out by a plan (?planold = as before). The dead come in by the south gate and are carried
+   up the paved way through the graveyard, over the square, past the altar to the chapel; a side way leads west to the stone king, one east to the abbey; the crusade broke in through the ruined gate in the south-west. */
+const PLAN = !Q.has('planold');
+const WAYS = [[0, 21, 0, -23, 1.9, 0.95], [-11, -3, 0, -1, 1.3, 0.8], [0, -1, 11.4, -6.6, 1.3, 0.8], [-17.4, 15.2, -13.4, 10, 1.5, 0.55], [-13.4, 10, -11.4, 4, 1.4, 0.55], [-11.4, 4, -4, 0, 1.4, 0.6]];
+const wayTex = new Float32Array(MASK_N * MASK_N); if (PLAN) { const wr = rng(2626), px = WORLD / MASK_N; for (let y = 190; y < 322; y++) for (let x = 190; x < 322; x++) { const wx = (x + 0.5) * px - WORLD / 2, wz = (y + 0.5) * px - WORLD / 2; let v = clamp((8.4 - Math.hypot(wx, wz + 1.2)) / 1.6, 0, 1) * 0.95;
+  for (const [ax, az, bx, bz, w, a] of WAYS) { const dx = bx - ax, dz = bz - az, t = clamp(((wx - ax) * dx + (wz - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(wx - ax - dx * t, wz - az - dz * t) + (nse[y * MASK_N + x] - 0.5) * 1.5 + (wr() - 0.5) * 0.7; v = Math.max(v, a * clamp((w + 0.45 - d) / 1.1, 0, 1)); } wayTex[y * MASK_N + x] = clamp(v * (0.82 + wr() * 0.36), 0, 1);
+  const rr = Math.hypot(wx, wz), i = y * MASK_N + x; wayTex[i] = Math.max(wayTex[i], mud[i] * (rr > 21 ? Math.min(1, 0.25 + (rr - 21) * 0.2) : 0.25)); const fight = Math.min(Math.hypot(wx + 13.4, wz - 9.5), Math.hypot(wx + 8, wz - 2.5), Math.hypot(wx, wz + 4)); gBlood[i] *= rr > 22 ? 1 : clamp((5.2 - fight) / 2, 0.12, 1); } }
 const maskImg = new ImageData(MASK_N, MASK_N);
-for (let i = 0; i < MASK_N * MASK_N; i++) { maskImg.data[i * 4] = mud[i] * 255; maskImg.data[i * 4 + 1] = grs[i] * (1 - mud[i]) * 255; maskImg.data[i * 4 + 2] = nse[i] * 255; maskImg.data[i * 4 + 3] = 255; }
+for (let i = 0; i < MASK_N * MASK_N; i++) { const mw = PLAN && wayTex[i] > 0 ? wayTex[i] : mud[i]; maskImg.data[i * 4] = mw * 255; maskImg.data[i * 4 + 1] = grs[i] * (1 - mw) * 255; maskImg.data[i * 4 + 2] = nse[i] * 255; maskImg.data[i * 4 + 3] = 255; }
 maskCanvas.getContext('2d').putImageData(maskImg, 0, 0);
 const maskAt = (x, z) => { const u = clamp(Math.floor((x / WORLD + 0.5) * MASK_N), 0, MASK_N - 1), v = clamp(Math.floor((z / WORLD + 0.5) * MASK_N), 0, MASK_N - 1); return mud[v * MASK_N + u]; };
 const maskTex = new THREE.CanvasTexture(maskCanvas); maskTex.flipY = false; maskTex.minFilter = THREE.LinearFilter;
@@ -251,6 +258,7 @@ function ringPos(rMin, rMax, n, avoidDirt = false, minGap = 0) { const out = [];
 const V = { pine: variants(E['pine_r0.35']), pineFar: variants(E['pine_r0.1']), rk: [...variants(E.rock_moss_set_01), ...variants(E.rock_moss_set_02)], boulder: variants(E.boulder_01), shrub: variants(E.shrub_02), stump: variants(E.tree_stump_01), trunk: variants(E.dead_tree_trunk) };
 // battlefield landmarks outside the arena: the chapel ruin (north), the gate ruin (south-west), a broken ring of cliffs. Own RNG: the original layout sequence is untouched.
 const R2 = rng(4242); const CHAPEL = V3(0, 0, -25.6), GATE = V3(-19.5, 0, 17.5);
+const toRim = (l, lim, out) => PLAN ? l.map(p => { const d = Math.hypot(p.x, p.z); if (d >= lim) return p; const k = (lim + (out - lim) * d / lim) / d; return { ...p, x: p.x * k, z: p.z * k }; }) : l;   // what lay about in the field is moved out to the edge, none is taken away
 const CLIFFS = []; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + (R2() - 0.5) * 0.3, d = 25.5 + R2() * 3.5; const x = Math.cos(a) * d, z = Math.sin(a) * d;
   if (Math.hypot(x - CHAPEL.x, z - CHAPEL.z) < 9 || Math.hypot(x - GATE.x, z - GATE.z) < 7 || Math.abs(x) < 4 && z > 0) continue; CLIFFS.push({ x, z, k: i % 3, h: 2.4 + R2() * 2.2, ry: R2() * 6.28 }); }
 const keepOut = [[CHAPEL, 6.5], [GATE, 5], ...CLIFFS.map(c => [c, 2.2 + c.h * 0.35])];
@@ -265,10 +273,11 @@ const NEAR_T = ARENA + (HQ ? 12 : 7);
   if (!MOB) { const n0 = scene.children.length; scatter(V.pineFar, nearT, { cast: true, receive: false, tint, chunk: 12 }); for (let i = n0; i < scene.children.length; i++) scene.children[i].userData.shadowOnly = true; } }
 scatter(V.pineFar, trees.filter(p => Math.hypot(p.x, p.z) >= NEAR_T), { fadeNear: NEARFIX, cast: false, tint: new THREE.Color(0.5, 0.52, 0.52), chunk: 12 });
 trees.forEach(p => { if (Math.hypot(p.x, p.z) < ARENA + 3) solids.push({ x: p.x, z: p.z, r: 0.6 }); });
-scatter(V.rk, ringPos(7, 55, 90, false, 1.5).map(p => ({ ...p, s: 0.5 + R() * 0.9, sink: 0.1 })), { tint: new THREE.Color(0.62, 0.6, 0.58) });
-const bigs = ringPos(ARENA - 2, ARENA + 6, 8, false, 7); scatter(V.boulder, bigs.map(p => ({ ...p, s: 1.3 + R() * 1.1, sink: 0.3 }))); bigs.forEach(p => solids.push({ x: p.x, z: p.z, r: 1.7 }));
-scatter(V.stump, ringPos(12, 40, 10, true).map(p => ({ ...p, s: 1 + R() * 0.5 }))); scatter(V.trunk, ringPos(14, 40, 8, true).map(p => ({ ...p, s: 1.1 + R() * 0.4 })));
-scatter(V.shrub, ringPos(15, 48, HQ ? 420 : 220, true).map(p => ({ ...p, s: 1.6 + R() * 1.6 })), { cast: false, chunk: 30, tint: new THREE.Color(0.36, 0.3, 0.25) }); // dead, burned brush
+scatter(V.rk, toRim(ringPos(7, 55, 90, false, 1.5), 21.5, 26).map(p => ({ ...p, s: 0.5 + R() * 0.9, sink: 0.1 })), { tint: new THREE.Color(0.62, 0.6, 0.58) });
+const bigs = ringPos(ARENA - 2, ARENA + 6, 8, false, 7); if (PLAN) for (const p of bigs) if (Math.abs(p.x) < 3.5 && p.z < -15) { p.x = 9.6; p.z = -21.4; }   // one lay on the way to the chapel
+ scatter(V.boulder, bigs.map(p => ({ ...p, s: 1.3 + R() * 1.1, sink: 0.3 }))); bigs.forEach(p => solids.push({ x: p.x, z: p.z, r: 1.7 }));
+scatter(V.stump, toRim(ringPos(12, 40, 10, true), 21, 25).map(p => ({ ...p, s: 1 + R() * 0.5 }))); scatter(V.trunk, toRim(ringPos(14, 40, 8, true), 22, 26).map(p => ({ ...p, s: 1.1 + R() * 0.4 })));
+scatter(V.shrub, toRim(ringPos(15, 48, HQ ? 420 : 220, true), 20.5, 24).map(p => ({ ...p, s: 1.6 + R() * 1.6 })), { cast: false, chunk: 30, tint: new THREE.Color(0.36, 0.3, 0.25) }); // dead, burned brush
 { const skip = ringPos(9, 45, HQ ? 420 : 220, true); for (let i = 0; i < skip.length * 3; i++) R(); } // lush ferns removed (off-style); the RNG is consumed the same way so the layout does not move
 
 // ---------------------------------------------------------------- props: graveyard ruins
@@ -277,7 +286,8 @@ function fitProp(g, h) { const o = SkeletonUtils.clone(g.scene); o.updateMatrixW
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) { m.material.envMapIntensity = 0.5; if (m.material.map) m.material.map.anisotropy = 8; } } });
   wrap.userData.size = b.getSize(V3()).multiplyScalar(k); return wrap; }
 const STATICS = [];   // props that never move again once the world is built: their matrices are frozen after the warm-up
-function place(g, h, x, z, ry = R() * 6.28, col = 0, sink = 0) { const o = fitProp(g, h); o.position.set(x, -sink, z); o.rotation.y = ry; scene.add(o); STATICS.push(o); if (col) solids.push({ x, z, r: col }); return o; }
+let DRY = false;   // the old layout only draws its random numbers (everything after it keeps its place)
+function place(g, h, x, z, ry = R() * 6.28, col = 0, sink = 0) { if (DRY) return new THREE.Group(); const o = fitProp(g, h); o.position.set(x, -sink, z); o.rotation.y = ry; scene.add(o); STATICS.push(o); if (col) solids.push({ x, z, r: col }); return o; }
 // pieces inside multi-object props (graves set: tomb + cross + 2 stones)
 function pieces(g) { return g.scene.children.length > 1 ? g.scene.children.map(c => ({ scene: c })) : (g.scene.children[0]?.children.length > 1 ? g.scene.children[0].children.map(c => ({ scene: c })) : [g]); }
 const graveParts = pieces(P.graves), colParts = pieces(P.columns), angelParts = pieces(P.angels);
@@ -293,18 +303,19 @@ place(P.altar, 0.9, MON.x, MON.z, 0, 1.8);
 const graveSpots = [];
 for (let row = 0; row < 4; row++) for (let i = 0; i < 6; i++) { const x = -15 + i * 6 + (R() - .5) * 2, z = 6 + row * 3.6 + (R() - .5) * 1.4; if (Math.hypot(x, z) > ARENA - 2 || Math.abs(x) < 3.5 && z < 10) continue; graveSpots.push([x, z]); }
 for (let i = 0; i < 8; i++) { const a = -2.6 + i * 0.32, d = 14 + R() * 4; graveSpots.push([Math.cos(a) * d, Math.sin(a) * d]); }
+DRY = PLAN;
 graveSpots.forEach(([x, z], i) => { const r = R(); const tilt = (R() - .5) * 0.25;
   const o = r < 0.22 ? gradeProp(place(P.headstone, 1.25 + R() * .3, x, z, Math.PI + (R() - .5) * .4, 0.5, 0.05), 0.5, 0.5) : r < 0.32 ? place(P.cross, 2.4, x, z, Math.PI + (R() - .5) * .4, 0.5) : place(graveParts[Math.floor(R() * graveParts.length)], 0.8 + R() * 0.7, x, z, Math.PI + (R() - .5) * .5, 0.6);
   o.rotation.z = tilt * 0.4; });
 place(angelParts[0], 2.3, 7.5, -6, -0.6, 0.7); place(angelParts[Math.min(1, angelParts.length - 1)], 2.1, -7.5, -6.5, 0.6, 0.7);
-place(P.arch, 4.2, 0, 17.5, 0).traverse(o => { o.userData.seeAt = [0, 17.5]; }); solids.push({ x: -1.9, z: 17.5, r: 0.8 }, { x: 1.9, z: 17.5, r: 0.8 });
-gradeProp(place(P.abbey, 5.5, 15, -10, -0.9, 2.2), 0.25, 0.62, 0, 1).traverse(m => { if (m.isMesh) for (const q of [m.material].flat()) { if ('specularIntensity' in q) { q.specularIntensity = 0.15; q.specularColorMap = null; q.specularIntensityMap = null; } q.roughness = Math.max(q.roughness, 0.85); } }); place(P.pillar, 3.6, -15.5, -11, 0.3, 1.0); place(P.pillar, 2.6, 17.5, 5, 1.2, 1.0);
+DRY = false; const ARCHZ = PLAN ? 20.4 : 17.5; place(P.arch, 4.2, 0, ARCHZ, 0).traverse(o => { o.userData.seeAt = [0, ARCHZ]; }); solids.push({ x: -1.9, z: ARCHZ, r: 0.8 }, { x: 1.9, z: ARCHZ, r: 0.8 });
+gradeProp(place(P.abbey, 5.5, 15, -10, -0.9, 2.2), 0.25, 0.62, 0, 1).traverse(m => { if (m.isMesh) for (const q of [m.material].flat()) { if ('specularIntensity' in q) { q.specularIntensity = 0.15; q.specularColorMap = null; q.specularIntensityMap = null; } q.roughness = Math.max(q.roughness, 0.85); } }); DRY = PLAN; place(P.pillar, 3.6, -15.5, -11, 0.3, 1.0); place(P.pillar, 2.6, 17.5, 5, 1.2, 1.0);
 colParts.forEach((c, i) => gradeProp(place(c, 2.2 + R() * 1.6, -17 + i * 1.8, 12 + R() * 2, R() * 6, 0.5), 0.4, 0.78));
-place(P.skulls, 0.7, MON.x + 2.6, MON.z + 0.6, 0.4, 0.7); place(P.skulls, 0.6, MON.x - 2.8, MON.z + 0.4, 2.1, 0.7); place(P.skulls, 0.5, -12, 2, 1, 0.5);
-for (let i = 0; i < 7; i++) place(P.fence, 1.6, -6 + i * 1.9, 21, 0, 0);
+DRY = false; place(P.skulls, 0.7, MON.x + 2.6, MON.z + 0.6, 0.4, 0.7); place(P.skulls, 0.6, MON.x - 2.8, MON.z + 0.4, 2.1, 0.7); DRY = PLAN; place(P.skulls, 0.5, -12, 2, 1, 0.5);
+for (let i = 0; i < 7; i++) place(P.fence, 1.6, -6 + i * 1.9, 21, 0, 0); DRY = false;
 // braziers with live fire
 const fires = [], extraCandles = [];
-for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], [-9, 7], [9, 7], [-6, -14], [11, -3], [-2.3, 16], [2.3, 16]]) {
+for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], ...(PLAN ? [[-3.2, 5.2], [3.2, 5.2], [-10.7, -5.5], [10.2, -5.4], [-3.25, 19.75], [3.25, 19.75]] : [[-9, 7], [9, 7], [-6, -14], [11, -3], [-2.3, 16], [2.3, 16]])]) {
   place(P.brazier, 1.35, x, z, R() * 6, 0.45); const L = new THREE.PointLight(0xff7a2e, HQ ? 24 : 20, 11, 2); L.position.set(x, 1.7, z); scene.add(L); fires.push({ x, z, L, ph: R() * 10 }); }
 
 // ---------------------------------------------------------------- battlefield set-dressing (crusade aftermath): chapel ruin, gate ruin, cliffs, dead wood,
@@ -363,17 +374,66 @@ const bannerGeo = new THREE.PlaneGeometry(1.0, 2.5, 6, 16).translate(0, -1.25, 0
 function crusadeBanner(x, z, ry) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 4.4, 8).translate(0, 2.2, 0), postMat); const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.25, 6).rotateZ(Math.PI / 2).translate(0, 4.05, 0.06), postMat);
   const cloth = new THREE.Mesh(bannerGeo, bannerMat); cloth.position.set(0, 4.0, 0.09); [pole, bar, cloth].forEach(m => { m.castShadow = true; g.add(m); }); scene.add(g); solids.push({ x, z, r: 0.3 }); }
-for (const a of [-0.95, -2.2, 0.35, 2.85, 1.25, -0.2]) { for (let k = 0; k < 8; k++) { const aa = a + (k % 2 ? 1 : -1) * k * 0.06, d = 19 - k * 0.15; const x = Math.cos(aa) * d, z = Math.sin(aa) * d; if (freeAt(x, z, 1.2)) { crusadeBanner(x, z, Math.atan2(-x, -z)); break; } } }
-deco(P.postbanner, 3.3, CHAPEL.x - 7.6, CHAPEL.z + 5.6, 0.3, { sat: 0.5, mul: 0.6 }); deco(P.postbanner, 3.3, GATE.x + 5.2, GATE.z - 3.4, 2.4, { sat: 0.5, mul: 0.6 });
+if (!PLAN) for (const a of [-0.95, -2.2, 0.35, 2.85, 1.25, -0.2]) { for (let k = 0; k < 8; k++) { const aa = a + (k % 2 ? 1 : -1) * k * 0.06, d = 19 - k * 0.15; const x = Math.cos(aa) * d, z = Math.sin(aa) * d; if (freeAt(x, z, 1.2)) { crusadeBanner(x, z, Math.atan2(-x, -z)); break; } } }
+if (!PLAN) { deco(P.postbanner, 3.3, CHAPEL.x - 7.6, CHAPEL.z + 5.6, 0.3, { sat: 0.5, mul: 0.6 }); deco(P.postbanner, 3.3, GATE.x + 5.2, GATE.z - 3.4, 2.4, { sat: 0.5, mul: 0.6 }); }
 // the aftermath: blades driven into the earth, shields dropped where men fell, broken coffins dug from the graves, chains
-for (let i = 0; i < 16; i++) { const s = spot(7, 19.5, 0.7); if (!s) continue; deco(P.sword, 1.25 + R2() * 0.25, s[0], s[1], R2() * 6.28, { sat: 0.5, mul: 0.7, sink: 0.25 + R2() * 0.2, tiltX: (R2() - 0.5) * 0.5, tiltZ: (R2() - 0.5) * 0.5 }); }
-for (let i = 0; i < 10; i++) { const s = spot(6, 19.5, 0.8); if (!s) continue; const o = deco(P.shield, 1.0, s[0], s[1], R2() * 6.28, { sat: 0.4, mul: 0.4, tiltX: -Math.PI / 2 + (R2() - 0.5) * 0.3, cast: false }); o.position.y = 0.06; }
-for (let i = 0; i < 3; i++) { const s = spot(12, 19, 1.3); if (!s) continue; deco(P.coffin, 0.5, s[0], s[1], R2() * 6.28, { sat: 0.45, mul: 0.55, col: 0.7 }); }
+if (!PLAN) for (let i = 0; i < 16; i++) { const s = spot(7, 19.5, 0.7); if (!s) continue; deco(P.sword, 1.25 + R2() * 0.25, s[0], s[1], R2() * 6.28, { sat: 0.5, mul: 0.7, sink: 0.25 + R2() * 0.2, tiltX: (R2() - 0.5) * 0.5, tiltZ: (R2() - 0.5) * 0.5 }); }
+if (!PLAN) for (let i = 0; i < 10; i++) { const s = spot(6, 19.5, 0.8); if (!s) continue; const o = deco(P.shield, 1.0, s[0], s[1], R2() * 6.28, { sat: 0.4, mul: 0.4, tiltX: -Math.PI / 2 + (R2() - 0.5) * 0.3, cast: false }); o.position.y = 0.06; }
+if (!PLAN) for (let i = 0; i < 3; i++) { const s = spot(12, 19, 1.3); if (!s) continue; deco(P.coffin, 0.5, s[0], s[1], R2() * 6.28, { sat: 0.45, mul: 0.55, col: 0.7 }); }
 for (const [x, z, ry] of [[MON.x - 1.4, MON.z + 1.25, 0.3], [MON.x + 1.5, MON.z + 1.2, -0.4], [-12.5, -1.4, 1.2]]) { const o = deco(P.chain, 1.6, x, z, ry, { sat: 0.5, mul: 0.7, tiltZ: Math.PI / 2 }); o.position.y = 0.05; }
 // candle clusters on the altars and at the chapel door (flames flicker with the grave candles)
 for (const [x, y, z] of [[MON.x - 0.62, 0.9, MON.z + 0.42], [MON.x + 0.6, 0.9, MON.z + 0.45], [-12.5, 0.55, -2.4], [-12.5, 0.55, -3.6], [CHAPEL.x - 1.2, 0, CHAPEL.z + 4.4], [CHAPEL.x + 1.4, 0, CHAPEL.z + 4.5], [CHAPEL.x + 0.2, 0, CHAPEL.z + 4.2]]) {
   const o = deco(P.candles, 0.3, x, z, R2() * 6.28, { sat: 0.7, mul: 0.8, warm: 0.05, cast: false }); o.position.y = y;
   extraCandles.push({ p: V3(x, y + 0.34, z), ph: R2() * 9, s: 0.3 }); }
+
+// ---------------------------------------------------------------- the plan of 12-26: every thing stands where someone would have put it
+const PLAN_GRAVES = [], PLAN_CANDLES = [];
+if (PLAN) { const rp = rng(8181), j = k => (rp() - 0.5) * k;
+  // the sets came as shop-window rows (a tomb, two stones and a cross side by side; four angels; four columns) and were set down whole: here they are taken apart
+  const split = g => { g.scene.updateMatrixWorld(true); const out = []; g.scene.traverse(m => { if (!m.isMesh) return; const c = new THREE.Mesh(m.geometry, m.material), w = new THREE.Group(); c.name = m.name; m.matrixWorld.decompose(c.position, c.quaternion, c.scale); w.add(c); out.push({ scene: w }); }); return out; };
+  const [TOMB, STONE, CROSS, FOOT] = split(P.graves), ANG = split(P.angels), COL = split(P.columns);
+  const stoneG = { sat: 0.5, mul: 0.78 }, HALF = Math.PI / 2;
+  const inst = (g, h, list, mat) => { const v = variants(g)[0], k = h / v.size.y, q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(); for (const pt of v.parts) { const im = new THREE.InstancedMesh(pt.geo, mat || pt.mat, list.length); im.castShadow = im.receiveShadow = true;
+    list.forEach((o, i) => { e.set(o.tx || 0, o.ry || 0, o.tz || 0, 'YXZ'); m4.compose(V3(o.x, -(o.sink || 0), o.z), q.setFromEuler(e), V3(k, k, k)); im.setMatrixAt(i, m4.multiply(pt.local)); }); im.computeBoundingSphere(); scene.add(im); } };
+  // graves: the head to the north, the stone at the head, its face to whoever comes up the way
+  const mounds = [], block = (x, z, r) => solids.push({ x, z, r });
+  const head = (kind, x, z) => kind === 'cross' ? deco(CROSS, 1.5, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.06) }) : kind === 'stone' ? deco(STONE, 1.25, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.08) }) : kind === 'high' ? deco(P.cross, 2.3, x, z, Math.PI + j(0.1), stoneG) : deco(P.headstone, 1.25, x, z, Math.PI + j(0.14), { sat: 0.5, mul: 0.5, sink: 0.05, tiltX: j(0.1) });
+  const tomb = (x, z, kind, k = 1) => { x += j(0.16); z += j(0.16); deco(TOMB, 0.66 * k, x, z, j(0.05), stoneG); head(kind, x, z - 1.62 * k); block(x, z - 0.66, 0.82); block(x, z + 0.62, 0.82); block(x, z - 1.62 * k, 0.4); PLAN_GRAVES.push([x, z]); };
+  const mound = (x, z, kind) => { x += j(0.3); z += j(0.3); const ry = j(0.12); mounds.push([x, z, ry]); if (kind) { head(kind, x, z - 1.3); block(x, z - 1.3, 0.42); } PLAN_GRAVES.push([x, z]); return [x, z, ry]; };
+  const blade = (x, z, tx = 0, tz = 0, ry = 0) => deco(P.sword, 1.35, x, z, ry, { sat: 0.5, mul: 0.7, sink: 0.3, tiltX: tx, tiltZ: tz });
+  const shieldFlat = (x, z, ry) => { const o = deco(P.shield, 1.0, x, z, ry, { sat: 0.4, mul: 0.4, tiltX: -HALF + j(0.2), cast: false }); o.position.y = 0.06; return o; };
+  // the graveyard, east of the way: the village. Tombs of the houses along the way, plain stones behind them, one grave open with its coffin beside it
+  tomb(5.3, 7.4, 'cross'); tomb(5.3, 12.4, 'stone'); tomb(5.3, 17.3, 'cross'); tomb(8.9, 7.4, 'stone'); mound(8.9, 12.4, 'head'); mound(8.7, 17, 'head'); mound(12.2, 7.4, 'head'); mound(12.2, 12.4, 'high'); mound(15.3, 7.4, 'head');
+  // west of the way: the tombs of the order, and behind them the men of the crusade, their own swords for a stone and the shield laid on the earth
+  tomb(-5.3, 7.4, 'stone'); tomb(-5.3, 12.4, 'cross'); tomb(-5.3, 17.3, 'stone');
+  for (const [x, z, sh] of [[-8.6, 7.4, 1], [-8.6, 12.4, 0], [-8.6, 17, 1], [-11.6, 14.8, 1]]) { const m = mound(x, z), a = m[2]; blade(m[0], m[1] - 1.15, j(0.16), j(0.2)); if (sh) { const o = shieldFlat(m[0] + 0.04, m[1] + 0.1, a + j(0.3)); o.position.y = 0.2; } }
+  // north of the altar: the priests, two and two along the way to the chapel; two mourning angels at the altar, two cherubs where the way goes on
+  tomb(-4.9, -13.4, 'cross', 1.08); tomb(4.9, -13.4, 'cross', 1.08); tomb(-4.9, -18.8, 'stone', 1.08); tomb(4.9, -18.8, 'stone', 1.08);
+  for (const sd of [-1, 1]) { deco(ANG[0], 2.4, sd * 5.6, -8.6, -HALF - sd * 0.35, stoneG); block(sd * 5.6, -8.6, 0.55); deco(ANG[sd < 0 ? 1 : 3], 1.35, sd * 2.7, -11.6, -HALF - sd * 0.3, stoneG); block(sd * 2.7, -11.6, 0.4); }
+  // north-west: the oldest graves, sunk and leaning, nobody comes here any more
+  [[-10.2, -10.4, 'stone'], [-13, -10, 'head'], [-10.6, -14, 'cross'], [-13.4, -13.4, 'stone'], [-8.3, -17, 'head'], [-15.8, -9.4, 'cross']].forEach(([x, z, kind]) => { const o = head(kind, x + j(0.5), z + j(0.5)); o.position.y = -0.18 - rp() * 0.12; o.rotation.x = j(0.3); o.rotation.z = j(0.34); block(o.position.x, o.position.z, 0.4); PLAN_GRAVES.push([o.position.x, o.position.z + 1.1]); });
+  // west: the stone king between two pillars, offerings of skulls at his feet
+  for (const sd of [-1, 1]) { deco(P.pillar, sd < 0 ? 3.7 : 2.7, -15.6, -3 + sd * 3.6, sd * 0.2, { sat: 1, mul: 1 }); block(-15.6, -3 + sd * 3.6, 0.95); }
+  deco(P.skulls, 0.42, -12.9, -0.9, 1, { sat: 1, mul: 1 }); block(-12.9, -0.9, 0.5);
+  // east: the abbey's row of columns goes on from its broken wall, lower and lower
+  [[1, 3.6], [0, 3.1], [3, 2.5], [2, 1.5]].forEach(([i, h], k) => { const x = 13.6 + k * 1.05, z = -4.6 + k * 2.35; deco(COL[i], h, x, z, rp() * 6.28, { sat: 0.4, mul: 0.78, tiltZ: k === 3 ? 0.12 : 0 }); block(x, z, 0.45); });
+  // coffins: one lifted out beside its grave, two set down side by side before the chapel
+  for (const [x, z, ry] of [[10.55, 12.7, 0.1], [-7.5, -18.6, 0.08], [-9.2, -18.4, 0.16]]) { deco(P.coffin, 0.5, x, z, ry, { sat: 0.45, mul: 0.55 }); if (x > 0) { block(x + 0.06, z + 0.6, 0.58); block(x - 0.06, z - 0.6, 0.58); } } block(-8.35, -18.5, 1.5);
+  // the way of the assault: from the ruined gate in, thinning out towards the square: standards, blades where men fell, dropped shields
+  for (const [x, z, a, b, c] of [[-15.9, 12.6, 0.25, -0.2, 1], [-14.2, 11.6, -0.2, 0.3, 2.2], [-15.2, 9.4, 0.3, 0.12, 0.3], [-12.6, 8.4, -0.28, -0.22, 4], [-13.2, 5.6, 0.2, 0.3, 5], [-10.2, 4.4, -0.3, 0.1, 2.8], [-7.2, 2.2, 0.26, -0.24, 0.9]]) blade(x, z, a, b, c);
+  for (const [x, z, a] of [[-14.9, 13.8, 0.6], [-13.8, 9, 2.1], [-11.2, 6.2, 3.9], [-8.6, 3.4, 5.2]]) shieldFlat(x, z, a);
+  crusadeBanner(-16.4, 10.6, 2.2); crusadeBanner(-12.6, 2.6, 2.4);
+  // standards two and two: at the graveyard's gate, before the chapel and the ruined gate
+  for (const sd of [-1, 1]) { crusadeBanner(sd * 4.35, 20.45, 0); deco(P.postbanner, 3.3, CHAPEL.x + sd * 7.6, CHAPEL.z + 5.2, sd * -0.3, { sat: 0.5, mul: 0.6 }); }
+  deco(P.postbanner, 3.3, -18.8, 12, 2.3, { sat: 0.5, mul: 0.6 }); deco(P.postbanner, 3.3, -13.9, 17.4, 2.3, { sat: 0.5, mul: 0.6 });
+  // the iron fence closes the graveyard's south side and the gate itself is shut: the field ends there
+  { const L = []; for (let i = -23; i <= 30; i++) { const a = i * 0.0338, x = Math.sin(a) * 21.75, z = Math.cos(a) * 21.75; if (Math.abs(x) < 2.75 || i === -15 || i === 17 || i === 18) continue; L.push({ x, z, ry: a, tx: j(0.09) + (i % 9 === 4 ? 0.22 : 0), sink: rp() * 0.08 }); } for (let i = 0; i < 4; i++) L.push({ x: -1.08 + i * 0.72, z: 21.3, ry: 0 }); inst(P.fence, 1.7, L); }
+  // earth heaped on the graves: the ground itself, raised (the ground's own material, freshly dug and darker)
+  { const P0 = [], UV = [], IX = [], NR = 9, NA = 26; for (const [x, z, ry] of mounds) { const b = P0.length / 3, c = Math.cos(ry), sn = Math.sin(ry), ph = rp() * 6; for (let a = 0; a <= NR; a++) for (let i = 0; i < NA; i++) { const t = a / NR, an = i / NA * 6.2832, n = 1 + 0.07 * Math.sin(an * 3 + ph) + 0.05 * Math.sin(an * 5 + ph * 2), lx = Math.cos(an) * t * 0.72 * n, lz = Math.sin(an) * t * 1.25 * n, h = 0.36 * Math.pow(0.5 + 0.5 * Math.cos(t * 3.1416), 0.8) * (1 + 0.16 * Math.sin(lx * 9 + ph) * Math.sin(lz * 7)) - 0.012; const wx = x + lx * c + lz * sn, wz = z - lx * sn + lz * c; P0.push(wx, h, wz); UV.push(wx / 3.2, -wz / 3.2); }
+      for (let a = 0; a < NR; a++) for (let i = 0; i < NA; i++) { const i1 = (i + 1) % NA, p = b + a * NA + i, q = b + a * NA + i1, u = p + NA, v = q + NA; IX.push(p, q, u, q, v, u); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(IX); g.computeVertexNormals();
+    const mt = groundMat.clone(); mt.onBeforeCompile = groundMat.onBeforeCompile; mt.color.setRGB(0.62, 0.49, 0.4); const m = new THREE.Mesh(g, mt); m.name = 'mounds'; m.receiveShadow = true; scene.add(m); STATICS.push(m); }
+  for (const [x, z] of [[5.3, 8.95], [-5.3, 13.95], [-4.9, -11.75], [4.9, -11.75], [5.3, 13.95], [12.2, 8.7], [-8.6, 8.8], [-5.3, 8.95], [8.9, 13.7], [4.9, -17.15]]) PLAN_CANDLES.push([x - 0.24, z + 0.12], [x + 0.2, z]); }
 
 // ---------------------------------------------------------------- lighting: moonlight + warm fires
 scene.add(new THREE.HemisphereLight(0x405478, 0x0e0c0a, 0.5));
@@ -409,8 +469,9 @@ const wispG = new THREE.BufferGeometry(); wispG.setAttribute('position', new THR
 { const ashPts = new THREE.Points(wispG, new THREE.PointsMaterial({ size: 0.075, map: glowTex, vertexColors: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); ashPts.frustumCulled = false; scene.add(ashPts); }
 // grave candles: tiny emissive flames (no lights: cheap)
 const candles = []; { const cm = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.6 }); const cg = new THREE.CylinderGeometry(0.035, 0.04, 1, 8).translate(0, 0.5, 0);
-  graveSpots.forEach(([x, z], i) => { if (i % 3) return; for (let k = 0; k < 1 + (i % 2); k++) { const h = 0.12 + R() * 0.14; const c = new THREE.Mesh(cg, cm); c.scale.y = h; const px = x + (R() - .5) * 0.9, pz = z - 0.7 - R() * 0.3; c.position.set(px, 0, pz); scene.add(c);
+  graveSpots.forEach(([x, z], i) => { if (i % 3) return; for (let k = 0; k < 1 + (i % 2); k++) { const h = 0.12 + R() * 0.14; const c = new THREE.Mesh(cg, cm); c.scale.y = h; let px = x + (R() - .5) * 0.9, pz = z - 0.7 - R() * 0.3; if (PLAN) { const g = PLAN_CANDLES[(i / 3 | 0) * 2 + k]; if (!g) { R(); continue; } px = g[0]; pz = g[1]; } c.position.set(px, 0, pz); scene.add(c);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.6, 1.2, 0.35), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(px, h + 0.05, pz); f.scale.setScalar(0.22); scene.add(f); candles.push({ f, ph: R() * 9, s: 0.22 }); } }); }
+if (PLAN) graveSpots.splice(0, graveSpots.length, ...PLAN_GRAVES);   // the map panel draws these
 for (const c of extraCandles) { c.f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.6, 1.2, 0.35), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); c.f.position.copy(c.p); c.f.scale.setScalar(c.s); scene.add(c.f); }
 // fire: flickering flame sprites + rising embers per brazier
 const flameMat = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.4, 0.85, 0.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
@@ -2930,11 +2991,11 @@ function hangPart(e) { let busy = false; if (!FOOT) return busy; for (const o of
 // 12-26 (K78): it came in a straight line, and a pillar, a tree or a statue on that line held it where it was: the lord of the gallows hung 11 m off, out of the picture, for twelve seconds and then fell on
 // nothing. Now the rope takes it up and over whatever stands in the way and lets it down again behind, and a big one comes on faster while it is far. ?hangold: as before
 const HANGWAY = !Q.has('hangold'), HANG_UP = 3.2;
-function hangGo(e, dx, dz, d, v, dt) { const ux = dx / d, uz = dz / d, over = e.lift.position.y > HANG_Y + 1.7; if (HANGWAY) { let up = false; if (d > 2.4) for (const s of solids) { const rx = s.x - e.pos.x, rz = s.z - e.pos.z, l = Math.hypot(rx, rz), q = l - s.r - 0.2; if (q < 0.2 && over || q < 1 && rx * ux + rz * uz > 0 && Math.abs(rx * uz - rz * ux) < s.r + 0.25 && l < d + s.r) { up = true; break; } }
+function hangGo(e, dx, dz, d, v, dt) { const ux = dx / d, uz = dz / d, over = e.lift.position.y > HANG_Y + 1.7; if (HANGWAY) { let up = false; if (d > (over ? 1.1 : 2.4)) for (const s of solids) { const rx = s.x - e.pos.x, rz = s.z - e.pos.z, l = Math.hypot(rx, rz), er = Math.max(0.2, e.rad || 0), q = l - s.r - er; if (q < 0.2 && over || d > 2.4 && q < 1.7 && rx * ux + rz * uz > 0 && Math.abs(rx * uz - rz * ux) < s.r + er + 0.05 && l < d + s.r) { up = true; break; } }
     if (up && !e.hgU) sfx.creak(0.5); e.hgU = up; if (e.mb) v += Math.min(2.4, Math.max(0, (d - 3) * 0.5)) * dt; v = Math.min(v, d); }
   e.hgO = HANGWAY && over;   // above it all: nothing on the ground shoves it (tickBase)
   const x0 = e.pos.x, z0 = e.pos.z; e.pos.x += ux * v; e.pos.z += uz * v; if (!HANGWAY || !over) collide(e.pos, 0.2); else { const q = Math.hypot(e.pos.x, e.pos.z); if (q > ARENA) { e.pos.x *= ARENA / q; e.pos.z *= ARENA / q; } }
-  e.hgW = d < 2.2 && Math.hypot(e.pos.x - x0, e.pos.z - z0) < v * 0.35 ? (e.hgW || 0) + dt : 0; }   // held off by what the hero stands against: it lets go from there
+  e.hgW = d < 2.8 && Math.hypot(e.pos.x - x0, e.pos.z - z0) < v * 0.35 ? (e.hgW || 0) + dt : 0; }   // held off by what the hero stands against: it lets go from there
 // while its entrance is shown the lord of the gallows hangs where he is, turning his face to the lens (he used to set off in the middle of it and go out of the picture)
 function hangShow(e, dt) { if (!HANGWAY || cineE !== e) return false; let r = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z) + cineYaw * 0.8 + 0.16 * Math.sin(now * 0.7) - e.root.rotation.y; r = Math.atan2(Math.sin(r), Math.cos(r)); e.root.rotation.y += r * Math.min(1, dt * 2.5); return true; }
 function hangTick(e, dt) { const Pl = player, T = e.T; e.hT = (e.hT || 0) + dt; const dx = Pl.pos.x - e.pos.x, dz = Pl.pos.z - e.pos.z, d = Math.hypot(dx, dz);
@@ -3502,12 +3563,26 @@ const fwK = e => e.mb ? 1 + (e.mb.s - 1) * 0.6 : 1, fwGap = e => FOOT && FW[e.ki
 // 12-24 (K39): walking round what stands in the way. Until now an enemy walked into a grave, rubbed along it for a second and then stepped aside; the bell-ringer never got off it.
 // It looks up to 3 m ahead for the first prop on its line and aims past the nearer free side of it, keeping to the side it has chosen (dir: the way it wants to go, turned in place; returns the turn)
 const RND = !Q.has('roundold');
+// 12-26 (K84): looking three metres ahead is not enough where stones stand in a row: one foe in twenty hung behind the altar or a grave for good. Now the way to the hero is known from everywhere: a map of steps (0.5 m cells) spreads out from
+// where he stands and round everything solid, drawn anew when he has moved on. Who sees him walks straight at him; who does not walks to the farthest point of the way he can see. ?navold: as before
+const NAVON = RND && !Q.has('navold'), NV = 0.5, NVN = 88, NV0 = -NVN * NV / 2, NAVM = [];
+function navMap(big) { let M = NAVM[big]; const r = big ? 1 : 0.6, cell = v => clamp(Math.floor((v - NV0) / NV), 1, NVN - 2);
+  if (!M) { if (!solids.sealed) sealGaps(); M = NAVM[big] = { b: new Uint8Array(NVN * NVN), c: new Float32Array(NVN * NVN), k: -1, t: -9 }; for (let y = 0; y < NVN; y++) for (let x = 0; x < NVN; x++) { const wx = NV0 + (x + 0.5) * NV, wz = NV0 + (y + 0.5) * NV; let v = Math.hypot(wx, wz) > ARENA + 0.2 || !x || !y || x === NVN - 1 || y === NVN - 1 ? 2 : 0; for (const s of solids) { const d = Math.hypot(wx - s.x, wz - s.z) - s.r; if (d < r) { v = 2; break; } if (d < r + 0.35) v = 1; } M.b[y * NVN + x] = v; } }
+  const k = cell(player.pos.z) * NVN + cell(player.pos.x); if (k === M.k || now >= M.t && now < M.t + 0.2) return M; M.k = k; M.t = now;
+  const C = M.c.fill(1e9), Bk = [[k]]; C[k] = 0; for (let q = 0; q < Bk.length; q++) { const L = Bk[q]; if (L) for (let n = 0; n < L.length; n++) { const i = L[n]; if (C[i] !== q) continue; for (let j = 0; j < 8; j++) { const o = i + NVD[j]; if (M.b[o] === 2 && q > 14) continue; if (o < NVN || o >= NVN * (NVN - 1)) continue; const w = q + (j < 4 ? 5 : 7) + (M.b[o] === 2 ? 30 : M.b[o] * 4); if (w < C[o]) { C[o] = w; (Bk[w] || (Bk[w] = [])).push(o); } } } }
+  return M; }   // (the hero himself may stand in a crack too narrow for them: the first cells out of it are allowed, at a price)
+const NVD = [1, -1, NVN, -NVN, NVN + 1, NVN - 1, -NVN + 1, -NVN - 1];
+const navSee = (ax, az, bx, bz, R) => { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1e-6; for (const s of solids) { const x = s.x - ax, z = s.z - az, t = (x * dx + z * dz) / l2; if (t <= 0) continue; const u = Math.min(1, t), qx = x - dx * u, qz = z - dz * u, m = s.r + R; if (qx * qx + qz * qz < m * m) return false; } return true; };
+function navTurn(e, dir) { const px = e.pos.x, pz = e.pos.z, hx = player.pos.x, hz = player.pos.z, R = Math.max(0.3, e.rad - 0.05); if (navSee(px, pz, hx, hz, R)) return 0; const M = navMap(e.rad > 0.8 ? 1 : 0), C = M.c;
+  let i = clamp(Math.floor((pz - NV0) / NV), 2, NVN - 3) * NVN + clamp(Math.floor((px - NV0) / NV), 2, NVN - 3), b = i; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) { const o = i + y * NVN + x; if (M.b[o] < 2 && C[o] + Math.hypot(x, y) * 7 < C[b] + (b === i ? 0 : Math.hypot((b % NVN) - (i % NVN), (b / NVN | 0) - (i / NVN | 0)) * 7)) b = o; } if (C[b] >= 1e9) return null;
+  let tx = 0, tz = 0, got = false; for (let n = 0; n < 24; n++) { const x = NV0 + (b % NVN + 0.5) * NV, z = NV0 + ((b / NVN | 0) + 0.5) * NV; if (Math.hypot(x - px, z - pz) > 0.3) { if (!got || navSee(px, pz, x, z, R)) { tx = x; tz = z; got = true; } else if (n > 5) break; } let c = b; for (let j = 0; j < 8; j++) if (C[b + NVD[j]] < C[c]) c = b + NVD[j]; if (c === b) break; b = c; }
+  if (!got) return null; const wx = tx - px, wz = tz - pz; return Math.atan2(dir.x * wz - dir.z * wx, dir.x * wx + dir.z * wz); }
 function goRound(e, dir, d) { if (!RND) return 0;
-  if (now >= (e.rnT || 0) || now < (e.rnT || 0) - 1) { e.rnT = now + 0.1 + Math.random() * 0.05; const L = Math.min(3, d - 0.4), R = e.rad + 0.1, dx = dir.x, dz = dir.z, px = e.pos.x, pz = e.pos.z; let bs = null, be = L, ba = 0, bl = 0;
+  if (now >= (e.rnT || 0) || now < (e.rnT || 0) - 1) { e.rnT = now + 0.1 + Math.random() * 0.05; const toP = NAVON && (player.pos.x - e.pos.x) * dir.x + (player.pos.z - e.pos.z) * dir.z > d * 0.9 ? navTurn(e, dir) : null; if (toP !== null) { e.rnA = toP; e.rnS = 0; } else { const L = Math.min(3, d - 0.4), R = e.rad + 0.1, dx = dir.x, dz = dir.z, px = e.pos.x, pz = e.pos.z; let bs = null, be = L, ba = 0, bl = 0;
     for (const s of solids) { const x = s.x - px, z = s.z - pz, al = x * dx + z * dz; if (al <= 0) continue; const la = z * dx - x * dz, c = s.r + R; if (la >= c || la <= -c) continue; const en = al - Math.sqrt(c * c - la * la); if (en < be) { be = en; bs = s; ba = al; bl = la; } }
     if (!bs) { e.rnA = 0; if (now > (e.rnK || 0)) e.rnS = 0; } else { let bc = 9, a0 = 0, s0 = 0;
       for (const sd of [1, -1]) { let o = bs.r + R + 0.12, k = 0; for (; k < 9; k++, o += 0.4) if (!inSolid(px + dx * ba - dz * (bl + sd * o), pz + dz * ba + dx * (bl + sd * o), R)) break; const a = Math.atan2(bl + sd * o, ba), c = Math.abs(a) + (k > 8 ? 2 : 0) - (sd === e.rnS ? 0.8 : 0); if (c < bc) { bc = c; a0 = a; s0 = sd; } }
-      e.rnA = clamp(a0, -1.75, 1.75); e.rnS = s0; e.rnK = now + 0.8; } }
+      e.rnA = clamp(a0, -1.75, 1.75); e.rnS = s0; e.rnK = now + 0.8; } } }
   const a = e.rnA || 0; if (a) { const c = Math.cos(a), n = Math.sin(a), x = dir.x; dir.x = x * c - dir.z * n; dir.z = dir.z * c + x * n; } return a; }
 function floatGo(e, d, dt, want) { const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z), cast = e.castIn < 0.7 || now - (e.castAt ?? -9) < 0.5;
   e.flT = (e.flT || 0) - dt; if (e.flT <= 0) { e.flT = 1.6 + Math.random() * 1.8; e.flS = e.flS ? (Math.random() < 0.6 ? -e.flS : e.flS) : Math.random() < 0.5 ? -1 : 1; }
