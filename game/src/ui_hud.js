@@ -31,11 +31,12 @@ const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classLis
 let goldL = null;
 function feedGold(a) { if (goldL?.isConnected && !goldL.classList.contains('out')) { goldL._a += a; goldL.innerHTML = `<span class="coin"></span>골드 +${fmt(goldL._a)}`; H.feed.appendChild(goldL); feedLife(goldL); return; } goldL = feed(`<span class="coin"></span>골드 +${fmt(a)}`, '#f0d38b'); goldL._a = a; }
 const toastQ = []; let toastBusy = false;
-function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
-function nextToast() { if (toastQ.length && document.body.classList.contains('cine')) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
+function toast(h, p, rw) { toastQ.push([h, p, rw]); if (toastBusy) return; if (IS_TOUCH) { toastBusy = true; setTimeout(nextToast, 30); } else nextToast(); }   // (the talk that finishes a quest opens its window just after this call)
+const toastWait = () => document.body.classList.contains('cine') || IS_TOUCH && !Q.has('toastold') && (openP.has('dlg') || openP.has('shop'));   // 12-25: on a phone it lay over what the Stone King says and over his wares
+function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
   const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const cp = !IS_TOUCH && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);   // in a fight: one slim line under the boss's bar, off the enemies
   H.toast.innerHTML = ''; H.toast.appendChild(d);
-  setTimeout(() => { if (document.body.classList.contains('cine')) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
+  setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }

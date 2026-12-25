@@ -25,7 +25,9 @@ addEventListener('resize', () => { for (const n of openP) { if (UI2 && n === 'sk
 // the parts of the screen a notch or a rounded corner takes (left, right, top, bottom)
 const safeEl = mkEl('div', ''); safeEl.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(safeEl);
 const safeWH = () => { if (!IS_TOUCH || !UI2) return [0, 0]; const c = getComputedStyle(safeEl), f = k => parseFloat(c[k]) || 0; return [f('paddingLeft') + f('paddingRight'), f('paddingTop') + f('paddingBottom')]; };
+const DEAD_SHUT = new Set(Q.has('deadold') ? [] : ['inv', 'char', 'skill', 'quest', 'map', 'shop', 'dlg']);
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
+  if (started && !titleOn && player.st === 'dead' && DEAD_SHUT.has(n)) return;   // while the hero falls: an open bag stopped the clock, so the death panel only came after it was closed
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }
   openP.add(n); if (n === 'dead') deadAt = performance.now(); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; clearTimeout(coverT); coverT = setTimeout(updCover, 380); }
 function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0); clearTimeout(coverT); uiCover = false; if (openP.size) coverT = setTimeout(updCover, 380);
@@ -324,7 +326,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventL
 
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
-function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; }
+function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; firstHold = Q.has('firstold') ? 0 : 25; }
   sfxOn(); ambience(); musicOn(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
   try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }

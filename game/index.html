@@ -5094,6 +5094,9 @@ function updateOrbs(dt) { for (let i = orbs.length - 1; i >= 0; i--) { const b =
 
 // ---------------- waves
 let wave = 0, waveLeft = 0, waveTimer = 1.5, spawnT = 0;
+// 12-25: seventeen foes stood round a first-time player nine seconds after "New Vigil", with the hint for walking still up. For someone who has never struck a blow the first wave waits: 14 s from the first
+// steps, 25 s at most, and no longer once the Stone King has been spoken to. ?firstold: as before
+let firstHold = 0; const firstWait = dt => { if (firstHold <= 0 || wave > 0) return false; firstHold -= dt; if (AUTO || Q.has('nohint') || HINT.done && HINT.done.atk) firstHold = 0; else if (HINT.mv > 3) firstHold = Math.min(firstHold, 14); if (qState('q0').st === 'done') firstHold = Math.min(firstHold, 1); return firstHold > 0; };
 const banEl = document.getElementById('banner'); let banT = 0;
 const bossEl = document.getElementById('boss'), bfEl = document.getElementById('bf');
 let cineT = 0, cineE = null; const cineSeen = new Set(); const lbt = document.getElementById('lbt'), lbb = document.getElementById('lbb'), cineEl = document.getElementById('cine');
@@ -5106,7 +5109,7 @@ function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; ba
 function updateWaves(dt) {
   if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5));   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0 && !midPend) { waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossDraw(true) : '', mid0 = bw && bid !== 'fknight' ? bid : mw ? bossDraw(false) : ''; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
+  if (waveLeft <= 0 && aliveN === 0 && !midPend) { if (firstWait(dt)) return; waveTimer -= dt; if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossDraw(true) : '', mid0 = bw && bid !== 'fknight' ? bid : mw ? bossDraw(false) : ''; waveLeft = bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = 2.4; camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
     if (mw || bw && bid !== 'fknight') { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
@@ -6238,7 +6241,7 @@ function revive() { if (player.st !== 'dead') return; closePanel('dead'); const 
 const KEEP_BUFF = new Set(['bless']);
 function save() { if (AUTO) return; const d = { v: 1, PS, INV, EQ, wave: Math.max(1, wave), seq: itemSeq, t: Date.now(), buf: BUFFS.filter(b => KEEP_BUFF.has(b.k) && b.t > 0).map(b => ({ k: b.k, t: +b.t.toFixed(1), dur: b.dur })) }; return LS.set(SAVE_KEY, JSON.stringify(d)); }
 // A save is only offered if it has the shape the loader needs; anything missing or unknown is repaired here, so an old or damaged save never leaves a dead Continue button.
-function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return null; if (!Array.isArray(it.aff)) it.aff = []; it.aff = it.aff.filter(a => a && AFF[a.k]); if (it.leg && !LEG[it.leg]) delete it.leg; if (!(it.rar >= 0 && RAR[it.rar])) it.rar = 0; return it; }
+function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return null; if (!Array.isArray(it.aff)) it.aff = []; it.aff = it.aff.filter(a => a && AFF[a.k]); if (it.leg && !LEG[it.leg]) delete it.leg; if (!(it.rar >= 0 && RAR[it.rar])) it.rar = 0; if (!(it.v >= 0)) it.v = 0; return it; }
 function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.PS || typeof d.PS !== 'object' || !(d.PS.level >= 1)) return null;
     d.INV = (Array.isArray(d.INV) ? d.INV : []).slice(0, INV.length).map(cleanItem); if (!d.EQ || typeof d.EQ !== 'object') d.EQ = {}; for (const k in d.EQ) d.EQ[k] = cleanItem(d.EQ[k]); if (!(d.wave >= 1)) d.wave = 1;
     d.buf = (Array.isArray(d.buf) ? d.buf : []).filter(b => b && KEEP_BUFF.has(b.k) && b.t > 0 && b.t <= 600).map(b => ({ k: b.k, t: +b.t, dur: Math.max(+b.dur || 0, +b.t) })); return d; } catch (e) { return null; } }
@@ -6340,11 +6343,12 @@ const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classLis
 let goldL = null;
 function feedGold(a) { if (goldL?.isConnected && !goldL.classList.contains('out')) { goldL._a += a; goldL.innerHTML = `<span class="coin"></span>골드 +${fmt(goldL._a)}`; H.feed.appendChild(goldL); feedLife(goldL); return; } goldL = feed(`<span class="coin"></span>골드 +${fmt(a)}`, '#f0d38b'); goldL._a = a; }
 const toastQ = []; let toastBusy = false;
-function toast(h, p, rw) { toastQ.push([h, p, rw]); if (!toastBusy) nextToast(); }
-function nextToast() { if (toastQ.length && document.body.classList.contains('cine')) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
+function toast(h, p, rw) { toastQ.push([h, p, rw]); if (toastBusy) return; if (IS_TOUCH) { toastBusy = true; setTimeout(nextToast, 30); } else nextToast(); }   // (the talk that finishes a quest opens its window just after this call)
+const toastWait = () => document.body.classList.contains('cine') || IS_TOUCH && !Q.has('toastold') && (openP.has('dlg') || openP.has('shop'));   // 12-25: on a phone it lay over what the Stone King says and over his wares
+function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; setTimeout(nextToast, 300); return; }   // not over a boss's entrance
   const t = toastQ.shift(); if (!t) { toastBusy = false; document.body.classList.remove('toasting'); return; } toastBusy = true; document.body.classList.add('toasting'); const d = mkEl('div', 'ts', `<div class="rays"></div><h3>${t[0]}</h3><p>${t[1]}</p>${t[2] ? `<div class="rw">${t[2]}</div>` : ''}`); const cp = !IS_TOUCH && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15); d.classList.toggle('cp', cp); H.toast.classList.toggle('cp', cp);   // in a fight: one slim line under the boss's bar, off the enemies
   H.toast.innerHTML = ''; H.toast.appendChild(d);
-  setTimeout(() => { if (document.body.classList.contains('cine')) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
+  setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }
@@ -6488,7 +6492,9 @@ addEventListener('resize', () => { for (const n of openP) { if (UI2 && n === 'sk
 // the parts of the screen a notch or a rounded corner takes (left, right, top, bottom)
 const safeEl = mkEl('div', ''); safeEl.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(safeEl);
 const safeWH = () => { if (!IS_TOUCH || !UI2) return [0, 0]; const c = getComputedStyle(safeEl), f = k => parseFloat(c[k]) || 0; return [f('paddingLeft') + f('paddingRight'), f('paddingTop') + f('paddingBottom')]; };
+const DEAD_SHUT = new Set(Q.has('deadold') ? [] : ['inv', 'char', 'skill', 'quest', 'map', 'shop', 'dlg']);
 function openPanel(n, fromPause = false) { if (openP.has(n)) return;
+  if (started && !titleOn && player.st === 'dead' && DEAD_SHUT.has(n)) return;   // while the hero falls: an open bag stopped the clock, so the death panel only came after it was closed
   for (const o of [...openP]) { if (n === 'conf' || o === 'conf') continue; if (SIDE.has(n) && SIDE.has(o)) continue; if (n === 'shop' && o === 'dlg') { closePanel(o, true); continue; } closePanel(o, true); }
   openP.add(n); if (n === 'dead') deadAt = performance.now(); const P = PNL[n]; P.style.zIndex = ++zTop; P.classList.add('open'); RENDER[n]?.(); fitPanel(P); hideTip(); document.body.classList.toggle('modal', openP.size > 0); if (n !== 'dead') uiSnd.open(); backToPause = fromPause; clearTimeout(coverT); coverT = setTimeout(updCover, 380); }
 function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete(n); { const fa = document.activeElement; if (fa && fa !== document.body && fa.blur) fa.blur(); }   /* a closed panel is only transparent: without this, Enter would press its last-clicked button again */ PNL[n].classList.remove('open'); hideTip(); document.body.classList.toggle('modal', openP.size > 0); clearTimeout(coverT); uiCover = false; if (openP.size) coverT = setTimeout(updCover, 380);
@@ -6787,7 +6793,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventL
 
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
-function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; }
+function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; firstHold = Q.has('firstold') ? 0 : 25; }
   sfxOn(); ambience(); musicOn(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
   try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }

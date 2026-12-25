@@ -784,7 +784,7 @@ function revive() { if (player.st !== 'dead') return; closePanel('dead'); const 
 const KEEP_BUFF = new Set(['bless']);
 function save() { if (AUTO) return; const d = { v: 1, PS, INV, EQ, wave: Math.max(1, wave), seq: itemSeq, t: Date.now(), buf: BUFFS.filter(b => KEEP_BUFF.has(b.k) && b.t > 0).map(b => ({ k: b.k, t: +b.t.toFixed(1), dur: b.dur })) }; return LS.set(SAVE_KEY, JSON.stringify(d)); }
 // A save is only offered if it has the shape the loader needs; anything missing or unknown is repaired here, so an old or damaged save never leaves a dead Continue button.
-function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return null; if (!Array.isArray(it.aff)) it.aff = []; it.aff = it.aff.filter(a => a && AFF[a.k]); if (it.leg && !LEG[it.leg]) delete it.leg; if (!(it.rar >= 0 && RAR[it.rar])) it.rar = 0; return it; }
+function cleanItem(it) { if (!it || typeof it !== 'object' || !it.base) return null; if (!Array.isArray(it.aff)) it.aff = []; it.aff = it.aff.filter(a => a && AFF[a.k]); if (it.leg && !LEG[it.leg]) delete it.leg; if (!(it.rar >= 0 && RAR[it.rar])) it.rar = 0; if (!(it.v >= 0)) it.v = 0; return it; }
 function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!d || d.v !== 1 || !d.PS || typeof d.PS !== 'object' || !(d.PS.level >= 1)) return null;
     d.INV = (Array.isArray(d.INV) ? d.INV : []).slice(0, INV.length).map(cleanItem); if (!d.EQ || typeof d.EQ !== 'object') d.EQ = {}; for (const k in d.EQ) d.EQ[k] = cleanItem(d.EQ[k]); if (!(d.wave >= 1)) d.wave = 1;
     d.buf = (Array.isArray(d.buf) ? d.buf : []).filter(b => b && KEEP_BUFF.has(b.k) && b.t > 0 && b.t <= 600).map(b => ({ k: b.k, t: +b.t, dur: Math.max(+b.dur || 0, +b.t) })); return d; } catch (e) { return null; } }
