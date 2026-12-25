@@ -1300,3 +1300,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-25 23:03 싸움을 가리는 아치(K77)
 - 보고서 42절.
+
+### 12-26 00:37 보스 등장과 매달린 것(K78·K79)
+- 보고서 43절.
