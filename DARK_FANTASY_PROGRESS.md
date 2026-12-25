@@ -1315,3 +1315,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 05:38 배경 배치(K84)
 - 보고서 47절.
+
+### 12-26 06:33 싸움 화면 정리(K85~K87)
+- 보고서 48절.

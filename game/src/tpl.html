@@ -512,11 +512,17 @@ const SIL = Q.has('silold') ? null : { k: 0, c: 0, t: -9, L: new Map(), m: new T
     vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalMatrix * objectNormal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: 'uniform float k, c; varying vec3 vN, vV; void main(){ float r = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.6, 0.5, 0.4) * (0.012 + 0.24 * r * r) * k + vec3(0.5, 0.57, 0.66) * (0.004 + 0.07 * r * r * r) * c, 1.0); }' }) };
 const _slV = V3(), _slD = V3(), RIMK = Q.has('rimold') ? 1 : 1.7;   // 12-25 (K72): at the size of a phone or a glance the edge was too faint
-if (SIL) { SIL.L2 = new Map(); SIL.m2 = SIL.m.clone(); SIL.m2.depthFunc = THREE.LessEqualDepth; SIL.m2.polygonOffset = true; SIL.m2.polygonOffsetFactor = SIL.m2.polygonOffsetUnits = -1; SIL.m2.fragmentShader = 'uniform float c; varying vec3 vN, vV; void main(){ vec3 V = normalize(vV), N = normalize(vN); float r = 1.0 - max(dot(N, V), 0.0); gl_FragColor = vec4(vec3(0.46, 0.55, 0.68) * smoothstep(0.45, 1.0, r) * (0.35 + 0.65 * smoothstep(-0.2, 0.7, N.y)) * 0.56 * c, 1.0); }'; }   // the edge of what is seen of him, in a press
+// 12-26 (K86): the edge light followed every rivet and link of the mail and broke up into white specks at game size. It now follows the shape of his body: the normal is drawn towards the direction away from his spine
+const AXU = { value: new THREE.Vector4() }, UPU = { value: new THREE.Vector3() };
+function RIMFIX(m) { m.uniforms.ax = AXU; m.uniforms.up = UPU; m.fragmentShader = `uniform float c; uniform vec4 ax; uniform vec3 up; varying vec3 vN, vV; void main(){ vec3 V = normalize(vV), P = -vV - ax.xyz, R = P - up * dot(P, up), W = normalize(V - up * dot(V, up)); float hr = length(R); vec3 N = normalize(vN);
+  float rb = 1.0 - max(dot(R / max(hr, 1e-3), W), 0.0), rn = 1.0 - max(dot(N, V), 0.0), top = smoothstep(0.35, 0.95, dot(N, up)) * smoothstep(0.25, 0.6, dot(P, up)); float r = smoothstep(0.5, 1.0, rn) * mix(0.25, 1.0, smoothstep(0.45, 0.95, rb)) * smoothstep(0.04, 0.16, hr) + top * 0.22; gl_FragColor = vec4(vec3(0.46, 0.55, 0.68) * min(r, 1.0) * 0.5 * c, 1.0); }`; }
+if (SIL) { SIL.L2 = new Map(); SIL.m2 = SIL.m.clone(); SIL.m2.depthFunc = THREE.LessEqualDepth; SIL.m2.polygonOffset = true; SIL.m2.polygonOffsetFactor = SIL.m2.polygonOffsetUnits = -1; SIL.m2.fragmentShader = 'uniform float c; varying vec3 vN, vV; void main(){ vec3 V = normalize(vV), N = normalize(vN); float r = 1.0 - max(dot(N, V), 0.0); gl_FragColor = vec4(vec3(0.46, 0.55, 0.68) * smoothstep(0.45, 1.0, r) * (0.35 + 0.65 * smoothstep(-0.2, 0.7, N.y)) * 0.56 * c, 1.0); }';
+  if (!Q.has('edgeold')) RIMFIX(SIL.m2); }   // the edge of what is seen of him, in a press
 function silTick(dt) { if (!SIL || !player.rig) return; let on = 0, nb = 0; const h = _slD.copy(player.pos); h.y += 1.1; h.sub(camera.position); const L = h.length(); h.multiplyScalar(1 / L);
   if (started && player.alive !== false && player.st !== 'dead') for (const e of enemies) { if (e.st === 'spawn' || !e.root.visible) continue; _slV.copy(e.pos); _slV.y += (e.hgt || 2) * 0.55; _slV.sub(camera.position); const al = _slV.dot(h); if (al < L - 3.6 || al > L - 0.25) continue; if (_slV.addScaledVector(h, -al).length() < e.rad + 0.75) { on = 1; if (!CROWD || ++nb > 3) break; } }
   if (CROWD) { let nr = 0; if (started && (player.st !== 'dead' || DEADRING)) for (const e of enemies) if (e.alive && !e.under && e.st !== 'hang' && Math.abs(e.pos.x - player.pos.x) < 3.6 && Math.abs(e.pos.z - player.pos.z) < 3.6) nr++; const w = Math.max(clamp((nb - 1) / 2, 0, 1), clamp((nr - 4) / 5, 0, 1)) * (player.st === 'dead' ? 0.4 : 1); SIL.c += (w - SIL.c) * (1 - Math.exp(-dt * 3)); if (SIL.c > 0.03) on = 1;
     SIL.m.uniforms.c.value = SIL.m2.uniforms.c.value = SIL.c * RIMK; }   // in a press the edge of him catches a cold light, hidden or not
+  AXU.value.set(player.pos.x, player.pos.y + 1, player.pos.z, 1).applyMatrix4(camera.matrixWorldInverse); UPU.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
   SIL.k = clamp(SIL.k + (on ? dt * 6 : -dt * 4), 0, 1); const vis = SIL.k > 0.01; SIL.m.uniforms.k.value = SIL.k; if (!vis) { for (const M of [SIL.L, SIL.L2]) for (const [, c] of M) c.visible = false; return; }
   // the outlines hang in the scene, not in him (code that walks his meshes - the weapon's glow, the armour - must not meet them); each takes its mesh's place as it is drawn
   if (now - SIL.t > 0.5) { SIL.t = now; const A = new Set(); player.root.traverse(o => { if (o.isMesh && !(Array.isArray(o.material) ? o.material[0] : o.material).transparent) A.add(o); });
@@ -762,9 +768,9 @@ const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent
         float dA = z > 0. ? length(vec3(p.xy, z)) : length(p.xy);              // distance to the comet's axis
         float n = fbm3(p * vec3(3.2, 3.2, 3.2 * 1.6) + vec3(0., 0., time * 6.2));                    // the noise scrolls backwards: flames stream off the head
         float dens = clamp((rad - dA + (n - .47) * (.21 + .48 * back)) * 7., 0., 1.);
-        if (dens > .002) { float T = clamp(heat - dA / .3 * .5 - back * .55 + (n - .47) * .9, 0., 1.), T2 = T * T;
+        if (dens > .002) { float T = clamp(heat - dA / .3 * ${Q.has('fbold') ? '.5 - back * .55 + (n - .47) * .9' : '.62 - back * .95 + (n - .47) * 1.7'}, 0., 1.), T2 = T * T;
           float a = dens * dt * 5.; col += tr * fireRamp(T) * (.3 + 1.2 * T + 1.5 * T2 * T2) * a * .42; tr *= exp(-a * (1. + 2.5 * back)); if (tr < .03) break; } }
-      gl_FragColor = vec4(col, 1. - tr); }` });
+      ${Q.has('fbold') ? '' : 'col *= vec3(1.12, .80, .62); tr = mix(tr, 1., .25);'} gl_FragColor = vec4(col, 1. - tr); }` });
 const fbGeo = new THREE.SphereGeometry(1, 20, 14), fireballs = [], fbFree = [], ZAX = V3(0, 0, 1);
 function fbMesh() { let m = fbFree.pop(); if (!m) { m = new THREE.Mesh(fbGeo, fbMat()); m.frustumCulled = false; m.renderOrder = 11; const mm = m;
     m.onBeforeRender = (r, s, cam) => { mm.material.uniforms.cam.value.copy(cam.position).applyMatrix4(_pm2.copy(mm.matrixWorld).invert()); };
@@ -783,16 +789,18 @@ function spawnFireball(from, to, o = {}) {
   core.position.y = 0.005; tg.add(rim, core); tg.position.set(to.x, 0.05, to.z); tg.scale.setScalar(f.r);
   if (false) transient(tg, f.T, (q, k) => { rim.material.opacity = 0.3 + 0.55 * k; core.scale.setScalar(0.2 + 0.8 * k); core.material.opacity = (0.3 + 0.5 * k) * (0.8 + 0.2 * Math.sin(k * k * 50)); });
   if (f.s > 0.7) sfx.fbCast(); return f; }
+// 12-26 (K87): a hundred and thirty full-hot puffs a second lay on top of one another and added up to a yellow cloud of cotton. The tail is thinner, cools from amber to ember red as it falls behind, and ends in smoke. ?fbold = before
+const FBNEW = !Q.has('fbold'), FBQ = FBNEW ? [70, 34] : [130, 60];
 function updFireballs(dt) { if (dt <= 0) return; const cnt = r => { const x = r * dt; return (x | 0) + (Math.random() < x % 1 ? 1 : 0); };
   for (let i = fireballs.length - 1; i >= 0; i--) { const f = fireballs[i], s = f.s, ox = f.p.x, oy = f.p.y, oz = f.p.z; f.t += dt; const k = Math.min(1, f.t / f.T);
     f.p.lerpVectors(f.a, f.b, k); f.p.y += Math.sin(k * Math.PI) * f.arc; _fv.set(f.p.x - ox, f.p.y - oy, f.p.z - oz); const L = _fv.length(); if (L > 1e-5) f.v.copy(_fv).multiplyScalar(1 / L);
     f.m.quaternion.setFromUnitVectors(ZAX, f.v); f.m.position.copy(f.p).addScaledVector(f.v, -0.42 * 1.5 * FB_TAIL * s);   // the head, not the centre of the volume, rides the path
     const v = f.v, sp = L / dt;
-    for (let q = cnt((HQ ? 130 : 60) * s); q > 0; q--) { const u = Math.random(); rndDir(_fv, 0.32 * s); emit(flames, ox + (f.p.x - ox) * u + _fv.x - v.x * 0.5 * s, oy + (f.p.y - oy) * u + _fv.y - v.y * 0.5 * s, oz + (f.p.z - oz) * u + _fv.z - v.z * 0.5 * s,
-        _fv.x * 2 - v.x * (0.5 + Math.random() * 2), _fv.y * 2 - v.y * (0.5 + Math.random() * 2) + 0.4, _fv.z * 2 - v.z * (0.5 + Math.random() * 2), 0.3 + Math.random() * 0.5, (0.36 + Math.random() * 0.2) * s, (0.8 + Math.random() * 0.5) * s, 1, 1.0, 1.1); }
+    for (let q = cnt((HQ ? FBQ[0] : FBQ[1]) * s); q > 0; q--) { const u = Math.random(); rndDir(_fv, 0.32 * s); emit(flames, ox + (f.p.x - ox) * u + _fv.x - v.x * 0.5 * s, oy + (f.p.y - oy) * u + _fv.y - v.y * 0.5 * s, oz + (f.p.z - oz) * u + _fv.z - v.z * 0.5 * s,
+        _fv.x * 2 - v.x * (0.5 + Math.random() * 2), _fv.y * 2 - v.y * (0.5 + Math.random() * 2) + 0.4, _fv.z * 2 - v.z * (0.5 + Math.random() * 2), 0.3 + Math.random() * 0.5, (0.36 + Math.random() * 0.2) * s, (0.8 + Math.random() * 0.5) * s * (FBNEW ? 0.85 : 1), FBNEW ? 0.5 + Math.random() * 0.24 : 1, 1.0, 1.1); }
     for (let q = cnt((HQ ? 60 : 28) * s); q > 0; q--) { rndDir(_fv, 1.4); emit(cinders, f.p.x + _fv.x * 0.25 * s, f.p.y + _fv.y * 0.25 * s, f.p.z + _fv.z * 0.25 * s, _fv.x - v.x * sp * 0.12, _fv.y - v.y * sp * 0.12, _fv.z - v.z * sp * 0.12, 0.5 + Math.random() * 1.1, 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); }
     for (let q = cnt(18 * s); q > 0; q--) { const z = stk[stkHead]; stkHead = (stkHead + 1) % STK; rndDir(_fv, 3); z.t0 = now; z.life = 0.25 + Math.random() * 0.4; z.p.copy(f.p); z.v.set(_fv.x - v.x * 2, _fv.y - v.y * 2 + 1, _fv.z - v.z * 2); z.c.setRGB(3, 1.4, 0.45); }
-    if (Math.random() < dt * 9 * s) smoke(_hpf.copy(f.p).addScaledVector(v, -1.5 * s), 1, { spread: 0.3, rise: 0.5, size: 0.5 * s, grow: 2.4, life: 1.5, col: [0.1, 0.085, 0.08], alpha: 0.42, y: 0 });
+    if (Math.random() < dt * (FBNEW ? 16 : 9) * s) smoke(_hpf.copy(f.p).addScaledVector(v, -1.5 * s), 1, { spread: 0.3, rise: 0.5, size: 0.5 * s, grow: 2.4, life: 1.5, col: [0.1, 0.085, 0.08], alpha: 0.42, y: 0 });
     f.lt -= dt; if (f.lt <= 0) { f.lt = 0.07; flash(f.p, 0xff8a3a, 2.2 * s * s, 0.14); }   // it lights the ground it passes over
     if (k >= 1) { fireballHit(f); scene.remove(f.m); fbFree.push(f.m); fireballs.splice(i, 1); } } }
 function fireballHit(f) { const p = f.b.clone().setY(0.05), big = f.s > 0.7; fireBlast(p, f.s, big ? 1 : 0.6); kick(0.55 * f.s, big ? 0.03 : 0); punch = Math.max(punch, 0.7 * f.s); chroma = Math.max(chroma, 0.6 * f.s); if (big) { sfx.boom(); sfx.fire(); } else sfx.fire();
@@ -3486,9 +3494,14 @@ function leapSlam() { buzz(45); const Pl = player, pd = Pl.pos.clone().addScaled
   const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(pd, LR)) { const d = e.pos.distanceTo(pd) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', pd, skillW({ kb: 13 * (1 - d / 7), force: SLAM ? 1.5 : 1, col: '#ffb45a', big: 1.2, mul: ST.leapMul })); if (SLAM) hop(e, 0.75 * (1 - d / 9)); skillMech(e, player.pos, 0.8); } }
 const timers = []; function setTimeoutGame(d, f) { timers.push({ t: now + d, f }); }
 const DEATH_K = [[0, 1.5], [0.26, 1.4], [0.36, 3.2], [0.62, 3.0], [0.74, 1.7], [1.2, 1.7], [1.36, 2.6], [1.85, 2.4], [2.05, 1.5], [9, 1.5]];   // [clip time, speed] of the fall
+/* 12-26 (K85): any scratch turned the whole edge of the picture red, all at once and at full strength; with a pack round him the screen was red half the time and red said nothing. Now the edge the blow came from
+   darkens to blood, as much as the blow took of him, and each further one within a second adds less. Low health keeps its own slow pulse (ui_hud.js). ?redold = before */
+const REDNEW = !Q.has('redold'), redDir = new THREE.Vector2(), _rdA = V3(), _rdB = V3(); let redHot = 0, redAt = -9;
+function redHit(n, from) { if (!REDNEW) { vignHit = 1; return; } redHot = Math.max(0, redHot - (now - redAt) * 0.8); redAt = now; const v = clamp(0.3 + n / player.maxHp * 4.5, 0, 1) * (1 - 0.65 * Math.min(1, redHot)); redHot += 0.4; if (v < vignHit) return; vignHit = v;
+  _rdA.copy(player.pos).project(camera); _rdB.copy(from).project(camera); const x = (_rdB.x - _rdA.x) * VW, y = (_rdB.y - _rdA.y) * VH, l = Math.hypot(x, y); redDir.set(l > 4 ? x / l : 0, l > 4 ? y / l : 0); }
 function hurtPlayer(n, from) { const Pl = player; if (GAL.on) return;   /* the gallery's hidden target: nothing there touches the fight (galMonPlay) */ if (Pl.iframe > 0 && Pl.st === 'dodge' && Pl.stT <= ROLL_IF + 0.02 && !Pl.pdDone) perfectDodge();
   if (Pl.iframe > 0 || Pl.st === 'dead') return; n = mitigate(n); Pl.hp -= n; Pl.flashT = now; Pl.flashCol.setRGB(1, 0.15, 0.1); dmgNum(Pl.pos, n, '#ff5a4a', 0.8); kick(0.25, n >= Pl.maxHp * 0.15 ? 0.03 : 0); sfx.hurt();   /* 12-12: the 30 ms world freeze only for a big blow (it hitched crowds) */
-  vignHit = 1; walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
+  redHit(n, from); walkTo = null; const d = Pl.pos.clone().sub(from); d.y = 0; d.normalize(); Pl.kb.addScaledVector(d, n > 80 ? 4.5 : 3); blood(Pl.pos.clone().add(V3(0, 1.2, 0)), 10, d, 2.5); Pl.hitFrom(from, n > 80 ? 1.3 : 0.75); kick(0.2, 0, d);
   if (Pl.hp > 0 && (Pl.st === 'idle' || Pl.st === 'run')) { if (n > 80) { Pl.hurtYaw = Math.atan2(-d.x, -d.z); Pl.hurtYT = 0.24; Pl.set('hurt'); Pl.hurtDur = 0.55; heroStagger(Pl, 0.55, 1.6); } else if (Pl.st === 'idle') { Pl.hitAnim = 0.2; Pl.play('MG Hit', false, 0.05, 1.7); } }   // the blow swings him round to face it (over 0.2 s; it was one frame): a heavy one staggers him back, a light one snaps him while standing
   punch = Math.max(punch, 0.55); sparks(Pl.pos.clone().add(V3(0, 1.25, 0)), d, 0.45, true);   // (12-12: had slipped into the comment above and never ran)
   if (Pl.hp <= 0) { Pl.hp = 0; Pl.set('dead'); if (!dieBegin(Pl)) Pl.play('MG Death', false, 0.1, 1.3); Pl.kb.addScaledVector(d, Pl.die ? 2 : 5); Pl.hitFrom(from, Pl.die ? 0.5 : 1.9); Pl.dth = 0; slowmoT = Math.max(slowmoT, 0.6); zoomKick = 1.8; kick(0.7, 0.09, d); blood(Pl.pos.clone().add(V3(0, 1.3, 0)), 18, d, 3.4); onPlayerDeath(); } }
@@ -3823,9 +3836,9 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45,
 { const hp = bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); { float q = texel.r + texel.g + texel.b; if (isnan(q) || !(q < 4000.0)) texel = vec4(0.0); }'); hp.needsUpdate = true; window.__bloomGuard = hp.fragmentShader.includes('isnan'); }
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, aspect: { value: VW / VH },
-    px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
+    px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, hdir: { value: new THREE.Vector2() }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect; uniform vec2 px; uniform vec4 heat[4]; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){ vec2 uv = vUv;
       float hz = 0.0;
@@ -3849,7 +3862,8 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);  // filmic S-curve
       c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - 0.5) * (1.0 + punch * 0.3) + 0.5;   // impact frame: one beat of hard contrast when a blow lands
       c *= mix(0.25, 1.0, smoothstep(0.9, 0.2, length(d * vec2(1.2, 1.0))));
-      c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));
+      ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : `if (hurt > 0.0) { float el = length(max(abs(d) - vec2(0.16, 0.10), 0.0) * vec2(1.0, 1.05)), sd = dot(hdir, normalize(d * vec2(aspect, 1.0) + 1e-5)), rw = hurt * smoothstep(0.12, 0.44, el) * (0.22 + 0.78 * smoothstep(0.1, 0.95, sd));
+        c = mix(c, c * vec3(1.25, .38, .34) + vec3(0.17, 0.006, 0.004), rw * 0.85); }`}
       c += (h(vUv * 900.0 + time) - .5) * 0.03;
       c = mix(c, vec3(dot(c, vec3(.299,.587,.114))) * vec3(.95,.85,.72) * .5, pause * .85);
       if (isnan(c.r + c.g + c.b)) c = vec3(0.0);
@@ -3974,7 +3988,7 @@ function frame(dtReal) {
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT <= 0) endCine(); }
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) updateEnemy(e, d); crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { updateEnemy(e, d); if (e.elite) elEmber(e, d); } crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (player && player.post) { const f = player.post; player.post = null; f(); }   // a blow on the floor: once the blade is posed in it
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)
@@ -3997,7 +4011,7 @@ function frame(dtReal) {
   mists.forEach((m, i) => { m.material.map.offset.set(now * 0.006 * (i + 1), now * 0.004 * (i % 2 ? -1 : 1)); m.position.x = player.pos.x * 0.0; });
   for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = (e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1) * (d.out ? Math.max(0, 1 - (now - d.out) / 1.4) : 1); continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
   punch = Math.max(0, punch - dtReal * 8); grade.uniforms.punch.value = punch;
-  chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = vignHit * 0.5; grade.uniforms.time.value = now % 10;
+  chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = REDNEW ? vignHit : vignHit * 0.5; grade.uniforms.hdir.value.copy(redDir); grade.uniforms.time.value = now % 10;
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
   if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0; }

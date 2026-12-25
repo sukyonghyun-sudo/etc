@@ -690,6 +690,9 @@ const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: f
       vec3 col = mix(c, vec3(1.6, 1.3, 1.0) * length(c) * 0.5, pow(max(1.0 - y, 0.0), 6.0) * 0.5);
       gl_FragColor = vec4(col * a * ${FXOLD ? '0.5' : '0.38'}, 1.0); }` });
 // a soft glow lying on the floor (loot, elite aura). These were upright cards at floor height: the ground cut them through the middle into hard-edged half ellipses (user 12-11)
+const AURAOLD = Q.has('auraold');
+function elEmber(e, dt) { if (AURAOLD || !e.elite || !e.alive || e.under || e.vis === false || e.st === 'spawn') return; e.emT = (e.emT ?? Math.random() * 0.2) - dt; if (e.emT > 0) return; e.emT = (HQ ? 0.09 : 0.18) * (0.6 + Math.random() * 0.8); const a = Math.random() * 6.283, r = e.rad * (0.5 + Math.random() * 0.7);
+  emit(cinders, e.pos.x + Math.cos(a) * r, 0.2 + Math.random() * (e.hgt || 1.8) * 0.8, e.pos.z + Math.sin(a) * r, 0, 0.7 + Math.random() * 0.9, 0, 0.9 + Math.random() * 0.9, 0.1 + Math.random() * 0.06, 0.03, 1, 0.5, 0.6); }
 const floorGlowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const floorGlow = (col, s) => { const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s); m.position.y = 0.035; m.renderOrder = 2; return m; };
 const beamGeo = (FXOLD ? new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true) : new THREE.CylinderGeometry(0.12, 0.36, 1, 28, 1, true)).translate(0, 0.5, 0);
@@ -739,7 +742,7 @@ const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apost
 function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < vowElite()) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
-    const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; }
+    if (AURAOLD) { const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; } }   // 12-26 (K87): no yellow disc on the floor under the named ones: embers rise from them instead (elEmber)
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
 function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills'); vowEvent('kills'); if (e.elite) vowEvent('elite'); ledKill(e);
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
