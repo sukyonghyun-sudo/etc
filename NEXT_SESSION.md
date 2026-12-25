@@ -1,4 +1,5 @@
 
+**(12-25 22:01) K75·K76 비명의 유리 돔, 가려진 죽음 끝(보고서 41절, R99, `?shellold` `?deadringold`). 다음 후보: K48, 웨이브 17 이상과 다른 무기의 전투를 찍어 보고 흠 찾기.**
 **(12-25 20:00) K71~K74 싸움 화면 가림 정리 끝(보고서 40절, R97·R98, `?lensold` `?rimold` `?talkold` `?slimold`). 다음 후보: K48, 다른 구역의 전투를 다시 찍어 보고 흠 찾기.**
 **(12-25 18:38) K70 적끼리 겹침·종지기 끝(보고서 39절, R96, `?apartold`). 이 세션이 스트도 맡는다(`D:/claude-work/strangers/docs/STATUS.md`). 다음 후보: K48, 전투를 다시 찍어 보고 흠 찾기.**
 **(12-24) 올리기 전에: 원격 `claude/adoring-gauss-ng9gnu`에 다른 세션의 커밋이 더 있다(7353987 happyworld/, 53af12b strangers/). 먼저 fetch해서 합친 뒤 push한다. 강제 push 금지(그 페이지들이 사라진다). strangers/·happyworld/ 폴더는 건드리지 않는다.**
