@@ -39,13 +39,16 @@ function vowTalk() { const v = vowS(), back = ['다른 이야기를 하자.', ()
   const P = vowPay(); dlgSet([...vowOffer().map(k => { const D = VOWS[k]; return [`${D.n} <small>${D.h}. ${VOWG[D.k](D.need(v.n))} — ${vowPayT(P)}</small>`, () => { vowTake(k); say('“들었다. 죽으면 맹세도 함께 죽는다. 가라.”'); dlgSet([['가겠다.', () => closePanel('dlg')]]); }]; }), back]); }
 function vowDrop() { confirmBox('맹세 거두기', `<b>${VOWS[vowS().id]?.n || ''}</b>를 거둘까요? 지금까지 한 것은 사라지고, 벌은 없습니다.`, () => { vowEnd(); save(); feed('맹세를 거두었습니다', '#a48e68'); if (openP.has('dlg')) vowTalk(); if (openP.has('quest')) renderQuestLog(); }, '거두기'); }
 // ---- the ledger
-const LEDGER = ['fknight', 'gwarden', 'gchoir', 'gflag', 'gbell', 'gbloat', 'ghang', 'gwax', 'ghoulking', 'abbot', 'exec', 'geater', 'gdig'], ledName = id => id === 'fknight' ? '잊혀진 기사' : MB[id].n;
-if (VOWON) QUESTS.push({ id: 'q5', n: '열세 개의 이름', d: '돌의 왕은 자신과 함께 묻힌 우두머리들의 이름을 모두 기억한다. 종소리에 불려 나오는 그들을 하나씩 쓰러뜨려, 돌에 새겨진 이름을 모두 지워라.', led: true,
+const LEDGER = ['fknight', 'gwarden', 'gchoir', 'gflag', 'gbell', 'gbloat', 'ghang', 'gwax', 'gcrow', 'ghoulking', 'abbot', 'exec', 'geater', 'gdig'], ledName = id => id === 'fknight' ? '잊혀진 기사' : MB[id].n;
+const LEDN = (LEDGER.every(id => id === 'fknight' || MB[id]) ? '열네' : '열세') + ' 개의 이름';
+if (VOWON) QUESTS.push({ id: 'q5', n: LEDN, d: '돌의 왕은 자신과 함께 묻힌 우두머리들의 이름을 모두 기억한다. 종소리에 불려 나오는 그들을 하나씩 쓰러뜨려, 돌에 새겨진 이름을 모두 지워라.', led: true,
   obj: LEDGER.filter(id => id === 'fknight' || MB[id]).map(id => ({ t: ledName(id), k: 'led:' + id, need: 1 })), rw: { xp: 12000, gold: 6000, item: 3 }, after: 'q4' });
 function ledKill(e) { if (!VOWON) return; const id = e.boss ? 'fknight' : e.mb && e.mbId; if (!id) return; const B = PS.bk && typeof PS.bk === 'object' ? PS.bk : (PS.bk = {}); B[id] = (B[id] || 0) + 1; questEvent('led:' + id); vowEvent('lord'); }
 const ledSeen = () => { if (VOWON && PS.bk && qState('q5').st === 'active') for (const id of LEDGER) if (PS.bk[id]) questEvent('led:' + id); };   // names struck out before the quest was given count
 // a save whose last quest was done before there was a next one
-function vowLoad() { if (!VOWON) return; if (PS.vow) vowS().on = false; if (qState('q4').st === 'done' && qState('q5').st === 'locked') { qState('q5').st = 'active'; setTimeout(() => feed('새 퀘스트: 열세 개의 이름 · 돌의 왕이 맹세를 기다립니다', '#f0cf86'), 2500); } ledSeen(); }
+function vowLoad() { if (!VOWON) return; if (PS.vow) vowS().on = false; if (qState('q4').st === 'done' && qState('q5').st === 'locked') { qState('q5').st = 'active'; setTimeout(() => feed(`새 퀘스트: ${LEDN} · 돌의 왕이 맹세를 기다립니다`, '#f0cf86'), 2500); }
+  const q = qState('q5'), O = LEDGER.filter(id => id === 'fknight' || MB[id]); if (q.p.length !== O.length) q.p = O.map(id => q.st === 'done' || q.st === 'active' && PS.bk && PS.bk[id] ? 1 : 0);   // a save from before a name was added kept its marks by place: they are read again by name
+  ledSeen(); }
 // ---- quest log page of the oaths, and the mark beside the buffs
 function vowPage() { const v = vowS(), D = v.id && VOWS[v.id], m = vowMarks(); $('#qdet').innerHTML = `<div class="lbl">${D ? '지고 있는 맹세' : '맹세 없음'}</div><h3>${D ? D.n : '돌의 맹세'}</h3><p>${D ? D.h + '. 죽으면 맹세가 깨진다.' : '납골당 제단 서쪽의 돌의 왕에게 말을 걸어 맹세를 고를 수 있다. 맹세마다 고난이 하나씩 따르고, 지켜 내면 보상과 함께 이름이 돌에 새겨진다.'}</p>`
     + (D ? `<div class="qo">${VOWG[D.k](v.need)}<span class="num">${v.p}/${v.need}</span></div>` : '') + `<div class="rule" style="margin:16px 0 10px"></div>` + (D ? `<div class="lbl">보상</div><p class="rw" style="font-family:var(--ft);font-size:13px">${vowPayT(vowPay())}</p>` : '')

@@ -732,10 +732,10 @@ let walkTo = null;
 function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (!LOOT.includes(walkTo) || l < 0.4) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
 
 // ---------------- kill / spawn / wave hooks
-const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48, eater: 26, bloat: 36, flagellant: 32, choir: 44, digger: 34, hanged: 32, waxsaint: 60 };
+const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48, eater: 26, bloat: 36, flagellant: 32, choir: 44, digger: 34, hanged: 32, waxsaint: 60, crowwidow: 60 };
 const ELITE_N = ['모드락', '이졸데', '수척한 테오드릭', '헤스크', '늙은 바로우', '브래녹', '일제 수녀', '코빈'];
 const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아홉 번째 종의', '창백한', '목매달린'];
-const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것', waxsaint: '밀랍의 성자' };
+const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것', waxsaint: '밀랍의 성자', crowwidow: '새장의 과부' };
 function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < vowElite()) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
@@ -746,7 +746,7 @@ function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) { PS.bosses++; if (BXON) questEvent('boss'); }   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);
   const ilvl = PS.level + Math.ceil(w / 2), gm = 1 + ST.goldPct / 100;   // item level counted the wave twice over (level already follows it): gear outgrew every enemy (balance 12-11)
-  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], waxsaint: [0.3, 0.65, 0.11], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
+  const DR = { templar: [0.1, 0.35, 0.05], ghoul: [0.12, 0.3, 0.07], apostate: [0.2, 0.45, 0.08], knight: [0.35, 0.7, 0.12], bellringer: [0.18, 0.45, 0.1], warden: [0.28, 0.6, 0.1], eater: [0.16, 0.42, 0.08], bloat: [0.2, 0.5, 0.09], flagellant: [0.18, 0.45, 0.08], choir: [0.24, 0.55, 0.1], digger: [0.18, 0.45, 0.08], hanged: [0.16, 0.42, 0.08], waxsaint: [0.3, 0.65, 0.11], crowwidow: [0.3, 0.65, 0.11], boss: [1, 1, 1] }[e.kind] || [0.1, 0.3, 0.05];
   if (e.minion) return;   /* raised by a mid-boss: experience, no loot */
   if (ECO_OLD) { lootOld(e, w, ilvl, gm, DR); return; }
   // new drop table: an item about a third as often (Path of Exile's ordinary monster: about 8 %), gold half as often and about a third as much, potions 60 %
