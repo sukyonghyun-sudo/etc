@@ -1354,3 +1354,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 22:02 새 무기 돌아오는 도끼(K115)
 - 보고서 60절.
+
+### 12-27 01:07 새 무기 긴 창(K116)
+- 보고서 61절.

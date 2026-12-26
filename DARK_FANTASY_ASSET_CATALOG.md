@@ -262,3 +262,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-26 props/w_flail.glb(사슬 철퇴의 쇠공, 삼각형 6,180): Magnific 그림 TdR7xCrVNR(135) → Tripo 3D eIz4giGdqL(1,035)로 우리가 만든 것, 상용 출시 전 법무 확인. 자루는 기존 철퇴 모형(위 표)의 아래쪽, 사슬과 나머지 쇠공 모양 셋은 코드로 만듦. ui/items2.webp: 아이콘 한 장을 다시 찍음(무기 20종).
 
 - 12-26 props/w_axe.glb(도끼, 삼각형 약 6,750): Magnific 그림 eIz4Mj8dqL(135) → Tripo 3D KLaeqXckqp(1,035)로 우리가 만든 것, 상용 출시 전 법무 확인. 쌍날과 긴 수염 머리는 같은 모형을 코드로 바꾼 것. ui/items3.webp: 아이콘 한 장을 다시 찍음(무기 23종).
+
+- 12-27 props/w_spear.glb(창날과 창대): Magnific 그림 CqXWPGxEEy(25) → Tripo 3D w4kCpJ07EI(1,035)로 우리가 만든 것, 상용 출시 전 법무 확인. 갈래와 넓은 날 머리, 긴 창대는 같은 모형을 코드로 바꾼 것. ui/items4.webp: 아이콘 한 장을 다시 찍음(무기 26종).

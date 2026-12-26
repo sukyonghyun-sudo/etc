@@ -1,4 +1,5 @@
 
+**(12-27 01:07) K116 긴 창 끝(보고서 61절, R122, `?nospear`, 시험 주소 `?try=spear`). 코드는 `game/src/spear.js` 한 파일. 새 무기 셋(철퇴, 도끼, 창) 완료. 남은 것: 도끼의 심판·도약, 창의 심판 전용 동작(지금은 대검 동작), R118 보스 등장 때 졸개가 가끔 앞을 지나감, 철퇴(v 5~8)·낫·쌍검의 이름별 모양, K48. 스트는 GNM Body 전원 교체 끝(etc 9335eb3).**
 **(12-26 22:02) K115 돌아오는 도끼 끝(보고서 60절, R121, `?noaxe`, 시험 주소 `?try=axe`). 코드는 `game/src/axe.js` 한 파일. 남은 것: 도끼의 심판·도약 전용 동작(지금은 대검 동작), 다음 새 무기(긴 찌르기 창), 철퇴·낫·쌍검의 이름별 모양, K48. 스트와 번갈아.**
 **(12-26 21:22) K114 사슬 철퇴 끝(보고서 59절, R120, `?noflail`, 시험 주소 `?try=flail|dual|scythe|mace|sword`). 무기 코드는 `game/src/flail.js` 한 파일. 다음: DM 18:45의 다른 새 무기(던졌다 돌아오는 도끼, 긴 찌르기 창 등) K115. 새 무기를 넣을 때 손볼 곳: PROPS, wcOf·이름·설명(ui_sys), GRIP·HURT_FL·WPHYS, DIE_P와 종류 목록(fall), DISP(studio), ICN_N과 아이콘 파일 새 이름, WTK(weight). 남은 것: K48. 스트와 번갈아.**
 **(12-26 20:23) K113 금 갑옷·가방 전신·아이템 사진·바닥 입체 아이템 끝(보고서 58절, R119, `?goldold ?dollold ?iconold ?loot2d`). 다음: DM 18:45의 새 무기(K114 사슬 철퇴, 머리 모형 `game/assets/props/w_flail.glb` 준비됨, 가공 파일 `_qa/flail/`). 아이콘 다시 굽기: `node game/tools/bake_icons.cjs <png>` 뒤 `bake_icons.py`, 새 파일 이름으로. 남은 것: K48. 스트와 번갈아.**
