@@ -4010,6 +4010,25 @@ function namedBuild() { if (!NAMED) return; player.root.updateMatrixWorld(true);
   for (const k in NM_V0) namedHead(k, NM_V0[k]); }
 const NM_SL = -1;   // measured (_qa/maces/lead.js): the right one cuts with the edge on -X, the left one with the edge on +X
 
+/* The whirl in the hands of the axe and of the spear (12-27; user DM 12-26 18:45: weapons with strikes that fit them). Both turned the greatsword's level circle.
+   Axe: a leaning circle. The heavy head falls into one side of the ring, faster and with the whole trunk behind it, and is hauled up on the other; the low side wanders on from turn to turn, so that every turn hews somewhere else. The last cut lets it go, as before.
+   Spear: a rising screw. He sinks down and mows at the knees, comes up through the waist and ends upright with the haft over his head, faster and faster; the last cut falls from there to the ground.
+   The time, the number of cuts, their reach and damage are as they were. ?whirlsame: the greatsword's circle for both */
+const WHOWN = !Q.has('whirlsame'), WHS = { ph: 0, lo: 0, n: 0 }, _whF = V3(), _whW = V3(), _whU = V3(), _whS = V3();
+// The weapon hangs a little behind the hands (that also turns the edge into the cut).
+// a direction of the hand and of the weapon (0 ahead of him, + left; height in degrees) in the flow pose's own terms, as spRows does for whole strikes
+function whTerm(b1, hy, he, ext, wy, we, R) { const D = Math.PI / 180, dir = (a, e, o) => o.set(Math.sin(a * D) * Math.cos(e * D), Math.sin(e * D), Math.cos(a * D) * Math.cos(e * D)), f = dir(hy, he, _whF), w = dir(wy, we, _whW); let an = Math.acos(clamp(f.dot(w), -1, 1)) / D;
+  _whU.set(0, 1, 0).addScaledVector(f, -f.y).normalize(); _whS.crossVectors(_whU, f); w.addScaledVector(f, -w.dot(f)).normalize(); let ro = Math.atan2(w.dot(_whS), w.dot(_whU)) / D; while (ro - R[4] > 180) ro -= 360; while (ro - R[4] < -180) ro += 360; if (an < 46) an = 46 - (46 - an) / 0.42; R[0] = hy - b1; R[1] = he; R[2] = ext; R[3] = an; R[4] = ro; return R; }
+const WH_SPB = [[0, 27, 20, 0.36, -4], [0.3, 26, 19, 0.35, -4], [0.5, 15, 12, 0.19, 0], [0.75, 5, 6, 0.08, 3], [1, -2, 3, 0.04, 5]], WH_SPR = [[0, -50, -9], [0.3, -46, -8], [0.5, -20, 0], [0.75, 20, 1], [1, 40, -5]];   // over the whirl 0..1: trunk forward, hips forward, sink, side lean / height of the hand, of the spear
+let _whB = null, _whK = null; const _whb = [], _whk = [], _whR = [0, 0, 1, 90, 0], _whD = [0, 0, 0, 0, 0];
+function whirlOwn(Pl, t, tl, Z, S) { Pl.wSp = 1; if (!WHOWN || !SMASH) return; const k = WPN.kind; if (k !== 'axe' && k !== 'spear') return; const D = Math.PI / 180, ry = Pl.root.rotation.y, hy = -46, B = Z.B, R = Z.R; if (t < 0.05) { WHS.lo = ry + 0.5; WHS.ph = 0; WHS.n = 0; }
+  const w = sm(0.12, 0.36, t) * (1 - (k === 'axe' ? sm(tl - 0.2, tl + 0.02, t) : sm(tl - 0.1, tl + 0.1, t))); if (w <= 0) return; const u = clamp((t - 0.3) / (tl - 0.38), 0, 1), b1 = B[1];
+  if (k === 'axe') { const wy = -20, ph = ry + wy * D - (WHS.lo - 1.75 * (t - 0.3)), c = Math.cos(ph), tl0 = 27; whTerm(b1, hy, -9 - tl0 * 0.82 * c, 0.98, wy, -3 - tl0 * c, _whR); _whD[0] = 14 + 15 * c; _whD[1] = 10 + 10 * c; _whD[2] = 0.16 + 0.13 * c; _whD[3] = 2 + 6 * Math.sin(ph); Pl.wSp = 1 + (0.03 + 0.27 * c) * w;
+    const q = Math.sin(ph); if (WHS.ph > 0 && q <= 0 && c > 0 && w > 0.6 && trail) { WHS.n++; const p = trail.tip; puff(V3(p.x, 0, p.z), 4, 1.5, 0.7); snd('whoosh', 0.34, 0.74, 0.05); kick(0.14); for (let i = 0; i < 6; i++) streak(p.x, 0.1 + Math.random() * 0.3, p.z, (Math.random() - 0.5) * 7, 1.5 + Math.random() * 3, (Math.random() - 0.5) * 7, 0.16 + Math.random() * 0.14, 1.8, 0.7, 0.25); } WHS.ph = q; }
+  else { (_whB || (_whB = flTrack(WH_SPB)))(u, _whb); (_whK || (_whK = flTrack(WH_SPR)))(u, _whk); whTerm(b1, hy, _whk[0], 0.98, -16, _whk[1], _whR); _whD[0] = _whb[0]; _whD[1] = _whb[1]; _whD[2] = _whb[2]; _whD[3] = _whb[3]; Pl.wSp = 1 + (0.3 * u - 0.15) * w; }
+  let dr = _whR[4] - R[4]; dr -= 360 * Math.round(dr / 360); for (let i = 0; i < 4; i++) R[i] += (_whR[i] - R[i]) * w; R[4] += dr * w; _whR[4] = R[4];
+  B[2] += (_whD[0] - B[2]) * w; B[4] += (_whD[1] - B[4]) * w; B[5] += (_whD[2] - B[5]) * w; B[3] += (_whD[3] - B[3]) * w; S.drop = B[5] - B[6]; S.pit = B[2] * D; }
+
 /* ---------------- the hero's death and his getting up again (12-25, K46; user DM 12-24 23:54: the way he dies looks wrong). The generated clip bent him straight as a board 45 degrees back, spun him
    round, folded him onto his knees and slapped him on his face with both boots thrown up in the air, the sword glued to one hand. Written as keyed poses like the strikes (flowPose): the blow
    straightens him and drives him a step back, he folds, the knees give way, he drives his weapon into the ground and hangs on it, the head sinks, the hands slip off and he goes down on his
@@ -4307,7 +4326,7 @@ function flowPose(Pl, a, at) { const F = a.flow, C = flC(F), S = Pl.swS, Z = S.f
   S.yaw = wrapPi(Z.B[0] * D); S.tw = (Z.B[1] - Z.B[0]) * D; S.drop = Z.B[5] - Z.B[6]; S.pit = Z.B[2] * D; S.fL.copy(Z.f.L.p).setY(ANK_Y); S.fR.copy(Z.f.R.p).setY(ANK_Y); S.dL = null; S.cut = null; S.dz = false; S.flow = Z; return S; }
 // the skills' dual-blade form (DU_SK): begun like a strike; duWhirl: the arms and the trunk over whirlPose's turning, stepping body; duAir: the feet of the leap
 function duSkBegin(Pl, k) { Pl.swOn = true; swBegin(Pl); const A = Pl.duSk || DU_SK; flowBegin(Pl, A[k]); flowPose(Pl, A[k], 0); }
-function duWhirl(Pl, t, dt, tl) { const S = whirlPose(Pl, t, dt, tl), a = Pl.duSk.s2, u = tl - 0.1, fL = _flFL.copy(S.fL), fR = _flFR.copy(S.fR), ry = Pl.root.rotation.y; S.flow = S._fw; flowPose(Pl, a, t < 0.3 ? t : t < u ? 0.3 : Math.min(0.8, 0.3 + t - u));
+function duWhirl(Pl, t, dt, tl) { const S = whirlPose(Pl, t, dt, tl), a = Pl.duSk.s2, u = tl - 0.1, fL = _flFL.copy(S.fL), fR = _flFR.copy(S.fR), ry = Pl.root.rotation.y; S.flow = S._fw; flowPose(Pl, a, t < 0.3 ? t : t < u ? 0.3 : Math.min(0.8, 0.3 + t - u)); whirlOwn(Pl, t, tl, S.flow, S);   // (whirl.js: the axe's and the spear's own circles)
   const Z = S.flow; for (const [s, p, w] of [['L', fL, 0.14], ['R', fR, -0.5]]) { Z.f[s].p.copy(p).setY(Math.max(0, p.y - ANK_Y)); Z.f[s].yw = ry + w; } S.fL.copy(fL); S.fR.copy(fR); return S; }
 function duAir(Pl, t, T0, hitT) { const Z = Pl.swS.flow, ry = Pl.root.rotation.y, u = clamp((t - T0) / (hitT - T0), 0, 1), k = sm(0, 0.25, u), tuck = (SMASH ? 0.34 : 0.26) * Math.sin(Math.PI * Math.min(1, u * 1.05)); if (u <= 0) return;
   for (const [s, x, z, y] of [['L', 0.15, 0.12 + (SMASH ? 0.72 : 0.42) * sm(0.45, 1, u), 1], ['R', -0.17, -0.18 - 0.24 * sm(0.3, 1, u), 0.55]]) { const G = Z.f[s]; toWorld(ry, x, 0, z, _flT).add(Pl.pos).setY(Pl.airY + tuck * y); G.p.lerp(_flT, k); G.yw += wrapPi(ry + (s === 'L' ? 0.07 : -0.55) - G.yw) * k; } }
