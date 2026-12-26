@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>눈 오는 밤, GNM 사람</title>
+<meta name="claude:search" content="A playable 3D test of a realistic human game character in a snowy cabin yard at night. The player walks, runs, creeps and limps a person in a sweater and knit hat, picks facial expressions, changes height and build with sliders, and views the bare model or its skeleton. Works with keyboard, mouse and touch, Korean interface. Built on Google GNM Body.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+:root { color-scheme: dark; --ink: #eef3f8; --dim: #a9b8c7; --panel: #131b24eb; --line: #ffffff1f; --red: #c23a36; --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px); --r: env(safe-area-inset-right, 0px); --l: env(safe-area-inset-left, 0px); }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1219; color: var(--ink); font: 16px/1.5 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+[hidden] { display: none !important; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+header { position: fixed; left: calc(20px + var(--l)); top: calc(16px + var(--t)); pointer-events: none; text-shadow: 0 0 3px #000, 0 1px 12px #000; }
+h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; } header p { margin: 2px 0 0; font-size: 14px; color: #dbe4ec; }
+#panel { position: fixed; right: calc(16px + var(--r)); top: calc(16px + var(--t)); width: 312px; max-height: calc(100% - 32px - var(--t) - var(--b)); display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; overflow: hidden; }
+#tabs { display: grid; grid-template-columns: repeat(4, 1fr) 44px; border-bottom: 1px solid var(--line); flex: none; } #tabs button { min-height: 48px; color: var(--dim); } #tabs [aria-selected=true] { color: #fff; font-weight: 600; box-shadow: inset 0 -3px var(--red); }
+#body { overflow-y: auto; padding: 14px; overscroll-behavior: contain; } #panel.shut #body { display: none; } #panel.shut #tabs { border: 0; } #fold svg { display: block; margin: auto; transition: transform .2s; } .shut #fold svg { transform: rotate(180deg); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .grid button, .wide { min-height: 46px; padding: 6px 8px; border-radius: 8px; background: #ffffff14; } .grid button:hover, .wide:hover { background: #ffffff24; } .grid [aria-pressed=true] { background: var(--red); font-weight: 600; } .wide { width: 100%; margin-top: 8px; } .wide[aria-pressed=true] { background: var(--red); font-weight: 600; }
+h2 { margin: 16px 0 8px; font-size: 14px; font-weight: 600; color: var(--dim); } h2:first-child { margin-top: 0; }
+label { display: grid; grid-template-columns: 1fr auto; font-size: 15px; margin-bottom: 2px; } label output { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; align-self: center; } label input { grid-column: 1 / -1; width: 100%; height: 30px; margin: 0; accent-color: var(--red); }
+details { margin-top: 12px; } summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--dim); font-size: 15px; } summary::before { content: "＋"; margin-right: 8px; } [open] > summary::before { content: "－"; } details label { font-size: 14px; }
+.sw { display: flex; gap: 8px; } .sw button { width: 44px; height: 44px; border-radius: 8px; border: 2px solid #fff3; } .sw [aria-pressed=true] { border-color: #fff; }
+.note { margin: 12px 0 0; font-size: 13.5px; color: var(--dim); } .note a { color: inherit; }
+#keys { position: fixed; left: calc(20px + var(--l)); bottom: calc(18px + var(--b)); margin: 0; font-size: 14px; color: #d5dfe9; text-shadow: 0 1px 8px #000; pointer-events: none; } #keys b { font-weight: 600; }
+#stick { display: none; position: fixed; left: calc(24px + var(--l)); bottom: calc(24px + var(--b)); width: 128px; height: 128px; border-radius: 50%; background: #ffffff17; border: 1.5px solid #ffffff40; touch-action: none; } #nub { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #ffffffb8; }
+#load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: #0b1219; text-align: center; padding: 20px; } #load div { width: min(280px, 70vw); height: 6px; border-radius: 3px; background: #ffffff1f; overflow: hidden; } #bar { display: block; height: 100%; width: 0; background: var(--red); } #load p { margin: 0; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (hover: none), (max-width: 760px) { #keys { display: none; } #stick { display: block; } }
+@media (max-width: 760px) { #panel { left: 10px; right: 10px; top: auto; bottom: calc(10px + var(--b)); width: auto; max-height: 46%; } #stick { bottom: auto; top: calc(54% - 150px); left: 18px; width: 112px; height: 112px; } .shut ~ #stick { top: auto; bottom: calc(80px + var(--b)); } .grid { grid-template-columns: repeat(3, 1fr); } .grid button { font-size: 15px; } h1 { font-size: 19px; } }
+@media (min-width: 761px) and (max-height: 520px) { header p { display: none; } }
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="눈 오는 마당을 걷는 사람"></canvas>
+<header><h1>눈 오는 밤, GNM 사람</h1><p>구글 인체 모델을 게임 캐릭터로 움직여 보는 시험장</p></header>
+<section id="panel" aria-label="조작판">
+  <div id="tabs" role="tablist"><button role="tab" data-t="move">동작</button><button role="tab" data-t="face">표정</button><button role="tab" data-t="shape">체형</button><button role="tab" data-t="see">보기</button><button id="fold" aria-label="조작판 접기"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l5 5 5-5"/></svg></button></div>
+  <div id="body">
+    <div data-p="move"><h2>돌아다니기</h2><div class="grid" id="gaits"></div><h2>멈춰 있을 때</h2><div class="grid" id="stills"></div><button class="wide" id="torch" aria-pressed="false">손전등 켜기</button></div>
+    <div data-p="face" hidden><div class="grid" id="faces"></div><button class="wide" id="talk" aria-pressed="false">말하기</button><details><summary>근육별로 직접 움직이기 (68개)</summary><div id="muscles"></div></details></div>
+    <div data-p="shape" hidden><button class="wide" id="any" style="margin:0 0 14px">아무나 만들기</button><div id="sliders"></div><button class="wide" id="plain">평균 체형으로</button></div>
+    <div data-p="see" hidden><h2>카메라</h2><div class="grid" id="cams"></div><h2>모습</h2><div class="grid" id="views"></div><h2>스웨터 색</h2><div class="sw" id="tops"></div><p class="note" id="stat"></p><p class="note">모델: Google GNM Body (Apache 2.0). 동작: <a href="http://mocap.cs.cmu.edu">CMU 모션캡처</a>, NSF EIA-0196217 지원.</p></div>
+  </div>
+</section>
+<p id="keys"><b>WASD</b> 이동 &nbsp; <b>Shift</b> 달리기 &nbsp; <b>C</b> 살금살금 &nbsp; <b>F</b> 손전등 &nbsp; <b>끌기</b> 둘러보기 &nbsp; <b>휠</b> 거리</p>
+<div id="stick" aria-hidden="true"><div id="nub"></div></div>
+<div id="load"><div><i id="bar"></i></div><p id="say">사람을 불러오는 중</p></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
