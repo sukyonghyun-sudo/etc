@@ -32,6 +32,7 @@ export class Show {
     if (!this.on) return []; this.now += dt; if (this.gaze && this.now > this.gaze) this.gaze = 0;
     if (this.cue) { if (this.X.timed()) { this.left -= dt; if (this.left <= 0) this.choose(-1); } else this.left = this.cue.secs; }
     else if (this.held && this.now >= this.held.at) { const h = this.held; this.held = null; this.say(h.l); } else if (!this.held && this.now >= this.until && !this.over) this.next();
+    { const q = this.held?.l || !this.cue && this.queue[0]?.l, at = this.held ? this.held.at : this.until; if (q && at - this.now < .20 && at > this.now) this.X.who[q.w]?.breath?.(); }
     if (this.after && this.now >= this.after.at) { const { w, big } = this.after; this.after = null; const X = this.X, s = X.who[w]; let n = 0; for (const k of [...X.order].sort(() => Math.random() - .5)) { const o = X.who[k]; if (k === w || o.say || n >= 3) continue; o.cue(n === 0 && big ? BIT.gasp(o, s) : BIT.take(o, s)); n++; } }
     return this.things.update(dt, t, this.ring);
   }
