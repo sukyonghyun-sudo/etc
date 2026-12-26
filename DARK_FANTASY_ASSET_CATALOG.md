@@ -256,3 +256,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-26 05:38) 새로 받은 에셋 없음. 이미 쓰던 무덤·천사·기둥 묶음을 낱개로 나눠 놓음(K84).
 
 - (12-26 11:14) `columns.glb`는 이제 쓰지 않음(`?colold`로만 불러옴). 동쪽 회랑은 이미 기록된 `abbey.glb`와 `rock_moss_set`을 다시 씀. 새 에셋 없음.
+
+- 12-26 ui/items1.webp: 아이템 아이콘 한 장(144 px 칸, 등급 넷). 게임 안의 우리 모형을 `game/tools/bake_icons.cjs`로 찍은 사진이라 새 외부 에셋 없음. 원래 모형의 출처와 라이선스는 위 표 그대로.

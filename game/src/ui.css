@@ -611,6 +611,7 @@
   .istat .lbl{grid-column:1/-1;color:#cdb68a;margin-bottom:4px;padding-bottom:5px;border-bottom:1px solid rgba(110,92,64,.35)}
   .istat b{color:var(--bone);text-align:right}
   #p-inv{width:1004px}
+  body.dollnew .doll{height:326px}body.dollnew .doll canvas{width:224px;height:326px}   /* 12-26 (K113): the whole figure, larger; the slots stand on both sides of it */
   #p-inv .body{display:grid;grid-template-columns:340px 172px 1fr;column-gap:18px;align-items:start}
   #p-inv .doll{grid-column:1;grid-row:1/4;margin:4px 0 0}#p-inv .istat{grid-column:2;grid-row:1/4;margin-top:4px}
   #p-inv .tabs,#p-inv .grid,#p-inv .foot{grid-column:3}#p-inv .foot{margin-top:8px}

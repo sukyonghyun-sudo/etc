@@ -60,13 +60,13 @@ a="const DNL = []; "; assert t.count(a)==1; t=t.replace(a,a+"const NUMTOP = !Q.h
 a="o.material.opacity = 1 - sm(0.6, 1, e); }); }\n// lightning"; assert t.count(a)==1; t=t.replace(a,"o.material.opacity = 1 - sm(0.6, 1, e); }); if (NUMTOP) { s.renderOrder = 40; numScene.add(s); } }\n// lightning")
 # 12-26 (K92): a word wider than its 256 px picture ("guard broken") lost both ends; it is written smaller. ?wordold: as before
 a="x.font = '700 74px Cinzel, Georgia, serif';"; assert t.count(a)==1; t=t.replace(a,a+" { const w = x.measureText(txt).width + 12; if (w > 250 && !Q.has('wordold')) x.font = '700 ' + Math.floor(74 * 250 / w) + 'px Cinzel, Georgia, serif'; }")
-_koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js','ui_icons.js','boss.js','fall.js','strikes.js','slam.js','smash.js','weight.js','wax.js','crow.js','entry.js','oath.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())
+_koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','studio.js','things.js','ui_panels.js','ui_pad.js','ui_icons.js','boss.js','fall.js','strikes.js','slam.js','smash.js','weight.js','wax.js','crow.js','entry.js','oath.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())
 assert not _koh, 'Korean letters missing from the font (run game/tools/kfont.py): '+''.join(sorted(_koh))   # 12-24: 60 letters of new item names fell back to another face
 css=open(J('fonts.css') if os.path.exists(J('fonts.css')) else J('../fonts/fonts.css')).read()+(open(J('fonts_ko.css'),encoding='utf-8').read() if os.path.exists(J('fonts_ko.css')) else '')+open(J('ui.css')).read()
-ui='\n'.join(open(J(f)).read() for f in ['ui_icons.js','ui_sys.js','oath.js','ui_hud.js','ui_panels.js','ui_pad.js'])
+ui='\n'.join(open(J(f)).read() for f in ['ui_icons.js','ui_sys.js','oath.js','ui_hud.js','studio.js','things.js','ui_panels.js','ui_pad.js'])
 t=t.replace('{{CSS}}',css).replace('{{HTML}}',open(J('ui.html')).read()).replace('{{UI}}',ui).replace('{{BOSS}}',open(J('boss.js')).read()+open(J('wax.js'),encoding='utf-8').read()+open(J('crow.js'),encoding='utf-8').read()+open(J('entry.js'),encoding='utf-8').read()).replace('{{STRIKES}}',open(J('strikes.js'),encoding='utf-8').read()).replace('{{FALL}}',open(J('fall.js')).read()+open(J('slam.js'),encoding='utf-8').read()+open(J('smash.js'),encoding='utf-8').read()+open(J('weight.js'),encoding='utf-8').read())
 assert '{{' not in t.replace('${{','')
 open(OUT,'w').write(t)
 import lintc
-for w in lintc.scan([J(f) for f in ['tpl.html','boss.js','fall.js','strikes.js','slam.js','smash.js','weight.js','wax.js','crow.js','entry.js','ui_icons.js','ui_sys.js','oath.js','ui_hud.js','ui_panels.js','ui_pad.js']]): print('WARNING code inside a comment (it never runs):', w)
+for w in lintc.scan([J(f) for f in ['tpl.html','boss.js','fall.js','strikes.js','slam.js','smash.js','weight.js','wax.js','crow.js','entry.js','ui_icons.js','ui_sys.js','oath.js','ui_hud.js','studio.js','things.js','ui_panels.js','ui_pad.js']]): print('WARNING code inside a comment (it never runs):', w)
 print(len(t))

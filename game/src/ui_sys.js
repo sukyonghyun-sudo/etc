@@ -562,24 +562,49 @@ cutRegion('arms', 'fore', LIMB.g.bones); cutRegion('legs', 'shin', LIMB.b.bones)
 for (const s in MANT.S || {}) (MANT.S[s].under || []).forEach((u, i) => { const G = u.o.geometry; if (!(G.index && G.groups.length <= 1)) return; const C = CUT['under' + i] = CUT['under' + i] || { geo: G, idx0: G.index, reg: {}, on: new Set(), cache: {} }; C.reg['set' + s] = u.f; });   // the cloth each set covers
 for (const s in MANT.S || {}) { const l = MANT.S[s].lames; if (l && CUT.arms && CUT.arms.geo === l.geo) CUT.arms.reg['setlames' + s] = l.f; }   // the knight's shoulder lames under a set's pauldrons
 function setLimbKind(g, k) { const L = LIMB[g]; if (L.kind === k) return; L.kind = k; for (const n in L.m) for (const h of L.m[n]) if (h) h.visible = +n === k; setCut(L.part, g === 'g' ? 'fore' : 'shin', !!L.m[k]); }
-const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4];
+const FIN = [[0.9, 0.88, 0.84], [0.56, 0.68, 1.06], [1.3, 1.02, 0.6], [0.98, 0.56, 0.42]], FIN_NONE = [0.46, 0.43, 0.4], FIN_ARM = [FIN[0], FIN[1], [0.8, 0.77, 0.74], [0.86, 0.8, 0.72]];   // FIN_ARM: a rare or legendary armour's steel stays steel, the gold is in the metal itself (K113)
 // Rarity glow (user DM 12-13 14:53 "등급에 따라 금빛으로 화려하게 빛나는 그런거도"; audit E-1, armour spec 6): three candidates (?rim=a|b|c); 12-24 default d: b's slow breathing, softer, on legendary pieces and c's motes from legendary pieces only. ?rim=0: off.
 // a: a gold rim on the edges facing away from the camera (fresnel, added to the emissive), stronger by rarity; b: a + the legendary rim breathes (3 s); c: a + gold motes rising
 // round the hero, more for each rare / legendary piece worn. The shader is patched once at load (the same program for every rarity: only a uniform changes, no rebuild mid-fight).
 const RIM_MODE = (Q.get('rim') || 'd').toLowerCase(), RIM_ON = /^[abcd]$/.test(RIM_MODE), RIM_K = (Q.get('rimk') || (RIM_MODE === 'd' ? '0,0.1,0.28,0.45' : '0,0.1,0.3,0.55')).split(',').map(Number), RIM_GOLD = new THREE.Color(...(Q.get('rimc') || '1,0.66,0.3').split(',').map(Number)), RIM_U = new WeakMap(), RIM_LIVE = new Set(), RIM_MOTE = new THREE.Color(2.6, 1.75, 0.7);
-function rimPatch(m) { if (!RIM_ON || !m || !m.isMeshStandardMaterial) return null; let u = RIM_U.get(m); if (u) return u; u = { rimCol: { value: new THREE.Color(0, 0, 0) }, rimPow: { value: +(Q.get('rimp') || 2.4) } }; RIM_U.set(m, u);
-  const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform vec3 rimCol;\nuniform float rimPow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += rimCol * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), rimPow);'); };
+// 12-26 (K113, user DM 18:43 "not an effect that shines gold: armour really made of gold"): on armour the rim light, the red glow and the motes are gone and the metal itself is gold: full metal, polished on the raised work,
+// black in the engraving, reflecting what stands round it. Legendary pieces are gold right through; rare ones are steel with the raised work gilded. Cloth and leather keep their colour (told apart by the saturation of
+// the painted colour, and by the metal map where there is one). One uniform per material, no new program when a piece is changed. ?goldold: as before
+const GOLD_ON = !Q.has('goldold') && RIM_ON, GOLD_K = [0, 0, 0.5, 1], GOLD_MOTE = GOLD_ON ? ['weapon'] : ['helm', 'chest', 'gloves', 'boots', 'weapon'];
+const GOLD_FS = `
+  float gGild = 0.0;
+  #ifdef USE_MAP
+  if (goldK > 0.0) { vec3 gc = texture2D(map, vMapUv).rgb, gb = texture2D(map, vMapUv, 3.5).rgb; float hi = max(gc.r, max(gc.g, gc.b)), lo = min(gc.r, min(gc.g, gc.b)), hb = max(gb.r, max(gb.g, gb.b)), lb = min(gb.r, min(gb.g, gb.b));
+    float msk = max(1.0 - smoothstep(0.42, 0.66, (hb - lb) / (hb + 0.02)), smoothstep(0.16, 0.3, min(gb.r, gb.g)));   // dark cloth and leather stay; pale bone counts as metal
+    
+    #ifdef USE_METALNESSMAP
+    msk *= smoothstep(0.25, 0.6, texture2D(metalnessMap, vMetalnessMapUv).b);
+    #endif
+    float det = dot(gc, vec3(0.3, 0.6, 0.1)) / (dot(gb, vec3(0.3, 0.6, 0.1)) + 0.012), full = step(0.75, goldK);
+    gGild = msk * mix(smoothstep(0.98, 1.3, det), 1.0, full);
+    vec3 au = mix(vec3(0.1, 0.05, 0.016), goldCol, smoothstep(0.3, 0.95, det)) * mix(0.9, 1.12, smoothstep(0.95, 1.5, det));
+    diffuseColor.rgb = mix(diffuseColor.rgb, au, gGild); metalnessFactor = mix(metalnessFactor, 1.0, gGild); roughnessFactor = mix(roughnessFactor, mix(0.5, goldR, smoothstep(0.5, 1.15, det)), gGild); }
+  #endif
+`, GOLD_ENV = `
+  #if defined(USE_ENVMAP) && defined(STANDARD)
+  if (gGild > 0.0) { radiance *= 1.0 + gGild * goldE; }
+  #endif
+  if (gGild > 0.0) { vec3 gr = reflect(-normalize(vViewPosition), normal); float up = gr.y * 0.5 + 0.5; radiance += gGild * goldF * (vec3(0.5, 0.52, 0.56) * smoothstep(0.62, 0.95, up) + vec3(0.95, 0.6, 0.32) * smoothstep(0.34, 0.5, up) * smoothstep(0.7, 0.52, up)); }
+`, GOLDQ = (Q.get('goldq') || '').split(',');
+const GOLD_U = { goldCol: { value: new THREE.Color(...(Q.get('goldc') || '0.54,0.268,0.064').split(',').map(Number)) }, goldR: { value: +(GOLDQ[0] || 0.36) }, goldE: { value: +(GOLDQ[1] || 0.6) }, goldF: { value: +(GOLDQ[2] || 0.13) } };
+function rimPatch(m) { if (!RIM_ON || !m || !m.isMeshStandardMaterial) return null; let u = RIM_U.get(m); if (u) return u; u = { rimCol: { value: new THREE.Color(0, 0, 0) }, rimPow: { value: +(Q.get('rimp') || 2.4) } }; if (GOLD_ON) { u.goldK = { value: 0 }; Object.assign(u, GOLD_U); } RIM_U.set(m, u);
+  const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); Object.assign(sh.uniforms, u); sh.fragmentShader = 'uniform vec3 rimCol;\nuniform float rimPow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += rimCol * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), rimPow);'); if (GOLD_ON) sh.fragmentShader = 'uniform float goldK, goldR, goldE, goldF;\nuniform vec3 goldCol;\n' + sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + GOLD_FS).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GOLD_ENV); };
   const pk = prev ? prev.toString() : ''; m.customProgramCacheKey = () => 'rim' + pk; m.needsUpdate = true; return u; }
-function rimSet(m, rar) { const u = rimPatch(m); if (!u) return; u.k = rar >= 0 ? RIM_K[rar] || 0 : 0; u.rar = rar; u.rimCol.value.copy(RIM_GOLD).multiplyScalar(u.k); if (u.k > 0) RIM_LIVE.add(u); else RIM_LIVE.delete(u); }
+function rimSet(m, rar, arm) { const u = rimPatch(m); if (!u) return; if (GOLD_ON && arm) { u.goldK.value = GOLD_K[rar] || 0; rar = -1; } u.k = rar >= 0 ? RIM_K[rar] || 0 : 0; u.rar = rar; u.rimCol.value.copy(RIM_GOLD).multiplyScalar(u.k); if (u.k > 0) RIM_LIVE.add(u); else RIM_LIVE.delete(u); }
 let rimEmT = 0; function rimTick() { if (!RIM_ON) return; if (RIM_MODE === 'b' || RIM_MODE === 'd') { const b = RIM_MODE === 'd' ? 1 + 0.22 * Math.sin(now * 1.8) : 0.7 + 0.55 * (0.5 + 0.5 * Math.sin(now * 2.094)); for (const u of RIM_LIVE) if (u.rar === 3) u.rimCol.value.copy(RIM_GOLD).multiplyScalar(u.k * b); }
-  if ((RIM_MODE === 'c' || RIM_MODE === 'd') && player && player.pos && now > rimEmT) { let r = 0; for (const k of ['helm', 'chest', 'gloves', 'boots', 'weapon']) { const it = EQ[k]; if (it) r += (RIM_MODE === 'd' ? [0, 0, 0, 1.3] : [0, 0, 1.6, 4.5])[it.rar] || 0; } if (r > 0) { rimEmT = now + 1 / r;
+  if ((RIM_MODE === 'c' || RIM_MODE === 'd') && player && player.pos && now > rimEmT) { let r = 0; for (const k of GOLD_MOTE) { const it = EQ[k]; if (it) r += (RIM_MODE === 'd' ? [0, 0, 0, 1.3] : [0, 0, 1.6, 4.5])[it.rar] || 0; } if (r > 0) { rimEmT = now + 1 / r;
     const a = RS() * 6.283, d = 0.34 + RS() * 0.24; burst(player.pos.clone().add(V3(Math.sin(a) * d, 0.3 + RS() * 1.4, Math.cos(a) * d)), 1, RIM_MOTE, 0.12, 0.2, 1.6, -0.6); } else rimEmT = now + 0.5; } }
 const SET_LIFT = Q.get('setlift') === '0' ? null : (() => { const a = (Q.get('setlift') || '').split(','), d = [0.2, 1.5]; return d.map((x, i) => a[i] !== undefined && a[i] !== '' && isFinite(+a[i]) ? +a[i] : x); })();
 const CLOTH = [[0.46, 0.44, 0.42], [0.62, 0.15, 0.12], [0.86, 0.8, 0.66], [0.78, 0.1, 0.07]], CLOTH_NONE = [0.32, 0.3, 0.29], CLOTH_SET = (Q.get('setcloth') || '0.5,0.36,0.33').split(',').map(Number), SET_PLATE = (Q.get('setplate') || '0.42,0.4,0.4').split(',').map(Number), SET_PDIM = +(Q.get('setpd') || 0.74);   // ?boneset: the quilted coat under the ossuary set is dark (it shows between the back ribs, where the set has no leather); SET_PLATE: the finish of the knight's plate that stays below the set (the fauld) is dark iron, so the suit reads as one (the set's own material leans on the finish only a little: fk 0.2)
 const CHEST_TINT = [null, null, [1.12, 1.05, 0.86], [1.1, 1.0, 0.8], null, null];   // the ossuary cuirass is bone-pale; 17:50: 18:45 the mail kind is its own leather and mail now (lifted a little, the finish darkened it to black), the templar's warm bright steel, so each chest kind reads as another cuirass
 const BLADE = [[1, 1, 0], [1.12, 0.82, 0.03], [0.86, 1.55, 0], [1.2, 0.92, 0], [1.06, 1.32, 0]];   // length, width, wave amplitude (m in sword space) per weapon kind
-function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const f = it ? FIN[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
-  for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ if (m.userData.gain) m.color.multiplyScalar(m.userData.gain); m.userData.c0.copy(m.color); if (it && it.rar === 3) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); rimSet(m, it ? it.rar : -1); } }
+function paintPart(name, it, extra) { const P = LOOK[name]; if (!P) return; const arm = GOLD_ON && name !== 'Material.001', f = it ? (arm ? FIN_ARM : FIN)[it.rar] : FIN_NONE, x = extra || [1, 1, 1];
+  for (const m of P.mats) { const k = m.userData.fk ?? 1; m.color.setRGB(1 + (f[0] * x[0] - 1) * k, 1 + (f[1] * x[1] - 1) * k, 1 + (f[2] * x[2] - 1) * k);   /* fk: the generated helmets carry their own colours (the crown's gold), the finish only leans on them */ if (m.userData.gain) m.color.multiplyScalar(m.userData.gain); m.userData.c0.copy(m.color); if (it && it.rar === 3 && !arm) m.emissive.setRGB(0.16, 0.035, 0.01); else m.emissive.setRGB(0, 0, 0); rimSet(m, it ? it.rar : -1, arm); } }
 function shapeBlade(kind) { const P = LOOK['Material.001']; if (!P) return; const o = P.meshes[0], g = o.geometry;
   if (!g.userData.p0) { const q = g.attributes.position, p0 = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) { p0[i * 3] = q.getX(i); p0[i * 3 + 1] = q.getY(i); p0[i * 3 + 2] = q.getZ(i); }
     g.userData.p0 = p0; g.setAttribute('position', new THREE.BufferAttribute(p0.slice(), 3));   // the stored positions are packed 16-bit numbers: a longer blade would not fit their range
@@ -710,7 +735,7 @@ const lootTexFree = url => { const c = lootTexCache[url]; if (c && --c.n <= 0) {
 const LOOTOLD = Q.has('lootold'); let shadeTex = null; const lootShade = s => { if (!shadeTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(0.45, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); shadeTex = new THREE.CanvasTexture(c); }
   const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s * 0.75); m.position.y = 0.03; m.renderOrder = 2; return m; };
 function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; else if (o.kind === 'gold') ECON.gold += o.amt; else ECON.potion++; const p = pos.clone(); p.y = 0; const a = RS() * 6.28, d = 0.6 + RS() * 1.2; p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; collide(p, 0.3);
-  const g = new THREE.Group(); g.position.copy(p); scene.add(g);
+  const g = new THREE.Group(); g.position.copy(p); scene.add(g); if (LOOT3D) return spawnThing(p, g, o);
   const url = o.kind === 'gold' ? goldIcon() : o.kind === 'potion' ? potionIcon() : itemIcon(o.item);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lootTex(url), transparent: true, depthWrite: false })); sp.scale.setScalar(o.kind === 'gold' ? 0.55 : 0.62); sp.position.y = 0.32; g.add(sp);
   const rc = o.kind === 'item' ? RAR[o.item.rar].c3 : o.kind === 'gold' ? new THREE.Color(1.6, 1.2, 0.3) : new THREE.Color(1.8, 0.2, 0.15);
@@ -721,17 +746,26 @@ function spawnLoot(pos, o) { if (o.kind === 'item') ECON.item[o.item.rar]++; els
   const L = { ...o, url, pos: p, g, sp, beam, sig, flat, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: 0 };
   if (o.kind === 'item' && o.item.rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); }
   LOOT.push(L); return L; }
+// 12-26 (K113, user DM 18:43): what falls is the thing itself, lying on the ground with its own shadow; no flat picture turned to the camera, no disc and no ring drawn on the floor. It is thrown up, turns over and
+// comes to rest; a glint runs along it now and then in its rarity's colour, magic and better keep their shaft of light. ?loot2d: as before
+function spawnThing(p, g, o) { const yaw = RS() * 6.28, m = layThing(o, yaw), rar = o.kind === 'item' ? o.item.rar : 0, rc = o.kind === 'item' ? RAR[rar].c3 : new THREE.Color(1.6, 1.2, 0.3); g.add(m); const sz = m.userData.size, w = clamp(Math.max(sz.x, sz.z, sz.y * 0.6) * m.scale.x * 1.5, 0.35, 1.3); g.add(lootShade(w));
+  let beam = null; if (o.kind === 'item' && rar >= 1) { beam = new THREE.Mesh(beamGeo, beamMat(rc)); beam.scale.set(0.8, rar === 3 ? 6 : rar === 2 ? 4 : 2.4, 0.8); g.add(beam); }
+  const L = { ...o, pos: p, g, thing: m, beam, rc, t0: now, life: o.kind === 'item' ? 1e9 : 90, lab: null, emT: now + 0.8, spin: (RS() - 0.5) * 2 }; L.sp = m;
+  if (rar === 3) { uiSnd.legend(); flash(p.clone().add(V3(0, 1, 0)), 0xff8a30, 40, 0.6); burst(p.clone().add(V3(0, 0.5, 0)), 40, rc, 2, 6, 1.2, -2); } LOOT.push(L); return L; }
+function thingTick(L, age) { const u = Math.min(1, age / 0.42), m = L.thing, y0 = m.userData.y, r = m.userData.ry; if (!L.set) { const k = 1 - u; m.position.y = y0 + 1.15 * Math.sin(Math.min(1, u * 1.02) * Math.PI) * (1 - u * 0.25); m.rotation.set(r.x + k * 5.2 * Math.sign(L.spin || 1), r.y + k * 3, r.z + k * L.spin * 2); if (u >= 1) { L.set = true; m.position.y = y0; m.rotation.copy(r); if (L.kind === 'item') { emitDust(L.pos); if (L.item.base === 'weapon' || L.item.base === 'chest' || L.item.base === 'helm') snd('clang', 0.16, 0.7 + Math.random() * 0.3, 0.1); } } }
+  else if (now > L.emT) { L.emT = now + (L.kind === 'item' ? [2.6, 1.6, 0.7, 0.3][L.item.rar] : 1.6) * (0.6 + Math.random() * 0.9); const c = L.rc, a = Math.random() * 6.283, d = Math.random() * 0.28; burst(_glV.set(L.pos.x + Math.cos(a) * d, 0.12 + Math.random() * 0.3, L.pos.z + Math.sin(a) * d), 1, c, 0.2, 0.5, 1.1, -1.2); } }
+const _glV = V3(), emitDust = p => { for (let i = 0; i < 5; i++) burst(p.clone().add(V3((Math.random() - 0.5) * 0.4, 0.06, (Math.random() - 0.5) * 0.4)), 1, new THREE.Color(0.22, 0.18, 0.14), 0.3, 0.8, 0.5, 1); };
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
-function removeLoot(L) { scene.remove(L.g); L.g.traverse(m => { if (m.material) m.material.dispose(); }); lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
+function removeLoot(L) { scene.remove(L.g); if (L.thing) L.g.remove(L.thing); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.url) lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'), newDot(); return true; }
 function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feedGold(L.amt); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }
   else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
   removeLoot(L); uiDirty.hud = true; return true; }
-function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; const age = now - L.t0; const pop = Math.min(1, age * 4);
+function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L = LOOT[i]; const age = now - L.t0; const pop = Math.min(1, age * 4); if (L.thing) { thingTick(L, age); if (L.beam) L.beam.material.uniforms.t.value = now; } else {
     if (L.flat && pop >= 1 && now > L.emT) { L.emT = now + 0.9 + Math.random() * 1.6; emit(cinders, L.pos.x + (Math.random() - 0.5) * 0.3, 0.34, L.pos.z + (Math.random() - 0.5) * 0.12, 0, 0.25, 0, 0.55, 0.2, 0.04, 1, 0.8, 0.45); }
     L.sp.position.y = (L.flat ? (L.kind === 'gold' ? 0.2 : 0.28) : 0.32 + Math.sin(now * 2.2 + L.pos.x) * 0.05) + (1 - pop) * 0.8 * Math.sin(pop * Math.PI); if (L.beam) L.beam.material.uniforms.t.value = now;
-    if (L.sig) { L.sig.rotation.z = now * 0.25; if (now > L.emT) { L.emT = now + (L.item.rar === 3 ? 0.12 : 0.3); burst(L.pos.clone().add(V3((RS() - 0.5) * 0.5, 0.15, (RS() - 0.5) * 0.5)), 1, RAR[L.item.rar].c3, 0.25, 0.7, 1.4, -1.6); } }
+    if (L.sig) { L.sig.rotation.z = now * 0.25; if (now > L.emT) { L.emT = now + (L.item.rar === 3 ? 0.12 : 0.3); burst(L.pos.clone().add(V3((RS() - 0.5) * 0.5, 0.15, (RS() - 0.5) * 0.5)), 1, RAR[L.item.rar].c3, 0.25, 0.7, 1.4, -1.6); } } }
     if (age > L.life) { removeLoot(L); continue; }
     const dP = L.pos.distanceTo(player.pos); if (L.noAuto && dP > 2.4) L.noAuto = false; if (!L.noAuto && player.st !== 'dead' && started && age > 0.45 && dP < (L.kind === 'item' ? 1.25 : 1.6)) pickLoot(L); }
   if (LOOT.length > 60) { const L = LOOT.find(o => o.kind === 'item' && o.item.rar === 0) || LOOT[0]; removeLoot(L); } }
