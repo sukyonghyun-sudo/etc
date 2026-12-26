@@ -735,3 +735,50 @@
     body.mui #mic{gap:14px}body.mui #mic .mb.menu{order:0}body.mui #mic .mb.inv{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.view{order:3}
     body.mui #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 312px * var(--tb,1))}
   }
+  /* 12-27 (K124) the title: logo and menu on the dark left side, the picture on the right (ui_hud.js titleShot, ?titleold) */
+  body.tnew #title{background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.72) 26%,rgba(0,0,0,.18) 48%,rgba(0,0,0,0) 60%),linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 74%,rgba(0,0,0,.78))}
+  body.tnew #title>div:first-child{align-items:flex-start;padding:clamp(12px,6.5vh,90px) 20px clamp(20px,5vh,56px) max(5.2vw,calc(env(safe-area-inset-left) + 16px))}
+  body.tnew:not(.touch) .logo img{width:clamp(280px,41vw,calc(860px * var(--big,1)));margin-left:-1.6vw}
+  body.tnew .sub{margin-top:10px;padding:0;letter-spacing:.2em}body.tnew .sub::before{margin-left:0}body.tnew .sub::after{display:none}
+  body.tnew .tm{width:310px;margin-top:clamp(18px,7vh,84px)}
+  body.tnew .tm .btn{position:relative;text-align:left;padding:13px 16px 13px 18px;font-size:18px;letter-spacing:.07em;color:#d9cfbd;border:0;border-bottom:1px solid;border-image:linear-gradient(90deg,rgba(150,124,82,.34),rgba(150,124,82,0) 88%) 1;transition:color .16s,padding .16s}
+  body.tnew .tm .btn:first-child{border-top:0}
+  body.tnew .tm .btn::before{display:block;content:'';position:absolute;inset:auto auto auto 0;top:50%;left:0;width:3px;height:0;margin:0;padding:0;border:0;background:var(--red);box-shadow:none;transform:translateY(-50%);transition:height .16s;opacity:1}
+  body.tnew .tm .btn:not(:disabled):hover,body.tnew .tm .btn.kf,body.tnew .tm .btn:focus-visible{color:#fff3dc;padding-left:26px;outline:0;background:linear-gradient(90deg,rgba(138,26,16,.42),rgba(138,26,16,.1) 60%,rgba(138,26,16,0))}
+  body.tnew .tm .btn:not(:disabled):hover::before,body.tnew .tm .btn.kf::before,body.tnew .tm .btn:focus-visible::before{height:62%}
+  body.tnew .tm .btn:disabled{color:#7d766a;opacity:1;filter:none}
+  body.tnew .tm .btn .lbl{display:inline;margin:0 0 0 10px;font-size:13px;color:#b39a68}
+  body.tnew .hint{margin-top:auto;text-align:left;font-size:13px;line-height:1.75;color:#a39a8b;max-width:46vw}
+  body.tnew .ver{font-size:11.5px;color:#8d8475}
+  body.tnew.touch .tm .btn{font-size:17px;padding:12px 14px}
+  @media (max-height:560px){
+    body.tnew #title{align-items:stretch}body.tnew .logo img{width:min(41vw,380px);max-height:30vh;margin-left:-6px}body.tnew .sub{margin-top:4px;font-size:11px}
+    body.tnew .tm{width:290px;margin-top:auto;margin-bottom:auto}body.tnew .tm .btn,body.tnew.touch .tm .btn{font-size:15px;padding:8px 14px}body.tnew .hint{display:none}
+    body.tnew.touch .tm{background:none}
+  }
+  @media (orientation:portrait){
+    body.tnew #title{background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,.1) 30%,rgba(0,0,0,0) 46%,rgba(0,0,0,.72) 66%,rgba(0,0,0,.92))}
+    body.tnew #title>div:first-child{align-items:center;padding:max(4vh,calc(env(safe-area-inset-top) + 10px)) 20px max(5vh,calc(env(safe-area-inset-bottom) + 34px))}
+    body.tnew .logo img{width:min(88vw,520px);margin:0}body.tnew .sub{font-size:13px}body.tnew .sub::before{margin-left:14px}body.tnew .sub::after{display:inline-block}
+    body.tnew .tm{margin-top:auto;width:min(320px,80vw)}body.tnew .tm .btn,body.tnew .tm .btn:not(:disabled):hover{text-align:center;padding:12px 14px}body.tnew .hint{max-width:none;margin-top:12px;text-align:center}
+  }
+  /* 12-27 (K124) nothing on a desktop screen under 11 px, also where the bars are drawn smaller (1280x720 = 0.95) */
+  body.ui2:not(.touch) #ab .kc,body.ui2:not(.touch) #pot .kc,body.ui2:not(.touch) #mic .kc{font-size:11.8px}
+  body.ui2:not(.touch) .panel .lbl,body.ui2:not(.touch) #tree .rk{font-size:12px}
+  /* 12-27 (K124) phones: windows laid out for the low screen instead of being shrunk to it (ui_panels.js LAND), nothing under 11 px */
+  body.ui2.touch #ghv,body.ui2.touch #gmv{font-size:max(12px,calc(11px / var(--ui)))}
+  body.lp .panel{max-height:calc((100vh - 10px) / var(--fit,1))}body.lp .panel .body{max-height:calc((100vh - 10px) / var(--fit,1) - 52px);padding-bottom:14px}
+  body.lp .htabs{padding-top:6px}body.lp .htabs .ht{padding:8px 1px 9px}
+  body.lp #p-skill{width:min(840px,calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right)))}body.lp .sk-wrap{grid-template-columns:1fr minmax(270px,36%);gap:16px}
+  body.lp .tree{height:288px}body.lp .node .nf{width:42px;height:42px}body.lp .node .rk{margin-top:4px;line-height:13px}body.lp #tree .rk,body.lp #tree .lbl{font-size:12px}body.lp #tree .lbl{display:none}
+  body.lp #p-skill .body{position:relative;padding-top:6px}body.lp #p-skill .pts{position:absolute;left:24px;top:299px;margin:0;z-index:1}body.lp .sd{min-height:0;padding:7px 14px}body.lp .sd .btn{margin-top:5px;padding-top:7px;padding-bottom:7px}body.lp .sd p{font-size:15.5px;margin:5px 0}body.lp .sd .ty{margin-bottom:4px;font-size:15px}
+  body.lp #p-map{width:calc((100vh - 86px) * 1.6 + 24px)}
+  body.lp #p-cred{width:min(700px,94vw)}body.lp #p-cred p{font-size:15px}
+  body.lp #p-inv .istat .lbl,body.lp #p-inv #icount{font-size:14px}body.lp #p-inv .ht,body.lp #p-inv .tab,body.lp #p-inv .btn{font-size:14.5px}body.lp #p-inv #igold,body.lp #p-inv #igold .num{font-size:16px!important}
+  body.lp .panel:not(#p-inv) .lbl{font-size:12px}body.lp .panel .hd,body.lp .panel .btn.sm{font-size:13px}body.lp #setb .num{font-size:13px}
+  #maplg{display:flex;flex-wrap:wrap;gap:5px 14px;padding:10px 4px 2px;font-size:14px;color:#d8c49a}#maplg span{display:flex;align-items:center;gap:6px}#maplg i{width:9px;height:9px;border-radius:50%}
+  @media (orientation:portrait){body.ui2.touch #tree .rk{font-size:12.6px}}
+  /* the title's letters grow with the window (at 2560 wide the menu had stayed 18 px) */
+  @media (min-height:780px) and (min-width:1200px){body.tnew .tm{width:43vh}body.tnew:not(.touch) .tm .btn,body.tnew.touch .tm .btn{font-size:2.45vh;padding:1.75vh 2.2vh 1.75vh 2.5vh}body.tnew .tm .btn .lbl{font-size:max(13px,1.7vh)}body.tnew .hint{font-size:max(13px,1.55vh)}body.tnew .sub{font-size:max(13px,1.8vh)}body.tnew .ver{font-size:max(11.5px,1.4vh)}}
+  /* the smallest phones (iPhone SE, 667x375): the bag was as wide as it is and shrank to 0.64; its column of figures folds away there (they all stand on the hero's own page) */
+  @media (orientation:landscape) and (max-width:780px){body.lp #p-inv{width:808px}body.lp #p-inv .body{grid-template-columns:340px 1fr}body.lp #p-inv .istat{display:none}body.lp #p-inv .tabs,body.lp #p-inv .grid,body.lp #p-inv .foot{grid-column:2}}

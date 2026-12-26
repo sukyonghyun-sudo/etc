@@ -747,6 +747,53 @@
     body.mui #mic{gap:14px}body.mui #mic .mb.menu{order:0}body.mui #mic .mb.inv{order:1}body.mui #mic .mb.skl{order:2}body.mui #mic .mb.view{order:3}
     body.mui #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 312px * var(--tb,1))}
   }
+  /* 12-27 (K124) the title: logo and menu on the dark left side, the picture on the right (ui_hud.js titleShot, ?titleold) */
+  body.tnew #title{background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.72) 26%,rgba(0,0,0,.18) 48%,rgba(0,0,0,0) 60%),linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 74%,rgba(0,0,0,.78))}
+  body.tnew #title>div:first-child{align-items:flex-start;padding:clamp(12px,6.5vh,90px) 20px clamp(20px,5vh,56px) max(5.2vw,calc(env(safe-area-inset-left) + 16px))}
+  body.tnew:not(.touch) .logo img{width:clamp(280px,41vw,calc(860px * var(--big,1)));margin-left:-1.6vw}
+  body.tnew .sub{margin-top:10px;padding:0;letter-spacing:.2em}body.tnew .sub::before{margin-left:0}body.tnew .sub::after{display:none}
+  body.tnew .tm{width:310px;margin-top:clamp(18px,7vh,84px)}
+  body.tnew .tm .btn{position:relative;text-align:left;padding:13px 16px 13px 18px;font-size:18px;letter-spacing:.07em;color:#d9cfbd;border:0;border-bottom:1px solid;border-image:linear-gradient(90deg,rgba(150,124,82,.34),rgba(150,124,82,0) 88%) 1;transition:color .16s,padding .16s}
+  body.tnew .tm .btn:first-child{border-top:0}
+  body.tnew .tm .btn::before{display:block;content:'';position:absolute;inset:auto auto auto 0;top:50%;left:0;width:3px;height:0;margin:0;padding:0;border:0;background:var(--red);box-shadow:none;transform:translateY(-50%);transition:height .16s;opacity:1}
+  body.tnew .tm .btn:not(:disabled):hover,body.tnew .tm .btn.kf,body.tnew .tm .btn:focus-visible{color:#fff3dc;padding-left:26px;outline:0;background:linear-gradient(90deg,rgba(138,26,16,.42),rgba(138,26,16,.1) 60%,rgba(138,26,16,0))}
+  body.tnew .tm .btn:not(:disabled):hover::before,body.tnew .tm .btn.kf::before,body.tnew .tm .btn:focus-visible::before{height:62%}
+  body.tnew .tm .btn:disabled{color:#7d766a;opacity:1;filter:none}
+  body.tnew .tm .btn .lbl{display:inline;margin:0 0 0 10px;font-size:13px;color:#b39a68}
+  body.tnew .hint{margin-top:auto;text-align:left;font-size:13px;line-height:1.75;color:#a39a8b;max-width:46vw}
+  body.tnew .ver{font-size:11.5px;color:#8d8475}
+  body.tnew.touch .tm .btn{font-size:17px;padding:12px 14px}
+  @media (max-height:560px){
+    body.tnew #title{align-items:stretch}body.tnew .logo img{width:min(41vw,380px);max-height:30vh;margin-left:-6px}body.tnew .sub{margin-top:4px;font-size:11px}
+    body.tnew .tm{width:290px;margin-top:auto;margin-bottom:auto}body.tnew .tm .btn,body.tnew.touch .tm .btn{font-size:15px;padding:8px 14px}body.tnew .hint{display:none}
+    body.tnew.touch .tm{background:none}
+  }
+  @media (orientation:portrait){
+    body.tnew #title{background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,.1) 30%,rgba(0,0,0,0) 46%,rgba(0,0,0,.72) 66%,rgba(0,0,0,.92))}
+    body.tnew #title>div:first-child{align-items:center;padding:max(4vh,calc(env(safe-area-inset-top) + 10px)) 20px max(5vh,calc(env(safe-area-inset-bottom) + 34px))}
+    body.tnew .logo img{width:min(88vw,520px);margin:0}body.tnew .sub{font-size:13px}body.tnew .sub::before{margin-left:14px}body.tnew .sub::after{display:inline-block}
+    body.tnew .tm{margin-top:auto;width:min(320px,80vw)}body.tnew .tm .btn,body.tnew .tm .btn:not(:disabled):hover{text-align:center;padding:12px 14px}body.tnew .hint{max-width:none;margin-top:12px;text-align:center}
+  }
+  /* 12-27 (K124) nothing on a desktop screen under 11 px, also where the bars are drawn smaller (1280x720 = 0.95) */
+  body.ui2:not(.touch) #ab .kc,body.ui2:not(.touch) #pot .kc,body.ui2:not(.touch) #mic .kc{font-size:11.8px}
+  body.ui2:not(.touch) .panel .lbl,body.ui2:not(.touch) #tree .rk{font-size:12px}
+  /* 12-27 (K124) phones: windows laid out for the low screen instead of being shrunk to it (ui_panels.js LAND), nothing under 11 px */
+  body.ui2.touch #ghv,body.ui2.touch #gmv{font-size:max(12px,calc(11px / var(--ui)))}
+  body.lp .panel{max-height:calc((100vh - 10px) / var(--fit,1))}body.lp .panel .body{max-height:calc((100vh - 10px) / var(--fit,1) - 52px);padding-bottom:14px}
+  body.lp .htabs{padding-top:6px}body.lp .htabs .ht{padding:8px 1px 9px}
+  body.lp #p-skill{width:min(840px,calc(100vw - 14px - env(safe-area-inset-left) - env(safe-area-inset-right)))}body.lp .sk-wrap{grid-template-columns:1fr minmax(270px,36%);gap:16px}
+  body.lp .tree{height:288px}body.lp .node .nf{width:42px;height:42px}body.lp .node .rk{margin-top:4px;line-height:13px}body.lp #tree .rk,body.lp #tree .lbl{font-size:12px}body.lp #tree .lbl{display:none}
+  body.lp #p-skill .body{position:relative;padding-top:6px}body.lp #p-skill .pts{position:absolute;left:24px;top:299px;margin:0;z-index:1}body.lp .sd{min-height:0;padding:7px 14px}body.lp .sd .btn{margin-top:5px;padding-top:7px;padding-bottom:7px}body.lp .sd p{font-size:15.5px;margin:5px 0}body.lp .sd .ty{margin-bottom:4px;font-size:15px}
+  body.lp #p-map{width:calc((100vh - 86px) * 1.6 + 24px)}
+  body.lp #p-cred{width:min(700px,94vw)}body.lp #p-cred p{font-size:15px}
+  body.lp #p-inv .istat .lbl,body.lp #p-inv #icount{font-size:14px}body.lp #p-inv .ht,body.lp #p-inv .tab,body.lp #p-inv .btn{font-size:14.5px}body.lp #p-inv #igold,body.lp #p-inv #igold .num{font-size:16px!important}
+  body.lp .panel:not(#p-inv) .lbl{font-size:12px}body.lp .panel .hd,body.lp .panel .btn.sm{font-size:13px}body.lp #setb .num{font-size:13px}
+  #maplg{display:flex;flex-wrap:wrap;gap:5px 14px;padding:10px 4px 2px;font-size:14px;color:#d8c49a}#maplg span{display:flex;align-items:center;gap:6px}#maplg i{width:9px;height:9px;border-radius:50%}
+  @media (orientation:portrait){body.ui2.touch #tree .rk{font-size:12.6px}}
+  /* the title's letters grow with the window (at 2560 wide the menu had stayed 18 px) */
+  @media (min-height:780px) and (min-width:1200px){body.tnew .tm{width:43vh}body.tnew:not(.touch) .tm .btn,body.tnew.touch .tm .btn{font-size:2.45vh;padding:1.75vh 2.2vh 1.75vh 2.5vh}body.tnew .tm .btn .lbl{font-size:max(13px,1.7vh)}body.tnew .hint{font-size:max(13px,1.55vh)}body.tnew .sub{font-size:max(13px,1.8vh)}body.tnew .ver{font-size:max(11.5px,1.4vh)}}
+  /* the smallest phones (iPhone SE, 667x375): the bag was as wide as it is and shrank to 0.64; its column of figures folds away there (they all stand on the hero's own page) */
+  @media (orientation:landscape) and (max-width:780px){body.lp #p-inv{width:808px}body.lp #p-inv .body{grid-template-columns:340px 1fr}body.lp #p-inv .istat{display:none}body.lp #p-inv .tabs,body.lp #p-inv .grid,body.lp #p-inv .foot{grid-column:2}}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -7444,7 +7491,13 @@ function uiPreRender() { if (performance.now() - portT < 50) return; let did = f
 
 // title camera
 let titleOn = false; const titleLook = V3(0, 1.4, -4);
-function titleCamera() { const t = performance.now() / 1000 * 0.05 + 2.2; camera.position.set(Math.sin(t) * 15, 4.2 + Math.sin(t * 1.7) * 0.6, -4 + Math.cos(t) * 15); camera.lookAt(titleLook); if (Math.abs(camera.fov - 42) > 0.01) { camera.fov = 42; camera.updateProjectionMatrix(); } }
+// 12-27 (K124): one composed picture instead of a camera that circles the graveyard behind the words (fires, bone heaps and statues passed under the menu): over the hero's shoulder at the lord on the altar between two fires; the hero stands large on the right, the logo and the menu have
+// the dark left side to themselves; upright phones: he stands between the logo and the menu. The picture only breathes. a = angle from his front, d = distance, h = height, ly = where it looks, sx / sy = how far he is moved off the middle (?titleold)
+const TITLENEW = !Q.has('titleold'); document.body.classList.toggle('tnew', TITLENEW); const TCAM = { a: 3.0, d: 4.3, h: 1.35, ly: 1.42, sx: 0.54, sy: 0, fov: 34, k: 26 }, TCAMP = { a: 2.86, sx: 0.12, sy: -0.2, d: 7.4, ly: 1.2 };
+function titleShot() { const o = camera.aspect < 0.9 ? { ...TCAM, ...TCAMP } : TCAM, t = performance.now() / 1000, P = player.pos, yaw = player.root.rotation.y + o.a + Math.sin(t * 0.11) * 0.05, d = o.d + Math.sin(t * 0.083 + 1) * 0.12, th = Math.tan(o.fov * Math.PI / 360) * d, ox = -o.sx * th * camera.aspect, oy = o.sy * th, rx = -Math.cos(yaw), rz = Math.sin(yaw);
+  camera.position.set(P.x + Math.sin(yaw) * d + rx * -ox, o.h + oy + Math.sin(t * 0.17) * 0.03, P.z + Math.cos(yaw) * d + rz * -ox); titleLook.set(P.x + rx * -ox, o.ly + oy, P.z + rz * -ox); camera.lookAt(titleLook); if (Math.abs(camera.fov - o.fov) > 0.01) { camera.fov = o.fov; camera.updateProjectionMatrix(); }
+  heroLight.position.set(P.x + Math.sin(yaw + 0.75) * 2.6, 3.1, P.z + Math.cos(yaw + 0.75) * 2.6); heroLight.intensity = o.k; }
+function titleCamera() { if (TITLENEW) return titleShot(); const t = performance.now() / 1000 * 0.05 + 2.2; camera.position.set(Math.sin(t) * 15, 4.2 + Math.sin(t * 1.7) * 0.6, -4 + Math.cos(t) * 15); camera.lookAt(titleLook); if (Math.abs(camera.fov - 42) > 0.01) { camera.fov = 42; camera.updateProjectionMatrix(); } }
 
 // ---------------- per-frame HUD
 let hudT = 0, lastMana = 100;
@@ -7673,12 +7726,15 @@ let uiCover = false, coverT = 0;
 function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
 addEventListener('resize', () => { if (openP.size) setTimeout(updCover, 200); });
 // scale each panel so it always fits the viewport (short phones, small windows) without clipping
+// 12-27 (K124): on a phone held sideways the skill window was drawn at 0.67 and the credits at 0.6 (letters of 7 to 8 px): there the windows are laid out for the low screen (ui.css .lp) and what is still too tall scrolls (?lpold)
+const LPNEW = IS_TOUCH && UI2 && !Q.has('lpold'), LAND = () => LPNEW && innerWidth > innerHeight && innerHeight <= 560; const lpSet = () => document.body.classList.toggle('lp', LAND()); lpSet(); addEventListener('resize', lpSet);
 function fitPanel(P) { if (P.id === 'p-dead') return; const b = P.querySelector('.body'); P.style.setProperty('--fit', 1); P.style.maxHeight = 'none'; if (b) b.style.maxHeight = 'none';
   const h = P.offsetHeight, w = P.offsetWidth; P.style.maxHeight = ''; if (b) b.style.maxHeight = '';
   const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
   // a phone held upright gets full-width panels that scroll instead of a whole panel shrunk to fit the height (12-11: text was unreadably small)
   const port = IS_TOUCH && innerHeight > innerWidth;
   const [sw, sh] = safeWH(); let fit = Math.min(IS_TOUCH ? 1 : BIG, port ? 1 : ui, port ? (UI2 ? Math.max(0.9, (innerHeight - 8 - sh) / h) : 1) : (innerHeight - 20 - sh) / h, (innerWidth - 12 - sw) / w);
+  if (LAND()) fit = Math.max(P.id === 'p-inv' ? 0.55 : 0.94, Math.min(1, (innerHeight - 10 - sh) / h, (innerWidth - 12 - sw) / w));
   // 12-12: on a desktop the bag sits on the right, over the menu buttons; on a short window (720 high) it covered them, the one that closes it too.
   // It now fits between the top of the window and the top of those buttons, centred in that space (scaled about its own vertical centre).
   if (P.id === 'p-inv' && !IS_TOUCH) { const m = $('#mic').getBoundingClientRect(), top = 10, bot = m.top - 10; if (bot - top > 200) { fit = Math.min(fit, (bot - top) / h); P.style.top = ((top + bot) / 2).toFixed(1) + 'px'; } else P.style.top = ''; }
@@ -7832,10 +7888,10 @@ function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</spa
 
 // ---------------- skill tree
 let selNode = 's1';
-function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, colX = c => (c + 0.5) / 4 * W, rowY = r => 80 + r * 140; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts ? `· ${PS.pts}포인트` : '';
-  let svg = `<svg viewBox="0 0 ${W} 430">`; for (const N of TREE) { if (!N.row) continue; const P = TREE.find(o => o.col === N.col && o.row === N.row - 1), st = nodeState(N), lit = st.parOk && st.lvlOk;
-    svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + 34}" x2="${colX(N.col)}" y2="${rowY(N.row) - 34}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
-  for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - 58}" fill="${PS.level >= L ? '#a8916a' : UI2 ? '#b0966a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="${UI2 ? 12 : 10}" letter-spacing="${UI2 ? 1 : 2}"${UI2 ? ' font-weight="700" stroke="#14120e" stroke-width="5" paint-order="stroke"' : ''}>레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - 50}" x2="${W - 8}" y2="${rowY(r) - 50}" stroke="rgba(160,120,70,.16)"/>`;
+function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, LP = LAND(), HH = LP ? 288 : 430, NR = LP ? 24 : 34, colX = c => (c + 0.5) / 4 * W, rowY = r => LP ? 46 + r * 94 : 80 + r * 140, LY = LP ? 36 : 58; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts ? `· ${PS.pts}포인트` : '';
+  let svg = `<svg viewBox="0 0 ${W} ${HH}">`; for (const N of TREE) { if (!N.row) continue; const P = TREE.find(o => o.col === N.col && o.row === N.row - 1), st = nodeState(N), lit = st.parOk && st.lvlOk;
+    svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + NR}" x2="${colX(N.col)}" y2="${rowY(N.row) - NR}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
+  for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - LY}" fill="${PS.level >= L ? '#a8916a' : UI2 ? '#b0966a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="${UI2 ? 12 : 10}" letter-spacing="${UI2 ? 1 : 2}"${UI2 ? ' font-weight="700" stroke="#14120e" stroke-width="5" paint-order="stroke"' : ''}>레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - LY + 8}" x2="${W - 8}" y2="${rowY(r) - LY + 8}" stroke="rgba(160,120,70,.16)"/>`;
   svg += '</svg>'; tree.innerHTML = svg + TREE_COLS.map((n, c) => `<div class="lbl" style="position:absolute;top:2px;left:${colX(c)}px;transform:translateX(-50%);color:#cdb68a">${n}</div>`).join('');
   for (const N of TREE) { const st = nodeState(N), icon = N.act ? SK[N.act].icon : N.icon; const d = mkEl('div', `node${N.act ? '' : ' pas'}${selNode === N.id ? ' sel' : ''}${!st.lvlOk || !st.parOk ? ' lock' : ''}${st.can ? ' can' : ''}`, `<div class="nf" style="background-image:url(${treeIcon(icon)})"></div><div class="rk">${st.r}/${N.max}</div><i class="pl"></i>`);
     d.style.left = colX(N.col) + 'px'; d.style.top = rowY(N.row) + 'px'; d.onclick = e => { if (e.target.classList.contains('pl')) { learn(N.id); } selNode = N.id; renderSkills(); }; tree.appendChild(d); }
@@ -7862,7 +7918,7 @@ function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== '
 
 // ---------------- world map
 const mapx = $('#mapc').getContext('2d');
-function drawMap() { const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, cz = H2 / 2; const m = (wx, wz) => [cx + wx * S, cz + wz * S];
+function drawMap() { const MK = LPNEW || UI2 && !IS_TOUCH ? Math.max(1, 11.5 / (22 * (mapx.canvas.clientWidth || 840) / 1600)) : 1; const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, cz = H2 / 2; const m = (wx, wz) => [cx + wx * S, cz + wz * S];
   x.fillStyle = '#1d160e'; x.fillRect(0, 0, W, H2); x.save(); x.globalAlpha = 0.07; x.globalCompositeOperation = 'overlay'; for (let i = 0; i < W; i += 128) for (let j = 0; j < H2; j += 128) x.drawImage(icNoise, i, j); x.restore();
   x.fillStyle = icRG(x, cx, cz, 50, 760, [[0, 'rgba(150,115,70,.28)'], [1, 'rgba(0,0,0,.5)']]); x.fillRect(0, 0, W, H2);
   for (const t of trees) { const [tx, tz] = m(t.x, t.z); if (tx < -30 || tx > W + 30 || tz < -30 || tz > H2 + 30) continue; x.beginPath(); x.arc(tx, tz, 10 + t.s * 10, 0, 7); x.fillStyle = 'rgba(16,20,14,.85)'; x.fill(); x.beginPath(); x.arc(tx - 3, tz - 3, 5 + t.s * 5, 0, 7); x.fillStyle = 'rgba(40,46,30,.6)'; x.fill(); }
@@ -7870,7 +7926,7 @@ function drawMap() { const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, 
   for (const [gx, gz] of graveSpots) { const [px, pz] = m(gx, gz); x.fillStyle = 'rgba(20,14,8,.7)'; x.fillRect(px - 4, pz - 6, 9, 15); x.fillStyle = '#9a8c70'; x.fillRect(px - 5, pz - 8, 9, 14); x.fillRect(px - 8, pz - 4, 15, 4); }
   for (const s of solids) { if (s.r < 0.8) continue; const [px, pz] = m(s.x, s.z); x.beginPath(); x.arc(px, pz, Math.max(5, s.r * S * 0.7), 0, 7); x.fillStyle = 'rgba(64,56,44,.85)'; x.fill(); x.strokeStyle = 'rgba(150,130,100,.5)'; x.lineWidth = 1.5; x.stroke(); }
   for (const f of fires) { const [fx, fz] = m(f.x, f.z); x.fillStyle = icRG(x, fx, fz, 0, 26, [[0, 'rgba(255,180,80,.95)'], [1, 'rgba(255,100,20,0)']]); x.fillRect(fx - 26, fz - 26, 52, 52); }
-  const label = (t, wx, wz, dy = -30, sz = 26) => { const [px, pz] = m(wx, wz); x.font = `700 ${sz}px Cinzel, 'Nanum Myeongjo', serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, px, pz + dy); x.fillStyle = '#e9cf98'; x.fillText(t, px, pz + dy); };
+  const label = (t, wx, wz, dy = -30, sz = 26) => { const [px, pz] = m(wx, wz); if (MK > 1) { sz = Math.max(sz, 22 * MK); if (dy < 0) dy -= sz * 0.12; } x.font = `700 ${sz}px Cinzel, 'Nanum Myeongjo', serif`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, px, pz + dy); x.fillStyle = '#e9cf98'; x.fillText(t, px, pz + dy); };
   { const [px, pz] = m(MON.x, MON.z); x.save(); x.translate(px, pz); x.rotate(Math.PI / 4); x.fillStyle = '#e0b766'; x.fillRect(-10, -10, 20, 20); x.strokeStyle = '#000'; x.lineWidth = 3; x.strokeRect(-10, -10, 20, 20); x.restore(); }
   { const [px, pz] = m(NPC_POS.x, NPC_POS.z); x.beginPath(); x.arc(px, pz, 16, 0, 7); x.strokeStyle = '#8fb0ff'; x.lineWidth = 3; x.stroke(); x.beginPath(); x.arc(px, pz, 7, 0, 7); x.fillStyle = '#cfe0ff'; x.fill(); }
   label('납골당 제단', MON.x, MON.z, -34); label('돌의 왕', NPC_POS.x, NPC_POS.z, -34); label('수도원 폐허', 15, -10, -44, 22); label(PLAN ? '묘지 문' : '옛 성문', 0, ARCHZ, PLAN ? -30 : 44, 22); label('무덤 행렬', 0, 11.5, 0, 22); label('어둠의 숲', -27, -17, 0, 22); label('어둠의 숲', 27, 16, 0, 22);
@@ -7878,8 +7934,11 @@ function drawMap() { const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, 
   for (const e of enemies) { if (!e.alive) continue; const [ex, ez] = m(e.pos.x, e.pos.z); x.beginPath(); x.arc(ex, ez, e.boss ? 16 : e.elite ? 9 : 6, 0, 7); x.fillStyle = e.kind === 'apostate' ? '#d9c7a4' : '#c0281a'; x.fill(); if (e.elite || e.boss) { x.strokeStyle = '#ffd060'; x.lineWidth = 3; x.stroke(); } }
   { const [px, pz] = m(player.pos.x, player.pos.z); x.save(); x.translate(px, pz); x.rotate(-player.root.rotation.y + Math.PI); x.beginPath(); x.moveTo(0, -20); x.lineTo(13, 14); x.lineTo(0, 7); x.lineTo(-13, 14); x.closePath(); x.fillStyle = '#fff3d6'; x.shadowColor = '#ffc060'; x.shadowBlur = 18; x.fill(); x.restore(); }
   x.save(); x.translate(W - 110, 110); x.drawImage(icCanvas(SKILL_ICON['m-map']), -80, -80, 160, 160); x.restore();
-  x.font = "700 20px Cinzel, 'Nanum Myeongjo', serif"; x.textAlign = 'left'; const lg = [['#fff3d6', '나'], ['#c0281a', '망자'], ['#d9c7a4', '배교자'], ['#e0b766', '제단'], ['#8fb0ff', '돌의 왕'], ['#ffaa50', '화로'], ['#f4d35e', '떨어진 보물']];
-  x.fillStyle = 'rgba(8,6,4,.8)'; x.fillRect(24, H2 - 24 - lg.length * 34 - 18, 290, lg.length * 34 + 18); x.strokeStyle = 'rgba(160,120,70,.5)'; x.strokeRect(24, H2 - 24 - lg.length * 34 - 18, 290, lg.length * 34 + 18); lg.forEach(([c, t], i) => { const y = H2 - 24 - (lg.length - i) * 34 + 8; x.beginPath(); x.arc(50, y, 9, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#d8c49a'; x.fillText(t.toUpperCase(), 72, y + 7); });
+  const LK = MK > 1 ? MK * 1.08 : 1, LH = 34 * LK, LW = 290 * (MK > 1 ? LK * 0.72 : 1); x.font = `700 ${20 * LK}px Cinzel, 'Nanum Myeongjo', serif`; x.textAlign = 'left'; const lg = [['#fff3d6', '나'], ['#c0281a', '망자'], ['#d9c7a4', '배교자'], ['#e0b766', '제단'], ['#8fb0ff', '돌의 왕'], ['#ffaa50', '화로'], ['#f4d35e', '떨어진 보물']];
+  // on a phone held upright the key would cover a third of the map: it stands under it instead
+  const LGU = LPNEW && MK > 1.9; let lgd = document.getElementById('maplg'); if (LGU && !lgd) { lgd = document.createElement('div'); lgd.id = 'maplg'; x.canvas.after(lgd); lgd.innerHTML = lg.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join(''); } if (lgd) lgd.style.display = LGU ? '' : 'none';
+  if (!LGU) {
+  x.fillStyle = 'rgba(8,6,4,.8)'; x.fillRect(24, H2 - 24 - lg.length * LH - 18, LW, lg.length * LH + 18); x.strokeStyle = 'rgba(160,120,70,.5)'; x.strokeRect(24, H2 - 24 - lg.length * LH - 18, LW, lg.length * LH + 18); lg.forEach(([c, t], i) => { const y = H2 - 24 - (lg.length - i) * LH + 8 * LK; x.beginPath(); x.arc(24 + 26 * LK, y, 9 * LK, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#d8c49a'; x.fillText(t.toUpperCase(), 24 + 48 * LK, y + 7 * LK); }); }
   x.fillStyle = icRG(x, W / 2, H2 / 2, H2 * 0.45, W * 0.62, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.7)']]); x.fillRect(0, 0, W, H2); }
 let mapTimer = 0; setInterval(() => { if (openP.has('map')) drawMap(); }, 250);
 
@@ -8055,7 +8114,7 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
       const un = () => { sfxOn(); ambience(); musicOn(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
   if (IS_TOUCH) document.body.classList.add('touch');
   const pm = performance.memory; if (started && pm) { coverHold = true; let h0 = pm.usedJSHeapSize, n = 0; const w = setInterval(() => { const h = pm.usedJSHeapSize; if (h < h0 - 16 * 1048576 || ++n >= 15) { clearInterval(w); lift(); } h0 = Math.max(h0, h); }, 100); } else lift(); }   // (after the resume above, which starts play)
-const UIDBG = { ECON, spawnLoot, thingWarm, tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, LOOT, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
+const UIDBG = { TCAM, ECON, spawnLoot, thingWarm, tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, LOOT, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
   learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear
 
 // ================================================================ gamepad, off-screen markers, first-play hints (12-24, whole-game pass). Off: ?nopad, ?nomark, ?nohint
