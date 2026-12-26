@@ -54,6 +54,10 @@ a="gl_PointSize = (1.4 + (1.0-a)*2.2) * scale / -mv.z; gl_Position=projectionMat
 # 12-26 (K96): the bars of the foes are drawn over the picture and cut through the numbers behind them, and numbers rose into the boss's name. The numbers seen now are kept in DNL for ui_hud.js (numClear). ?numbarold: as before
 a="s.renderOrder = 40;\n  const ox"; assert t.count(a)==1; t=t.replace(a,"s.renderOrder = 40; s.userData.dn = [Math.min(0.9, 0.16 * String(val).length + 0.08) * big, 0.3 * big]; DNL.push(s);\n  const ox")
 a="const _dnH = V3(); "; assert t.count(a)==1; t=t.replace(a,a+"const DNL = []; ")
+# 12-26 (K108): transient() set the numbers' renderOrder back to 8, under the blade's trail (9) and the fire; and the bloom washed over them. They live in a scene of their own now, laid on the picture after the bloom (NUMTOP pass in tpl.html). ?numunder: before
+a="fx.remove(t.obj);"; assert t.count(a)==1; t=t.replace(a,"t.obj.removeFromParent();")
+a="const DNL = []; "; assert t.count(a)==1; t=t.replace(a,a+"const NUMTOP = !Q.has('numunder'), numScene = new THREE.Scene(); ")
+a="o.material.opacity = 1 - sm(0.6, 1, e); }); }\n// lightning"; assert t.count(a)==1; t=t.replace(a,"o.material.opacity = 1 - sm(0.6, 1, e); }); if (NUMTOP) { s.renderOrder = 40; numScene.add(s); } }\n// lightning")
 # 12-26 (K92): a word wider than its 256 px picture ("guard broken") lost both ends; it is written smaller. ?wordold: as before
 a="x.font = '700 74px Cinzel, Georgia, serif';"; assert t.count(a)==1; t=t.replace(a,a+" { const w = x.measureText(txt).width + 12; if (w > 250 && !Q.has('wordold')) x.font = '700 ' + Math.floor(74 * 250 / w) + 'px Cinzel, Georgia, serif'; }")
 _koh=set(c for f in ['ui.html','ui_sys.js','ui_hud.js','ui_panels.js','ui_pad.js','ui_icons.js','boss.js','fall.js','strikes.js','slam.js','smash.js','wax.js','crow.js','oath.js','tpl.html','mk.py'] for c in open(J(f),encoding='utf-8').read() if '\uac00'<=c<='\ud7a3')-set(open(J('fonts_ko.txt'),encoding='utf-8').read())

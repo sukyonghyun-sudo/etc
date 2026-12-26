@@ -1336,3 +1336,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 13:53 보스의 땅 공격과 사슬(K105, K106)
 - 보고서 54절.
+
+### 12-26 15:19 튀는 피와 피해 숫자(K107, K108)
+- 보고서 55절.

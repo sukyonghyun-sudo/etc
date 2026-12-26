@@ -712,5 +712,13 @@
 <figure><img src="img/spike_unseen.jpg" style="max-width:100%" alt=""><figcaption>그림 108. 맵 가운데를 벗어난 곳. 왼쪽이 고치기 전, 오른쪽이 고친 뒤.</figcaption></figure>
 <figure><img src="img/spike_kinds.jpg" style="max-width:100%" alt=""><figcaption>그림 109. 땅에서 솟는 것의 모양. 위부터 불, 피, 담즙, 뼈. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
 <p>검사: 새 R114 PASS(&liveold는 8곳 모두 FAIL), R111과 회귀 묶음(R73 폰·PC 포함) PASS, 터치·HUD 검사 통과, 오류 0. 회귀 묶음은 핏빛 가시 색을 마지막으로 올리기 전 빌드에서 돌렸고, 그 뒤에는 R114, R111, 그리기 시간만 다시 쟀음. 실제 폰에서의 모습은 미검증입니다. 크레딧 0.</p>
+<h2>55. 피해 숫자가 늘 읽히고, 피가 피답게 (12-26 15:19)</h2>
+<ul><li><b>문제 1</b>: 큰 칼빛이나 불기둥이 겹치면 피해 숫자가 빛에 묻혀 읽기 어려웠습니다.</li>
+<li><b>원인</b>: 숫자가 칼빛보다 먼저 그려져 밑에 깔렸고, 빛 번짐이 그 위를 다시 덮었습니다. 지금은 빛 번짐까지 끝난 그림 위에 숫자를 그립니다.</li>
+<li><b>문제 2</b>: 튀는 피가 납작한 빨간 세모였고 땅에 닿으면 그냥 사라졌습니다. 이제 둥근 방울과 끊기는 꼬리, 찢어진 덩어리로 튀고, 떨어진 자리에 자국이 남았다가 9초에 걸쳐 사라집니다.</li>
+<li>피해량, 범위, 공격 속도는 그대로입니다.</li></ul>
+<figure><img src="img/num_over_fire.jpg" style="max-width:100%" alt=""><figcaption>그림 110. 스킬의 불기둥 위에 뜬 피해 숫자. 왼쪽이 전, 오른쪽이 지금. 피해량은 매번 달라 숫자가 서로 다릅니다.</figcaption></figure>
+<figure><img src="img/blood_drops.jpg" style="max-width:100%" alt=""><figcaption>그림 111. 벤 직후에 튀는 피. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
+<p>검사: 새 R115 PASS(&numunder, &bloodold는 각각 FAIL), 회귀 묶음(R73 폰·PC 포함), R111, R114 PASS, 오류 0. 숫자 겹침 검사 세 개는 숫자가 그려지는 자리가 바뀌어 처음에 FAIL이 나서, 새 자리도 찾도록 검사를 고친 뒤 PASS. 회귀 묶음은 핏자국이 없을 때 그리기를 건너뛰는 마지막 손질 전 빌드에서 돌렸고, 그 뒤에는 R115와 그리기 시간만 다시 쟀음. 실제 폰에서의 모습은 미검증입니다. 크레딧 0.</p>
 </main>
 </body></html>
