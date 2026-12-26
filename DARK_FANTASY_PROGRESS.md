@@ -1360,3 +1360,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-27 01:45 보스 등장 때 졸개 비켜서기(K117)
 - 60번 중 4번 앞을 가로지르던 것 → 120번 중 0번.
+
+### 12-27 02:10 도끼·창 스킬 전용 동작(K118)
+- 보고서 62절.

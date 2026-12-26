@@ -1,6 +1,6 @@
 // R95 (12-25, user DM 12:01 "the greatsword's third strike does not touch the ground and yet the floor cracks"): a blow that breaks the floor has its tip in the floor, and the crack starts there.
-// Greatsword and mace third strike, Judgement and the Leap with all four weapons; alone and with a foe in the way. AV_PAGE=game/index.html node gtipground.js [query]. With "&tipold" it must FAIL.
-const { open } = require('./lib'); const XQ = process.argv[2] || '', ONLY = (process.env.V || '0,5,9,12').split(',').map(Number);
+// Greatsword and mace third strike, Judgement and the Leap with the greatsword, mace, scythe, dual blades, axe and spear; alone and with a foe in the way. AV_PAGE=game/index.html node gtipground.js [query]. With "&tipold" it must FAIL.
+const { open } = require('./lib'); const XQ = process.argv[2] || '', ONLY = (process.env.V || '0,5,9,12,20,23').split(',').map(Number);
 (async () => { const { b, p, errs } = await open({ query: '?fixed&hq&nostart' + XQ, width: 560, height: 420 }); const bad = [];
  await p.evaluate(() => { const D = __dbg, u = D.ui; D.holdWaves(); for (const e of D.enemies.splice(0)) e.remove(); for (let i = 0; i < 40 && !u.INV.find(i => i && i.base === 'weapon'); i++) u.give(4); });
  for (const V of ONLY) for (const A of V === 0 || V === 5 ? ['atk', 's1', 's3'] : ['s1', 's3']) for (const foe of A === 'atk' ? [0, 1] : [0]) {
