@@ -1,0 +1,17 @@
+// R114 (K105, K106): what bosses throw up out of the ground must be seen, all six kinds, everywhere on the field.
+// For each of the six kinds: the pixels it covers (picture with and without it), their fine grain (each pixel against the mean of its 5 x 5 neighbours), and how much of the ground it hides.
+// The grain is printed only for information: it does not tell the old flat shapes (?spikeold) from the new ones, that was judged by eye (report, section 54).
+// K106: the same at a place where the middle of the field is off the picture: the spikes and the bosses' chain were not drawn there at all. ?liveold fails. node game/tools/qa/gspike.js [query]
+const { open } = require('./lib');
+const Q = process.argv[2] || '', KINDS = ['stone', 'bone', 'blood', 'fire', 'bile', 'earth'];
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq&nosave&nostart' + Q, width: 1280, height: 720 });
+  await p.evaluate(() => { const D = __dbg, P = D.player; for (const e of [...D.enemies]) e.remove(); D.enemies.length = 0; D.setWave(12); D.holdWaves(); window.B = D.spawnEnemy('ghoul'); B.hp = B.maxHp = 1e7; P.pos.set(5, 0, 4); for (let i = 0; i < 90; i++) { P.hp = 1e5; __step(1, 1 / 60); } });
+  let bad = 0; const rows = [];
+  for (const [st, X, Z] of [...KINDS.map(k => [k, 5, 4]), ['stone', 16, 10], ['blood', -15, -8]]) { await p.evaluate(([st, X, Z]) => { const D = __dbg, P = D.player; for (let i = 0; i < 130; i++) { P.hp = 1e5; P.pos.set(X, 0, Z); B.pos.set(X + 9, 0, Z - 18); __step(1, 1 / 60); } for (const o of [-0.7, 0.7]) D.bx.BXH.push({ k: 'fis', e: B, x: P.pos.x - 2.6 + o, z: P.pos.z - 2.6, yaw: 0, s: 0, n: 0, len: 5, sp: 30, st, w: 0.1, dmg: 0, h: 1.25, t: 0, turn: 0, hit: true }); for (let i = 0; i < 26; i++) { P.pos.set(X, 0, Z); __step(1, 1 / 60); } }, [st, X, Z]);
+    const grab = async v => { await p.evaluate(v => { __dbg.bx.mesh.visible = v; __dbg.composer.render(); }, v); return (await p.screenshot({ type: 'png' })).toString('base64'); }; const on = await grab(true), off = await grab(false); await p.evaluate(() => { __dbg.bx.mesh.visible = true; });
+    const r = await p.evaluate(async ([a, c]) => { const px = async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, k.width, k.height).data, L = new Float32Array(k.width * k.height); for (let j = 0; j < L.length; j++) L[j] = d[j * 4] * .3 + d[j * 4 + 1] * .59 + d[j * 4 + 2] * .11; return [L, k.width, k.height]; };
+      const [A, w, h] = await px(a), [C] = await px(c); let n = 0, g = 0; const M = new Uint8Array(A.length); for (let i = 0; i < A.length; i++) M[i] = Math.abs(A[i] - C[i]) > 6 ? 1 : 0;
+      for (let y = 60; y < h - 120; y++) for (let x = 60; x < w - 60; x++) { const i = y * w + x; if (!M[i]) continue; let s = 0, k = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const j = i + v * w + u; s += A[j]; k += M[j]; } if (k < 25) continue; n++; g += Math.abs(A[i] - s / 25) / Math.max(12, s / 25) * 100; }
+      return { n, g: g / Math.max(1, n) }; }, [on, off]);
+    const ok = r.n > 1500; if (!ok) bad++; rows.push(`${st} at ${X},${Z} covers ${r.n} px, grain ${r.g.toFixed(1)}% ${ok ? 'ok' : 'FAIL'}`); }
+  console.log(rows.join('\n')); console.log(bad || errs.length ? 'FAIL' : 'PASS', bad, 'of 8, errors', errs.length, errs.slice(0, 2)); await b.close(); })().catch(e => { console.log('FAIL', e); process.exit(1); });

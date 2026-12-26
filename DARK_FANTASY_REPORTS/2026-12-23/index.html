@@ -704,5 +704,13 @@
 <figure><img src="img/form_kinds.jpg" style="max-width:100%" alt=""><figcaption>그림 106. 게임 카메라로 본 보스와 적. 첫째·셋째 줄이 전, 둘째·넷째 줄이 지금.</figcaption></figure>
 <figure><img src="img/form_fight.jpg" style="max-width:100%" alt=""><figcaption>그림 107. 전투 중 같은 순간. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
 <p>검사: R73 폰·PC 둘 다 PASS, R94·R105·R108·R109·R110·R111 PASS, 새 R113 PASS(&formold는 FAIL), 터치·HUD 검사 통과, 오류 0. 실제 폰에서의 모습은 미검증입니다. 크레딧 0.</p>
+<h2>54. 보스의 땅 공격과 사슬이 어디서나 보이게 (12-26 13:53)</h2>
+<ul><li><b>문제 1</b>: 맵 가운데가 화면 밖이면 보스가 땅에서 솟게 하는 가시와 피의 고행 주교의 사슬이 그려지지 않았습니다. 피해는 그대로 들어와 피할 방법이 없었습니다.</li>
+<li><b>원인</b>: 화면 밖 물건을 그리지 않는 기능이, 움직이는 이 둘을 맵 가운데에 고정된 물건으로 잘못 등록했습니다. 지금은 빼 놓았습니다.</li>
+<li><b>문제 2</b>: 돌, 뼈, 피, 담즙이 모두 색종이를 접은 듯한 같은 모양이었습니다. 이제 깨진 포석, 골이 팬 뼈, 젖은 핏빛 가시, 담즙 덩어리, 금 사이로 불씨가 보이는 탄 돌로 솟습니다.</li>
+<li>공격의 범위, 피해, 시간은 그대로입니다.</li></ul>
+<figure><img src="img/spike_unseen.jpg" style="max-width:100%" alt=""><figcaption>그림 108. 맵 가운데를 벗어난 곳. 왼쪽이 고치기 전, 오른쪽이 고친 뒤.</figcaption></figure>
+<figure><img src="img/spike_kinds.jpg" style="max-width:100%" alt=""><figcaption>그림 109. 땅에서 솟는 것의 모양. 위부터 불, 피, 담즙, 뼈. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
+<p>검사: 새 R114 PASS(&liveold는 8곳 모두 FAIL), R111과 회귀 묶음(R73 폰·PC 포함) PASS, 터치·HUD 검사 통과, 오류 0. 회귀 묶음은 핏빛 가시 색을 마지막으로 올리기 전 빌드에서 돌렸고, 그 뒤에는 R114, R111, 그리기 시간만 다시 쟀음. 실제 폰에서의 모습은 미검증입니다. 크레딧 0.</p>
 </main>
 </body></html>
