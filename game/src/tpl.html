@@ -3821,7 +3821,7 @@ function updateEnemy(e, dt) {
   if (e.st === 'spawn' && T.hang) { if (e.curName !== T.hangN) e.play(T.hangN, true, 0.01, 1); const k = sm(0, 1.2, e.stT); e.lift.position.y = HANG_Y + (1 - k) * 9; hangShow(e, dt); hangRope(e); if (e.stT > 1.2) { e.set('hang'); e.hph = 'drift'; e.hsp = 1.4; e.hT = 0; } return; }   // lowered out of the dark on its rope
   if (e.st === 'hang') { hangTick(e, dt); return; }
   if (e.st === 'spawn') { const k = sm(0, 1.0, e.stT); if (T.float) e.mats.forEach(m => m.opacity = k); else { e.lift.position.y = -2.2 * (1 - k); if (Math.random() < 0.3 && k < 1) puff(e.pos, 1, 1, 0.8); }
-    if (e.boss && e.stT > 1.2 && !e.roared) { e.roared = true; sfx.roar(); kick(0.9); ringFX(e.pos, new THREE.Color(2.4, .35, .12), 1, 9, 1.2, 0.05); cracks(e.pos, 6, new THREE.Color(2.6, 0.45, 0.12)); chroma = 1; }
+    const enK = entryTick(e, dt); if (e.boss && e.stT > 1.2 && !e.roared && !enK) { e.roared = true; sfx.roar(); kick(0.9); ringFX(e.pos, new THREE.Color(2.4, .35, .12), 1, 9, 1.2, 0.05); cracks(e.pos, 6, new THREE.Color(2.6, 0.45, 0.12)); chroma = 1; }
     if (e.stT > (e.boss ? 3.6 : cineE === e ? 3.4 : T.rise ? 1.3 : 1.05)) { e.set('chase'); if (T.float) e.mats.forEach(m => { m.transparent = false; m.opacity = 1; }); } return; }
   if (e.st === 'down') { const K = e.kd, t = e.stT, F = K.fall, G = K.rise, t1 = F[3] + K.hold, c = e.cur; c.timeScale = 0;
     if (!e.kdR) kdFall(e, dt);   // the chest stays put while the fall blends in
@@ -3978,7 +3978,7 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45,
 composer.addPass(new OutputPass());
 // 12-26 (K108): the damage numbers were drawn under the blade's trail and the pillars of fire, and the bloom washed over what was left. They are now laid on the finished picture, before the grade
 if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { let w0 = null; if (warm) { warm = false; w0 = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('0', '#f4ecd8'), transparent: true, depthTest: false, opacity: 0.001 })); w0.position.copy(camera.position); w0.frustumCulled = false; numScene.add(w0); }
-  if (!numScene.children.length) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
+  if (!numScene.children.length || ENTRY_ON && cineT > 0) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, dim: { value: 0 }, fl: { value: 0 }, aspect: { value: VW / VH },
     px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, hdir: { value: new THREE.Vector2() }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -4132,7 +4132,7 @@ function frame(dtReal) {
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT < 0.6 && !CINELATE) cineEl.style.opacity = 0; if (cineT <= 0) endCine(); }   // 12-26 (K91): the name is gone by the time the camera leaves for the hero (it hung over him for half a second). ?cinelate: as before
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { updateEnemy(e, d); if (e.elite) elEmber(e, d); } crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { updateEnemy(e, d); if (e.elite) elEmber(e, d); } crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) galTick(d); else player.tickBase(d); }
     if (player && player.post) { const f = player.post; player.post = null; f(); }   // a blow on the floor: once the blade is posed in it
     if (started && !PAUSED) swingSweep();   // the blade as posed this step against the bodies (P2)

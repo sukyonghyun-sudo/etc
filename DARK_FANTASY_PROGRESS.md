@@ -1342,3 +1342,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 17:02 스킬과 바닥 타격의 묵직함(K111), 균열·초상·촛불(K109, K110)
 - 보고서 56절.
+
+### 12-26 18:59 보스 등장 장면(K112)
+- 보고서 57절.
