@@ -1363,3 +1363,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-27 02:10 도끼·창 스킬 전용 동작(K118)
 - 보고서 62절.
+
+### 12-27 02:38 철퇴·낫·쌍검의 이름별 모양(K119)
+- 보고서 63절.
