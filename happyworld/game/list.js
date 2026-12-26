@@ -6,7 +6,7 @@ export const SIZE = {
   '3d/betty.json': [11506, 8220],
   '3d/button.json': [1305479, 981657],
   '3d/c_boucle.webp': [140680, 140680],
-  '3d/c_print.webp': [168476, 168476],
+  '3d/c_print.webp': [149052, 149052],
   '3d/cards.json': [2689735, 2011621],
   '3d/chuk.json': [1784460, 1343563],
   '3d/classroom/light.webp': [867914, 867914],

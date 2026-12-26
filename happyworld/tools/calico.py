@@ -36,5 +36,5 @@ for size, tries in ((128, 160), (98, 700), (68, 2400), (44, 7000), (26, 16000), 
         elif size > 20: blot(x, y, r * .95, c, g.uniform(.5, 1), tl, .2); (g.random() < .5) and blot(x, y, r * .34, tone(pick()), k=.85)
         else: blot(x, y, r * .95, c * .92, g.uniform(.45, 1), tl, .2)
 T = np.stack([gaussian_filter(T[..., k], 2.0, mode='wrap') for k in range(3)], -1)
-f = np.clip(1 + unit(soft(60, 7)) * .035 + unit(soft(1.2, 8)) * .02, .8, 1.2)[..., None]; T = T * f; m = T.mean((0, 1)); T = m + (T - m) * 1.12      # washed often
+f = np.clip(1 + unit(soft(60, 7)) * .035 + unit(soft(1.2, 8)) * .02, .8, 1.2)[..., None]; T = T * f; m = T.mean((0, 1)); T = (m + (T - m) * 1.15) * V((.86, .82, .78))      # washed often
 T = T.reshape(1024, 2, 1024, 2, 3).mean((1, 3)); Image.fromarray(np.clip(T, 0, 255).round().astype('u1')).save(f'{sys.argv[1]}/c_print.webp', quality=86, method=6); print('calico', n, 'mean', m.round())
