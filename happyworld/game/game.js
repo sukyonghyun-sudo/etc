@@ -7,6 +7,7 @@ import { Last, SLOT, POISON } from './last.js';
 import { Sitcom } from './sitcom.js';
 import { Opening } from './opening.js';
 import { Room, CAST, DOES, noise } from './room.js';
+import { Stranger } from './stranger.js';
 import { Tour, ROOMS, TROUPE, ACTS, DOLL, mood, sound, wind } from './deer.js';
 const $ = i => document.getElementById(i), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 // Things on the street that are not people. Boxes are on the 2400x1350 plate.
@@ -148,7 +149,7 @@ async function load() {
   $('load').hidden = true; if (again()) $('menu').hidden = false; else { gel.v = 1; $('power').hidden = false; } requestAnimationFrame(tick); stocked = stockUp();
 }
 // ---------------------------------------------------------------- what can wait until the menu is up
-const kit4 = k => [`3d/${k}/set.json`, `3d/${k}/soft.json`, `3d/${k}/light.webp`, `3d/${k}/sun.webp`], STOCK = { things: ['3d/props.json'], tea: ['3d/tea.json'], sit: ['3d/sit.json'], betty: ['3d/betty.json'], cards: ['3d/cards.json'], kitchen: kit4('kitchen'), classroom: kit4('classroom'), laundry: kit4('laundry'), waiting: kit4('waiting'), living: kit4('living'), workshop: kit4('workshop'), dani: ['3d/dani.json'], button: ['3d/button.json'], oks: ['3d/oks.json'], ...Object.fromEntries(Object.keys(ROOMS).map(k => ['deer/' + k, [...kit4('deer/' + k), `3d/deer/${k}/more.webp`, `3d/deer/r_${k}.json`, ...(k === 'yard' ? ['3d/deer/r_mini.json'] : [])]])) }, stock = {}; let stocked;
+const kit4 = k => [`3d/${k}/set.json`, `3d/${k}/soft.json`, `3d/${k}/light.webp`, `3d/${k}/sun.webp`], STOCK = { things: ['3d/props.json'], tea: ['3d/tea.json'], sit: ['3d/sit.json'], betty: ['3d/betty.json'], cards: ['3d/cards.json'], kitchen: kit4('kitchen'), classroom: kit4('classroom'), laundry: kit4('laundry'), waiting: kit4('waiting'), living: kit4('living'), workshop: kit4('workshop'), dani: ['3d/dani.json'], button: ['3d/button.json'], oks: ['3d/oks.json'], stranger: ['3d/deer/stranger.json'], ...Object.fromEntries(Object.keys(ROOMS).map(k => ['deer/' + k, [...kit4('deer/' + k), `3d/deer/${k}/more.webp`, `3d/deer/r_${k}.json`, ...(k === 'yard' ? ['3d/deer/r_mini.json'] : [])]])) }, stock = {}; let stocked;
 function need(k) { // fetched once, by whoever asks first
   if (stock[k]) return stock[k]; const F = STOCK[k], q = stock[k] = { v: 0, w: F.reduce((a, u) => a + SIZE[u][1], 0) }, m = meter(F, 0, v => { q.v = v; }), l = stage.D.look; q.p = (async () => {
     if (PLACES[k]) { const [set, soft, a, b] = await Promise.all([read(F[0], m).then(mesh), read(F[1], m).then(mesh), get(F[2], m), get(F[3], m)]); kept[k] = { set, soft, lit: new Pic(F[2], a), sun: new Pic(F[3], b), home: false, bare: k === 'living' || k === 'workshop' }; }
@@ -412,8 +413,9 @@ function quit() { // and out again: the others are where they were
 // ---------------------------------------------------------------- the house in the snow, one night room at a time
 let tour = null, gale = null, tab = 'acts', riding = false, hurry = false, gent = null;
 const guest = {}, pupOf = n => who[n] || guest[n];
-async function deerIn(k) { await fetched('deer/' + k); const L = [...Object.keys(TROUPE)].filter(n => !pupOf(n) && STOCK[n]); for (const n of L) need(n).p.then(() => { guest[n] ||= new Puppet(n, stage.D.pup[n]); if (tour?.on) deck(); }, () => { }); }
-const HX = { get stage() { return stage; }, pup: pupOf, noise: (k, x, at) => sound(AC, bus, set.vol, k, x, at) };
+let man = null;
+async function deerIn(k) { await fetched('deer/' + k); need('stranger').p.then(() => { if (!man) { const w = new Stranger(stage.D.pup.stranger); w.ready.then(() => { man = w; }); } }, () => { }); const L = [...Object.keys(TROUPE)].filter(n => !pupOf(n) && STOCK[n]); for (const n of L) need(n).p.then(() => { guest[n] ||= new Puppet(n, stage.D.pup[n]); if (tour?.on) deck(); }, () => { }); }
+const HX = { get stage() { return stage; }, get man() { return man; }, pup: pupOf, noise: (k, x, at) => sound(AC, bus, set.vol, k, x, at) };
 async function visit(k = 'yard') { // out into the snow
   audio(); $('menu').inert = true; gel.to = 1; try { await Promise.all([deerIn(k), nap(620)]); await stage.stand(kept['deer/' + k]); house.clear(); here = 'deer/' + k; } catch (e) { console.error(e); gel.to = 0; $('dgs').textContent = '불러오지 못했다. 다시 눌러 보자.'; return; } finally { $('menu').inert = false; }
   tour ||= new Tour(HX); for (const n of ORDER) hush(n); troupe.still = 0; mode = 'tour'; tour.on = true; tour.pan = tour.px = 0; $('title').classList.add('up'); $('title').hidden = true; document.body.classList.add('at-tour'); $('tour').hidden = false; $('thint').classList.remove('gone'); own = { LV, lv }; half = false; slow = cnt = 0; if (AC && !gale) { gale = wind(AC, bus); if (amb) amb.gain.setTargetAtTime(0, AC.currentTime, .3); } settle(k); gel.to = 0;
