@@ -5,6 +5,7 @@ const STUDIO = !Q.has('dollold') && PORTNEW, STL = 5, STQ = { yaw: 0.32, y1: 0.3
 // p: the right hand from the right shoulder (left, up, forward), d: from the hands toward the weapon's head. one: the left arm hangs
 const DISP = { gs: { p: [-0.2, -0.29, 0.26], d: [0.02, -1, 0.1], roll: 0, tw: 0, pit: 0, poleR: [-1, -0.5, -0.4], poleL: [1, -0.35, -0.1], one: true },
   mace: { p: [-0.2, -0.45, 0.28], d: [0.02, -1, 0.1], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.5, -0.4], poleL: [1, -0.5, -0.2], one: true },
+  axe: { p: [-0.26, -0.36, 0.2], d: [-0.42, 1, 0.12], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.7, -0.4], poleL: [1, -0.5, -0.2], one: true, fov: 25 },
   flail: { p: [-0.26, -0.36, 0.2], d: [-0.42, 1, 0.12], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.7, -0.4], poleL: [1, -0.5, -0.2], one: true, fov: 25 },
   scythe: { p: [-0.2, -0.3, 0.2], d: [-0.05, 1, 0.02], roll: 2.6, tw: 0, pit: 0, poleR: [-0.7, -1, -0.5], poleL: [0.7, -1, -0.3], one: true, slide: -0.8, fov: 31.5, up: 0.33 },
   dual: { p: [-0.12, -0.6, 0.12], d: [-0.22, -0.75, 0.55], roll: 1.57, tw: 0, pit: 0, poleR: [-0.5, -0.3, -1], poleL: [0.5, -0.3, -1], fov: 24.5 } };

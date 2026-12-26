@@ -1351,3 +1351,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 21:22 새 무기 사슬 철퇴(K114)
 - 보고서 59절.
+
+### 12-26 22:02 새 무기 돌아오는 도끼(K115)
+- 보고서 60절.
