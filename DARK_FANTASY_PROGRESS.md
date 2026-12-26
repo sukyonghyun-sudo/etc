@@ -1324,3 +1324,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 09:03 독 웅덩이·심판의 불기둥·숫자와 체력 막대(K94~K96)
 - 보고서 50절.
+
+### 12-26 09:55 싸움 중 글자 겹침(K97~K99)
+- 보고서 51절.

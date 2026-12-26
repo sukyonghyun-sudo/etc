@@ -3403,7 +3403,8 @@ function strikeE(a, e, at) { const W = wph(), Pl = player, mom = WPN.kind === 'g
   if (!e.alive) return;
   if (WPN.kind === 'mace') sunderE(e);
   if (WPN.kind === 'scythe') reapE(e, Pl.pos.clone().addScaledVector(Pl.fwd(), 1.25), REAP[Pl.combo], Pl.combo === 2); }
-function sunderE(e) { const n = now < (e.sundU || 0) ? e.sund || 0 : 0; e.sund = Math.min(3, n + 1); e.sundU = now + SUNDER_T; if (e.sund > n) dmgNum(e.pos.clone().add(V3(0.3, 0.4, 0)), '균열 ' + e.sund, '#c49a70', 0.75); }
+const _sundOld = Q.has('labelold'); let _sundT = -9;   // the word once for a blow that breaks many; each foe has its three marks beside the bar
+function sunderE(e) { const n = now < (e.sundU || 0) ? e.sund || 0 : 0; e.sund = Math.min(3, n + 1); e.sundU = now + SUNDER_T; if (e.sund > n && (_sundOld || e.sund === 3 && now - _sundT > 0.6 && (_sundT = now))) dmgNum(e.pos.clone().add(V3(0.3, 0.4, 0)), _sundOld ? '균열 ' + e.sund : '균열', '#c49a70', 0.75); }
 function reapE(e, t, k, say) { if ((MASS[e.kind] || 1) >= 2 || e.boss || e.mb || !e.alive) return; const v = t.clone().sub(e.pos).setY(0), D = v.length(); if (D < 0.3) return;
   e.kb.set(0, 0, 0); e.rp = { x: e.pos.x + v.x * k, z: e.pos.z + v.z * k, t: 0.22 }; if (say) dmgNum(e.pos.clone().add(V3(-0.3, 0.4, 0)), '끌어옴', '#b8a890', 0.7); }
 // W6: the armour ring of a strike by weapon: the maul a low, dead clang with a crack; the scythe a light, high tick; the greatsword as it was.
