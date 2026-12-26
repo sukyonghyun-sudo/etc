@@ -1348,3 +1348,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 20:23 금 갑옷·가방·아이템(K113)
 - 보고서 58절.
+
+### 12-26 21:22 새 무기 사슬 철퇴(K114)
+- 보고서 59절.

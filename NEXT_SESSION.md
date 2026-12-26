@@ -1,4 +1,5 @@
 
+**(12-26 21:22) K114 사슬 철퇴 끝(보고서 59절, R120, `?noflail`, 시험 주소 `?try=flail|dual|scythe|mace|sword`). 무기 코드는 `game/src/flail.js` 한 파일. 다음: DM 18:45의 다른 새 무기(던졌다 돌아오는 도끼, 긴 찌르기 창 등) K115. 새 무기를 넣을 때 손볼 곳: PROPS, wcOf·이름·설명(ui_sys), GRIP·HURT_FL·WPHYS, DIE_P와 종류 목록(fall), DISP(studio), ICN_N과 아이콘 파일 새 이름, WTK(weight). 남은 것: K48. 스트와 번갈아.**
 **(12-26 20:23) K113 금 갑옷·가방 전신·아이템 사진·바닥 입체 아이템 끝(보고서 58절, R119, `?goldold ?dollold ?iconold ?loot2d`). 다음: DM 18:45의 새 무기(K114 사슬 철퇴, 머리 모형 `game/assets/props/w_flail.glb` 준비됨, 가공 파일 `_qa/flail/`). 아이콘 다시 굽기: `node game/tools/bake_icons.cjs <png>` 뒤 `bake_icons.py`, 새 파일 이름으로. 남은 것: K48. 스트와 번갈아.**
 **(12-26 18:59) K112 보스 등장 장면 끝(보고서 57절, R118, `?entryold`). 코드는 `game/src/entry.js`의 `ENTRY` 표. 등장을 찍는 도구 `node _qa/k112/cine8.js <폴더> <보스,>`, 자세를 고르는 도구 `_qa/k112/poses.js`. 남은 것: K48. 스트와 번갈아.**
 **(12-26 17:02) K109~K111 스킬과 바닥 타격의 묵직함, 균열·초상·촛불 끝(보고서 56절, R116, R117, `?wtold`, `?crackold`). 코드는 `game/src/weight.js`. 동작을 프레임마다 찍는 도구 `_qa/k111/film.js`, `full.js`. 사용자가 더 세게/약하게를 말하면 `weight.js`의 `weigh`·`weighSnd` 숫자만 바꾼다. 남은 것: K48. 스트와 번갈아.**

@@ -326,7 +326,9 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventL
 
 // ---------------- title + boot
 function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
-function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; firstHold = Q.has('firstold') ? 0 : 25; }
+// ?try=flail (sword, mace, scythe, dual): a game of its own, saved apart, that starts with every weapon of that kind in the bag and the first in his hands
+function tryWeapons() { const n = BASES.weapon.names.length, end = [5, 9, 12, 16, n].find(k => k > TRY_W) || n; let r = 0; for (let v = TRY_W; v < end; v++, r++) { const it = makeItem('weapon', Math.min(2, r), 5); it.v = v; it.name = BASES.weapon.names[v]; if (!r) EQ.weapon = it; else { const i = INV.indexOf(null); if (i >= 0) INV[i] = it; } } recalc(); player.hp = player.maxHp; }
+function beginPlay(cont) { const d = cont && readSave(); if (d) loadSave(d); else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; firstHold = Q.has('firstold') ? 0 : 25; if (TRY_W !== undefined) tryWeapons(); }
   sfxOn(); ambience(); musicOn(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
   try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
   camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }

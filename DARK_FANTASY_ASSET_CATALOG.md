@@ -258,3 +258,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-26 11:14) `columns.glb`는 이제 쓰지 않음(`?colold`로만 불러옴). 동쪽 회랑은 이미 기록된 `abbey.glb`와 `rock_moss_set`을 다시 씀. 새 에셋 없음.
 
 - 12-26 ui/items1.webp: 아이템 아이콘 한 장(144 px 칸, 등급 넷). 게임 안의 우리 모형을 `game/tools/bake_icons.cjs`로 찍은 사진이라 새 외부 에셋 없음. 원래 모형의 출처와 라이선스는 위 표 그대로.
+
+- 12-26 props/w_flail.glb(사슬 철퇴의 쇠공, 삼각형 6,180): Magnific 그림 TdR7xCrVNR(135) → Tripo 3D eIz4giGdqL(1,035)로 우리가 만든 것, 상용 출시 전 법무 확인. 자루는 기존 철퇴 모형(위 표)의 아래쪽, 사슬과 나머지 쇠공 모양 셋은 코드로 만듦. ui/items2.webp: 아이콘 한 장을 다시 찍음(무기 20종).

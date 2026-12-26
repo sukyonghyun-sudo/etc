@@ -3,7 +3,7 @@
    (34.1), and the last cut of the whirl moved the camera by nothing. (3) Judgement held the world still while nothing had burst yet; the fire came after. (4) When the pause was over everything ran at full speed again in one frame.
    Now a skill's blow is one thing, weigh(): the light goes down while he winds up, the blow and its fire land together, the pause is longer and lets go slowly, the camera drops and heaves back, loose grit jumps off the floor as the
    shock runs out, nearby foes are shaken, the music ducks, and the sound has a body that a small speaker plays. The time the pause takes is given back to him in the recovery. Damage and reach are as they were. ?wtold: as before */
-const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0 }, WTK = { gs: 1.05, mace: 1.12, scythe: 0.97, dual: 0.9 };
+const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0 }, WTK = { gs: 1.05, mace: 1.12, flail: 1.14, scythe: 0.97, dual: 0.9 };
 // the share of real time the world runs at after the pause: from a fifth back to all of it
 function wtRate(dR) { if (WTS.slow <= 0) return 1; WTS.slow -= dR; const u = 1 - Math.max(0, WTS.slow) / WTS.len; return 0.2 + 0.8 * u * u; }
 // what the pause took is given back while he straightens up

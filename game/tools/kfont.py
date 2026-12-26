@@ -6,7 +6,7 @@ import sys, os, re, base64, io
 from fontTools import subset
 from fontTools.ttLib import TTFont
 FD = sys.argv[1] if len(sys.argv) > 1 else 'D:/claude-work/_tools/fonts'; SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
-txt = ''.join(open(os.path.join(SRC, f), encoding='utf-8').read() for f in ['ui.html', 'ui_sys.js', 'ui_hud.js', 'ui_panels.js', 'ui_pad.js', 'ui_icons.js','boss.js', 'fall.js', 'strikes.js', 'slam.js', 'smash.js', 'wax.js', 'crow.js', 'oath.js', 'tpl.html', 'mk.py'])
+txt = ''.join(open(os.path.join(SRC, f), encoding='utf-8').read() for f in ['ui.html', 'ui_sys.js', 'ui_hud.js', 'ui_panels.js', 'ui_pad.js', 'ui_icons.js','boss.js', 'fall.js', 'strikes.js', 'slam.js', 'smash.js', 'wax.js', 'crow.js', 'entry.js', 'weight.js', 'flail.js', 'studio.js', 'things.js', 'oath.js', 'tpl.html', 'mk.py'])
 chars = sorted(set(c for c in txt if '\uac00' <= c <= '\ud7a3' or '\u3131' <= c <= '\u318e' or c in '·…「」『』〈〉《》※—–’‘“”'))
 # keep every glyph also used by Latin fallback text inside Korean strings (spaces, digits, punctuation)
 extra = ''.join(chr(i) for i in range(0x20, 0x7f))

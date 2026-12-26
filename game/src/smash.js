@@ -30,7 +30,7 @@ const TIPG = SMASH && !Q.has('tipold'), GND_Y = -0.07;
 if (TIPG) { const S1 = [0.385, 0.462, 0.7, 0.8], S3 = [0.565, 0.642, 0.86, 0.95]; TW_FL.gs[2].gnd = [0.415, 0.5, 0.68, 0.79]; TW_FL.mace[2].gnd = [0.53, 0.62, 0.8, 0.93];
   for (const k in TW_SK) { TW_SK[k].s1.flow.gnd = S1; TW_SK[k].s3.flow.gnd = S3; TW_SK[k].s2.flow.gnd = null; } DU_SK.s1.flow.gnd = S1; DU_SK.s3.flow.gnd = S3; }
 // how far the tip is held in the ground at strike time at, and where the tip sits in each sword's own frame (read from the last drawn pose)
-function gndAt(Pl, F, Z, at) { const g = TIPG && F.gnd; Z.g = g ? sm(g[0], g[1], at) * (1 - sm(g[2], g[3], at)) : 0; if (!g || Z.g > 0 && Z.gR) return;
+function gndAt(Pl, F, Z, at) { const g = TIPG && WPN.kind !== 'flail' && F.gnd; Z.g = g ? sm(g[0], g[1], at) * (1 - sm(g[2], g[3], at)) : 0; if (!g || Z.g > 0 && Z.gR) return;
   for (const [s, T, J] of [['R', trail, Pl.rig.sword], ['L', Z.two ? null : trailL, WPN.jL]]) if (T && J) { J.updateWorldMatrix(true, false); (Z['g' + s] || (Z['g' + s] = V3())).copy(T.tipWorld()).applyMatrix4(_tgM.copy(J.matrixWorld).invert()); } }
 const _tgM = new THREE.Matrix4(), _tgV = V3(), _tgA = V3(), _tgQ = new THREE.Quaternion();
 // O, q, sc: the sword as posed; S: the shoulder; f: the arm's line. Turns both about S, in the upright plane of the arm, until the tip is at the floor

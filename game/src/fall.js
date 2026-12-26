@@ -7,8 +7,8 @@
 const DIE = !Q.has('dieold');
 const DIE_T = { knees: 0.6, plant: 0.7, slip: 1.62, down: 2.06 };
 const DIE_P = {   // where the weapon goes in (left, ahead of him), what of it is buried (m), how the handle leans back to him; the hands' places on the handle; staff: butt down
-  gs: { at: [-0.12, 0.9], bury: 0.5, lean: 0.04 }, mace: { at: [-0.12, 0.9], bury: 0.28, lean: 0.04 }, scythe: { at: [-0.14, 0.86], bury: 0.12, lean: 0.03, staff: true, y: [0.5, 0.28] }, dual: { at: [-0.24, 0.84], bury: 0.2, lean: 0.08 } };
-const DIE_FL = (() => { const o = {}; for (const k of ['gs', 'mace', 'scythe', 'dual']) { const H = HURT_FL[k].flow, two = H.two, GB = H.B[0].slice(1), b = GB[2], cut = tr => { const a = tr.filter(r => r[0] <= 0.32); return [...a, [9, ...a[a.length - 1].slice(1)]]; };
+  gs: { at: [-0.12, 0.9], bury: 0.5, lean: 0.04 }, mace: { at: [-0.12, 0.9], bury: 0.28, lean: 0.04 }, flail: { at: [-0.12, 0.72], bury: 0.05, lean: 0.03, staff: true, y: [0.4, 0.18] }, scythe: { at: [-0.14, 0.86], bury: 0.12, lean: 0.03, staff: true, y: [0.5, 0.28] }, dual: { at: [-0.24, 0.84], bury: 0.2, lean: 0.08 } };
+const DIE_FL = (() => { const o = {}; for (const k of ['gs', 'mace', 'scythe', 'dual', ...(FL_ON ? ['flail'] : [])]) { const H = HURT_FL[k].flow, two = H.two, GB = H.B[0].slice(1), b = GB[2], cut = tr => { const a = tr.filter(r => r[0] <= 0.32); return [...a, [9, ...a[a.length - 1].slice(1)]]; };
     const st = [0.62, 0, 0, 14, 0, 12, 0, 0, 0, 0.06];
     const B = [[0, ...GB], [0.07, GB[0] - 6, GB[1] - 18, -10, -7, -10, 0.02, 0, 0, -0.06], [0.16, GB[0] - 8, GB[1] - 24, -14, -9, -8, 0.05, 0, 0, -0.1], [0.3, -4, -10, 20, -4, 12, 0.2, 0, 0, -0.06], [0.44, 0, -4, 24, 2, 16, 0.2, 0, 0, 0], st,
       [0.74, 0, 2, 26, 0, 20, 0, 0, 0, 0.08], [0.95, 0, 0, 20, 2, 15, 0, 0, 0, 0.06], [1.3, 4, -4, 26, 5, 18, 0, 0, 0.01, 0.07], [1.58, 8, -4, 30, 7, 20, 0, 0, 0.03, 0.1], [1.8, 18, 14, 22, 5, 42, 0, 0, 0.11, 0.24], [2.0, 26, 24, 8, 0, 76, 0, 0, 0.2, 0.38], [2.1, 27, 25, 2, 0, 84, 0, 0, 0.21, 0.4], [2.3, 27, 25, 3, 0, 83, 0, 0, 0.21, 0.4], [9, 27, 25, 3, 0, 83, 0, 0, 0.21, 0.4]];
@@ -27,7 +27,7 @@ function diePlant(Pl) { const D = Pl.die, P = DIE_P[WPN.kind], ry = Pl.root.rota
 function dieEnds(Pl) { if (WPN.dieKey === WPN.kind) return; const J = Pl.rig.sword, I = J.matrixWorld.clone().invert(), v = V3(); let lo = 0, hi = 0; const see = (o, sk) => { const q = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, bi = sk ? o.skeleton.bones.indexOf(J) : -1; if (sk && bi < 0) return;
     for (let i = 0; i < q.count; i += 2) { if (sk) { if (si.getX(i) !== bi) continue; o.getVertexPosition(i, v); } else v.fromBufferAttribute(q, i); v.applyMatrix4(o.matrixWorld).applyMatrix4(I); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } };
   const shown = o => { for (let a = o; a && a !== Pl.root; a = a.parent) if (!a.visible) return false; return true; }; J.updateWorldMatrix(true, true); J.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && shown(o)) see(o, false); }); if (hi < 0.5) Pl.model.traverse(o => { if (o.isSkinnedMesh && shown(o)) see(o, true); });
-  WPN.dieKey = WPN.kind; WPN.dieLo = lo < -0.2 ? lo : -0.4; WPN.dieHi = hi > 0.6 ? hi : 1.3; }
+  WPN.dieKey = WPN.kind; WPN.dieLo = lo < -0.2 ? lo : -0.4; WPN.dieHi = hi > (WPN.kind === 'flail' ? 0.3 : 0.6) ? hi : 1.3; }
 function dieBegin(Pl, up) { if (!dieCan(Pl)) return false; const A = DIE_FL[WPN.kind][up ? 'rise' : 'die']; dieEnds(Pl); Pl.die = { A, up, J: null, ev: 0, kind: WPN.kind }; Pl.huF = null; Pl.swOn = true; Pl.swK = up ? 1 : Pl.swK || 0; swBegin(Pl); flowBegin(Pl, A); const S = Pl.swS, Z = S.flow;
   if (up) { const O = Pl.duO; for (const c of ['B', 'R', 'L']) O[c].fill(0); const ry = Pl.root.rotation.y; for (const s of ['L', 'R']) { const g = A.flow.gf[s]; toWorld(ry, g[0], 0, g[1], Z.f[s].p).add(Pl.pos).setY(0); Z.f[s].yw = ry + g[2] * Math.PI / 180; } diePlant(Pl); }
   Pl.play(IDLE_CLIP, true, up ? 0 : 0.12); diePose(Pl, 0); return true; }
