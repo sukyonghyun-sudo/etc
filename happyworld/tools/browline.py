@@ -5,6 +5,7 @@ D_, WHO_ = sys.argv[1], sys.argv[2:] or ['bang', 'band', 'nubi', 'yeong', 'nugu'
 from heads import *
 from brows import smooth_n, FELT, SMALL
 BEND = dict(bang=.24, band=.28, nubi=.24, yeong=.25, nugu=.20, dani=.23, oks=.26)      # how far the middle stands above the line from end to end, in halves of an eye
+DOWN = dict(nubi=.11)      # hers would hide under the fringe
 SLIM = dict(bang=.88, band=.90, nubi=.84, yeong=.86, nugu=.84, dani=.88, oks=.90)
 ODD = dict(bang=(2.5, .03), band=(-3, .05), nubi=(3, -.05), yeong=(-3, .04), nugu=(4, -.07), dani=(-3, .04), oks=(2, .03))      # her left against her right: turned so far (degrees), set so much higher
 NAP = .20; TINT = dict(band=(.80, 1.04, .80), yeong=(1.26, 1.20, 1.0), nugu=(1.05, 1.15, 1.05))
@@ -19,7 +20,7 @@ def main(n):
         j = np.flatnonzero(k == q); m = P[j].mean(0)
         if a['b'][j[0], 0] != 2 or a['m'][j[0]] != 0 or m[2] < .3 or m[1] < eye[0][1] + .08: continue
         root = hs[:, 0, :3] / 32767. * 4; drop |= (cKDTree(P[j]).query(root)[0] < .040) & (hb[:, 0] == 2) & ((hb[:, 1] & 31 > 7) | (hb[:, 1] >= 64))
-        deg, ln, th, up, out, _ = FELT[n]; sd = np.sign(m[0]); od = ODD[n] if sd > 0 else (0, 0); deg += od[0]; up += od[1]; bend = BEND[n] * (1 + .06 * sd); e = eye[0 if sd < 0 else 1]; r = e[3] * SMALL; c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg)); ax, u2 = V(sd * c, -s, 0), V(sd * s, c, 0); hl, ht = ln * r / 2, th * SLIM[n] * r / 2; u = np.sin(np.linspace(-np.pi / 2, np.pi / 2, 31)); s_ = u * hl
+        deg, ln, th, up, out, _ = FELT[n]; sd = np.sign(m[0]); od = ODD[n] if sd > 0 else (0, 0); deg += od[0]; up += od[1] - DOWN.get(n, 0); bend = BEND[n] * (1 + .06 * sd); e = eye[0 if sd < 0 else 1]; r = e[3] * SMALL; c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg)); ax, u2 = V(sd * c, -s, 0), V(sd * s, c, 0); hl, ht = ln * r / 2, th * SLIM[n] * r / 2; u = np.sin(np.linspace(-np.pi / 2, np.pi / 2, 31)); s_ = u * hl
         Q = V(e[0] + sd * out * r, e[1] + up * r, 0) + np.outer(s_, ax) + np.outer(bend * r * (.55 - np.abs(u - .12) ** 2.0), u2); Q[:, 2] = [H.front(x, y) for x, y in Q[:, :2]]; M = norm(grad(H.shell, Q)); T = norm(np.gradient(Q, axis=0)); A1 = norm(np.cross(M, T)); A1 = A1 * np.sign(A1[:, 1:2]); wide = 1.04 - .26 * ss(-.3, 1, u) - .05 * ss(-.4, -1, u); el = np.where(u < 0, ht * wide[0], ht * wide[-1]); cap_ = np.clip((np.abs(s_) - (hl - el)) / el, 0, 1); t = ht * wide * np.sqrt(np.clip(1 - cap_ ** 2, 0, 1)) + .0004; i = mine(j)
         J.setdefault('brow_', {})['LR'[int(sd > 0)]] = [[float(x) for x in (e[0] + sd * out * r, e[1] + up * r, ax[0], ax[1])], [float(x) for x in (hl, bend * r, ht, 1)]]
         for turn in (1, -1):
