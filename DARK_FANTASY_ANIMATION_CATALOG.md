@@ -227,3 +227,5 @@
 - (12-27 01:07) 긴 창: 공격 셋은 직접 쓴 자세 데이터(`game/src/spear.js` `SP_FL`)와 돌진 계산(`spearTick`). 도약의 팔과 창은 새로 씀(`SP_LEAP`, `?spleapold`), 심판·회오리 몸동작은 대검 것(`TW_SK.gs`). 외부 동작 자료 없음. `?nospear`.
 
 - (12-27 02:10) 도끼 심판 `AX_J`, 도끼 도약 `AX_L`(`game/src/axe.js`), 창 심판 `SP_JUDGE`·`SP_JB`(`game/src/spear.js`): 직접 쓴 자세 데이터, 외부 동작 자료 없음. 시각과 발 디딤은 대검 스킬 것. `?axskold`, `?spjudgeold`.
+
+- (12-27 05:19) 도끼·창 회오리(`game/src/whirl.js`), 사슬 철퇴 심판·도약(`game/src/flail.js` `FL_J`, `FL_L`): 직접 쓴 자세 데이터. 외부 동작 자료 없음.

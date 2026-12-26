@@ -1366,3 +1366,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-27 02:38 철퇴·낫·쌍검의 이름별 모양(K119)
 - 보고서 63절.
+
+### 12-27 05:19 도끼·창 회오리, 사슬 철퇴 심판·도약 전용 동작(K120, K121)
+- 보고서 64절.
