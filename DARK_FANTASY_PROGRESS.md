@@ -1321,3 +1321,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 08:02 그림자 끝·전리품·피해 숫자·보스 이름·핏자국(K88~K93)
 - 보고서 49절.
+
+### 12-26 09:03 독 웅덩이·심판의 불기둥·숫자와 체력 막대(K94~K96)
+- 보고서 50절.

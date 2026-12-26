@@ -237,7 +237,7 @@
   body.touch #fps{left:max(8px,env(safe-area-inset-left));top:auto;bottom:max(4px,env(safe-area-inset-bottom));font-size:11px}
   body.cine #fps,body.title #fps{opacity:0}
   /* world labels */
-  .eb{position:absolute;left:0;top:0;width:54px;margin-left:-27px;will-change:transform;transition:opacity .3s}
+  .eb{position:absolute;left:0;top:0;width:54px;margin-left:-27px;will-change:transform;transition:opacity .1s}
   .eb .nm{text-align:center;font-family:var(--ft);font-size:9px;font-weight:700;letter-spacing:0.049em;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;margin-bottom:3px}
   .eb .br{position:relative;height:4px;background:#0b0707;border:1px solid #000;box-shadow:0 0 0 1px rgba(60,60,66,.8)}
   .eb .g{position:absolute;left:0;top:0;bottom:0;background:#cdbfae;opacity:.6;transition:width .5s .25s}

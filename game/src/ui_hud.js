@@ -70,12 +70,20 @@ function drawMinimap() { const x = mmx, W = 320, C = W / 2, S = C / 26; const pp
 // world-space labels: enemy bars + loot names
 const ebPool = new Map(); const tmpV = V3();
 function toScreen(p, y) { tmpV.copy(p); tmpV.y += y; tmpV.project(camera); return [(tmpV.x + 1) / 2 * VW, (1 - tmpV.y) / 2 * VH, tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1]; }
+// where the damage numbers stand on the screen: a number that would rise into the boss's name and bar stops under it (one that belongs far above it fades), and the bar of a foe steps back while a number lies on it
+const NUMBAR = !Q.has('numbarold'), _ncR = []; let bossBox = null, bossBoxT = -1e9;
+function numClear() { _ncR.length = 0; if (!NUMBAR) return; const tn = performance.now(); if (tn - bossBoxT > 400) { bossBoxT = tn; const q = $('#boss').getBoundingClientRect(), v = $('#boss .hpv')?.getBoundingClientRect(); bossBox = q.width > 0 ? { l: q.left - 6, r: q.right + 6, t: q.top, b: Math.max(q.bottom, v && v.width ? v.bottom : 0) + 4 } : null; }
+  const cine = document.body.classList.contains('cine'), F = VH / (2 * Math.tan(camera.fov * Math.PI / 360)); for (let i = DNL.length - 1; i >= 0; i--) { const s = DNL[i]; if (!s.parent) { DNL.splice(i, 1); continue; } if (!s.visible || s.material.opacity < 0.3) continue;
+    tmpV.copy(s.position).applyMatrix4(camera.matrixWorldInverse); const m = F / -tmpV.z; if (!(m > 0)) continue; const x = VW / 2 + tmpV.x * m; let y = VH / 2 - tmpV.y * m; const w = s.userData.dn[0] * m / 2, h = s.userData.dn[1] * m / 2;
+    if (bossBox && !cine && x + w > bossBox.l && x - w < bossBox.r && y - h < bossBox.b) { const d = bossBox.b - (y - h); s.position.addScaledVector(tmpV.setFromMatrixColumn(camera.matrixWorld, 1), -d / m); s.material.opacity *= Math.max(0, 1 - Math.max(0, d - 26) / 40); y += d; }
+    if (s.material.opacity > 0.3) _ncR.push(x, y, w, h); } }
+const numOn = (x, y, w, h) => { for (let i = 0; i < _ncR.length; i += 4) if (Math.abs(_ncR[i] - x) < _ncR[i + 2] + w && Math.abs(_ncR[i + 1] - y) < _ncR[i + 3] + h) return true; return false; };
 const EH = { templar: 2.15, ghoul: 2.15, apostate: 2.45, knight: 2.3 };
-function updateWorldLabels(dt) { const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
+function updateWorldLabels(dt) { numClear(); const seen = new Set(); const show = SETTINGS.bars && !document.body.classList.contains('cine');
   for (const e of enemies) { if (!e.alive || e.boss || e.st === 'spawn' && e.stT < 0.8) continue; const age = now - (e.hitT ?? -9); if (!(e.elite || e.hp < e.maxHp && age < 3.5)) continue; if (!show) continue;   // 12-13 (user 01:53): a common enemy's bar only while it is being hit, gone 3.5 s after the last blow (Elden Ring, PoE 2); elites keep name and bar (Diablo IV)
     const [sx, sy, vis] = toScreen(e.pos, (EH[e.kind] || 2.2) * (e.model.scale.x / (e.tp.k || 1))); if (!vis) continue; seen.add(e);
     let b = ebPool.get(e); if (!b) { b = { el: mkEl('div', 'eb' + (e.elite ? ' elite' : ''), `${e.elite ? `<div class="nm" style="color:#f4c860">${e.disp}</div>` : ''}<div class="br"><div class="g"></div><div class="f"></div></div>`) }; b.f = b.el.querySelector('.f'); b.g = b.el.querySelector('.g'); H.wl.appendChild(b.el); ebPool.set(e, b); }
-    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; b.el.style.opacity = e.elite ? 1 : Math.min(1, (3.5 - age) / 0.6).toFixed(2); b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
+    const f = Math.max(0, e.hp / e.maxHp); b.f.style.width = (f * 100).toFixed(1) + '%'; b.g.style.width = (f * 100).toFixed(1) + '%'; { const on = numOn(sx, sy - 11, 28 * BIG, 5), k = b.k ?? 1; b.k = k + ((on ? 0.12 : 1) - k) * Math.min(1, dt * (on ? 45 : 7)); } b.el.style.opacity = ((e.elite ? 1 : Math.min(1, (3.5 - age) / 0.6)) * b.k).toFixed(2); b.el.style.transform = `translate3d(${sx.toFixed(1)}px,${(sy - 16).toFixed(1)}px,0)`; }
   for (const [e, b] of ebPool) if (!seen.has(e)) { b.el.remove(); ebPool.delete(e); }
   // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
   { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick, #boss')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
