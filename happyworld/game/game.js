@@ -387,7 +387,7 @@ function even(ms) { // the clock a page is given trembles by a millisecond or tw
   const q = [...beat.raw].sort((a, b) => a - b), R = q[q.length >> 1]; if (q.length < 9 || !(R > 5 && R < 45) || ms > 120) { beat.owe = 0; return ms; } const k = Math.max(1, Math.round(ms / R)) * R; if (Math.abs(ms - k) > R * .35) return ms; const pay = clamp((beat.owe + ms - k) * .08, -.6, .6); beat.owe += ms - k - pay; return k + pay; }
 function tick(ms) {
   requestAnimationFrame(tick); { const d = ms - beat.was; beat.was = ms; if (d > 0 && d < 60) { beat.raw.push(d); if (beat.raw.length > 41) beat.raw.shift(); } } if (frozen || half && ms - last < 26) return; const ms0 = ms - last, dt = Math.min(.1, even(ms0) / 1000 || 0); last = ms; const r = $('game').getBoundingClientRect(); cw = r.width; ch = r.height; if (!cw || !ch) return; if (!paused) now += dt;
-  pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 3) return;   // a stopped picture need not be drawn again
+  pace(ms0); const size = stage.size; stage.resize(res); if (!paused || size !== stage.size) still = 0; else if (++still > 12) return;   // a stopped picture need not be drawn again
   if (!paused) { if (mode === 'room') booth.update(dt, now, set.calm); else if (mode === 'tour') tour.update(dt, now, set.calm); else { gossip(); direct(dt); home(dt); ledge(dt); troupe.update(dt, now, set.calm); } } shot(paused ? 0 : dt); stage.grain = set.film ? .014 : 0; paint(); if (mode !== 'room' && mode !== 'tour') place();
 }
 // ---------------------------------------------------------------- the back room, one friend at a time
