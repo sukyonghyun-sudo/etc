@@ -1,5 +1,5 @@
 // R118 (K112): a big boss's entrance. each one must make its own move under the lens, no lesser foe may stand between the lens and the boss once the camera has arrived,
-// the damage numbers must wait, and afterwards the boss must fight as before. node game/tools/qa/gentry.js [query] ("&entryold" = as before: FAIL)
+// none may be left inside a stone afterwards (12-27 K117: they walk out past a stone instead of turning back across the lens; ?entryside0 = before), the damage numbers must wait, and afterwards the boss must fight as before. node game/tools/qa/gentry.js [query] ("&entryold" = as before: FAIL)
 const { open } = require('./lib'); const Q = process.argv[2] || '';
 const WANT = { gwarden: 'Attack', gchoir: 'Scream', gcrow: 'Call', gwax: 'Fling', gbell: 'Ring', gflag: 'Whip', gbloat: 'Swell', ghang: null, fknight: 'Attack2' };
 (async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq&auto&nosave' + Q, width: 1280, height: 720 }); let bad = 0;
@@ -10,7 +10,7 @@ const WANT = { gwarden: 'Attack', gchoir: 'Scream', gcrow: 'Call', gwax: 'Fling'
     const seen = {}; let block = 0, name = '';
     for (let i = 0; i < 31; i++) { await step(3); const r = await p.evaluate(() => { const D = __dbg, C = D.camera.position, vx = B.pos.x - C.x, vz = B.pos.z - C.z, L = Math.hypot(vx, vz); let n = 0; for (const e of D.enemies) { if (e === B || !e.alive || e.st === 'hang') continue; const rx = e.pos.x - C.x, rz = e.pos.z - C.z, al = (rx * vx + rz * vz) / L; if (al < 0.3 || al > L - 0.3) continue; if (Math.abs(rx * vz - rz * vx) / L < 0.7) n++; } return [B.curName, n]; }); seen[r[0]] = 1; if (i > 22) block += r[1]; }
     const num = await p.evaluate(() => NUM); await step(150);
-    const end = await p.evaluate(() => { const D = __dbg; return { st: B.st, y: +(B.lift.position.y || 0).toFixed(2), ts: B.cur ? B.cur.timeScale : 1, d: +B.pos.distanceTo(D.player.pos).toFixed(1), fin: isFinite(B.pos.x) }; });
-    const w = WANT[id], ok = (!w || seen[w]) && block === 0 && num === 0 && end.st !== 'spawn' && end.fin && (id === 'ghang' || end.y > -0.1); if (!ok) bad++;
+    const end = await p.evaluate(() => { const D = __dbg; return { st: B.st, y: +(B.lift.position.y || 0).toFixed(2), ts: B.cur ? B.cur.timeScale : 1, d: +B.pos.distanceTo(D.player.pos).toFixed(1), stone: D.enemies.filter(e => { if (e === B || !e.alive || e.st === 'hang') return false; const q = e.pos.clone(); D.collide(q, 0.3); return q.distanceTo(e.pos) > 0.12; }).length, fin: isFinite(B.pos.x) }; });
+    const w = WANT[id], ok = (!w || seen[w]) && block === 0 && num === 0 && end.st !== 'spawn' && end.fin && end.stone === 0 && (id === 'ghang' || end.y > -0.1); if (!ok) bad++;
     console.log(ok ? 'OK  ' : 'FAIL', id, 'moves', Object.keys(seen).join('/'), 'in the way', block, 'numbers', num, JSON.stringify(end)); }
   console.log(bad || errs.length ? 'FAIL' : 'PASS', 'errors', errs.length, errs.slice(0, 2)); await b.close(); process.exit(bad || errs.length ? 1 : 0); })().catch(e => { console.log('FAIL', e); process.exit(1); });

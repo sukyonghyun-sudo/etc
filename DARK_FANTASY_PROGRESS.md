@@ -1357,3 +1357,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-27 01:07 새 무기 긴 창(K116)
 - 보고서 61절.
+
+### 12-27 01:45 보스 등장 때 졸개 비켜서기(K117)
+- 60번 중 4번 앞을 가로지르던 것 → 120번 중 0번.
