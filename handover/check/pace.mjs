@@ -1,0 +1,3 @@
+import { start } from './lib.mjs'; const G = await start(800, 450, null, {}), { p } = G;
+const r = await p.evaluate(() => { let s = 7; Math.random = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 1 | 0; return ((s ^ s >>> 13) >>> 0) / 4294967296; }; const g = __hlw.stage.g, b = new Uint8Array(4), L = []; __hlw.gel.v = __hlw.gel.to = 0; for (let i = 0; i < 14; i++) { const t = performance.now(); __hlw.step(1 / 60); g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); L.push(performance.now() - t); } return L.slice(3).sort((a, b) => a - b); });
+console.log(process.env.ROOT ? 'before' : 'after', 'median ms', r[5].toFixed(0), 'min', r[0].toFixed(0), G.errs); setTimeout(() => process.exit(), 1500); await G.close(); process.exit();
