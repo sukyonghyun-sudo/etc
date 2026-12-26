@@ -1,0 +1,14 @@
+// R112 (12-26, K100-K101): the ground must not repeat itself like a chessboard, and mist must not cut what stands in it into steps.
+// node gtile.js [query]   ("&tileold" = the ground as before -> FAIL, "&mistold" = the three sheets of mist -> FAIL)
+const { open } = require('./lib'); const Q = process.argv[2] || '';
+(async () => { const { b, p, errs } = await open({ query: '?fixed&hq&nostart&nosave' + Q, width: 1200, height: 1200 });
+  const r = await p.evaluate(() => { const D = __dbg, T = D.THREE, S = D.scene, r = D.renderer, N = 1200, HF = 24, c = new T.OrthographicCamera(-HF, HF, HF, -HF, 1, 90);
+    D.holdWaves(); for (const e of D.enemies.splice(0)) e.remove(); __step(60, 1 / 60); c.position.set(0, 60, 0.001); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); c.updateMatrixWorld(true);
+    const sheets = S.children.filter(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 90 && o.material.blending === T.AdditiveBlending).length;
+    S.fog.near = 0; S.fog.far = 0; S.add(new T.AmbientLight(0xffffff, 2.2)); S.children.filter(o => o.isHemisphereLight).forEach(a => a.intensity = 7); r.setRenderTarget(null); r.toneMapping = T.ACESFilmicToneMapping; r.setSize(N, N, false); r.render(S, c);
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true });
+    const u = r.domElement.toDataURL(); return new Promise(ok => { const im = new Image(); im.onload = () => { const G = f => { x.filter = f; x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, N, N).data, o = new Float32Array(N * N); for (let i = 0; i < o.length; i++) o[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; return o; }; const a = G('blur(2px)'), l = G('blur(45px)'), w = a.map((v, i) => v - l[i]);
+      const cor = (X0, Y0, X1, Y1, dx, dy) => { let n = 0, su = 0, sv = 0, uu = 0, vv = 0, uv = 0; for (let y = Y0; y < Y1; y++) for (let q = X0; q < X1; q++) { const A = w[y * N + q], B = w[(y + dy) * N + q + dx]; n++; su += A; sv += B; uu += A * A; vv += B * B; uv += A * B; } return (uv - su * sv / n) / Math.sqrt((uu - su * su / n) * (vv - sv * sv / n)); };
+      const P = Math.round(3.2 * N / 48), P2 = Math.round(3.2 / 0.73 * N / 48); ok({ sheets, k: [[700, 200, 890, 700], [760, 520, 1000, 740], [300, 640, 500, 720], [260, 250, 460, 360]].map(R => Math.max(cor(...R, P, 0), cor(...R, 0, P), cor(...R, P2, 0), cor(...R, 0, P2))) }); }; im.src = u; }); });
+  const m = r.k.reduce((a, v) => a + v, 0) / r.k.length; console.log('the ground against itself one tile on:', r.k.map(v => v.toFixed(2)).join(' '), 'mean', m.toFixed(3), '| sheets of mist', r.sheets, '| errors', errs.length, errs[0] || '');
+  console.log(m < 0.2 && !r.sheets && !errs.length ? 'R112 PASS' : 'R112 FAIL'); await b.close(); })().catch(e => { console.log('FAIL', e); process.exit(1); });

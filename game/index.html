@@ -978,6 +978,9 @@ scene.background = FOGC; scene.fog = new THREE.FogExp2(FOGC, 0.034);
 // 12-26 (K88): the moon's shadow map ends 24 m from the hero. The game's own camera never sees that far, but the low one of a boss's entrance does, and all shadows there
 // stopped at one straight line. They thin out over the last three metres now (?shedgeold = the line).
 if (!/[?&]shedgeold/.test(location.search)) { const K = 'shadowmap_pars_fragment', a = THREE.ShaderChunk[K], b = a.replace(/(vogelDiskSample\( 4, 5, phi \)[^;]*?\) \* 0\.2;)/, '$1 vec2 edgeK = abs( shadowCoord.xy * 2.0 - 1.0 ); shadow = mix( shadow, 1.0, smoothstep( 0.86, 0.995, max( edgeK.x, edgeK.y ) ) );'); if (a === b) console.warn('shadow edge: the chunk has changed'); THREE.ShaderChunk[K] = b; }
+// 12-26 (K101): three sheets of mist also hung at 0.25, 0.60 and 0.95 m, and every pillar, plinth and leg that stood in them was cut into hard steps. Their light is in the height term now, a slope
+// instead of three edges, and three screenfuls of blending are saved (?mistold = the sheets).
+const MISTFIX = !/[?&]mistold/.test(location.search);
 // low ground mist: three's fog chunks are extended with a height term (thickest at the ground, gone by ~1.6 m) broken up by drifting value noise.
 // The fog's near/far uniforms carry the clock and the density, because a FogExp2 never sets them (isFog routes the uniform update there).
 Object.assign(scene.fog, { isFog: true, near: 0, far: 0.034 });
@@ -996,7 +999,9 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   vec2 fq = vFogW.xz * 0.11 + vec2(fogNear * 0.045, fogNear * 0.018);
   float fn = fogNoise(fq) * 0.65 + fogNoise(fq * 2.3 + 7.1) * 0.35;
   float mist = (1.0 - smoothstep(0.0, 1.6, vFogW.y)) * smoothstep(0.25, 0.75, fn) * 0.34;
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * 1.55, mist);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * 1.55, mist);${MISTFIX ? `
+  { vec2 mq = vFogW.xz * 0.16 - vec2(fogNear * 0.06, fogNear * -0.03); float mn = fogNoise(mq) * 0.6 + fogNoise(mq * 2.1 + 3.7) * 0.4;
+    gl_FragColor.rgb += vec3(0.28, 0.37, 0.54) * 0.085 * 1.8 * (0.35 + 0.9 * mn) * (1.0 - smoothstep(-0.1, 1.25, vFogW.y)); }` : ''}
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;
 const camera = new THREE.PerspectiveCamera(36, VW / VH, 0.3, 140);
@@ -1033,7 +1038,8 @@ const loadT = async (f, srgb) => { const t = await texLoad(f); t.wrapS = t.wrapT
 const GM = MOB ? (KTX ? 'k/' : 'm/') : '';
 const CHR = ['warrior', 'templar', 'ghoul', 'apostate', 'knight', 'boss', 'stelae', 'king', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged', 'waxsaint', 'crowwidow'];
 const CHRDIR = n => (['warrior', 'stelae', 'king'].includes(n) ? 'chr2/' : 'chr3/');
-const PROPS = ['graves', 'headstone', 'columns', 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
+const COLOLD = /[?&](colold|planold)/.test(location.search);   // the four round posts are no longer used (K102)
+const PROPS = ['graves', 'headstone', ...(COLOLD ? ['columns'] : []), 'angels', 'cross', 'arch', 'fence', 'brazier', 'pillar', 'abbey', 'skulls', 'altar',
   'chapel', 'gate', 'gstatue', 'walltorch', 'postbanner', 'chain', 'candles', 'sword', 'coffin', 'shield', 'deadtree', 'roots', 'cliff1', 'cliff2', 'cliff3', 'w_mace', 'w_scythe', 'w_dual', ...(Q.has('tswordold') ? [] : ['w_tsword']), 'h_bascinet', 'h_horned', 'h_crown', 'g_steel', 'b_steel', ...(Q.has('nobone') ? [] : !Q.has('oldbone') ? ['c_boneset', 'g_bone'] : ['c_bone', 'g_bone']), ...(Q.has('nobone') || Q.has('noboneback') || !Q.has('oldbone') ? [] : ['c_boneb']), ...(!Q.has('notempl') ? ['c_templset'] : []), ...(!Q.has('nomail') ? ['c_mailset'] : []), ...(!Q.has('nosets') ? ['c_setA', 'h_setA', 'g_setA', 'b_setA', 'c_setB', 'h_setB', 'g_setB', 'b_setB'] : [])];   // 12-13: the bone mantle and bone fists worn again, refitted (?nobone: the knight's own pieces, as on 12-12)
 const ENV = ['pine_r0.35', 'pine_r0.1', 'rock_moss_set_01', 'rock_moss_set_02', 'boulder_01', 'shrub_02', 'tree_stump_01', 'dead_tree_trunk'];
 const all = await Promise.all([
@@ -1075,17 +1081,35 @@ const maskImg = new ImageData(MASK_N, MASK_N);
 for (let i = 0; i < MASK_N * MASK_N; i++) { const mw = PLAN && wayTex[i] > 0 ? wayTex[i] : mud[i]; maskImg.data[i * 4] = mw * 255; maskImg.data[i * 4 + 1] = grs[i] * (1 - mw) * 255; maskImg.data[i * 4 + 2] = nse[i] * 255; maskImg.data[i * 4 + 3] = 255; }
 maskCanvas.getContext('2d').putImageData(maskImg, 0, 0);
 const maskAt = (x, z) => { const u = clamp(Math.floor((x / WORLD + 0.5) * MASK_N), 0, MASK_N - 1), v = clamp(Math.floor((z / WORLD + 0.5) * MASK_N), 0, MASK_N - 1); return mud[v * MASK_N + u]; };
-const maskTex = new THREE.CanvasTexture(maskCanvas); maskTex.flipY = false; maskTex.minFilter = THREE.LinearFilter;
+const TILEFIX = !Q.has('tileold');
+const maskTex = new THREE.CanvasTexture(maskCanvas); maskTex.flipY = false; maskTex.minFilter = THREE.LinearFilter; if (TILEFIX) maskTex.wrapS = maskTex.wrapT = THREE.RepeatWrapping;   // it was clamped: every finer reading of the noise (x7, x5.3) gave one and the same value all over the field
 const bloodMask = (() => { const d = new Uint8Array(MASK_N * MASK_N); for (let i = 0; i < d.length; i++) d[i] = Math.min(255, gBlood[i] * 255); const t = new THREE.DataTexture(d, MASK_N, MASK_N, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const groundMat = new THREE.MeshStandardMaterial({ map: L0c, normalMap: L0n, roughness: 1, envMapIntensity: 0.6 });
+// 12-26 (K100): from the game's camera the ground was a chessboard. Both samples lay on the same axes, and each picture has light and dark sides of its own that came back every 3.2 m.
+// Now a slow noise cuts the field into patches some 2 m across, each patch reads the picture turned and shifted its own way, and two neighbours run into one another where the higher grain wins (?tileold = before).
 groundMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, { L0c: { value: L0c }, L0n: { value: L0n }, L1c: { value: L1c }, L1n: { value: L1n }, L2c: { value: L2c }, L2n: { value: L2n }, maskMap: { value: maskTex }, bloodMap: { value: bloodMask } });
   sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', `
     ${HQ ? '#define GHQ' : ''}
+    ${TILEFIX ? '#define TFIX' : ''}
     varying vec3 vW; uniform sampler2D L0c, L0n, L1c, L1n, L2c, L2n, maskMap, bloodMap;
     vec3 gN; float gRough, gAO;
     const float TILE = 3.2;
+    #ifdef TFIX
+    mat2 RA, RB; vec2 OA, OB;
+    void turn(float i, out mat2 R, out vec2 o) { vec3 h = fract(sin(vec3(i * 12.9898 + 4.1, i * 78.233 + 1.7, i * 37.719 + 9.2)) * 43758.5453); float a = h.x * 6.2832, c = cos(a), s = sin(a); R = mat2(c, s, -s, c); o = h.yz; }
+    vec4 nturn(vec4 n, mat2 R) { n.xy = ((n.xy * 2.0 - 1.0) * R) * 0.5 + 0.5; return n; }   // v * R = transpose(R) * v: the bump is turned back into the ground's own frame
+    void layerT(sampler2D C, sampler2D N, vec2 t, vec2 gx, vec2 gy, float k, out vec4 c, out vec4 n) {
+      vec4 ca = textureGrad(C, RA * t + OA, RA * gx, RA * gy);
+      #ifdef GHQ
+      vec4 cb = textureGrad(C, RB * t + OB, RB * gx, RB * gy); float w = smoothstep(0.3, 0.7, k + (cb.a - ca.a) * 0.5 * (1.0 - abs(k * 2.0 - 1.0)));
+      c = mix(ca, cb, w); n = mix(nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA), nturn(textureGrad(N, RB * t + OB, RB * gx, RB * gy), RB), w);
+      #else
+      c = ca; n = nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA);
+      #endif
+      c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
+    #endif
     // sample one layer twice (offset + rescaled) and blend by noise -> kills visible tiling
     void layer(sampler2D C, sampler2D N, vec2 t, vec2 t2, float k, out vec4 c, out vec4 n) {
       #ifdef GHQ
@@ -1102,12 +1126,22 @@ groundMat.onBeforeCompile = sh => {
     vec2 t = vec2(vW.x, -vW.z) / TILE;
     vec2 pv = vec2(V.x, -V.z) / max(V.y, 0.25);
     float k = smoothstep(0.35, 0.65, M.b + (texture2D(maskMap, muv * 7.0).b - 0.5) * 0.6);
+    vec4 c0, n0, c1, n1, c2, n2;
+    #ifdef TFIX
+    { float pn = (texture2D(maskMap, muv * 3.0).b + texture2D(maskMap, muv.yx * 3.0 * 1.7 + 0.37).b * 0.5) * 9.0, pi = floor(pn), pf = pn - pi;
+      #ifndef GHQ
+      pi = floor(pn + 0.5 + (texture2D(maskMap, muv * 23.0).b - 0.5) * 0.5); pf = 0.0;   // one sample only: the seam is frayed instead of blended
+      #endif
+      turn(pi, RA, OA); turn(pi + 1.0, RB, OB); vec2 gx = dFdx(t), gy = dFdy(t), tt = t;
+      for (int i = 0; i < ${HQ ? 2 : 1}; i++) { float h = pf < 0.5 ? textureGrad(L0c, RA * tt + OA, RA * gx, RA * gy).a : textureGrad(L0c, RB * tt + OB, RB * gx, RB * gy).a; h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
+      t = tt; layerT(L0c, L0n, t, gx, gy, pf, c0, n0); layerT(L1c, L1n, t * 1.15, gx * 1.15, gy * 1.15, pf, c1, n1); layerT(L2c, L2n, t * 1.45, gx * 1.45, gy * 1.45, pf, c2, n2); }
+    #else
     // parallax: two refinement steps against the base layer height
     vec2 tt = t; vec2 t2 = t * 0.73 + vec2(0.37, 0.71);
     for (int i = 0; i < ${HQ ? 2 : 1}; i++) { float h = mix(texture2D(L0c, tt).a, texture2D(L0c, tt * 0.73 + vec2(0.37, 0.71)).a, k); h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
     vec2 dp = tt - t; t = tt; t2 += dp * 0.73;
-    vec4 c0, n0, c1, n1, c2, n2;
     layer(L0c, L0n, t, t2, k, c0, n0); layer(L1c, L1n, t * 1.15, t2 * 1.15, k, c1, n1); layer(L2c, L2n, t * 1.45, t2 * 1.45, k, c2, n2);
+    #endif
     // height-based blending
     // broken floor: mid-scale noise eats patches out of the flagstones and lets mud creep in where they are missing
     float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b;
@@ -1203,7 +1237,7 @@ let DRY = false;   // the old layout only draws its random numbers (everything a
 function place(g, h, x, z, ry = R() * 6.28, col = 0, sink = 0) { if (DRY) return new THREE.Group(); const o = fitProp(g, h); o.position.set(x, -sink, z); o.rotation.y = ry; scene.add(o); STATICS.push(o); if (col) solids.push({ x, z, r: col }); return o; }
 // pieces inside multi-object props (graves set: tomb + cross + 2 stones)
 function pieces(g) { return g.scene.children.length > 1 ? g.scene.children.map(c => ({ scene: c })) : (g.scene.children[0]?.children.length > 1 ? g.scene.children[0].children.map(c => ({ scene: c })) : [g]); }
-const graveParts = pieces(P.graves), colParts = pieces(P.columns), angelParts = pieces(P.angels);
+const graveParts = pieces(P.graves), colParts = COLOLD ? pieces(P.columns) : [0, 1, 2, 3], angelParts = pieces(P.angels);
 // monument (north): altar + statue of the Stelae knight, flanked by braziers
 const MON = V3(0, 0, -8.5);
 place(P.altar, 0.9, MON.x, MON.z, 0, 1.8);
@@ -1222,7 +1256,8 @@ graveSpots.forEach(([x, z], i) => { const r = R(); const tilt = (R() - .5) * 0.2
   o.rotation.z = tilt * 0.4; });
 place(angelParts[0], 2.3, 7.5, -6, -0.6, 0.7); place(angelParts[Math.min(1, angelParts.length - 1)], 2.1, -7.5, -6.5, 0.6, 0.7);
 DRY = false; const ARCHZ = PLAN ? 20.4 : 17.5; place(P.arch, 4.2, 0, ARCHZ, 0).traverse(o => { o.userData.seeAt = [0, ARCHZ]; }); solids.push({ x: -1.9, z: ARCHZ, r: 0.8 }, { x: 1.9, z: ARCHZ, r: 0.8 });
-gradeProp(place(P.abbey, 5.5, 15, -10, -0.9, 2.2), 0.25, 0.62, 0, 1).traverse(m => { if (m.isMesh) for (const q of [m.material].flat()) { if ('specularIntensity' in q) { q.specularIntensity = 0.15; q.specularColorMap = null; q.specularIntensityMap = null; } q.roughness = Math.max(q.roughness, 0.85); } }); DRY = PLAN; place(P.pillar, 3.6, -15.5, -11, 0.3, 1.0); place(P.pillar, 2.6, 17.5, 5, 1.2, 1.0);
+const abbeyAt = (h, x, z, ry, col, sink = 0) => gradeProp(place(P.abbey, h, x, z, ry, col, sink), 0.25, 0.62, 0, 1).traverse(m => { if (m.isMesh) for (const q of [m.material].flat()) { if ('specularIntensity' in q) { q.specularIntensity = 0.15; q.specularColorMap = null; q.specularIntensityMap = null; } q.roughness = Math.max(q.roughness, 0.85); } });
+abbeyAt(5.5, 15, -10, -0.9, 2.2); DRY = PLAN; place(P.pillar, 3.6, -15.5, -11, 0.3, 1.0); place(P.pillar, 2.6, 17.5, 5, 1.2, 1.0);
 colParts.forEach((c, i) => gradeProp(place(c, 2.2 + R() * 1.6, -17 + i * 1.8, 12 + R() * 2, R() * 6, 0.5), 0.4, 0.78));
 DRY = false; place(P.skulls, 0.7, MON.x + 2.6, MON.z + 0.6, 0.4, 0.7); place(P.skulls, 0.6, MON.x - 2.8, MON.z + 0.4, 2.1, 0.7); DRY = PLAN; place(P.skulls, 0.5, -12, 2, 1, 0.5);
 for (let i = 0; i < 7; i++) place(P.fence, 1.6, -6 + i * 1.9, 21, 0, 0); DRY = false;
@@ -1258,6 +1293,8 @@ deco(P.gstatue, 2.7, CHAPEL.x - 5.3, CHAPEL.z + 4.4, 0.15, { sat: 0.4, mul: 0.7 
 // south-west: the broken gate the crusade marched through
 deco(P.gate, 5.6, GATE.x, GATE.z, Math.atan2(-GATE.x, -GATE.z), { sat: 0.35, mul: 0.6 });
 // cliffs and dead wood close the world off
+// 12-26 (K103): the cliffs are shells with one face; turned at random, some showed their black, straight-cut backs. The lens always looks from the south: each turns its face there, and a little to the field (?cliffold = before)
+if (!Q.has('cliffold')) CLIFFS.forEach(c => { c.ry = Math.atan2(-c.x / Math.hypot(c.x, c.z), 1) + (c.ry - 3.14) * 0.08; });
 const cliffG = [P.cliff1, P.cliff2, P.cliff3]; CLIFFS.forEach(c => deco(cliffG[c.k], c.h, c.x, c.z, c.ry, { sat: 0.35, mul: 0.72, sink: 0.4 }));
 for (let i = 0; i < 9; i++) { const a = R2() * 6.283, d = 21.8 + R2() * 4; const x = Math.cos(a) * d, z = Math.sin(a) * d; if (keepOut.some(([c, r]) => Math.hypot(x - c.x, z - c.z) < r * 0.8)) continue;
   i % 3 ? deco(P.deadtree, 1.0 + R2() * 0.4, x, z, R2() * 6.28, { sat: 0.4, mul: 0.55, sink: 0.1 }) : deco(P.roots, 1.5 + R2() * 0.6, x, z, R2() * 6.28, { sat: 0.4, mul: 0.55, sink: 0.15 }); }
@@ -1304,13 +1341,13 @@ const PLAN_GRAVES = [], PLAN_CANDLES = [];
 if (PLAN) { const rp = rng(8181), j = k => (rp() - 0.5) * k;
   // the sets came as shop-window rows (a tomb, two stones and a cross side by side; four angels; four columns) and were set down whole: here they are taken apart
   const split = g => { g.scene.updateMatrixWorld(true); const out = []; g.scene.traverse(m => { if (!m.isMesh) return; const c = new THREE.Mesh(m.geometry, m.material), w = new THREE.Group(); c.name = m.name; m.matrixWorld.decompose(c.position, c.quaternion, c.scale); w.add(c); out.push({ scene: w }); }); return out; };
-  const [TOMB, STONE, CROSS, FOOT] = split(P.graves), ANG = split(P.angels), COL = split(P.columns);
+  const [TOMB, STONE, CROSS, FOOT] = split(P.graves), ANG = split(P.angels), COL = COLOLD ? split(P.columns) : null;
   const stoneG = { sat: 0.5, mul: 0.78 }, HALF = Math.PI / 2;
   const inst = (g, h, list, mat) => { const v = variants(g)[0], k = h / v.size.y, q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(); for (const pt of v.parts) { const im = new THREE.InstancedMesh(pt.geo, mat || pt.mat, list.length); im.castShadow = im.receiveShadow = true;
     list.forEach((o, i) => { e.set(o.tx || 0, o.ry || 0, o.tz || 0, 'YXZ'); m4.compose(V3(o.x, -(o.sink || 0), o.z), q.setFromEuler(e), V3(k, k, k)); im.setMatrixAt(i, m4.multiply(pt.local)); }); im.computeBoundingSphere(); scene.add(im); } };
   // graves: the head to the north, the stone at the head, its face to whoever comes up the way
   const mounds = [], block = (x, z, r) => solids.push({ x, z, r });
-  const head = (kind, x, z) => kind === 'cross' ? deco(CROSS, 1.5, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.06) }) : kind === 'stone' ? deco(STONE, 1.25, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.08) }) : kind === 'high' ? deco(P.cross, 2.3, x, z, Math.PI + j(0.1), stoneG) : deco(P.headstone, 1.25, x, z, Math.PI + j(0.14), { sat: 0.5, mul: 0.5, sink: 0.05, tiltX: j(0.1) });
+  const head = (kind, x, z) => kind === 'cross' ? deco(CROSS, 1.5, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.06) }) : kind === 'stone' ? deco(STONE, 1.25, x, z, HALF + j(0.12), { ...stoneG, tiltX: j(0.08) }) : kind === 'high' ? deco(P.cross, 2.3, x, z, Math.PI + j(0.1), stoneG) : deco(P.headstone, 1.25, x, z, Math.PI + j(0.14), { sat: 0.5, mul: COLOLD ? 0.5 : 0.27, sink: 0.05, tiltX: j(0.1) });
   const tomb = (x, z, kind, k = 1) => { x += j(0.16); z += j(0.16); deco(TOMB, 0.66 * k, x, z, j(0.05), stoneG); head(kind, x, z - 1.62 * k); block(x, z - 0.66, 0.82); block(x, z + 0.62, 0.82); block(x, z - 1.62 * k, 0.4); PLAN_GRAVES.push([x, z]); };
   const mound = (x, z, kind) => { x += j(0.3); z += j(0.3); const ry = j(0.12); mounds.push([x, z, ry]); if (kind) { head(kind, x, z - 1.3); block(x, z - 1.3, 0.42); } PLAN_GRAVES.push([x, z]); return [x, z, ry]; };
   const blade = (x, z, tx = 0, tz = 0, ry = 0) => deco(P.sword, 1.35, x, z, ry, { sat: 0.5, mul: 0.7, sink: 0.3, tiltX: tx, tiltZ: tz });
@@ -1326,10 +1363,14 @@ if (PLAN) { const rp = rng(8181), j = k => (rp() - 0.5) * k;
   // north-west: the oldest graves, sunk and leaning, nobody comes here any more
   [[-10.2, -10.4, 'stone'], [-13, -10, 'head'], [-10.6, -14, 'cross'], [-13.4, -13.4, 'stone'], [-8.3, -17, 'head'], [-15.8, -9.4, 'cross']].forEach(([x, z, kind]) => { const o = head(kind, x + j(0.5), z + j(0.5)); o.position.y = -0.18 - rp() * 0.12; o.rotation.x = j(0.3); o.rotation.z = j(0.34); block(o.position.x, o.position.z, 0.4); PLAN_GRAVES.push([o.position.x, o.position.z + 1.1]); });
   // west: the stone king between two pillars, offerings of skulls at his feet
-  for (const sd of [-1, 1]) { deco(P.pillar, sd < 0 ? 3.7 : 2.7, -15.6, -3 + sd * 3.6, sd * 0.2, { sat: 1, mul: 1 }); block(-15.6, -3 + sd * 3.6, 0.95); }
+  for (const sd of [-1, 1]) { deco(P.pillar, sd < 0 ? 3.7 : 2.7, -15.6, -3 + sd * 3.6, sd * 0.2, COLOLD ? { sat: 1, mul: 1 } : { sat: 0.5, mul: 0.62 }); block(-15.6, -3 + sd * 3.6, 0.95); }
   deco(P.skulls, 0.42, -12.9, -0.9, 1, { sat: 1, mul: 1 }); block(-12.9, -0.9, 0.5);
   // east: the abbey's row of columns goes on from its broken wall, lower and lower
-  [[1, 3.6], [0, 3.1], [3, 2.5], [2, 1.5]].forEach(([i, h], k) => { const x = 13.6 + k * 1.05, z = -4.6 + k * 2.35; deco(COL[i], h, x, z, rp() * 6.28, { sat: 0.4, mul: 0.78, tiltZ: k === 3 ? 0.12 : 0 }); block(x, z, 0.45); });
+  // 12-26 (K102): they were four round posts with swollen heads, like stakes. The abbey's own piers stand there now, each broken lower than the one before, with their stones at their feet (?colold = the posts)
+  if (!COLOLD) { const r2 = rng(5150); for (let i = 0; i < 4; i++) rp();
+    for (const [x, z, h, sink, ry, b] of [[15.7, -3.7, 3.3, 0.3, -0.78, 1.25], [16.8, -0.2, 3.3, 1.35, -1.0, 1.2], [17.6, 3.2, 3.4, 2.05, -0.86, 1.2]]) { abbeyAt(h, x, z, ry, 0, sink); block(x, z, b); }
+    scatter(V.rk, [[14.5, -2.0, 0.42], [15.3, -1.7, 0.3], [17.9, -2.0, 0.5], [15.3, 1.3, 0.45], [16.1, 1.7, 0.26], [18.7, 1.3, 0.5], [16.1, 4.7, 0.34], [17.0, 5.2, 0.5], [18.9, 4.9, 0.3]].map(([x, z, k]) => ({ x, z, s: k, ry: r2() * 6.28, v: r2() * V.rk.length | 0, sink: 0.08 })), { tint: new THREE.Color(0.5, 0.5, 0.5) }); }
+  else [[1, 3.6], [0, 3.1], [3, 2.5], [2, 1.5]].forEach(([i, h], k) => { const x = 13.6 + k * 1.05, z = -4.6 + k * 2.35; deco(COL[i], h, x, z, rp() * 6.28, { sat: 0.4, mul: 0.78, tiltZ: k === 3 ? 0.12 : 0 }); block(x, z, 0.45); });
   // coffins: one lifted out beside its grave, two set down side by side before the chapel
   for (const [x, z, ry] of [[10.55, 12.7, 0.1], [-7.5, -18.6, 0.08], [-9.2, -18.4, 0.16]]) { deco(P.coffin, 0.5, x, z, ry, { sat: 0.45, mul: 0.55 }); if (x > 0) { block(x + 0.06, z + 0.6, 0.58); block(x - 0.06, z - 0.6, 0.58); } } block(-8.35, -18.5, 1.5);
   // the way of the assault: from the ruined gate in, thinning out towards the square: standards, blades where men fell, dropped shields
@@ -1397,7 +1438,7 @@ const mistTex = (() => { const c = document.createElement('canvas'); c.width = c
   for (let i = 0; i < 60; i++) { const px = r() * 256, py = r() * 256, rad = 30 + r() * 60; for (let ox = -256; ox <= 256; ox += 256) for (let oy = -256; oy <= 256; oy += 256) { if (px + ox + rad < 0 || px + ox - rad > 256 || py + oy + rad < 0 || py + oy - rad > 256) continue;   // drawn again across each edge it crosses, so the texture tiles without a seam
       const g = x.createRadialGradient(px + ox, py + oy, 0, px + ox, py + oy, rad); g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); } }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-const mists = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mistTex, color: new THREE.Color(0.28, 0.37, 0.54), transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending }));
+const mists = []; for (let i = 0; i < (MISTFIX ? 0 : 3); i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mistTex, color: new THREE.Color(0.28, 0.37, 0.54), transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending }));
   m.position.y = 0.25 + i * 0.35; m.material.map = mistTex.clone(); m.material.map.repeat.set(2 + i, 2 + i); scene.add(m); mists.push(m); }
 
 // ---------------------------------------------------------------- FX

@@ -1327,3 +1327,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 09:55 싸움 중 글자 겹침(K97~K99)
 - 보고서 51절.
+
+### 12-26 11:14 바닥과 동쪽 빈터(K100~K103)
+- 보고서 52절.

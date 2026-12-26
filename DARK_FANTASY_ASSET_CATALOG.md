@@ -253,3 +253,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-25 11:33 `assets/chr3/crowwidow.glb`(+ `m/`, `k/` KTX2): 보스 "새장의 과부". 출처: Magnific 이미지 1장(135 크레딧, 우리 프롬프트만) → 이미지→3D(1,160) → 뼈대(120) → 동작 글→동작 생성 7개(7×420) + 입히기(7×120). 합계 5,195 크레딧. `assets/sfx/caw_0~1.mp3`, `flock_0~1.mp3`: Magnific 소리 생성(40 크레딧, 우리 프롬프트). 걷기는 우리가 계산해 구운 것, 새장·까마귀·깃털은 코드로 만듦. 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
 
 - (12-26 05:38) 새로 받은 에셋 없음. 이미 쓰던 무덤·천사·기둥 묶음을 낱개로 나눠 놓음(K84).
+
+- (12-26 11:14) `columns.glb`는 이제 쓰지 않음(`?colold`로만 불러옴). 동쪽 회랑은 이미 기록된 `abbey.glb`와 `rock_moss_set`을 다시 씀. 새 에셋 없음.
