@@ -720,5 +720,20 @@
 <figure><img src="img/num_over_fire.jpg" style="max-width:100%" alt=""><figcaption>그림 110. 스킬의 불기둥 위에 뜬 피해 숫자. 왼쪽이 전, 오른쪽이 지금. 피해량은 매번 달라 숫자가 서로 다릅니다.</figcaption></figure>
 <figure><img src="img/blood_drops.jpg" style="max-width:100%" alt=""><figcaption>그림 111. 벤 직후에 튀는 피. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
 <p>검사: 새 R115 PASS(&numunder, &bloodold는 각각 FAIL), 회귀 묶음(R73 폰·PC 포함), R111, R114 PASS, 오류 0. 숫자 겹침 검사 세 개는 숫자가 그려지는 자리가 바뀌어 처음에 FAIL이 나서, 새 자리도 찾도록 검사를 고친 뒤 PASS. 회귀 묶음은 핏자국이 없을 때 그리기를 건너뛰는 마지막 손질 전 빌드에서 돌렸고, 그 뒤에는 R115와 그리기 시간만 다시 쟀음. 실제 폰에서의 모습은 미검증입니다. 크레딧 0.</p>
+<h2>56. 스킬과 바닥 타격이 묵직하게 (12-26 17:02)</h2>
+<p>"스킬 쓸때 강력한 묵직함이 부족", "바닥을 찍을때 타격감도 부족", "대검 3타에서도 바닥을 찍는 둔탁함과 육중함이 부족"에 대한 작업입니다.</p>
+<ul><li><b>소리</b>: 스킬의 바닥 소리가 폰이나 노트북 스피커로는 거의 나지 않는 아주 낮은 음뿐이었습니다. 그런 스피커가 내는 소리만 재면 스킬이 대검 3타보다 오히려 작았습니다. 돌이 깨지는 소리를 새로 넣어, 이제 스킬이 3타보다 큽니다.</li>
+<li><b>대검 3타</b>: 적이 앞에 있으면 칼이 몸에서 멈추고 바닥은 0.18초 뒤에 깨졌습니다. 이제 적과 바닥이 같은 순간에 맞습니다. 철퇴도 같습니다.</li>
+<li><b>심판</b>: 멈춤이 먼저 오고 불기둥이 나중에 나와 힘이 흩어졌습니다. 이제 한순간에 터집니다.</li>
+<li><b>화면</b>: 치는 순간 멈췄다가 서서히 풀리고, 화면이 더 깊이 당겨지며 눌립니다. 스킬을 준비하는 동안은 살짝 어두워집니다.</li>
+<li><b>바닥 균열</b>: 같은 그림을 찍던 것을 균열마다 다른 모양으로 바꿨고, 20초 남던 검은 자국은 가는 금부터 메워져 9초 안에 사라집니다.</li>
+<li><b>그 밖에</b>: 돌의 왕에 돌결과 이끼를 입히고, 가방 초상 뒤로 석물이 비치던 것과 촛불이 주황 공처럼 보이던 것을 고쳤습니다.</li>
+<li>피해량과 범위는 그대로입니다. 걸리는 시간은 3타가 0.02초, 심판 0.03초, 도약 0.09초, 휩쓸기 0.2초 늘었습니다. 치는 순간의 멈춤 때문입니다.</li></ul>
+<figure><img src="img/heavy_strike.jpg" style="max-width:100%" alt=""><figcaption>그림 112. 대검 3타. 위가 전, 아래가 지금. 같은 시점의 장면입니다.</figcaption></figure>
+<figure><img src="img/heavy_judge.jpg" style="max-width:100%" alt=""><figcaption>그림 113. 심판. 위가 전, 아래가 지금.</figcaption></figure>
+<figure><img src="img/heavy_leap.jpg" style="max-width:100%" alt=""><figcaption>그림 114. 도약. 위가 전, 아래가 지금.</figcaption></figure>
+<figure><img src="img/cracks_cmp.jpg" style="max-width:100%" alt=""><figcaption>그림 115. 바닥 균열. 왼쪽부터 0.1초, 2초, 5초, 7.5초 뒤.</figcaption></figure>
+<figure><img src="img/bag_portrait.jpg" style="max-width:100%" alt=""><figcaption>그림 116. 가방의 초상. 왼쪽이 전, 오른쪽이 지금.</figcaption></figure>
+<p>검사: 새 R116, R117 PASS(대검·철퇴·낫·쌍검. &crackold, &wtold는 각각 FAIL), 회귀 묶음(R73 폰·PC 포함), R107, R111~R115 PASS, 오류 0. 숫자 겹침 검사(R109)는 처음에 FAIL: 싸움 한 판만 재서 판마다 0.4~2.3 %로 흔들리는 검사였음. 네 판 평균으로 바꿔 지금 1.2 %, 묵직함을 끄면 1.15 %, 겹침을 고치기 전 방식은 2.3 %, 기준 1.7 %로 PASS. 폰 크기 그리기 시간 10.9 ms, 끄면 10.3~11.0 ms(헤드리스). 소리는 값으로만 쟀고 귀로 듣지 못했습니다. 실제 폰에서의 모습과 소리는 미검증입니다. 크레딧 30.</p>
 </main>
 </body></html>

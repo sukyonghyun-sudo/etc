@@ -55,7 +55,7 @@ function pillarHit(p, i, w) { const c = V3(p.x, 0, p.z); cracks(c, 2.9 * w, new 
 // the sword of Judgement in the stones, before the fire comes
 function judgeGround(p0, f) { const th = Math.atan2(f.x, f.z); for (let k = 0; k < 9; k++) { const s = (k - 4) / 4, a = th + s * 1.35, r = 0.35 + Math.random() * 0.75 * (1 - Math.abs(s) * 0.3); slab(p0.x + Math.sin(a) * r, p0.z + Math.cos(a) * r, a, 0.6 + 0.3 * (1 - Math.abs(s)), 0.85, 0, 0.7); }
   dustBlast(p0, 6.2, HQ ? 24 : 12, 0.26, 0.48, th, 3.4); rubble(p0, HQ ? 12 : 7, 1.1); shards(p0.clone().setY(0.2), f, HQ ? 12 : 7, 1.3); flash(p0.clone().setY(0.7), 0xff8a40, 16, 0.22); camVel.y -= 3.4 * SETTINGS.shake; camVel.addScaledVector(f, 2.2 * SETTINGS.shake); shake = Math.max(shake, 0.85 * SETTINGS.shake); zoomKick = 1; chroma = Math.max(chroma, 0.45);
-  slamStop(0.075); sfx.boom(); sfx.crack(); thump(0.85, 88, 0.3); }
+  if (WT) { weighSnd(1); snd('boom', 0.3, 1.1, 0.3); snd('crack', 0.4, 1.1, 0.3); } else { slamStop(0.075); sfx.boom(); sfx.crack(); thump(0.85, 88, 0.3); } }
 // the Leap's landing
 function leapGround(p, f, R) { const th = Math.atan2(f.x, f.z);
   for (let k = 0; k < 19; k++) { const a = th + (k / 19 - 0.5) * 6.283 + (Math.random() - 0.5) * 0.5, fw = Math.cos(a - th), r = (0.6 + Math.random() * 1.15) * (1 + 0.35 * fw); if (fw < -0.45 && Math.random() < 0.7) continue; slab(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a, 0.72 + 0.34 * Math.max(0, fw) + Math.random() * 0.25, 0.8, r * 0.008, 0.95); }   // (the side he stands on stays open)
@@ -63,6 +63,6 @@ function leapGround(p, f, R) { const th = Math.atan2(f.x, f.z);
   for (const s of [-0.75, 0.05, 0.8]) { const a = th + s + (Math.random() - 0.5) * 0.3, L = R * (0.7 + Math.random() * 0.2); fissure(V3(p.x + Math.sin(a) * 1.4, 0, p.z + Math.cos(a) * 1.4), V3(p.x + Math.sin(a) * L, 0, p.z + Math.cos(a) * L), 0.12, 0.5); }
   dustBlast(p, 9 * R / 5.5, HQ ? 46 : 22, 0.27, 0.5); dustBlast(p, 3.2, HQ ? 12 : 7, 0.2, 0.5); rubble(p, HQ ? 26 : 14, 1.25); debris(p, 20, 1.6); flash(p.clone().setY(0.9), 0xff8a40, 26, 0.26);
   for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, sp = 7 + Math.random() * 10; streak(p.x + Math.cos(a) * 0.5, 0.25, p.z + Math.sin(a) * 0.5, Math.cos(a) * sp, 5 + Math.random() * 8, Math.sin(a) * sp, 0.2 + Math.random() * 0.3, 2.8, 1.1, 0.32); }
-  camVel.y -= 5.2 * SETTINGS.shake; shake = Math.max(shake, 1.15 * SETTINGS.shake); zoomKick = 1.7; punch = Math.max(punch, 1.25); slamStop(0.13); sfx.stomp(); thump(1.0, 74, 0.42); }
+  camVel.y -= 5.2 * SETTINGS.shake; shake = Math.max(shake, 1.15 * SETTINGS.shake); zoomKick = 1.7; punch = Math.max(punch, 1.25); if (WT) { weigh(p, 1.25, 0.17, 0.07); weighSnd(1.2);  } else { slamStop(0.13); sfx.stomp(); thump(1.0, 74, 0.42); } }
 function slamWarm() { if (!SLAM) return; slab(0, 0, 0, 0.3, 0.5); slab(1, 0, 0, 0.3, 0.5); boltFX(V3(0, 0, 0), 1, -0.1); slbMesh.count = 2; slbMesh.setMatrixAt(0, _sM.identity()); slbMesh.setMatrixAt(1, _sM); }
 function slamClear() { if (!slbMesh) return; for (const s of SLB) s.t0 = -99; slbMesh.count = 0; slbOn = false; }

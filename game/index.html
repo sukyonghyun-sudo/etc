@@ -995,7 +995,7 @@ THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
     return mix(mix(fogHash(i), fogHash(i + vec2(1, 0)), f.x), mix(fogHash(i + vec2(0, 1)), fogHash(i + vec2(1, 1)), f.x), f.y); }
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-  float fogFactor = 1.0 - exp(- fogFar * fogFar * vFogDepth * vFogDepth);
+  float fogFactor = fogFar > 1.0 ? smoothstep(fogFar, fogFar + 1.7, vFogDepth) : 1.0 - exp(- fogFar * fogFar * vFogDepth * vFogDepth);   // above 1 it is a distance: a portrait lets everything behind its sitter sink into the dark (K110)
   vec2 fq = vFogW.xz * 0.11 + vec2(fogNear * 0.045, fogNear * 0.018);
   float fn = fogNoise(fq) * 0.65 + fogNoise(fq * 2.3 + 7.1) * 0.35;
   float mist = (1.0 - smoothstep(0.0, 1.6, vFogW.y)) * smoothstep(0.25, 0.75, fn) * 0.34;
@@ -1242,9 +1242,19 @@ const graveParts = pieces(P.graves), colParts = COLOLD ? pieces(P.columns) : [0,
 const MON = V3(0, 0, -8.5);
 place(P.altar, 0.9, MON.x, MON.z, 0, 1.8);
 { const st = fitProp(G.stelae, 3.4); st.position.set(MON.x, 0.85, MON.z - 0.2); scene.add(st); }
+const KINGNEW = !Q.has('kingold');
 // stone king statue (Armored King, re-materialed as weathered stone) on the west
 { const k = fitProp(G.king, 2.4); const stone = new THREE.MeshStandardMaterial({ color: 0x77736c, roughness: 0.92, metalness: 0 });
-  k.traverse(m => { if (m.isMesh) { const n = m.material.normalMap; m.material = stone.clone(); if (n) m.material.normalMap = n; } }); k.position.set(-12.5, 0.55, -3); k.rotation.y = -Math.PI / 2; scene.add(k);
+  // 12-26 (K110): the statue was one flat grey, and up close, in the window where he speaks, it was a pink plastic doll. Weather, grain, pits and rain streaks are worked out from the place on the stone (?kingold).
+  const carve = KINGNEW ? sh => { sh.fragmentShader = sh.fragmentShader.replace('void main() {', `float kH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float kN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(kH(i), kH(i + vec3(1, 0, 0)), f.x), mix(kH(i + vec3(0, 1, 0)), kH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(kH(i + vec3(0, 0, 1)), kH(i + vec3(1, 0, 1)), f.x), mix(kH(i + vec3(0, 1, 1)), kH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    float kHt(vec3 p) { return kN(p * 9.0) * 0.5 + kN(p * 27.0) * 0.32 - 0.4 * smoothstep(0.66, 0.86, kN(p * 41.0 + 5.0)); }
+    void main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+    { float big = kN(vFogW * 2.6), mid = kN(vFogW * 8.0 + 3.0), grain = kN(vFogW * 95.0), run = kN(vec3(vFogW.x * 17.0, vFogW.y * 1.4, vFogW.z * 17.0)), pit = smoothstep(0.66, 0.86, kN(vFogW * 41.0 + 5.0));
+      vec3 c = mix(vec3(0.125, 0.128, 0.132), vec3(0.225, 0.22, 0.205), smoothstep(0.2, 0.8, big * 0.55 + mid * 0.45)); c *= mix(0.62, 1.0, smoothstep(0.25, 0.6, run)); c *= 0.74 + 0.52 * grain; c *= 1.0 - 0.3 * pit;
+      c = mix(c, vec3(0.1, 0.112, 0.075), 0.5 * smoothstep(0.56, 0.78, kN(vFogW * 5.0 + 11.0))); diffuseColor.rgb = c; }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { const float e = 0.006; float h = kHt(vFogW); vec3 g = vec3(kHt(vFogW + vec3(e, 0, 0)), kHt(vFogW + vec3(0, e, 0)), kHt(vFogW + vec3(0, 0, e))) - h; g = mat3(viewMatrix) * g * (0.006 / e); normal = normalize(normal - (g - normal * dot(g, normal))); }`); } : null;
+  k.traverse(m => { if (m.isMesh) { const n = m.material.normalMap; m.material = stone.clone(); if (n) m.material.normalMap = n; if (carve) { m.material.onBeforeCompile = carve; m.material.customProgramCacheKey = () => 'king'; } } }); k.position.set(-12.5, 0.55, -3); k.rotation.y = -Math.PI / 2; scene.add(k);
   place(P.altar, 0.55, -12.5, -3, Math.PI / 2, 1.4); }
 // graves in loose rows
 const graveSpots = [];
@@ -1421,12 +1431,17 @@ const wispPos = new Float32Array(ASH * 3), wispCol = new Float32Array(ASH * 3);
 wispSeed.forEach((q, i) => wispCol.set(i % 9 === 0 ? [1.4, 0.42, 0.12] : [0.5, 0.5, 0.53].map(v => v * (0.55 + (i % 5) * 0.12)), i * 3));
 const wispG = new THREE.BufferGeometry(); wispG.setAttribute('position', new THREE.BufferAttribute(wispPos, 3)); wispG.setAttribute('color', new THREE.BufferAttribute(wispCol, 3));
 { const ashPts = new THREE.Points(wispG, new THREE.PointsMaterial({ size: 0.075, map: glowTex, vertexColors: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); ashPts.frustumCulled = false; scene.add(ashPts); }
+// 12-26 (K110): a candle's flame was the round glow of the big fires drawn so bright that it became an orange ball floating over the wick. A small tongue of flame in a faint light now (?candold)
+const CANDNEW = !Q.has('candold'), candTex = CANDNEW ? (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); let g = x.createRadialGradient(64, 64, 0, 64, 64, 62);
+  g.addColorStop(0, 'rgba(255,190,120,.2)'); g.addColorStop(0.35, 'rgba(255,150,80,.07)'); g.addColorStop(1, 'rgba(255,120,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  for (const [w, top, col] of [[8.5, 34, 'rgba(255,120,40,.5)'], [6.2, 42, 'rgba(255,190,90,.8)'], [3.4, 54, '#fff4d8']]) { x.filter = 'blur(1.6px)'; x.fillStyle = col; x.beginPath(); x.moveTo(64, top); x.bezierCurveTo(64 + w * 0.5, top + 14, 64 + w, 70, 64, 82); x.bezierCurveTo(64 - w, 70, 64 - w * 0.5, top + 14, 64, top); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() : glowTex, CANDC = CANDNEW ? new THREE.Color(1.7, 1.35, 1.0) : new THREE.Color(2.6, 1.2, 0.35);
 // grave candles: tiny emissive flames (no lights: cheap)
 const candles = []; { const cm = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.6 }); const cg = new THREE.CylinderGeometry(0.035, 0.04, 1, 8).translate(0, 0.5, 0);
   graveSpots.forEach(([x, z], i) => { if (i % 3) return; for (let k = 0; k < 1 + (i % 2); k++) { const h = 0.12 + R() * 0.14; const c = new THREE.Mesh(cg, cm); c.scale.y = h; let px = x + (R() - .5) * 0.9, pz = z - 0.7 - R() * 0.3; if (PLAN) { const g = PLAN_CANDLES[(i / 3 | 0) * 2 + k]; if (!g) { R(); continue; } px = g[0]; pz = g[1]; } c.position.set(px, 0, pz); scene.add(c);
-    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.6, 1.2, 0.35), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(px, h + 0.05, pz); f.scale.setScalar(0.22); scene.add(f); candles.push({ f, ph: R() * 9, s: 0.22 }); } }); }
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: candTex, color: CANDC, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(px, h + 0.05, pz); f.scale.setScalar(0.22); scene.add(f); candles.push({ f, ph: R() * 9, s: CANDNEW ? 0.34 : 0.22 }); } }); }
 if (PLAN) graveSpots.splice(0, graveSpots.length, ...PLAN_GRAVES);   // the map panel draws these
-for (const c of extraCandles) { c.f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.6, 1.2, 0.35), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); c.f.position.copy(c.p); c.f.scale.setScalar(c.s); scene.add(c.f); }
+for (const c of extraCandles) { c.f = new THREE.Sprite(new THREE.SpriteMaterial({ map: candTex, color: CANDC, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); c.f.position.copy(c.p); if (CANDNEW) { c.f.position.y -= 0.045; c.s = 0.42; } c.f.scale.setScalar(c.s); scene.add(c.f); }
 // fire: flickering flame sprites + rising embers per brazier
 const flameMat = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(2.4, 0.85, 0.2), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
 fires.forEach(f => { f.fl = []; for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(flameMat.clone()); s.position.set(f.x, f.y ?? 1.45, f.z); scene.add(s); f.fl.push(s); } });
@@ -1661,18 +1676,33 @@ function bloodDecal(p, s, dir = null) { const m = new THREE.Mesh(new THREE.Plane
 const [fxCrackTex, fxRockTex] = await fxTexP; fxRockTex.colorSpace = THREE.SRGBColorSpace; fxCrackTex.anisotropy = 4;
 const crackGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const FXOLD = Q.has('fx24old');   // the floor cracks, scream shells and loot beams as they were before 12-24 (K38)
+// 12-26 (K109): every blow stamped the same flat black spider on the floor and it lay there for twenty seconds. Each one is bent, stretched and mirrored its own way now; the gaps have a wall that
+// catches the moon and one in shadow, the slabs beside them tilt, the soot blows off, the hair cracks close first and the last of it is gone after nine seconds (?crackold).
+const CRKNEW = !Q.has('crackold') && !FXOLD, CRKL = new THREE.Vector2(16.1, -32.8).normalize(), CRKLIFE = CRKNEW ? [6, 3] : [20, 6];
+const CRKF = `uniform sampler2D map; uniform vec3 hot; uniform float t, fade; uniform vec4 sd; uniform vec2 ld; varying vec2 vUv;
+  vec3 at(vec2 q) { q.x *= sd.w; float r = length(q) + 1e-5, a = atan(q.y, q.x); float b = a + 0.2 * sin(2.0 * a + sd.x) + 0.1 * sin(3.0 * a + sd.y);
+    r *= 1.0 + smoothstep(0.03, 0.3, r) * (0.17 * sin(a + sd.z) + 0.1 * sin(3.0 * a + sd.x * 2.0) + 0.06); vec2 w = vec2(cos(b), sin(b)) * r;
+    w += r * 0.09 * vec2(sin(w.y * 21.0 + sd.y), sin(w.x * 19.0 + sd.z)); return length(w) > 0.495 ? vec3(0.0) : texture2D(map, w + 0.5).rgb; }
+  void main() { vec2 q = vUv - 0.5; float r = length(q) * 2.0; vec3 m = at(q), up = at(q + ld * 0.007), dn = at(q - ld * 0.007); float gu = at(q + ld * 0.022).g, gd = at(q - ld * 0.022).g;
+    float open = (1.0 - smoothstep(t * 9.0 - 0.3, t * 9.0, r)) * (1.0 - smoothstep(0.8, 0.98, r)), shut = 0.92 * smoothstep(2.0, 9.5, t), keep = smoothstep(shut * 1.05 - 0.28, shut * 1.05 - 0.02, m.g), soot = exp(-t * 0.8);
+    float heat = exp(-t * 2.2) * (0.78 + 0.22 * sin(t * 29.0 + r * 11.0)), near = 1.0 - 0.75 * smoothstep(0.1, 0.8, r); vec3 glow = hot * (m.b * 2.2 + m.r * 0.5 + m.g * 0.22) * heat * near * open;
+    float wall = m.r * (1.0 - dn.r), lip = (1.0 - m.r) * up.r, tilt = clamp((gu - gd) * 1.5, -1.0, 1.0) * (1.0 - m.r);
+    float a = m.r * (0.93 - 0.42 * wall) + (1.0 - m.r) * (m.g * (0.1 + 0.44 * soot) + 0.34 * max(0.0, -tilt));
+    vec3 c = vec3(0.034, 0.038, 0.046) * (lip * 1.25 + wall * 0.8 + max(0.0, tilt) * 0.45);
+    float k = open * fade * keep; gl_FragColor = vec4(glow * fade + c * k, clamp(a, 0.0, 0.95) * k); }`;
 function cracks(p, s, hot = new THREE.Color(1.0, 0.28, 0.05)) {
   if (!FXOLD) for (const o of decals) if (o.crack && !o.out && Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z) < 0.33 * (s + o.m.scale.x)) o.out = now;   // blows on one spot heaped cracks on cracks into a black scribble: the older ones give way
+  const ry = RS() * 6.28, ld = new THREE.Vector2(CRKL.x * Math.cos(ry) - CRKL.y * Math.sin(ry), -(CRKL.x * Math.sin(ry) + CRKL.y * Math.cos(ry)));   // where the moon stands, in this crack's own picture
   const m = new THREE.Mesh(crackGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { map: { value: fxCrackTex }, hot: { value: hot }, t: { value: 0 }, fade: { value: 1 } },
+    uniforms: { map: { value: fxCrackTex }, hot: { value: hot }, t: { value: 0 }, fade: { value: 1 }, sd: { value: new THREE.Vector4(RS() * 6.28, RS() * 6.28, RS() * 6.28, RS() < 0.5 ? -1 : 1) }, ld: { value: ld } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 hot; uniform float t, fade; varying vec2 vUv;
+    fragmentShader: CRKNEW ? CRKF : `uniform sampler2D map; uniform vec3 hot; uniform float t, fade; varying vec2 vUv;
       void main(){ vec3 m = texture2D(map, vUv).rgb; float r = length(vUv - 0.5) * 2.0, open = (1.0 - smoothstep(t * 9.0 - 0.3, t * 9.0, r)) * (1.0 - smoothstep(0.8, 0.98, r));
         float heat = exp(-t * 2.2) * (0.78 + 0.22 * sin(t * 29.0 + r * 11.0)), near = 1.0 - 0.75 * smoothstep(0.1, 0.8, r);
         vec3 glow = hot * (m.b * 2.2 + m.r * 0.5 + m.g * 0.22) * heat * near * open;
         float a = clamp(m.r * 0.94 + m.g * 0.42, 0.0, 0.96) * open * fade;
         gl_FragColor = vec4(glow * fade, a); }` }));
-  m.position.set(p.x, 0.025, p.z); m.name = 'crack'; m.rotation.y = RS() * 6.28; m.scale.setScalar(s); m.renderOrder = 3; scene.add(m); decals.push({ m, t0: now, crack: true });
+  m.position.set(p.x, 0.025, p.z); m.name = 'crack'; m.rotation.y = ry; m.scale.setScalar(s); m.renderOrder = 3; scene.add(m); decals.push({ m, t0: now, crack: true });
   if (decals.length > 40) { const d = decals.shift(); scene.remove(d.m); if (!d.crack) d.m.geometry.dispose(); } }
 
 // ---------------------------------------------------------------- dark-fantasy combat VFX
@@ -1995,7 +2025,7 @@ function cullActors() { camera.updateMatrixWorld(); _fm.multiplyMatrices(camera.
 // (user, 2026-12-11: no code-made sound, one consistent set). Buses: sfx and ambience -> master limiter; a light stone-hall reverb send per voice. Each effect has 1-4 takes,
 // picked at random and played at a slightly varied rate so repeats never match.
 let AC = null;
-const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, cast: 1, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
+const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, quake: 2, cast: 1, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
   amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_clash: 2, amb_boss: 1, ui_open: 1, ui_close: 1, ui_click: 2, ui_equip: 2, ui_gold: 2, ui_pickup: 1, ui_legend: 1, ui_deny: 1, ui_potion: 1, ui_level: 1, ui_quest: 1, ui_page: 1 };
 const SND = {}; let sndAsked = false;
 const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
@@ -2012,7 +2042,9 @@ function loopBuf(b) { const sr = b.sampleRate, a = Math.floor(sr * 0.06), X = Ma
 const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1 };
 function sndPeak(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; let m = 0; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(a); m = Math.max(m, a); } return E.findIndex(a => a >= 0.49 * m) * 0.01; }   // when a take first reaches 70 % of its loudest 10 ms
 const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
-  AC._sg = AC.createGain(); AC._sg.connect(AC._mg); AC._ag = AC.createGain(); AC._ag.connect(AC._mg); AC._mug = AC.createGain(); AC._mug.connect(AC._mg);
+  AC._sg = AC.createGain(); AC._ag = AC.createGain(); AC._mug = AC.createGain();
+  if (Q.has('wtold')) { AC._sg.connect(AC._mg); AC._ag.connect(AC._mg); AC._mug.connect(AC._mg); }
+  else { const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 34; hp.Q.value = 0.7; AC._sg.connect(hp).connect(AC._mg); AC._dk = AC.createGain(); AC._ag.connect(AC._dk); AC._mug.connect(AC._dk); AC._dk.connect(AC._mg); }   // (K111) what nobody can hear (below 34 Hz: up to half of the big booms) pressed the limiter and with it everything else; the ambience and the music step back for a skill's blow
   const n = Math.floor(sr * 2.2), ir = AC.createBuffer(2, n, sr);   // the room: a decaying impulse response (a reverb setting, not a sound of its own)
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.72 + (Math.random() * 2 - 1) * 0.28; d[i] = l * (1 - i / n) ** 3.4 * Math.min(1, i / (sr * 0.012)); } }
   AC._rv = AC.createConvolver(); AC._rv.buffer = ir; const rg = AC.createGain(); rg.gain.value = 0.7; AC._rv.connect(rg).connect(AC._mg);
@@ -3839,7 +3871,7 @@ function pillarHit(p, i, w) { const c = V3(p.x, 0, p.z); cracks(c, 2.9 * w, new 
 // the sword of Judgement in the stones, before the fire comes
 function judgeGround(p0, f) { const th = Math.atan2(f.x, f.z); for (let k = 0; k < 9; k++) { const s = (k - 4) / 4, a = th + s * 1.35, r = 0.35 + Math.random() * 0.75 * (1 - Math.abs(s) * 0.3); slab(p0.x + Math.sin(a) * r, p0.z + Math.cos(a) * r, a, 0.6 + 0.3 * (1 - Math.abs(s)), 0.85, 0, 0.7); }
   dustBlast(p0, 6.2, HQ ? 24 : 12, 0.26, 0.48, th, 3.4); rubble(p0, HQ ? 12 : 7, 1.1); shards(p0.clone().setY(0.2), f, HQ ? 12 : 7, 1.3); flash(p0.clone().setY(0.7), 0xff8a40, 16, 0.22); camVel.y -= 3.4 * SETTINGS.shake; camVel.addScaledVector(f, 2.2 * SETTINGS.shake); shake = Math.max(shake, 0.85 * SETTINGS.shake); zoomKick = 1; chroma = Math.max(chroma, 0.45);
-  slamStop(0.075); sfx.boom(); sfx.crack(); thump(0.85, 88, 0.3); }
+  if (WT) { weighSnd(1); snd('boom', 0.3, 1.1, 0.3); snd('crack', 0.4, 1.1, 0.3); } else { slamStop(0.075); sfx.boom(); sfx.crack(); thump(0.85, 88, 0.3); } }
 // the Leap's landing
 function leapGround(p, f, R) { const th = Math.atan2(f.x, f.z);
   for (let k = 0; k < 19; k++) { const a = th + (k / 19 - 0.5) * 6.283 + (Math.random() - 0.5) * 0.5, fw = Math.cos(a - th), r = (0.6 + Math.random() * 1.15) * (1 + 0.35 * fw); if (fw < -0.45 && Math.random() < 0.7) continue; slab(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a, 0.72 + 0.34 * Math.max(0, fw) + Math.random() * 0.25, 0.8, r * 0.008, 0.95); }   // (the side he stands on stays open)
@@ -3847,7 +3879,7 @@ function leapGround(p, f, R) { const th = Math.atan2(f.x, f.z);
   for (const s of [-0.75, 0.05, 0.8]) { const a = th + s + (Math.random() - 0.5) * 0.3, L = R * (0.7 + Math.random() * 0.2); fissure(V3(p.x + Math.sin(a) * 1.4, 0, p.z + Math.cos(a) * 1.4), V3(p.x + Math.sin(a) * L, 0, p.z + Math.cos(a) * L), 0.12, 0.5); }
   dustBlast(p, 9 * R / 5.5, HQ ? 46 : 22, 0.27, 0.5); dustBlast(p, 3.2, HQ ? 12 : 7, 0.2, 0.5); rubble(p, HQ ? 26 : 14, 1.25); debris(p, 20, 1.6); flash(p.clone().setY(0.9), 0xff8a40, 26, 0.26);
   for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, sp = 7 + Math.random() * 10; streak(p.x + Math.cos(a) * 0.5, 0.25, p.z + Math.sin(a) * 0.5, Math.cos(a) * sp, 5 + Math.random() * 8, Math.sin(a) * sp, 0.2 + Math.random() * 0.3, 2.8, 1.1, 0.32); }
-  camVel.y -= 5.2 * SETTINGS.shake; shake = Math.max(shake, 1.15 * SETTINGS.shake); zoomKick = 1.7; punch = Math.max(punch, 1.25); slamStop(0.13); sfx.stomp(); thump(1.0, 74, 0.42); }
+  camVel.y -= 5.2 * SETTINGS.shake; shake = Math.max(shake, 1.15 * SETTINGS.shake); zoomKick = 1.7; punch = Math.max(punch, 1.25); if (WT) { weigh(p, 1.25, 0.17, 0.07); weighSnd(1.2);  } else { slamStop(0.13); sfx.stomp(); thump(1.0, 74, 0.42); } }
 function slamWarm() { if (!SLAM) return; slab(0, 0, 0, 0.3, 0.5); slab(1, 0, 0, 0.3, 0.5); boltFX(V3(0, 0, 0), 1, -0.1); slbMesh.count = 2; slbMesh.setMatrixAt(0, _sM.identity()); slbMesh.setMatrixAt(1, _sM); }
 function slamClear() { if (!slbMesh) return; for (const s of SLB) s.t0 = -99; slbMesh.count = 0; slbOn = false; }
 /* The body of Judgement and of the Leap (12-25 04:39, user DM: "the movement itself of the two lacks impact, make it faster and more dynamic"). Frame by frame (_qa/pw/m0_*) Judgement stood still for
@@ -3892,10 +3924,50 @@ function gndTurn(Z, s, S, f, O, q, sc) { const tl = Z['g' + s]; if (!(Z.g > 0) |
 // where the blade is in the floor: under the tip if it is down, else (no blade near the floor) null. two blades: between their tips
 function tipGround(max = 0.4) { if (!TIPG || !trail) return null; const p = trail.tipWorld().clone(); if (WPN.kind === 'dual' && trailL) p.lerp(trailL.tipWorld(), 0.5); return p.y < max ? p.setY(0) : null; }
 // what the floor does under a basic blow: it splits at the tip and the split runs on the way the blade came; a few stones stand up, grit and sparks fly forward, the camera is knocked down
-function tipBlast(p, f, k) { const th = Math.atan2(f.x, f.z); cracks(p, 2.3 * k); for (let i = 0; i < 5; i++) { const sd = (i - 2) / 2, a = th + sd * 1.5, r = 0.18 + Math.random() * 0.4; slab(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a, (0.3 + Math.random() * 0.16) * k, 0.8, 0, 0.5); }
+function tipBlast(p, f, k) { const th = Math.atan2(f.x, f.z); cracks(p, (WT ? 3.1 : 2.3) * k); for (let i = 0; i < 5; i++) { const sd = (i - 2) / 2, a = th + sd * 1.5, r = 0.18 + Math.random() * 0.4; slab(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a, (0.3 + Math.random() * 0.16) * k, 0.8, 0, 0.5); }
   fissure(p, V3(p.x + f.x * 1.7 * k, 0, p.z + f.z * 1.7 * k), 0.08, 0.3 * k); dustBlast(p, 4.2 * k, HQ ? 14 : 8, 0.24, 0.42, th, 3.6); rubble(p, HQ ? 6 : 3, 0.8 * k); debris(p, 9, 0.9 * k); shards(p.clone().setY(0.12), f, HQ ? 6 : 3, 1.0);
   for (let i = 0; i < 12; i++) { const a = th + (Math.random() - 0.5) * 1.7, sp = 5 + Math.random() * 8; streak(p.x, 0.1, p.z, Math.sin(a) * sp, 1 + Math.random() * 4.5, Math.cos(a) * sp, 0.14 + Math.random() * 0.2); }
-  flash(p.clone().setY(0.4), 0xff9a50, 7 * k, 0.12); camVel.y -= 1.8 * k * SETTINGS.shake; shake = Math.max(shake, 0.5 * k * SETTINGS.shake); kick(0.45 * k, 0, f); sfx.thud(); snd('stomp', 0.5, 0.95, 0.12); thump(0.6 * k, 92, 0.24); }
+  flash(p.clone().setY(0.4), 0xff9a50, 7 * k, 0.12); camVel.y -= 1.8 * k * SETTINGS.shake; shake = Math.max(shake, 0.5 * k * SETTINGS.shake); kick(0.45 * k, 0, f); sfx.thud(); if (WT) weighStrike(p, f, player.swHit.size); else { snd('stomp', 0.5, 0.95, 0.12); thump(0.6 * k, 92, 0.24); } }
+/* The weight of the skills (12-26 15:56, user DM: "the skills still lack a powerful heaviness"; the third time). Measured (_qa/k111): (1) what a skill does to the ground was heard almost only below 90 Hz (boom, stomp, crack: 2 % of
+   their energy above 200 Hz), which a phone, a laptop or a small speaker does not play at all: on those a skill was QUIETER than an ordinary strike. (2) The view went in less for a skill (36 -> 34.9 degrees) than for the third strike
+   (34.1), and the last cut of the whirl moved the camera by nothing. (3) Judgement held the world still while nothing had burst yet; the fire came after. (4) When the pause was over everything ran at full speed again in one frame.
+   Now a skill's blow is one thing, weigh(): the light goes down while he winds up, the blow and its fire land together, the pause is longer and lets go slowly, the camera drops and heaves back, loose grit jumps off the floor as the
+   shock runs out, nearby foes are shaken, the music ducks, and the sound has a body that a small speaker plays. The time the pause takes is given back to him in the recovery. Damage and reach are as they were. ?wtold: as before */
+const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0 }, WTK = { gs: 1.05, mace: 1.12, scythe: 0.97, dual: 0.9 };
+// the share of real time the world runs at after the pause: from a fifth back to all of it
+function wtRate(dR) { if (WTS.slow <= 0) return 1; WTS.slow -= dR; const u = 1 - Math.max(0, WTS.slow) / WTS.len; return 0.2 + 0.8 * u * u; }
+// what the pause took is given back while he straightens up
+function wtOwe(Pl, dt) { if (!WT || !(WTS.owe > 0) || hitstop > 0 || WTS.slow > 0) return; const x = Math.min(WTS.owe, dt * 0.55); WTS.owe -= x; Pl.stT += x; }
+// loose grit thrown up as the shock passes under it, further out later and lower
+function gritWave(p, R, k) { const n = HQ ? 6 : 4; for (let j = 0; j < n; j++) { const r0 = 1.2 + (R - 1.2) * j / n; setTimeoutGame(0.012 + r0 * 0.02, () => { drkEmit(HQ ? 13 : 7, s => { const a = Math.random() * 6.283, r = r0 + Math.random() * R / n, f = 1 - 0.65 * r / R; s.life = 0.5 + Math.random() * 0.35; s.p.set(p.x + Math.cos(a) * r, 0.03, p.z + Math.sin(a) * r); s.v.set(Math.cos(a) * 0.6, (2.0 + Math.random() * 2.4) * f * k, Math.sin(a) * 0.6); s.g = 9.8; s.drag = 0.2; s.hd = 0; const c = 0.05 + Math.random() * 0.06; s.c.setRGB(c, c * 0.94, c * 0.88); s.a = 0.95; s.sz = 0.035 + Math.random() * 0.05; });
+    for (let i = 0; i < (HQ ? 5 : 3); i++) { const a = Math.random() * 6.283, r = r0 + Math.random() * 0.8; smokeDir(p.x + Math.cos(a) * r, 0.08, p.z + Math.sin(a) * r, Math.cos(a) * 1.6, 0.35 + Math.random() * 0.4, Math.sin(a) * 1.6, 0.2 + Math.random() * 0.2, 2.6, 0.45 + Math.random() * 0.4, 0.2, 0.24 * (1 - 0.6 * r0 / R)); } }); } }
+// the body of the blow for small speakers: a low knock driven until it has overtones, and the crunch on top. v: how loud, f: where the knock starts
+let wtSh = null, wtNz = null;
+function knock(v, f = 170, d = 0.3) { if (!AC || !AC._sg) return; const t = AC.currentTime;
+  if (!wtSh) { wtSh = new Float32Array(257); for (let i = 0; i < 257; i++) wtSh[i] = Math.tanh((i / 128 - 1) * 5) * 0.8; const n = Math.floor(AC.sampleRate * 0.5); wtNz = AC.createBuffer(1, n, AC.sampleRate); const D = wtNz.getChannelData(0); for (let i = 0; i < n; i++) D[i] = Math.random() * 2 - 1; }
+  const o = AC.createOscillator(), e = AC.createGain(), w = AC.createWaveShaper(), l = AC.createBiquadFilter(), g = AC.createGain(); w.curve = wtSh; o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.34, t + d * 0.6);
+  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(1, t + 0.003); e.gain.exponentialRampToValueAtTime(0.02, t + d); e.gain.linearRampToValueAtTime(0, t + d + 0.03); l.type = 'lowpass'; l.frequency.setValueAtTime(1500, t); l.frequency.exponentialRampToValueAtTime(260, t + d * 0.7); g.gain.value = v * 0.55; o.connect(e).connect(w).connect(l).connect(g).connect(AC._sg); o.start(t); o.stop(t + d + 0.05);
+  const s = AC.createBufferSource(), b = AC.createBiquadFilter(), q = AC.createGain(); s.buffer = wtNz; b.type = 'bandpass'; b.frequency.setValueAtTime(1500, t); b.frequency.exponentialRampToValueAtTime(420, t + 0.12); b.Q.value = 0.7; q.gain.setValueAtTime(v * 0.7, t); q.gain.exponentialRampToValueAtTime(0.001, t + 0.13); s.connect(b).connect(q).connect(AC._sg); s.start(t, Math.random() * 0.3); s.stop(t + 0.15);
+  if (window.__SNDLOG) __SNDLOG.push(['knock', now, v, f]); }
+function wtDuck(k) { if (!AC || !AC._dk) return; const g = AC._dk.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.68 * Math.min(1, k), t, 0.012); g.setTargetAtTime(1, t + 0.4, 0.4); }
+// the sound of the blow itself, in the frame the blade goes in
+function weighSnd(k) { if (!WT) return; snd('quake', 1.5 * Math.min(1.15, k), 1.04 - 0.1 * (k - 1), 0.25); knock(Math.min(1.35, 1.15 * k), 185, 0.32 + 0.08 * k); wtDuck(k); }
+// k: 1 = Judgement, 1.25 = the Leap, 0.7 = the last cut of the whirl. stop: how long the world stands still, after: seconds from now
+function weigh(p, k, stop, after) { if (!WT) return; k *= WTK[WPN.kind] || 1; const sh = SETTINGS.shake, len = 0.2 + 0.1 * (k - 0.7);
+  setTimeoutGame(after, () => { hitstop = Math.max(hitstop, stop); WTS.len = WTS.slow = len; const x = stop * 0.95 + len * 0.45; if (player.st === 'atk') player.owe = (player.owe || 0) + x; else WTS.owe = x; });
+  WTS.ht = 0; WTS.hk = k * sh; WTS.want = WTS.dim = 0; WTS.fl = k; fovKick = Math.max(fovKick, 1.75 * k * sh); shake = Math.max(shake, Math.min(1.35, 1.15 * k) * sh); zoomKick = Math.max(zoomKick, 1.4 * k); punch = Math.max(punch, 0.9 * k); camRollV += (Math.random() < 0.5 ? -1 : 1) * 0.55 * k * sh;
+  gritWave(p, 5 + 2.5 * k, k); for (const e of nearestEnemies(p, 9)) { const d = e.pos.distanceTo(p); setTimeoutGame(0.012 + d * 0.02, () => { if (e.alive && now - (e.hitT ?? -9) > 0.3) hop(e, 0.16 * k * (1 - d / 11)); }); } buzz(40); }
+/* The heavy strike that ends in the floor (user DM 16:10, 16:11: "the greatsword's third strike lacks the dull, massive feel of hitting the floor"). Measured (_qa/k111/a3.js): with a foe before him the blade stopped in the BODY for 11 frames
+   and the floor broke only after that, 0.18 s after the blow, without a pause of its own: one blow had become two weak ones (into thin air the two fell together). Now the blade goes through the body and stops in the floor. */
+const wtSlam = a => WT && !!(a.flow && a.flow.gnd) && a.heavy;
+function weighStrike(p, f, hits) { const Pl = player, k = hits ? 0.72 : 0.55; Pl.hold = Math.max(0, Math.max(Pl.hold || 0, Pl.slHold || 0) - (hits ? 0.16 : 0.04)); Pl.slHold = 0; snd('quake', hits ? 0.78 : 0.62, 1.14, 0.18); knock(hits ? 0.95 : 0.75, 200, 0.3); wtDuck(k * 0.8); weigh(p, k, hits ? 0.075 : 0.04, 0.034); fovKick = Math.max(fovKick, 1.45 * SETTINGS.shake);
+  const th = Math.atan2(f.x, f.z); for (let i = 0; i < 7; i++) { const sd = (i - 3) / 3, a = th + sd * 1.9, r = 0.45 + Math.random() * 0.45; slab(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a, 0.42 + Math.random() * 0.22, 0.9, r * 0.012, 0.6); } dustBlast(p, 5.5, HQ ? 16 : 9, 0.25, 0.42); rubble(p, HQ ? 8 : 4, 1.0); }
+// the wind-up: the light goes down, all of it back in the frame of the blow
+function wtWind(on) { WTS.want = WT && on ? 1 : 0; }
+// real time: the camera's heave (drops with the blow, rises, settles), the light
+function wtTick(dt) { if (!WT) return; WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
+  grade.uniforms.dim.value = WTS.dim; grade.uniforms.fl.value = WTS.fl; }
+const wtHeave = () => !WT || WTS.ht > 1.1 ? 0 : -0.34 * WTS.hk * Math.exp(-WTS.ht * 5.2) * Math.sin(WTS.ht * 21);
 
 /* 12-25 (K45, user DM 12-24 23:54: bent wrists take the force out of the blows, the legs fold badly). Measured (_qa/wr/m.js): the left wrist stood up to 145 degrees off its
    forearm at the blow, the scythe's right one 128 (a wrist bends about 70); the legs were folded to 20-60 degrees with the hips at 27-50 cm, because every strike sank from a guard that already
@@ -5080,7 +5152,7 @@ function updatePlayer(dt) {
     if (Pl.rollHit === 0 && u > 0.4) { Pl.rollHit = 1; sfx.thud(); puff(Pl.pos, 7, 1.3, 0.7); kick(0.1); }
     if (Pl.rollHit === 1 && u > 0.82) { Pl.rollHit = 2; sfx.step(); puff(Pl.pos, 4, 1.0, 0.6); }
     if (Pl.stT >= ROLL_T) { Pl.rollK = Pl.rollA = 0; Pl.lift.position.set(0, 0, 0); Pl.lift.rotation.x = Pl.lean.x; Pl.leanImp = 0.26; if (!SETTLE) Pl.lean.x = 0.2; Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.1, 1.1); } }   // comes out of the roll still bent forward and straightens up
-  else if (Pl.st === 's1') { const t = Pl.stT, hitR = S1_HIT, endR = S1_HIT + 0.48, cut = 0.085, v = t - hitR, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < hitR - 0.1) Pl.turn(Pl.aimYaw, dt, SMASH ? 26 : 18);
+  else if (Pl.st === 's1') { const t = Pl.stT, hitR = S1_HIT, endR = S1_HIT + 0.48, cut = 0.085, v = t - hitR, c = Pl.cur; Pl.vel.set(0, 0, 0); if (WT) { if (v < 0) wtWind(t > 0.05); else wtOwe(Pl, dt); } if (t < hitR - 0.1) Pl.turn(Pl.aimYaw, dt, SMASH ? 26 : 18);
     if (SMASH && Pl.duSk) { if (Pl.jRun < 0 && t >= 0.1) { Pl.jRun = judgeRun(Pl); if (Pl.jRun > 0.25) { puff(Pl.pos, 4, 1.5, 0.7); dustWave(Pl.pos, 1.3, 6, 0.12, Pl.aimYaw + Math.PI, 1.6); } sfx.whoosh(0.75); kick(0.08); } if (Pl.jRun > 0) { const u = Math.pow(clamp((t - 0.1) / (hitR - 0.1), 0, 1), 1.25); Pl.pos.addScaledVector(Pl.fwd(), Pl.jRun * (u - Pl.jU)); Pl.jU = u; } if (!Pl.jS && v > -0.13) { Pl.jS = 1; sfx.whoosh(0.5); } }
     // The clip is driven by hand: the blade goes up fast and creeps back at the top (the wind-up), comes down in under a tenth of a second, stops dead in the ground, and only then lets go.
     // two-handed text-to-motion clip (2026-12-11): the blade raised to the sky with both hands (0.3-0.7 s), held high, cut down at 1.95-2.2 s into a kneel
@@ -5102,7 +5174,7 @@ function updatePlayer(dt) {
       if (Pl.wAz !== undefined && t > WH.T0 && t < tl - 0.02) { const da = Math.atan2(Math.sin(a1 - Pl.wAz), Math.cos(a1 - Pl.wAz));
         for (const e of nearestEnemies(Pl.pos, 3.4)) { const ae = Math.atan2(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z), de = Math.atan2(Math.sin(ae - Pl.wAz), Math.cos(ae - Pl.wAz)), dd = e.pos.distanceTo(Pl.pos);
           const passed = da < 0 ? de <= 0 && de > da - 0.05 : de >= 0 && de < da + 0.05; if ((passed || dd < 0.9) && now - (e.wHit ?? -9) > 0.3) { e.wHit = now; hitE(e, 95, 140, 's2', Pl.pos, skillW({ kb: 3.5, col: '#ffcf7a', force: 0.8, sdir: V3(-Math.cos(ae), 0, Math.sin(ae)) })); skillMech(e, Pl.pos, 0.5); hn++; } } }
-      Pl.wAz = a1; if (hn) { sfx.hit(false); kick(PUNCH ? 0.3 : 0.12, PUNCH ? 0.022 : 0, null); if (PUNCH) { shake = Math.max(shake, 0.42 * SETTINGS.shake); punch = Math.max(punch, 0.45); thump(0.5, 125, 0.13); buzz(10); } zoomKick = Math.max(zoomKick, 0.2); } }
+      Pl.wAz = a1; if (hn) { sfx.hit(false); kick(PUNCH ? 0.3 : 0.12, PUNCH ? 0.022 : 0, null); if (PUNCH) { shake = Math.max(shake, 0.42 * SETTINGS.shake); punch = Math.max(punch, 0.45); if (WT) { knock(0.42, 210, 0.15); camVel.addScaledVector(_wtV.set(Math.sin(a1), 0, Math.cos(a1)), 2.6 * SETTINGS.shake); } else thump(0.5, 125, 0.13); buzz(10); } zoomKick = Math.max(zoomKick, 0.2); } }
     else if (Pl.curName === 'MG Whirl') { c.timeScale = 0; c.time = 0.42 + 0.05 * Math.sin(t * 9); const spin = t < T0 ? sm(0, T0, t) : t < tl ? 1 : Math.max(0, 1 - (t - tl) / 0.22); Pl.root.rotation.y -= dt * spin * 13.8; }
     { const ry = Pl.root.rotation.y, lz = Pl.vel.x * Math.sin(ry) + Pl.vel.z * Math.cos(ry), lx = Pl.vel.x * Math.cos(ry) - Pl.vel.z * Math.sin(ry); Pl.leanT.set(lz * 0.045, 0, -lx * 0.045); }   // leans the way he drifts
     // the wind: where the blade is, which way it turns; dust and ash dragged round low, embers thrown off along the blade's path
@@ -5114,9 +5186,9 @@ function updatePlayer(dt) {
     if (Pl.spinTick <= 0 && !Pl.s2End) { Pl.spinTick += 0.25; const last = t >= tl - 0.03; if (last) { Pl.s2End = 1; Pl.s2EndT = t; }
       if (last) smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), th + sd * 1.2, 3.5, 3.4, 0.12 * (RS() - .5), sd, 0.26, 1); puff(Pl.pos, 3, 2.6, 0.7); sfx.whoosh(last ? 0.6 : 0.8 + RS() * 0.3);
       let h = 0; if (!Pl.swOn || last) for (const e of nearestEnemies(Pl.pos, 3.4)) { hitE(e, Pl.swOn ? 120 : 55, Pl.swOn ? 170 : 85, 's2', Pl.pos, skillW({ kb: Pl.swOn ? 7 : 4.5, col: '#ffcf7a', force: Pl.swOn ? 1.6 : 1, sdir: Pl.swOn ? V3(-(e.pos.z - Pl.pos.z), 0, e.pos.x - Pl.pos.x).normalize() : null })); skillMech(e, Pl.pos, 1); h++; } zoomKick = Math.max(zoomKick, last ? 0.7 : 0.22); kick(last ? 0.34 : h ? 0.15 : 0.06, h ? (last ? 0.05 : 0.025) : 0); if (h) sfx.hit(last);   // every cut is felt in the camera, a hit more than a miss
-      if (last) { dustWave(Pl.pos, 3.4, 16, 0.12); punch = Math.max(punch, 0.6); for (let k = 0; k < 18; k++) { const a = th + sd * k / 18 * 4.4, cx = Math.sin(a), cz = Math.cos(a), sp = 9 + Math.random() * 7; streak(Pl.pos.x + cx * 2.6, 0.5 + Math.random() * 0.9, Pl.pos.z + cz * 2.6, sd * cz * sp + cx * 4, 0.5 + Math.random() * 2.5, -sd * cx * sp + cz * 4, 0.2 + Math.random() * 0.2); } } }
+      if (last) { dustWave(Pl.pos, 3.4, 16, 0.12); if (WT) { weighSnd(h ? 0.85 : 0.5); weigh(Pl.pos, h ? 0.8 : 0.45, h ? 0.1 : 0.03, 0.02); dustBlast(Pl.pos, 7, HQ ? 26 : 13, 0.24, 0.42); } punch = Math.max(punch, 0.6); for (let k = 0; k < 18; k++) { const a = th + sd * k / 18 * 4.4, cx = Math.sin(a), cz = Math.cos(a), sp = 9 + Math.random() * 7; streak(Pl.pos.x + cx * 2.6, 0.5 + Math.random() * 0.9, Pl.pos.z + cz * 2.6, sd * cz * sp + cx * 4, 0.5 + Math.random() * 2.5, -sd * cx * sp + cz * 4, 0.2 + Math.random() * 0.2); } } }
     if (t > tl + 0.14 && moving || t > tl + 0.34) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); else Pl.play(IDLE_CLIP, true, 0.25); } }
-  else if (Pl.st === 's3') { const hitT = S3_HIT, t = Pl.stT, SMD = SMASH && Pl.duSk, T0 = SMASH ? 0.11 : 0.17, TA = SMASH ? 0.42 : SLAM ? 0.54 : 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18);
+  else if (Pl.st === 's3') { const hitT = S3_HIT, t = Pl.stT, SMD = SMASH && Pl.duSk, T0 = SMASH ? 0.11 : 0.17, TA = SMASH ? 0.42 : SLAM ? 0.54 : 0.5, v = t - hitT, c = Pl.cur; Pl.vel.set(0, 0, 0); if (t < 0.3) Pl.turn(Pl.aimYaw, dt, 18); if (WT) { if (v < 0) wtWind(t > 0.16); else wtOwe(Pl, dt); }
     // Driven by hand: he sinks into a crouch, springs, hangs at the top with the blade overhead, and comes down much faster than he went up. The clip alone lifts him 0.7 m; the arc is added on top.
     const lp = (a, b, x) => clamp((x - a) / (b - a), 0, 1);
     // two-handed text-to-motion clip (2026-12-11): crouch 0-0.2 s, spring 0.2-0.45, rise to 0.9, the slam lands at 1.05, then he drops to a knee
@@ -5293,6 +5365,7 @@ function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = 
   if (hits) Pl.momN = Pl.combo === 0 ? 1 : (Pl.momN || 0) + 1;   // W4 momentum: strikes of this chain that landed
   const W = wph(), kn = IMP_OLD ? 0 : Pl.killN || 0, again = !IMP_OLD && a.flow && !a.flow.two && Pl.holdA === Pl.atkId; Pl.killN = 0; Pl.holdA = Pl.atkId;
   Pl.hold = (a.thrust ? 0.15 : a.heavy ? 0.14 : 0.085) * Math.max(0.75, 1 - 0.06 * (hits - 1)) * W.hold * (again ? 0.4 : 1); if (PUNCH && W === WPHYS.gs) { if (a.heavy) Pl.hold *= a.ctx && Pl.combo < 2 ? 0.75 : 1.08; }   /* (a blow on a staggered foe counts as heavy: every first and second strike of a long fight stood still as long as a third) */ else if (BLOW && !again) { const x = Pl.hold * 0.35; Pl.hold += x; Pl.owe = (Pl.owe || 0) + x * 0.94; }   // (dual blades cut 1-4 times in a strike: the first is felt in full, the rest only catch)
+  if (wtSlam(a) && !Pl.slamDone) { Pl.slHold = Pl.hold; Pl.hold = 0; }   // (K111) the blade goes on through the body into the floor and stops there (weighStrike)
   if (Pl.whS && Pl.whS._g && AC && !IMP_OLD) { const g = Pl.whS._g.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(Pl.whS._v * 0.3, t, 0.025); Pl.whS = null; }   // the air is cut off by the body: the blow is heard over the swing
   if ((a.heavy && kn || kn >= 3) && now - (Pl.kslT ?? -9) > 1.2) { Pl.kslT = now; slowmoT = Math.max(slowmoT, 0.1); zoomKick = Math.max(zoomKick, 1.25); snd('stomp', 0.45, 0.85, 0.2); }   // a killing finisher: a tenth of a second of the world slowed
   if (hits && a.heavy) addBuff('lust', 5);
@@ -5303,6 +5376,7 @@ function swingFX(a, hits, at) { const Pl = player; if (!hits) return; const c = 
     else if (a.heavy && TIPG) { const slam = a.flow && a.flow.gnd, q = slam ? null : tipGround(), t = trail ? trail.tipWorld().clone() : c.clone().addScaledVector(f, 1.6);   // the floor answers only a blade that is in it: an overhead slam breaks it as the tip lands (slamShock); a heavy cut that stays in the air throws sparks and air off the blade
       if (q) { cracks(q, 1.8); debris(q, 8, 0.8); puff(q, 8, 2); } burst(t, 16, new THREE.Color(2.3, 0.8, 0.25), 7, 1.7, 0.36, 6); cinderAt(t, 12, 2.4, 2.8); heatAdd(t, 1.1, 0.35, 0.6); }
     else if (a.heavy) { const q = Pl.pos.clone().addScaledVector(f, 1.6); smoke(q, 9, { spread: 3.2, rise: 0.35, size: 0.7, grow: 2.4, life: 1.6, alpha: 0.45 }); shock(q, 2.8, 0.45, 0.5); debris(q, 10, 0.8); puff(q, 10, 2.2); cracks(q, 2.2); flameAt(q.clone().setY(0.15), HQ ? 6 : 3, 0.75, 1.5, 0.9, 0.85); cinderAt(q.clone().setY(0.6), 14, 3, 3); heatAdd(q.clone().setY(0.6), 1.3, 0.4, 0.7); } } }
+const _wtV = V3();
 function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = nearestEnemies(Pl.pos, 12).filter(e => f.angleTo(e.pos.clone().sub(Pl.pos).setY(0).normalize()) < 1.1 || e.pos.distanceTo(Pl.pos) < 3).slice(0, ST.thunderN);
   const at = ts.length ? ts : [1, 2, 3].map(i => ({ pos: Pl.pos.clone().addScaledVector(f, i * 2.6), alive: false }));
   smearFX(Pl.pos.clone().add(V3(0, 1.0, 0)), Pl.root.rotation.y, 3.0, 2.5, 0, -1, 0.24, 1, { vert: [-0.25] });   // the cut itself: an upright arc from over the head down into the ground ahead
@@ -5312,22 +5386,22 @@ function thunderSlash() { const Pl = player; const f = Pl.fwd(); const ts = near
   // a packed crowd (12-12): one pillar per knot of targets within 1.6 m of each other (eight additive columns side by side merged into one white wall). Each target
   // still takes its own blow and splash (with its knot's pillar, at most 0.06 s off its old moment); only the fire drawn is shared, a little wider, with flames at each other target's feet.
   const lead = []; at.forEach(e => { const L = lead.find(l => Math.hypot(l.p.x - e.pos.x, l.p.z - e.pos.z) < 1.6); if (L) { L.n++; e._pl = L; } else { const l = { p: e.pos.clone(), n: 1, e }; lead.push(l); e._pl = l; } });
-  if (SLAM) for (const l of lead) { const D = Math.hypot(l.p.x - p0.x, l.p.z - p0.z), dl = 0.06 + D * 0.035; fissure(p0, l.p, dl, 0.5); boltFX(l.p, Math.min(1.45, 1 + (l.n - 1) * 0.12), dl - 0.055); }
-  at.forEach((e, i) => { const p = e.pos.clone(), L = e._pl; const dist = Math.hypot(L.p.x - p0.x, L.p.z - p0.z), delay = 0.06 + dist * 0.035;   // the pillars go up in the order the fire reaches them
+  if (SLAM) for (const l of lead) { const D = Math.hypot(l.p.x - p0.x, l.p.z - p0.z), dl = WT ? 0.045 + D * 0.024 : 0.06 + D * 0.035; fissure(p0, l.p, dl, 0.5); boltFX(l.p, Math.min(1.45, 1 + (l.n - 1) * 0.12), dl - 0.055); }
+  at.forEach((e, i) => { const p = e.pos.clone(), L = e._pl; const dist = Math.hypot(L.p.x - p0.x, L.p.z - p0.z), delay = WT ? 0.045 + dist * 0.024 : 0.06 + dist * 0.035;   // the pillars go up in the order the fire reaches them
     for (let k = 1, n = Math.floor(dist / 0.8); k < n; k++) { const q = p0.clone().lerp(p, k / n).setY(0.1); setTimeoutGame(0.03 + k / n * (delay - 0.03), () => { flameAt(q, 1, 0.5, 1.3, 0.2, 0.9); streak(q.x, 0.1, q.z, (Math.random() - .5) * 2, 3 + Math.random() * 4, (Math.random() - .5) * 2, 0.2 + Math.random() * 0.15); if (k % 2) smokeDir(q.x, 0.12, q.z, (Math.random() - .5), 0.5, (Math.random() - .5), 0.22, 2.4, 0.5, 0.1, 0.3); }); }
-    setTimeoutGame(delay, () => { if (L.e === e) { const pw = Math.min(1.45, 1 + (L.n - 1) * 0.12); if (SLAM) { pillarHit(p, i, pw); if (i === 0) { sfx.fire(); snd('boom', 0.6, 1.25, 0.2); slamStop(0.06); if (PUNCH) { buzz(35); shake = Math.max(shake, 0.85 * SETTINGS.shake); camVel.y -= 2.4 * SETTINGS.shake; punch = Math.max(punch, 1); thump(0.9, 95, 0.3); } } kick(i === 0 ? PUNCH ? 0.85 : 0.6 : 0.35); } else { judgement(p, i, pw); puff(p, 4, 2); kick(0.32, i === 0 ? 0.06 : 0); } } else { flameAt(p.clone().setY(0.12), HQ ? 3 : 2, 0.6, 1.4, 0.3, 0.9); burst(p.clone().add(V3(0, 0.5, 0)), 5, new THREE.Color(2.0, 0.75, 0.22), 2, 4, 0.6, 1.5); }
+    setTimeoutGame(delay, () => { if (L.e === e) { const pw = Math.min(1.45, 1 + (L.n - 1) * 0.12); if (SLAM) { pillarHit(p, i, pw); if (i === 0) { sfx.fire(); snd('boom', WT ? 0.3 : 0.6, 1.25, 0.2); if (WT) { knock(0.7, 140, 0.3); weigh(p0, 1, 0.13, 0.03); } else slamStop(0.06); if (PUNCH) { buzz(35); shake = Math.max(shake, 0.85 * SETTINGS.shake); camVel.y -= 2.4 * SETTINGS.shake; punch = Math.max(punch, 1); if (!WT) thump(0.9, 95, 0.3); } } kick(i === 0 ? PUNCH ? 0.85 : 0.6 : 0.35); } else { judgement(p, i, pw); puff(p, 4, 2); kick(0.32, i === 0 ? 0.06 : 0); } } else { flameAt(p.clone().setY(0.12), HQ ? 3 : 2, 0.6, 1.4, 0.3, 0.9); burst(p.clone().add(V3(0, 0.5, 0)), 5, new THREE.Color(2.0, 0.75, 0.22), 2, 4, 0.6, 1.5); }
       if (e.alive) hitE(e, 190, 280, 's1', p.clone().add(V3(.1, 0, .1)), { kb: SLAM ? 5 : 2, force: SLAM ? 1.7 : 1, col: '#ffc07a', big: 1.15, fx: 'none', mul: ST.thunderMul }); if (SLAM) hop(e, 0.5);
       for (const o of nearestEnemies(p, 2.2)) if (o !== e) hitE(o, 70, 100, 's1', p, { kb: 4, col: '#ffc07a', fx: 'none', mul: ST.thunderMul }); }); });
   chroma = 0.25; }
 function leapSlam() { buzz(45); const Pl = player, pd = Pl.pos.clone().addScaledVector(Pl.fwd(), 1.2), p = tipGround(9) || pd.clone();
   if (PUNCH) { const y0 = Math.atan2(p.x - Pl.pos.x, p.z - Pl.pos.z), n = HQ ? 6 : 4; for (let i = 0; i < n; i++) { const w = y0 + (i + 0.5 - n / 2) * (4.6 / n) + (Math.random() - 0.5) * 0.35, L = 2.4 + Math.random() * 1.3; if (SLAM) fissure(p, V3(p.x + Math.sin(w) * L, 0, p.z + Math.cos(w) * L), 0.03 + Math.random() * 0.05, 0.42); }   // the floor splits outwards from the blade
-    debris(p, HQ ? 22 : 12, 1.3); dustWave(p, 3.0, HQ ? 16 : 9, 0.16); for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, v = 7 + Math.random() * 7; streak(p.x, 0.15, p.z, Math.sin(a) * v, 2 + Math.random() * 5, Math.cos(a) * v, 0.2 + Math.random() * 0.25); } shake = Math.max(shake, 1.0 * SETTINGS.shake); thump(1.0, 85, 0.36); }   // (pd: where the blow reaches from, as before; p: where the blade went in)
+    debris(p, HQ ? 22 : 12, 1.3); dustWave(p, 3.0, HQ ? 16 : 9, 0.16); for (let k = 0; k < 14; k++) { const a = Math.random() * 6.283, v = 7 + Math.random() * 7; streak(p.x, 0.15, p.z, Math.sin(a) * v, 2 + Math.random() * 5, Math.cos(a) * v, 0.2 + Math.random() * 0.25); } shake = Math.max(shake, 1.0 * SETTINGS.shake); if (!WT) thump(1.0, 85, 0.36); }   // (pd: where the blow reaches from, as before; p: where the blade went in)
   glowFX(p.clone().add(V3(0, 0.25, 0)), new THREE.Color(0.42, 0.15, 0.04), 1.05, .12);   // a low ember glow; the old 1.7 m one stacked with the sparks and the light into a white blob
   // weight, not fireworks: a wave of dust running out low along the ground, a column of it standing over the crater, lumps of the floor thrown up, grit streaking outwards, fire only in the cracks
   dustWave(p, 6.0 * ST.leapR, HQ ? 30 : 16, 0.16); dustWave(p, 2.8, 10, 0.12); smoke(p, 7, { spread: 1.8, rise: 1.5, size: 0.8, grow: 2.4, life: 1.9, alpha: 0.4, col: [0.13, 0.12, 0.115] });
   burst(p.clone().add(V3(0, .3, 0)), 18, new THREE.Color(1.5, 0.5, .13), 7, 6, .8); debris(p, 28, 1.2); rubble(p, HQ ? 16 : 9); shards(p.clone().setY(0.2), null, HQ ? 14 : 8, 1.5); ash(p.clone().add(V3(0, 0.5, 0)), 20);
   for (let k = 0; k < 16; k++) { const a = Math.random() * 6.283, sp = 6 + Math.random() * 11, r0 = 0.3 + Math.random() * 0.7; streak(p.x + Math.cos(a) * r0, 0.12, p.z + Math.sin(a) * r0, Math.cos(a) * sp, 0.8 + Math.random() * 4.5, Math.sin(a) * sp, 0.16 + Math.random() * 0.28, 2.2, 0.8, 0.22); }
-  flash(p.clone().add(V3(0, 0.7, 0)), 0xff7a2e, 6, .4); kick(1.25, SLAM ? 0 : 0.12); if (SLAM) leapGround(p, Pl.fwd(), 5.5 * ST.leapR); else camVel.y -= 2.2 * SETTINGS.shake; zoomKick = Math.max(zoomKick, 1); chroma = 0.8; punch = Math.max(punch, 1); sfx.boom(); sfx.crack(); cracks(p, 6.4 * ST.leapR);
+  flash(p.clone().add(V3(0, 0.7, 0)), 0xff7a2e, 6, .4); kick(1.25, SLAM ? 0 : 0.12); if (SLAM) leapGround(p, Pl.fwd(), 5.5 * ST.leapR); else camVel.y -= 2.2 * SETTINGS.shake; zoomKick = Math.max(zoomKick, 1); chroma = 0.8; punch = Math.max(punch, 1); if (WT) { snd('boom', 0.35, 1, 0.35); snd('crack', 0.4, 1, 0.3); } else { sfx.boom(); sfx.crack(); } cracks(p, 6.4 * ST.leapR);
   for (let k = 0, n = HQ ? 10 : 5; k < n; k++) { const a = k / n * 6.283 + Math.random() * 0.5, r = 0.5 + Math.random() * 1.7; flameAt(V3(p.x + Math.cos(a) * r, 0.12, p.z + Math.sin(a) * r), 1, 0.55, 1.5, 0.3, 0.6); }   // cooler, smaller tongues: at heat 0.9 they read as pale cream puffs
   cinderAt(p.clone().setY(0.5), HQ ? 40 : 18, 6, 4.5, 2.0, 0.6); heatAdd(p.clone().setY(0.8), 2.6, 0.6);   // (12-12: these two had slipped into the comment above and never ran)
   const LR = 5.5 * ST.leapR; for (const e of nearestEnemies(pd, LR)) { const d = e.pos.distanceTo(pd) / ST.leapR; hitE(e, 260 - d * 20, 380 - d * 20, 's3', pd, skillW({ kb: 13 * (1 - d / 7), force: SLAM ? 1.5 : 1, col: '#ffb45a', big: 1.2, mul: ST.leapMul })); if (SLAM) hop(e, 0.75 * (1 - d / 9)); skillMech(e, player.pos, 0.8); } }
@@ -5677,10 +5751,10 @@ composer.addPass(new OutputPass());
 // 12-26 (K108): the damage numbers were drawn under the blade's trail and the pillars of fire, and the bloom washed over what was left. They are now laid on the finished picture, before the grade
 if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { let w0 = null; if (warm) { warm = false; w0 = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('0', '#f4ecd8'), transparent: true, depthTest: false, opacity: 0.001 })); w0.position.copy(camera.position); w0.frustumCulled = false; numScene.add(w0); }
   if (!numScene.children.length) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, aspect: { value: VW / VH },
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, dim: { value: 0 }, fl: { value: 0 }, aspect: { value: VW / VH },
     px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, hdir: { value: new THREE.Vector2() }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect, dim, fl; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){ vec2 uv = vUv;
       float hz = 0.0;
@@ -5702,7 +5776,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c *= mix(vec3(0.86, 1.0, 1.12), vec3(1.07, 0.99, 0.89), smoothstep(0.04, 0.5, l)); // split tone: steel shadows, warm lights
       c += vec3(0.0, 0.006, 0.016) * (1.0 - smoothstep(0.0, 0.25, l));  // blue-black floor instead of crushed black
       c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);  // filmic S-curve
-      c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - 0.5) * (1.0 + punch * 0.3) + 0.5;   // impact frame: one beat of hard contrast when a blow lands
+      c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - 0.5) * (1.0 + punch * 0.3) + 0.5; c *= (1.0 - dim * (0.1 + 0.42 * smoothstep(0.08, 0.55, length(d * vec2(aspect * 0.62, 1.0))))) * (1.0 + 0.22 * min(fl, 1.0));   // impact frame: one beat of hard contrast when a blow lands
       c *= mix(0.25, 1.0, smoothstep(0.9, 0.2, length(d * vec2(1.2, 1.0))));
       ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : `if (hurt > 0.0) { float el = length(max(abs(d) - vec2(0.16, 0.10), 0.0) * vec2(1.0, 1.05)), sd = dot(hdir, normalize(d * vec2(aspect, 1.0) + 1e-5)), rw = hurt * smoothstep(0.12, 0.44, el) * (0.22 + 0.78 * smoothstep(0.1, 0.95, sd));
         c = mix(c, c * vec3(1.25, .38, .34) + vec3(0.17, 0.006, 0.004), rw * 0.85); }`}
@@ -6949,10 +7023,14 @@ function updateWorldLabels(dt) { numClear(); _nmR.length = 0; const seen = new S
 
 // portraits: rendered straight into the main canvas (same lights, fog, tone-mapping), copied out, then the frame is drawn over them
 const portCam = new THREE.PerspectiveCamera(30, 190 / 276, 0.2, 60); let portT = 0;
-function renderPortrait(cv, cw, ch, pos, look, fov, near = 0.2) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.near = near; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
+// 12-26 (K110): what stood behind the sitter was in the picture too (a stone wing grew out of the hero's helmet like a horn). Everything behind him sinks into the dark, and the edges of the picture with it (?portold)
+const PORTNEW = !Q.has('portold'), PORTC = new THREE.Color(0x060608), portF = new THREE.Color();
+function renderPortrait(cv, cw, ch, pos, look, fov, near = 0.2) { const ff = scene.fog.far, ds = pos.distanceTo(look); if (PORTNEW) { portF.copy(FOGC); FOGC.copy(PORTC); scene.fog.far = ds + 0.75; portCam.far = ds + 2.6; } else portCam.far = 60;
+  const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.near = near; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
   const hid = [...enemies.map(e => e.root), ...LOOT.map(l => l.g)].filter(o => o.visible); hid.forEach(o => o.visible = false); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, cw, ch); renderer.setScissor(0, 0, cw, ch); renderer.setScissorTest(true);
-  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
-  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height); }
+  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true); if (PORTNEW) { FOGC.copy(portF); scene.fog.far = ff; }
+  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height);
+  if (PORTNEW) { const w = cv.width, h = cv.height, g = x.createRadialGradient(w / 2, h * 0.44, Math.min(w, h) * 0.34, w / 2, h * 0.44, Math.hypot(w, h) * 0.56); g.addColorStop(0, 'rgba(4,4,6,0)'); g.addColorStop(1, 'rgba(4,4,6,0.86)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } }
 // 12-24: the bag's picture of the hero is taken from the first side on which no stone, statue or tree stands between him and the camera (front first)
 let portKey = '', portSide = 0, portSw = 0.5;
 function portPick(f) { const P = player.pos, key = [P.x, P.z, f.x, f.z].map(v => v.toFixed(1)).join(); if (key === portKey) return; portKey = key;
@@ -6961,7 +7039,7 @@ function portPick(f) { const P = player.pos, key = [P.x, P.z, f.x, f.z].map(v =>
 function uiPreRender() { if (performance.now() - portT < 50) return; let did = false;
   if (openP.has('inv')) { const f = player.fwd(); if (UI2) portPick(f); const a = portSide + Math.sin(performance.now() / 2600) * portSw; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
     renderPortrait($('#dollc'), 172, 250, player.pos.clone().addScaledVector(d, 4.2).add(V3(0, 1.45, 0)), player.pos.clone().add(V3(0, 1.0, 0)), 30, UI2 ? 2.7 : 0.2); did = true; }   // 12-24: a tomb between this camera and the hero hid him in the bag; nothing nearer than 1.5 m in front of him is drawn
-  if (openP.has('dlg')) { const t = performance.now() / 3000; renderPortrait($('#dlgc'), 120, 120, V3(NPCCAM.x + Math.sin(t) * 0.12, NPCCAM.y, NPCCAM.z + Math.cos(t) * 0.3), NPCLOOK, 28); did = true; }
+  if (openP.has('dlg')) { const t = performance.now() / 3000; renderPortrait($('#dlgc'), 120, 120, V3(NPCCAM.x + Math.sin(t) * 0.12, NPCCAM.y, NPCCAM.z + Math.cos(t) * 0.3), PORTNEW ? V3(NPCLOOK.x, NPCLOOK.y + 0.1, NPCLOOK.z) : NPCLOOK, PORTNEW ? 21 : 28); did = true; }
   if (did) portT = performance.now(); }
 
 // title camera
@@ -7545,7 +7623,7 @@ function updateCamera(dt) { const Pp = player.pos;
   // damped spring for directional impacts + light noise shake
   camVel.addScaledVector(camImp, -160 * dt).multiplyScalar(Math.exp(-dt * 11)); camImp.addScaledVector(camVel, dt);
   shkT += dt; const s = shake * shake * 0.22, tt = (SLAM ? shkT : now) * 31;   /* the shake runs on through a hit stop (it froze with the game clock) */  const n = V3(Math.sin(tt * 1.3) + Math.sin(tt * 2.9) * .5, Math.sin(tt * 1.7 + 2) + Math.sin(tt * 3.3) * .5, Math.sin(tt * 1.1 + 4)).multiplyScalar(s);
-  camera.position.copy(camPos).add(camImp).add(n); camera.lookAt(camLook.clone().add(camImp.clone().multiplyScalar(0.5)));
+  camera.position.copy(camPos).add(camImp).add(n); camera.position.y += wtHeave(); camera.lookAt(camLook.clone().add(camImp.clone().multiplyScalar(0.5)));
   camRollV += -camRoll * 220 * dt; camRollV *= Math.exp(-dt * 13); camRoll += camRollV * dt; camera.rotateZ(camRoll);   // heavy blows knock the horizon a degree off, and it springs back
   fovKick = Math.max(0, fovKick - dt * 3); const fv = BASE_FOV() * (cineE ? 40 / 36 : 1) - fovKick * 2.2 + clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 3.2); rays.position.set(Pp.x * 0.6, 0, Pp.z * 0.6);
@@ -7613,7 +7691,7 @@ function frame(dtReal) {
   // up to 0.1 s per frame. Before, every frame was capped at 1/20 s, so below 20 fps the whole game ran in slow motion.
   const PAUSED = uiPaused(), span = Math.min(dtReal, 0.1), nSub = PAUSED ? 1 : Math.max(1, Math.ceil(span / (1 / 30) - 1e-6)); let dt = 0;
   for (let si = 0; si < nSub; si++) { let d = PAUSED ? 0 : span / nSub; const dR = span / nSub; DTR = PAUSED ? 0 : dR;
-    if (hitstop > 0) { hitstop -= d; d *= 0.05; }
+    if (hitstop > 0) { hitstop -= d; d *= 0.05; } else if (WT && !PAUSED) d *= wtRate(dR);
     if (slowmoT > 0 && !PAUSED) { slowmoT -= dR; d *= 0.3; }
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
@@ -7639,8 +7717,8 @@ function frame(dtReal) {
   for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); windU.value = now; NEARU.value = document.body.classList.contains('cine') ? 4 : clamp(camera.position.distanceTo(player.pos), 4, 18); scene.fog.near = now; smkMat.uniforms.time.value = now;
   rays.children.forEach(r => r.material.opacity = r.userData.o0 * (0.7 + 0.3 * Math.sin(now * 0.35 + r.userData.ph)));
   mists.forEach((m, i) => { m.material.map.offset.set(now * 0.006 * (i + 1), now * 0.004 * (i % 2 ? -1 : 1)); m.position.x = player.pos.x * 0.0; });
-  for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = (e > 20 ? Math.max(0, 1 - (e - 20) / 6) : 1) * (d.out ? Math.max(0, 1 - (now - d.out) / 1.4) : 1); continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
-  punch = Math.max(0, punch - dtReal * 8); grade.uniforms.punch.value = punch;
+  for (const d of decals) { const e = now - d.t0; if (d.crack) { const U = d.m.material.uniforms; U.t.value = e; U.fade.value = (e > CRKLIFE[0] ? Math.max(0, 1 - (e - CRKLIFE[0]) / CRKLIFE[1]) : 1) * (d.out ? Math.max(0, 1 - (now - d.out) / 1.4) : 1); if (CRKNEW) d.m.visible = U.fade.value > 0; continue; } if (e > 20) d.m.material.opacity = Math.max(0, 1 - (e - 20) / 6) * (d.crack ? 0.85 : 0.9); else if (!d.crack) d.m.material.opacity = Math.min(0.9, e * 3); }
+  punch = Math.max(0, punch - dtReal * 8); grade.uniforms.punch.value = punch; wtTick(dtReal);
   chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = REDNEW ? vignHit : vignHit * 0.5; grade.uniforms.hdir.value.copy(redDir); grade.uniforms.time.value = now % 10;
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
@@ -7745,7 +7823,7 @@ if (PERF) { const noop = () => {}, SM = renderer.shadowMap, s0 = SM.render, fs =
 let PWQ = null, pwT = 0, pwN = 0; function portWarm() { if (!PERF || (pwT = (pwT + 1) % 3)) return; if (!PWQ) { const seen = new Set(); PWQ = []; const foe = new Set(enemies.map(e => e.root)); for (const c of scene.children) if (!foe.has(c)) c.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && !seen.has(o.material)) { seen.add(o.material); PWQ.push(o); } }); const pd = o => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - player.pos.x, e[14] - player.pos.z); }; PWQ = PWQ.map(o => [pd(o), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   if (!PWQ.length) { if (pwN < 0) return; const L = renderer.info.programs; for (; pwN < L.length; pwN++) { if (!L[pwN].isReady()) return; const t = performance.now(); L[pwN].getUniforms(); if (performance.now() - t > 1) { pwN++; return; } } pwN = -1; return; }   // each finished form is asked for its result once, one a frame: the first asking is what waits
   const h = new THREE.Object3D(); h.children = PWQ.splice(0, 2).map(o => o.children.length ? Object.assign(Object.create(o), { children: [] }) : o); const cur = renderer.getRenderTarget(); renderer.setRenderTarget(null); renderer.compile(h, portCam, scene); renderer.setRenderTarget(cur); }
-window.__dbg = { formU: FORMU, SND, AMB, sndEq, bloodDecal, bileAt(p) { BILE.push({ p, r: 1.9, t: 0, life: 4.5, m: bileMesh(p), tk: 0 }); }, dmgNum, numScene, TW_SK, DU_SK, shc: SHC, seeU: SEEU, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, TALL, cineCost, cineWay, cineReset() { cineSeen.clear(); }, get cineYaw() { return cineYaw; }, get cineE() { return cineE; }, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, bx: { mesh: bxMesh, BXM, BXH, MB, draw: b => bossDraw(b), get n() { return bxLive; }, go: (e, id) => { const m = BXM[e.boss ? 'fknight' : e.mbId].find(x => x.id === id); e.bxs = {}; e.hd = false; e.vel.set(0, 0, 0); e.set('atk'); if (m.go) { m.go(e); return; } e.ak = { bx: m, n: m.n, sp: 1, hit: m.dur, end: m.dur, heavy: true }; if (e.clip(m.n)) e.play(m.n, false, 0.16, 1, true); } }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { cracks, decals, get imp() { return { now, hitstop, shake, zoomKick, punch, camImp }; }, formU: FORMU, SND, AMB, sndEq, bloodDecal, bileAt(p) { BILE.push({ p, r: 1.9, t: 0, life: 4.5, m: bileMesh(p), tk: 0 }); }, dmgNum, numScene, TW_SK, DU_SK, shc: SHC, seeU: SEEU, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, TALL, cineCost, cineWay, cineReset() { cineSeen.clear(); }, get cineYaw() { return cineYaw; }, get cineE() { return cineE; }, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, bx: { mesh: bxMesh, BXM, BXH, MB, draw: b => bossDraw(b), get n() { return bxLive; }, go: (e, id) => { const m = BXM[e.boss ? 'fknight' : e.mbId].find(x => x.id === id); e.bxs = {}; e.hd = false; e.vel.set(0, 0, 0); e.set('atk'); if (m.go) { m.go(e); return; } e.ak = { bx: m, n: m.n, sp: 1, hit: m.dur, end: m.dur, heavy: true }; if (e.clip(m.n)) e.play(m.n, false, 0.16, 1, true); } }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)

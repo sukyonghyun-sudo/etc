@@ -1339,3 +1339,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-26 15:19 튀는 피와 피해 숫자(K107, K108)
 - 보고서 55절.
+
+### 12-26 17:02 스킬과 바닥 타격의 묵직함(K111), 균열·초상·촛불(K109, K110)
+- 보고서 56절.

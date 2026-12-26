@@ -102,10 +102,14 @@ function updateWorldLabels(dt) { numClear(); _nmR.length = 0; const seen = new S
 
 // portraits: rendered straight into the main canvas (same lights, fog, tone-mapping), copied out, then the frame is drawn over them
 const portCam = new THREE.PerspectiveCamera(30, 190 / 276, 0.2, 60); let portT = 0;
-function renderPortrait(cv, cw, ch, pos, look, fov, near = 0.2) { const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.near = near; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
+// 12-26 (K110): what stood behind the sitter was in the picture too (a stone wing grew out of the hero's helmet like a horn). Everything behind him sinks into the dark, and the edges of the picture with it (?portold)
+const PORTNEW = !Q.has('portold'), PORTC = new THREE.Color(0x060608), portF = new THREE.Color();
+function renderPortrait(cv, cw, ch, pos, look, fov, near = 0.2) { const ff = scene.fog.far, ds = pos.distanceTo(look); if (PORTNEW) { portF.copy(FOGC); FOGC.copy(PORTC); scene.fog.far = ds + 0.75; portCam.far = ds + 2.6; } else portCam.far = 60;
+  const pr = renderer.getPixelRatio(), dc = renderer.domElement; portCam.fov = fov; portCam.near = near; portCam.aspect = cw / ch; portCam.updateProjectionMatrix(); portCam.position.copy(pos); portCam.lookAt(look);
   const hid = [...enemies.map(e => e.root), ...LOOT.map(l => l.g)].filter(o => o.visible); hid.forEach(o => o.visible = false); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, cw, ch); renderer.setScissor(0, 0, cw, ch); renderer.setScissorTest(true);
-  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true);
-  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height); }
+  renderer.render(scene, portCam); renderer.setScissorTest(false); renderer.setViewport(0, 0, VW, VH); renderer.shadowMap.autoUpdate = au; hid.forEach(o => o.visible = true); if (PORTNEW) { FOGC.copy(portF); scene.fog.far = ff; }
+  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.drawImage(dc, 0, dc.height - Math.round(ch * pr), Math.round(cw * pr), Math.round(ch * pr), 0, 0, cv.width, cv.height);
+  if (PORTNEW) { const w = cv.width, h = cv.height, g = x.createRadialGradient(w / 2, h * 0.44, Math.min(w, h) * 0.34, w / 2, h * 0.44, Math.hypot(w, h) * 0.56); g.addColorStop(0, 'rgba(4,4,6,0)'); g.addColorStop(1, 'rgba(4,4,6,0.86)'); x.fillStyle = g; x.fillRect(0, 0, w, h); } }
 // 12-24: the bag's picture of the hero is taken from the first side on which no stone, statue or tree stands between him and the camera (front first)
 let portKey = '', portSide = 0, portSw = 0.5;
 function portPick(f) { const P = player.pos, key = [P.x, P.z, f.x, f.z].map(v => v.toFixed(1)).join(); if (key === portKey) return; portKey = key;
@@ -114,7 +118,7 @@ function portPick(f) { const P = player.pos, key = [P.x, P.z, f.x, f.z].map(v =>
 function uiPreRender() { if (performance.now() - portT < 50) return; let did = false;
   if (openP.has('inv')) { const f = player.fwd(); if (UI2) portPick(f); const a = portSide + Math.sin(performance.now() / 2600) * portSw; const d = V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.x * Math.sin(a) + f.z * Math.cos(a));
     renderPortrait($('#dollc'), 172, 250, player.pos.clone().addScaledVector(d, 4.2).add(V3(0, 1.45, 0)), player.pos.clone().add(V3(0, 1.0, 0)), 30, UI2 ? 2.7 : 0.2); did = true; }   // 12-24: a tomb between this camera and the hero hid him in the bag; nothing nearer than 1.5 m in front of him is drawn
-  if (openP.has('dlg')) { const t = performance.now() / 3000; renderPortrait($('#dlgc'), 120, 120, V3(NPCCAM.x + Math.sin(t) * 0.12, NPCCAM.y, NPCCAM.z + Math.cos(t) * 0.3), NPCLOOK, 28); did = true; }
+  if (openP.has('dlg')) { const t = performance.now() / 3000; renderPortrait($('#dlgc'), 120, 120, V3(NPCCAM.x + Math.sin(t) * 0.12, NPCCAM.y, NPCCAM.z + Math.cos(t) * 0.3), PORTNEW ? V3(NPCLOOK.x, NPCLOOK.y + 0.1, NPCLOOK.z) : NPCLOOK, PORTNEW ? 21 : 28); did = true; }
   if (did) portT = performance.now(); }
 
 // title camera
