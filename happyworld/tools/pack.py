@@ -22,7 +22,7 @@ if __name__ == '__main__':
     for f in sorted(glob.glob(G + '/**/*.json', recursive=True)):
         j = json.load(open(f)); a = os.path.getsize(f)
         if 'v' not in j: continue
-        for k in ('v', 'i', 'i1', 'i2', 'hs', 'hc', 'hb', 'hv'):
+        for k in ('v', 'i', 'i1', 'i2', 'i3', 'hs', 'hc', 'hb', 'hv'):
             if k not in j or ':' in j[k][:4] and (k != 'hs' or j[k][0] == 'k'): continue
             st = (2 if j['verts'] < 65536 else 4) if k[0] == 'i' and 'knots' in j else 4 if k == 'i' else dict(v=32, hs=j['knots'], hc=4, hb=2, hv=5)[k] if 'knots' in j else 12 if f.endswith('soft.json') else 16
             b = un(j[k]); s = tight(b, k[0] if k[0] == 'i' else k, st); assert un(s) == b, (f, k); j[k] = s
