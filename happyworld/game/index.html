@@ -122,6 +122,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @media (max-height: 480px) and (min-aspect-ratio: 3/2) { #title:not(.op) #sign { left: 25%; } }
 @media (max-height: 480px) { #title { padding-bottom: 12px; } #sign { width: min(520px, 78vh); } #say { min-height: 1.6em; font-size: 18px; } #ask { grid-template-columns: 1fr 1fr; } #card { padding: 11px 16px 12px; } }
 @media (prefers-reduced-motion: reduce) { #sign, .tag, .mut { transition: none; } #ear, #grab { animation: none; } #title.drop #sign { animation: none; } #talk.in { animation: none; } }
+#fps{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:60;padding:4px 9px;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font:600 13px/1.3 system-ui,sans-serif;pointer-events:none}#fps[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -183,8 +184,10 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
     <label class="row">필름 입자 <input type="checkbox" id="film"></label>
     <label class="row">움직임 줄이기 <input type="checkbox" id="calm"></label>
     <label class="row">선택 시간 제한 <input type="checkbox" id="time"></label>
+    <label class="row">초당 그림 수 보기 <input type="checkbox" id="fpsb"></label>
     <button class="big" id="go">계속하기</button><button class="big b" id="home">처음 화면</button>
   </div></section>
+  <div id="fps" hidden></div>
 </main>
 <script type="module" src="game.js"></script>
 </body>
