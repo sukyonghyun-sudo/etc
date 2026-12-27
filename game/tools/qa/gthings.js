@@ -1,7 +1,7 @@
 // R119 (K113): gold armour is metal and not a glow; the bag shows the whole hero and gives him back as he was; every item has its photograph; every item falls as a solid thing that lies on the ground,
-// with no flat picture and no ring; picking up and clearing leaves nothing behind. node gthings.js ; EXTRA='&loot2d' ... must fail
+// with no flat picture and no ring; picking up and clearing leaves nothing behind. (the gold is measured on the upright doll before a clear ground, ?dollstand; the knight on guard is R132's) node gthings.js ; EXTRA='&loot2d' ... must fail
 const { open } = require('./lib'); const X = process.env.EXTRA || '', T = process.env.TOUCH;
-(async () => { const { b, p, errs, step } = await open({ query: '?fixed&nosave' + (T ? '&touch' : '&hq') + X, width: T ? 844 : 1280, height: T ? 390 : 720 }); let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) bad++; };
+(async () => { const { b, p, errs, step } = await open({ query: '?fixed&nosave&dollstand' + (T ? '&touch' : '&hq') + X, width: T ? 844 : 1280, height: T ? 390 : 720 }); let bad = 0; const say = (ok, t) => { console.log((ok ? 'ok   ' : 'FAIL ') + t); if (!ok) bad++; };
   await p.waitForTimeout(500); const warm = await p.evaluate(() => { const U = __dbg.ui; let n = 0, mx = 0; if (!U.thingWarm) return null; while (!__dbg.TH.done && n < 120) { const t = performance.now(); U.thingWarm(); mx = Math.max(mx, performance.now() - t); n++; } return [n, mx]; }); say(warm && warm[0] < 90, 'made ready ahead: ' + JSON.stringify(warm));
   await p.evaluate(() => { const D = __dbg; D.ui.begin(false); D.holdWaves(); D.player.pos.set(0, 0, 13); }); await step(40);
   const wear = (c, w, r) => p.evaluate(([c, w, r]) => { const U = __dbg.ui, G = [0, 1, 2, 0, 3, 4][c]; for (const [k, v] of [['helm', c], ['chest', c], ['gloves', G], ['boots', G], ['weapon', w]]) U.EQ[k] = { id: 1, base: k, v, rar: r, name: k, aff: [], ilvl: 5 }; U.recalc(); }, [c, w, r]);

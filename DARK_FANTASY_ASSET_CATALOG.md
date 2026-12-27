@@ -274,3 +274,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-27 휴대폰용 모델(assets/k, assets/m): 같은 모델의 점과 삼각형만 줄인 것(`game/tools/phone_lod.mjs`), 출처와 라이선스는 원래 항목 그대로. 뼈 손, 쇠꼬챙이, 날아가는 칼날은 `arts.js`가 코드로 만듦.
 
 - 12-27 `assets/sfx/amb_rain_0.mp3`, `thunder_0~2.mp3`: Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 190. 비, 눈, 재의 알갱이와 웅덩이는 `sky.js`와 바닥 셰이더가 코드로 그림.
+
+- 12-27 `assets/ui/bag_stage.webp`: 우리 갤러리 무대(기사 없이)를 게임에서 직접 찍은 그림. 새로 받은 에셋 없음. 꿰뚫는 화살의 불줄기는 `bow.js`가 코드로 그림.
