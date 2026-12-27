@@ -1,7 +1,7 @@
 """python tools/tidy.py game/3d : what was left lying about the necks. Lucy's pinafore had two rows of stitches along one edge, one tangled in the other: the broken one goes. A curl of hers lay across her throat.
 The neck of Betty's blouse caught the light in dashes. After rows.py, before coats.py; may be run again."""
 import sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-D = sys.argv[1]; WHO = sys.argv[2:] or ['yeong', 'oks', 'dani', 'bang', 'nugu', 'chuk', 'nubi']; sys.argv = ['x', 'x', 'none']
+D = sys.argv[1]; WHO = sys.argv[2:] or ['yeong', 'oks', 'dani', 'bang', 'nugu', 'chuk', 'nubi', 'band']; sys.argv = ['x', 'x', 'none']
 from drape import F, un, names
 from pack import tight
 from scipy.spatial import cKDTree
@@ -79,6 +79,8 @@ for n in WHO:
         P = a['p'] * K; ty = [i for i, x in enumerate(J['mats']) if x['name'] in ('cord', 'denim')]; s = np.flatnonzero(np.isin(a['m'] & 15, ty) & (P[:, 2] > .12) & (np.abs(P[:, 0]) < .60) & (P[:, 1] > .95) & (P[:, 1] < 2.0)); T = BVHTree.FromPolygons([tuple(v) for v in P], np.frombuffer(un(J['i1']), ity).reshape(-1, 3).astype(int).tolist())
         z = 1 - 2 * (np.arange(90) + .5) / 90; ph = np.arange(90) * 2.39996; S_ = np.stack([np.sqrt(1 - z * z) * np.cos(ph), z, np.sqrt(1 - z * z) * np.sin(ph)], 1); nm = a['n'][s] / 127.; nm /= np.maximum(np.linalg.norm(nm, axis=1, keepdims=True), 1e-6)
         sky = np.array([sum(c for d, c in zip(S_[c_ > .08], c_[c_ > .08]) if T.ray_cast(Vector(p + v * .014), Vector(d), .8)[0] is None) / max(c_[c_ > .08].sum(), 1e-6) for p, v, c_ in zip(P[s], nm, nm @ S_.T)]); ao = a['ao'][s].astype(float); kf = np.median(ao[sky > .55] / sky[sky > .55]); tr = cKDTree(P[s]); sky = np.array([sky[q].mean() for q in tr.query_ball_point(P[s], .022)]); to = np.maximum(ao, sky * kf * .92); a['ao'] = a['ao'].copy(); a['ao'][s] = np.clip(to, 0, 235); q = s[(P[s, 1] > 1.70) & (np.abs(P[s, 0]) > .22)]; a['c'] = a['c'].copy(); a['c'][q, 1] = np.maximum(a['c'][q, 1], 232); print(n, 'smudges', int((to > ao + 25).sum()), 'of', len(s), 'light', round(float(kf)))
+    if n == 'band':   # on the shoulders of the jumper a scrap of a stripe began beside the collar and went nowhere
+        st = a['st'] / 32767. * 8; q = ((a['m'] & 15) == [x['name'] for x in J['mats']].index('sweater')) & (a['p'][:, 1] * K > 2.0) & (st > 4.42) & (st < 5.3); a['st'] = a['st'].copy(); a['st'][q] = np.round((4.40 + np.minimum(st[q] - 4.42, .8) * .08) / 8 * 32767); print(n, 'stripe', int(q.sum()))
     if n in ('bang', 'nugu') and not J.get('chest'):   # over the chest pockets some corners looked at the floor, and lay there as black smears
         P = a['p'] * K; ty = [i for i, x in enumerate(J['mats']) if x['name'] in ('cord', 'denim')]; s = np.flatnonzero((g != N.index('trim')) & np.isin(a['m'] & 15, ty) & (P[:, 2] > .2) & (np.abs(P[:, 0]) > .20) & (np.abs(P[:, 0]) < .60) & (P[:, 1] > 1.72) & (P[:, 1] < 2.06)); u_, iu, inv = np.unique(a['p'][s], axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); q = P[s][iu]; no = a['n'][s][iu] / 127.; T = cKDTree(q); ne = []; sm = []
         for i, h in enumerate(T.query_ball_point(q, .17)):
