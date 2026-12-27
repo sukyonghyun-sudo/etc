@@ -39,7 +39,7 @@ for n in WHO or ALL:
         X[j, :, :3] = R; X[j, :, 3] = dark; w = rg.random(); c = np.array(SKINS[rg.choice(NEAR[n])] if w < .5 else SKINS[n] if w < .68 else (222, 214, 200) if w < .88 else (70, 64, 66)) * rg.uniform(.85, 1.1); C[j] = [*np.clip(c, 0, 255), thick * rg.uniform(.8, 1.)]; H[j, 0] = a['b'][q[0], 0]; H[j, 1] = 64 + min(LAY[q[0]], 3); j += 1
     # 3. the ends of the thread a button was sewn on with: they come out of its middle, over the rim, and lie down on the cloth
     if n in THREAD:
-        col, names = THREAD[n]; _, iv = np.unique(a['p'], axis=0, return_inverse=True); iv = iv.ravel(); ee = iv[t]; N_ = iv.max() + 1; _, lab = connected_components(coo_matrix((np.ones(len(ee) * 2), (np.r_[ee[:, 0], ee[:, 1]], np.r_[ee[:, 1], ee[:, 2]])), (N_, N_)), False); lab = lab[iv]; ends = 0; rb = np.random.default_rng(dict(bang=3, nugu=5).get(n, 1))
+        col, names = THREAD[n]; _, iv = np.unique(a['p'], axis=0, return_inverse=True); iv = iv.ravel(); ee = iv[t]; N_ = iv.max() + 1; _, lab = connected_components(coo_matrix((np.ones(len(ee) * 2), (np.r_[ee[:, 0], ee[:, 1]], np.r_[ee[:, 1], ee[:, 2]])), (N_, N_)), False); lab = lab[iv]; ends = 0; rb = np.random.default_rng(dict(bang=5, nugu=5).get(n, 1))
         for k in np.flatnonzero((np.bincount(lab) > 30) & (np.bincount(lab) < 500)):
             v = np.flatnonzero(lab == k); p = P[v]
             if M[m[v[0]]] not in names or a['b'][v[0], 0] > 1 or p[:, 1].mean() < 1.2: continue
