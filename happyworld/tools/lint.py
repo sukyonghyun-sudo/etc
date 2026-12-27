@@ -8,13 +8,13 @@ from scipy.spatial import cKDTree
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 K = 4 / 32767; unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); ALL = ['bang', 'band', 'nubi', 'chuk', 'yeong', 'nugu', 'dani', 'oks']
-FADE = dict(denim=1., cord=.75, melton=.45, tweed=.4, cardi=.35, ribs=.35, plaid=.4, polo=.4, floral=.4, sweater=.3, jumper=.3)   # what goes pale, and how much
+FADE = dict(denim=1., cord=.42, melton=.45, tweed=.4, cardi=.35, ribs=.35, plaid=.4, polo=.4, floral=.4, sweater=.3, jumper=.3)   # what goes pale, and how much
 SKINS = dict(bang=(226, 116, 58), band=(140, 150, 214), nubi=(238, 184, 50), chuk=(140, 146, 72), yeong=(226, 112, 118), nugu=(70, 172, 142), dani=(178, 150, 206), oks=(226, 176, 140))
 NEAR = dict(bang=['yeong', 'nubi', 'band'], band=['nubi', 'chuk', 'bang'], nubi=['band', 'chuk', 'bang'], chuk=['nubi', 'band', 'bang'], yeong=['bang', 'nugu', 'nubi'], nugu=['yeong', 'bang', 'dani'], dani=['nugu', 'yeong', 'oks'], oks=['dani', 'chuk', 'yeong'])
 for n in WHO or ALL:
     f = f'{D}/{n}.json'; J = json.load(open(f)); ity = '<u2' if J['verts'] < 65536 else '<u4'; a = np.frombuffer(un(J['v']), np.dtype(F)).copy(); t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); M = [m['name'] for m in J['mats']]; m = a['m'] & 15; P = a['p'] * K; no = a['n'] / 127.; bn = a['b'][:, 0]; rg = np.random.default_rng(sum(map(ord, n))); note = ''; LAY = np.repeat(J['coat'][1::2], J['coat'][::2])
     # 1. edges. How the surface turns, at the size of a thumb
-    if not J.get('edges'):
+    if J.get('edges') != 2:
         for i, k in enumerate(M):
             if k not in FADE: continue
             v = np.flatnonzero((m == i) & ~np.isin(bn, (2, 3)))
@@ -22,7 +22,7 @@ for n in WHO or ALL:
             p, q = P[v], no[v]; T = cKDTree(p); d, h = T.query(p, k=24, distance_upper_bound=.06); ok = np.isfinite(d) & (d > 1e-4); h = np.where(ok, h, 0); same = ok & ((q[h] * q[:, None]).sum(-1) > -.35); dv = p[h] - p[:, None]; w = same * np.exp(-(d / .035) ** 2, where=np.isfinite(d), out=np.zeros_like(d)); turn = -((dv * q[:, None]).sum(-1) / np.maximum(d, 1e-4) * w).sum(1) / np.maximum(w.sum(1), 1e-6)   # above nought: an edge; below: a hollow
             d, h = T.query(p, k=8); w = np.exp(-(d / .025) ** 2) * ((q[h] * q[:, None]).sum(-1) > -.2); turn = (turn[h] * w).sum(1) / w.sum(1); patchy = .75 + .5 * (np.sin(p @ [9.1, 6.3, 4.4]) * np.sin(p @ [-5.2, 11.7, 3.1]) * .5 + .5); e = np.clip((turn - .14) / .34, 0, 1) ** 1.2 * FADE[k] * patchy; g = np.clip((-turn - .16) / .4, 0, 1) * .55
             c = a['c'][v].astype(float); c[:, 0] = np.clip(c[:, 0] - 150 * e, 0, 255); c[:, 1] = np.clip(c[:, 1] - 90 * g, 0, 255); a['c'][v] = np.round(c); note += f' {k} {(e > .15).mean():.2f}/{(g > .1).mean():.2f}'
-        J['edges'] = 1; J['v'] = tight(a.tobytes(), 'v', 32)
+        J['edges'] = 2; J['v'] = tight(a.tobytes(), 'v', 32)
     # 2. fibres
     kn = J['knots']; hs, hc, hb = np.frombuffer(un(J['hs']), '<i2').reshape(-1, kn, 4), np.frombuffer(un(J['hc']), 'u1').reshape(-1, 4), np.frombuffer(un(J['hb']), 'u1').reshape(J['strands'], -1); keep = J['strands'] - J.get('lint', 0); hs, hc, hb = hs[:keep], hc[:keep], hb[:keep]; loose = hb[:, 1] == 64; thick = np.median(hc[loose, 3]); dark = np.median(hs[loose][..., 3])
     cloth = ~np.isin(bn, (2, 3, 10, 11, 12)) & np.isin(m, [i for i, k in enumerate(M) if k not in ('fleece', 'thread', 'trousers', 'metal', 'horn', 'pearl', 'brass', 'floss', 'pb', 'vb', 'eye', 'mouth', 'wire')]) & (P[:, 1] > .9) & (a['w'][:, 0] > 235) & (a['ao'] > 105); tt = t[cloth[t].all(1)]; ar = np.linalg.norm(np.cross(P[tt[:, 1]] - P[tt[:, 0]], P[tt[:, 2]] - P[tt[:, 0]]), axis=1); B = BVHTree.FromPolygons([tuple(x) for x in P], tt.tolist()); W = 34; X = np.zeros((W, kn, 4)); C = np.zeros((W, 4)); H = np.zeros((W, hb.shape[1])); j = 0

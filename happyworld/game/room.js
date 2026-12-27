@@ -33,7 +33,7 @@ const TOUCH = {
   *back(p) { p.quick = 1.8; p.kick({ ry: 3.6, arms: 5, pitch: -2 }, true); p.eyes = 0; const s = Math.random() < .5 ? 1 : -1; p.set({ yaw: s * 1.15, twist: s * .4 }); yield .65; p.set({ yaw: -s * 1.15, twist: -s * .4 }); yield .75; p.quick = 1; p.set({ yaw: 0, twist: 0 }); p.look('you'); yield .5; p.rest(); },
   *spun(p) { p.arms('out', 'out'); p.eyes = 0; for (let i = 0, n = 16; i < n; i++) { const k = 1 - i / n; p.set({ roll: Math.sin(i * .9) * .34 * k, lean: Math.cos(i * .9) * .20 * k, yaw: Math.sin(i * .9 + 1) * .4 * k, bow: Math.sin(i * .7) * .10 * k, rx: Math.cos(i * .9) * .16 * k }); yield .13; } p.rest(); p.look('you'); p.arms('hang', 'hang'); yield .5; },
   *rise(p) { p.set({ ry: .20 }); p.hand('up'); yield .34; p.rest(); p.kick({ arms: 5 }); p.look('you'); yield .5; if (Math.random() < .6) yield* BIT.wave(p); else p.arms('hang', 'hang'); } };
-// Danny does not laugh when he is tickled, and holds on to his scarf
+// Danny does not laugh when he is tickled, and holds on to his coat
 const HUSH = {
   *nose(p) { p.kick({ pitch: -1.6, rz: -1 }, true); p.look('you'); yield 1.5; p.set({ yaw: p.A[p.good].s * .7, pitch: .2 }); p.eyes = 0; yield .9; yield* BIT.mend(p); }, *mouth(p) { p.look('you'); yield .9; p.set({ pitch: .30, roll: -.2 }); yield .8; p.rest(); }, *belly(p) { p.kick({ rz: -1.6, bow: 1 }, true); p.arms('beg', 'beg', .02); p.look('floor'); yield .8; p.look('you'); p.set({ pitch: .16 }); yield 1.4; p.rest(); p.arms('hang', 'hang'); } };
 const DOG = {
