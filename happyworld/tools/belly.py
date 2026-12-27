@@ -8,7 +8,7 @@ from mathutils import Vector
 K = 4 / 32767; f = f'{D}/button.json'; J = json.load(open(f)); assert not J.get('belly'), 'already sewn'
 a = np.frombuffer(un(J['v']), np.dtype(F)).copy(); w = 2 if J['verts'] < 65536 else 4; t = np.frombuffer(un(J['i']), f'<u{w}').reshape(-1, 3).astype(int); m = a['m'] & 15; cut = J['fur'] // 3; rg = np.random.default_rng(3); unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
 def half(y, s):   # how far out the scissors went, on this side
-    e = np.sqrt(np.clip(1 - np.clip((1.27 - y) / .47, 0, 1.2) ** 2, 0, 1)); q = np.clip((y - 1.27) / .62, 0, 1); q = q * q * (3 - 2 * q); return e * (.425 - .115 * q) + .010 * np.sin(y * 11 + s) * e + .007 * np.sin(y * 23 + 2 * s)
+    e = np.sqrt(np.clip(1 - np.clip((1.27 - y) / .47, 0, 1.2) ** 2, 0, 1)); q = np.clip((y - 1.27) / .62, 0, 1); q = q * q * (3 - 2 * q); z = np.clip((y - 2.12) / .30, 0, 1); return e * (.425 - .115 * q - .085 * z * z * (3 - 2 * z)) + .010 * np.sin(y * 11 + s) * e + .007 * np.sin(y * 23 + 2 * s)
 def val(p): y = p[..., 1]; x = p[..., 0]; return np.where(y > .80, half(y, np.sign(x) + 1) - abs(x), (y - .80) * 1.0 - .002)
 P = a['p'] * K; N = a['n'] / 127.; body = (m == 0) & np.isin(a['b'][:, 0], (0, 1, 12)); front = body & (N[:, 2] > -.05) & (P[:, 1] > .5) & (abs(P[:, 0]) < .62) & (P[:, 2] > 0); v = np.where(front, val(P), -1.)
 R = a.copy(); fur = t[:cut]; rest = t[cut:]; into = v > 0; k = into[fur]; full, part = k.all(1), k.any(1) & ~k.all(1); out = [fur[~k.any(1)]]; inn = [fur[full]]; new = []; seen = {}; nv = len(a)
@@ -29,6 +29,7 @@ ids = np.unique(inn); mp = np.full(len(a), -1); mp[ids] = len(a) + np.arange(len
 old = a['c'][np.unique(inn)].astype(float); col = np.array((216, 207, 187.)); shade = rg.normal(0, .006, len(ids)); q['c'] = np.clip(np.round(col * (1 + .02 * np.sin(p[:, 0] * 9 + p[:, 1] * 7) + shade)[:, None] * (1 - .10 * np.exp(-np.clip(x_, 0, 1) / .02))[:, None]), 0, 255)
 grey = a['c'][:, 2] > 120; tan = np.array((164, 136, 109.)); print('white was', a['c'][np.flatnonzero(front & (a['c'][:len(front), 2] > 170))].mean(0).round(1), 'tan', a['c'][np.flatnonzero(front & (a['c'][:len(front), 2] < 112))].mean(0).round(1))
 fr = np.flatnonzero((np.r_[body, np.ones(nv - len(body), bool)]) & grey & (a['p'][:, 1] * K < 2.45)); tanm = a['c'][np.flatnonzero(front & (a['c'][:len(front), 2] < 112))].mean(0); a['c'][fr] = np.round(tanm); Pn = a['p'] * K
+back = np.flatnonzero(np.r_[body, np.zeros(nv - len(body), bool)] & (a['c'][:, 0] < 152)); a['c'][back] = np.clip(np.round(tanm * (1 + .02 * np.sin(Pn[back, 0] * 7 + Pn[back, 1] * 5))[:, None]), 0, 255); print('back', len(back))   # no cloud on his back either
 near = np.minimum(1, abs(val(Pn[fr])) / .05)   # it presses the cloth beside it down, and shades it
 sh = np.flatnonzero(np.r_[front, np.ones(nv - len(front), bool)]); dd = -np.where(np.isin(sh, list(seen.values())), 0, val(Pn[sh])); s_ = (dd >= -1e-6) & (dd < .06); a['ao'][sh[s_]] = np.round(a['ao'][sh[s_]] * (.62 + .38 * dd[s_] / .06))
 E_ = np.array(edge); lip = a[E_.ravel()].copy(); base = len(a) + len(q); a = np.r_[a, q]; L1 = mp[E_]   # a wall under the edge
