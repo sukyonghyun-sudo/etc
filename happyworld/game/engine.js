@@ -344,18 +344,23 @@ void main(){ // where two things meet, no lamp gets in
   for(float i = 0.; i < N; i++){ float f = (i + .3 + .6 * j) / N, r = R * f * f + .025, w = i * 2.39996 + t; vec2 q = at + vec2(cos(w), sin(w)) * r / (fov * 2. * -p.z); vec3 v = pos(q) - p; float l = length(v); s += max(dot(n, v) / (l + 1e-4) - .12 - .012 / (l + .02), 0.) * smoothstep(R * 1.5, R * .5, l); }
   o = vec4(clamp(1. - s / N * 2.3, 0., 1.), clamp(-p.z / 60., 0., 1.), 0., 1.); }`;
 const FDOF = HEAD + `
+#define EDGE .72
+#define WRAP .34
+#define ROLL .6
 in vec2 uv; layout(location=0) out vec4 o; uniform sampler2D tex, dep, nook; uniform vec2 px, nf, reach; uniform vec3 haze; uniform float focus, lens, deep, fall, beyond; uniform sampler2D far, room;
 float corner(float d){ vec2 h = 2. * px; float s = 0., w = 0.; for(int y = -2; y < 2; y++) for(int x = -2; x < 2; x++){ vec2 q = textureLod(nook, uv + (vec2(x, y) + .5) * h, 0.).rg; float k = exp(-max(abs(q.g * 60. - d) - .12, 0.) * 7.) + 1e-3; s += q.r * k; w += k; } return s / w; }
 float dist(vec2 u){ float z = textureLod(dep, u, 0.).r * 2. - 1.; return 2. * nf.x * nf.y / (nf.y + nf.x - z * (nf.y - nf.x)); }
-float coc(float d){ return clamp(abs(1. / d - 1. / focus) * lens, 0., 26.); }
+float coc(float d){ float e = (1. / focus - 1. / d) * lens, k = min(1. / 585. / px.x, 2.); return clamp(e > 0. ? e + ROLL * k * clamp((deep - 1.) * 1.5, 0., 1.) * smoothstep(.2, 1., e / k) : -e, 0., 26.); }   // the back of a head lies deeper than its nose, and goes soft a little sooner, so that the soft room does not begin at a stroke
 void main(){
-  vec4 C = textureLod(tex, uv, 0.); float d = dist(uv), c = coc(d), m = c, gone = 0., back = 0., deepest = d; vec3 S0 = vec3(0.);
+  vec4 C = textureLod(tex, uv, 0.); float d = dist(uv), c = coc(d), m = c, gone = 0., back = 0., deepest = d, void_ = 0.; vec3 S0 = vec3(0.), rim = vec3(0.);
   if(deep > 1. && C.a > .1){ // a dot at the edge of a puppet is part wool, part room, and the fourth channel says how much is room. Only that part changes: the sharp room that can be seen just beside it goes out, the soft one comes in
-    float near = 0., k = 0.; for(int i = 0; i < 8; i++){ float a = float(i) * .7854; vec2 q = uv + vec2(cos(a), sin(a)) * (i % 2 == 0 ? 1.1 : 2.4) * px; vec4 y = textureLod(tex, q, 0.); float e = dist(q); deepest = max(deepest, e); if(y.a < .99 || e < beyond) near = 1.; else { S0 += exp2(y.rgb * 16. - 10.); k += 1.; } }
-    if(d < beyond || C.a < .99) near = 1.; float ramp = smoothstep(beyond, beyond + .8, deepest); if(near < .5) gone = ramp; else if(k > .5){ back = C.a * ramp; S0 /= k; } }
+    float near = 0., k = 0.; for(int i = 0; i < 8; i++){ float a = float(i) * .7854; vec2 q = uv + vec2(cos(a), sin(a)) * (i % 2 == 0 ? 1.1 : 2.4) * px; vec4 y = textureLod(tex, q, 0.); float e = dist(q); deepest = max(deepest, e); if(y.a < .99 || e < beyond){ near = 1.; rim += y.rgb; } else { S0 += exp2(y.rgb * 16. - 10.); k += 1.; } }
+    if(d < beyond || C.a < .99) near = 1.; void_ = k; float ramp = smoothstep(beyond, beyond + .8, deepest); if(near < .5) gone = ramp; else if(k > .5){ back = C.a * ramp; S0 /= k; } }
   if(gone > .99) m = 0.; else for(int i = 0; i < 6; i++){ float a = float(i) * 1.0472; float e = dist(uv + vec2(cos(a), sin(a)) * 9. * px); if(e < d) m = max(m, coc(e)); } vec3 s = exp2(C.rgb * 16. - 10.); float w = 1.; float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.283;
   if(m > .6) for(int i = 0; i < 28; i++){ float f = (float(i) + .5) / 28., r = sqrt(f) * m, a = float(i) * 2.39996 + n; vec2 q = uv + vec2(cos(a), sin(a)) * r * px; float e = dist(q), k = e > d + .4 ? min(coc(e), c) : coc(e); float ww = smoothstep(r - 1.2, r + .6, k); vec3 t = exp2(textureLod(tex, q, 0.).rgb * 16. - 10.); ww *= 1. + 1.2 * min(max(t.r, max(t.g, t.b)), 3.); s += t * ww; w += ww; } s /= w; float ao = gone > .99 ? 1. : corner(d); vec3 al = clamp(s / (max(s.r, max(s.g, s.b)) + .05), 0., 1.) * .55, shade = max(vec3(ao), ao / (1. - al * (1. - ao)));
-  if(gone + back > 0.){ vec4 b = textureLod(far, uv, 0.); if(b.a > .99){ vec4 z = vec4(0.); for(int i = 0; i < 4; i++){ vec4 y = textureLod(far, uv + (vec2(i & 1, i >> 1) - .5) * 4. * px, 0.); z += vec4(y.rgb, 1.) * step(.99, y.a); } if(z.a > 0.) b.rgb = z.rgb / z.a; } vec3 B = exp2(b.rgb * 16. - 10.) * mix(1., fall, smoothstep(beyond, beyond + 3., deepest)); if(b.a < .5) s *= shade; else if(gone > 0.) s = mix(s * shade, B, gone); else s = max(s - S0 * back, s * (1. - back) * .6) * shade + B * back; } else s *= shade;
+  if(gone + back > 0. || void_ > .5){ vec4 b = textureLod(far, uv, 0.); if(b.a > .74){ vec4 z = vec4(0.); for(int i = 0; i < 4; i++){ vec4 y = textureLod(far, uv + (vec2(i & 1, i >> 1) - .5) * 4. * px, 0.); z += vec4(y.rgb, 1.) * step(.74, y.a); } if(z.a > 0.) b.rgb = z.rgb / z.a; } vec3 B = exp2(b.rgb * 16. - 10.) * mix(1., fall, smoothstep(beyond, beyond + 3., deepest)); if(b.a < .5) s *= shade; else if(gone > 0.) s = mix(s * shade, B, gone); else s = max(s - S0 * back, s * (1. - back) * .6) * shade + B * back;
+    if(gone < .01 && void_ > .5 && void_ < 8.5 && b.a > .5){ vec3 e = (log2(max(s, vec3(.001))) + 10.) / 16., r = (rim + void_ * (log2(max(B, vec3(.001))) + 10.) / 16.) / 8.; s = exp2(mix(e, r, EDGE * smoothstep(beyond, beyond + .8, deepest) * (C.a > .5 ? 1. : smoothstep(8.5, 5., void_))) * 16. - 10.); } } else s *= shade;   // no lens draws an outline with a knife: where wool stands before the far room the two run into each other over a dot or two
+  if(deep > 1. && C.a < .99 && gone < .01){ vec4 b = textureLod(far, uv, 0.); float r = smoothstep(.75, .9, b.a) * smoothstep(beyond + 3., beyond, d); vec3 B = exp2(b.rgb * 16. - 10.); s += (B - s) * r * WRAP; }   // the light of the room behind creeps a little way round the edge of whatever stands before it
   if(reach.y > 0.) s = mix(haze, s, exp(-max(min(d, 48.) - reach.x, 0.) * reach.y)); o = vec4((log2(max(s, vec3(.001))) + 10.) / 16., 1.);
 }`;
 // The room behind the puppets goes softer than they do, as through the long lens of a television camera. It is taken out by itself, a quarter of the dots, leaving a gap round every outline, so that no
@@ -367,13 +372,15 @@ void main(){ float zb = ((nf.y + nf.x) - 2. * nf.x * nf.y / beyond) / (nf.y - nf
   s /= w; float ao = 0.; for(int i = 0; i < 4; i++) ao += textureLod(nook, uv + (vec2(i & 1, i >> 1) - .5) * 4. * px, 0.).r * .25; vec3 al = clamp(s / (max(s.r, max(s.g, s.b)) + .05), 0., 1.) * .55; s *= max(vec3(ao), ao / (1. - al * (1. - ao)));   // the shade in the corners is part of the room and goes soft with it
   o = vec4((log2(max(s, vec3(.001))) + 10.) / 16., min(w * .25, 1.)); }`;
 const FFAR = HEAD + `
+#define WRAPR 12. / 900. / px.x
+#define REACH 14. / 900. / px.x
 in vec2 uv; layout(location=0) out vec4 o; uniform sampler2D tex, dep; uniform vec2 px, nf; uniform float focus, lens, deep, keen, most;
 float dist(vec2 u){ float z = textureLod(dep, u, 0.).r * 2. - 1.; return 2. * nf.x * nf.y / (nf.y + nf.x - z * (nf.y - nf.x)); }
 void main(){ float d = dist(uv); for(int i = 0; i < 6; i++){ float a = float(i) * 1.0472; vec2 q = uv + vec2(cos(a), sin(a)) * 7. * px; if(textureLod(tex, q, 0.).a > .5) d = min(d, dist(q)); }   // a crack between two boards is as soft as the boards
   float m = min(max(1. / focus - 1. / max(d, focus + 2.6) - keen, 0.) * lens * deep, most); vec3 s = vec3(0.); float w = 0., n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.283;
-  vec4 me = textureLod(tex, uv, 0.); if(me.a < .2) m = max(m, 5. * px.x * 900.);
-  for(int j = 0; j < 2 && w < .5; j++, m = max(m, 14. * px.x * 900.)) for(int i = 0; i < 24; i++){ float f = (float(i) + .5) / 24., r = sqrt(f) * m, a = float(i) * 2.39996 + n; vec4 t = textureLod(tex, uv + vec2(cos(a), sin(a)) * r * px, 0.); vec3 c = exp2(t.rgb * 16. - 10.); float k = t.a * (1. + 1.2 * min(max(c.r, max(c.g, c.b)), 3.)); s += c * k; w += k; }   // no room in sight behind an outline: look further
-  o = w > .02 ? vec4((log2(max(s / w, vec3(.001))) + 10.) / 16., 1.) : vec4(me.rgb, 0.); }`;
+  vec4 me = textureLod(tex, uv, 0.); float open = 0.; if(me.a < .2) m = max(m, WRAPR);
+  for(int j = 0; j < 2 && w < .5; j++, m = max(m, REACH)) for(int i = 0; i < 24; i++){ float f = (float(i) + .5) / 24., r = sqrt(f) * m, a = float(i) * 2.39996 + n; vec4 t = textureLod(tex, uv + vec2(cos(a), sin(a)) * r * px, 0.); vec3 c = exp2(t.rgb * 16. - 10.); float k = t.a * (1. + 1.2 * min(max(c.r, max(c.g, c.b)), 3.)); s += c * k; w += k; if(j == 0) open += t.a; }   // no room in sight behind an outline: look further
+  o = w > .02 ? vec4((log2(max(s / w, vec3(.001))) + 10.) / 16., .75 + .25 * open / 24.) : vec4(me.rgb, 0.); }`;   // a: from three quarters up, how open the place is
 const FPOST = HEAD + `
 in vec2 uv; layout(location=0) out vec4 o; uniform sampler2D tex, lut, mov, quart, gleam, quiet; uniform vec2 res, mpx; uniform float t, grain, dim, glow, lens, big;   // big: how many times over the picture was drawn out, as a power of two
 
@@ -381,7 +388,7 @@ vec3 dev(vec3 c){ c = clamp(c, 0., 1.) * 31.; float b = floor(c.b), f = c.b - b;
 float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
   vec2 c = uv - .5; float r = dot(c, c); vec2 s = c * r * .003; vec2 sz = vec2(textureSize(tex, 0)); vec3 k0 = textureLod(tex, uv, 0.).rgb, k = k0; if(r > .02){ k.r = textureLod(tex, uv + s, 0.).r; k.b = textureLod(tex, uv - s, 0.).b; }
-  { vec2 e = .5 / sz, f = vec2(e.x, -e.y); vec3 q = (textureLod(tex, uv + e, 0.).rgb + textureLod(tex, uv - e, 0.).rgb + textureLod(tex, uv + f, 0.).rgb + textureLod(tex, uv - f, 0.).rgb) * .25; k = mix(k, q, lens); k += (k - textureLod(quart, uv, big).rgb) * .22; }   // the lens cannot draw a single thread; the camera puts the crispness back a little coarser, as studio cameras do
+  { vec2 e = .5 / sz, f = vec2(e.x, -e.y); vec3 q = (textureLod(tex, uv + e, 0.).rgb + textureLod(tex, uv - e, 0.).rgb + textureLod(tex, uv + f, 0.).rgb + textureLod(tex, uv - f, 0.).rgb) * .25; k = mix(k, q, lens); vec3 d = k - textureLod(quart, uv, big).rgb; k += d * .22 / (1. + dot(d, d) * 90.); }   // the lens cannot draw a single thread; the camera puts the crispness back a little coarser, as studio cameras do
   vec2 v = vec2(0.); float vl = 0.; if(textureLod(quiet, uv / mpx / 8. / vec2(textureSize(quiet, 0)), 0.).r > 0.) for(int i = 0; i < 5; i++){ vec2 d = i == 0 ? vec2(0.) : vec2(i < 3 ? float(i) * 2. - 3. : 0., i < 3 ? 0. : float(i) * 2. - 7.) * 3.; vec2 m = texture(mov, uv + d * mpx).rg * 2. - 1.; m = sign(m) * m * m * .06; float l = dot(m, m); if(l > vl * 1.3){ v = m; vl = l; } }
   if(length(v * res) > 1.2){ vec3 a = exp2(k * 16.); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5; for(int i = 0; i < 10; i++) a += exp2(textureLod(tex, uv + v * .5 * ((float(i) + .5 + n) / 10. - .5), 0.).rgb * 16.); k = log2(a / 11.) / 16.; }
   { vec3 a = exp2(k * 16. - 10.), b = exp2(textureLod(gleam, uv, 0.).rgb * 16. - 10.); a = mix(a, b, glow) + max(b - .75, 0.) * vec3(.10, .055, .035); k = (log2(max(a, vec3(.001))) + 10.) / 16.; }   // old glass in front of a studio lens
