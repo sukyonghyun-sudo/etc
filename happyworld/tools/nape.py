@@ -23,7 +23,8 @@ for n in who:
     q = np.nonzero(v)[0]; X = P[q]; top = X[:, 1].max(); t = ss(top - .30, top, X[:, 1]); hi = X[:, 1] > top - .30; ax = X[hi].mean(0)
     X[:, 1] += RISE * t; X[:, [0, 2]] += (ax[[0, 2]] - X[:, [0, 2]]) * (SHUT * t ** 2)[:, None]; a['p'][q] = np.round(X / 4 * 32767)
     f = a['fur'][q].astype(float); live = (X[:, 1] > top - .30) & (t < .97); a['fur'][q] = np.where(live, np.maximum(f, 32767 * .97), f).astype('<i2')
+    a['ao'][q] = np.round(a['ao'][q] * (1 - .72 * ss(top - .44, top - .12, P[q][:, 1])))      # and it lies in the shade of the chin
     J['v'] = z_(a.tobytes()); J['naped'] = 1
     for m in J['mats']:
-        if m['name'] == 'pearl': m['rough'], m['coat'] = .42, .22
+        if m['name'] == 'pearl': m['rough'], m['coat'], m['spec'] = .62, 0, .3
     json.dump(J, open(D / f'{n}.json', 'w'), separators=(',', ':')); print(n, len(q), 'top', round(float(top), 3), 'to', round(float(X[:, 1].max()), 3))
