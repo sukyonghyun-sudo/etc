@@ -4,7 +4,7 @@
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { } } };
 const SETS = !Q.has('nosets');   // 12-22: the two full armour sets (ash pilgrim, mourning knight). 12-24 (user DM 20:32: put the finished armours in): in the game by default, with the templar and mail suits and the gold rim; ?nosets, ?notempl, ?nomail, ?rim=0 give the old state
 const SET_KEY = 'ashenvale.settings.v1', TRY_W = { sword: 0, mace: 5, scythe: 9, dual: 12, flail: 16, axe: 20, spear: 23 }[Q.get('try')], SAVE_KEY = 'ashenvale.save.v1' + (TRY_W === undefined ? '' : '_try');
-const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, fps: false, nearcam: false, uiScale: 1, maxres: false, rumble: true };
+const SET_DEF = { master: 0.8, sfx: 1, amb: 0.7, music: 0.6, shake: 1, nums: true, bars: true, minimap: true, sellR: [1, 0, 0], autoSell: 0, fps: false, nearcam: false, uiScale: 1, maxres: false, rumble: true };
 const SETTINGS = Object.assign({}, SET_DEF, (() => { try { const o = JSON.parse(LS.get(SET_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());   // a damaged settings entry must not stop the game from starting
 const saveSettings = () => LS.set(SET_KEY, JSON.stringify(SETTINGS));
 let vignHit = 0; const uiDirty = { all: true };
@@ -825,7 +825,11 @@ const _glV = V3(), emitDust = p => { for (let i = 0; i < 5; i++) burst(p.clone()
 const dropItem = (pos, it) => spawnLoot(pos, { kind: 'item', item: it });
 function removeLoot(L) { scene.remove(L.g); if (L.thing) L.g.remove(L.thing); L.g.traverse(m => { if (m.material) m.material.dispose(); }); if (L.url) lootTexFree(L.url); if (L.sig) L.sig.geometry.dispose(); if (walkTo === L) walkTo = null; if (L.lab) L.lab.remove(); LOOT.splice(LOOT.indexOf(L), 1); }
 function addToInv(it) { const i = INV.indexOf(null); if (i < 0) return false; INV[i] = it; uiDirty.inv = true; $('.mb.inv').classList.add('on'), newDot(); return true; }
-function pickLoot(L) { if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feedGold(L.amt); }
+// 12-27 (K132): what is never sold in a heap: locked, legendary, part of a set, or stronger than what is worn. With "straight to gold" on, such small finds turn into gold as they are picked up
+const setMate = it => { const S = setOf(it); return !!S && setCount(S) > 0 && !(EQ[it.base] && EQ[it.base].v === it.v); };   // the missing piece of a set he is wearing (nearly every armour belongs to some set)
+const keepIt = it => !!(it.lock || it.leg || it.rar >= 3 || setMate(it) || isUpgrade(it));
+function pickLoot(L) { if (L.kind === 'item' && L.item.rar < (SETTINGS.autoSell || 0) && !L.own && !keepIt(L.item)) { const g = sellValue(L.item); PS.gold += g; uiSnd.gold(); feed(`${L.item.name} → 골드 ${fmt(g)}`, '#b9a67e'); removeLoot(L); uiDirty.hud = true; return true; }
+  if (L.kind === 'gold') { PS.gold += L.amt; uiSnd.gold(); feedGold(L.amt); }
   else if (L.kind === 'potion') { if (PS.potions >= 9) return false; PS.potions++; uiSnd.pickup(); feed('치유 물약', '#ff8a6a'); }
   else { if (!addToInv(L.item)) { if (now - (L.fullT || -9) > 3) { L.fullT = now; feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); } return false; } uiSnd.pickup(); feed(L.item.name, RAR[L.item.rar].c); }
   removeLoot(L); uiDirty.hud = true; return true; }
@@ -849,6 +853,9 @@ function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n :
   if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < vowElite()) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
     if (AURAOLD) { const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; } }   // 12-26 (K87): no yellow disc on the floor under the named ones: embers rise from them instead (elEmber)
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
+// the kind of gear the hero is worst off in: an empty slot first, then the lowest item level
+function weakBase() { let b = null, lo = 1e9; for (const s of SLOTS) { const v = (EQ[s] ? EQ[s].ilvl + EQ[s].rar * 2 : -5) + RS() * 2; if (v < lo) { lo = v; b = s; } } return /^ring/.test(b) ? 'ring' : b; }
+let itemAt = 0;
 function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills'); vowEvent('kills'); if (e.elite) vowEvent('elite'); ledKill(e);
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) { PS.bosses++; if (BXON) questEvent('boss'); }   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
@@ -859,6 +866,14 @@ function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e
   if (ECO_OLD) { lootOld(e, w, ilvl, gm, DR); return; }
   // new drop table: an item about a third as often (Path of Exile's ordinary monster: about 8 %), gold half as often and about a third as much, potions 60 %
   const pg = (a, b) => Math.round((a + w * b) * gm);
+  // K132 (user 12-27 15:52 "too many items?"): measured 142 pieces in 16 minutes, one every 7 s, 44 of them rare. Now about half, and two drops in five are for the
+  // slot the hero is weakest in, so fewer pieces but more of them worth a look. ?loot131 = the amounts before.
+  if (LOOTN) {
+    const it = (b, min = 0, up = 0) => (itemAt = now, dropItem(e.pos, rollItem(ilvl + up, b, RS() < 0.4 ? weakBase() : null, min)));
+    if (e.mb && !e.mb.big) { it(0.2, 2, 1); if (RS() < 0.3) it(0.15, 1, 1); spawnLoot(e.pos, { kind: 'gold', amt: pg(60, 15) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
+    if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < (first ? 3 : 2); i++) it(0.25, i === 0 && first ? 3 : i === 0 ? 2 : 1, 2); spawnLoot(e.pos, { kind: 'gold', amt: pg(120, 25) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
+    if (e.elite) { if (RS() < 0.3) it(0.15, 1, 1); if (RS() < 0.1) it(0.1, 2, 1); spawnLoot(e.pos, { kind: 'gold', amt: pg(8, 2.5) }); return; }
+    if (RS() < DR[0] * (now - itemAt > 35 ? 0.7 : 0.14)) it(0);   /* nothing for 35 s: the next one is due */ if (RS() < DR[1] * 0.5) spawnLoot(e.pos, { kind: 'gold', amt: Math.round((2 + RS() * 4 + w * 0.6) * (e.kind === 'knight' ? 2.2 : 1) * gm) }); if (RS() < DR[2] * 0.6) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.mb && !e.mb.big) { dropItem(e.pos, rollItem(ilvl + 1, 0.2, null, 2)); if (RS() < 0.5) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(60, 15) }); spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.boss || e.mb) { const first = PS.bosses === 1; for (let i = 0; i < 3; i++) dropItem(e.pos, rollItem(ilvl + 2, 0.25, null, i === 0 && first ? 3 : i === 0 ? 2 : 1)); spawnLoot(e.pos, { kind: 'gold', amt: pg(120, 25) }); for (let i = 0; i < 2; i++) spawnLoot(e.pos, { kind: 'potion' }); return; }
   if (e.elite) { if (RS() < 0.65) dropItem(e.pos, rollItem(ilvl + 1, 0.15, null, 1)); if (RS() < 0.2) dropItem(e.pos, rollItem(ilvl + 1, 0.1, null, 2)); spawnLoot(e.pos, { kind: 'gold', amt: pg(8, 2.5) }); return; }   // elites (7.5 % of all) gave two thirds of every item and gold

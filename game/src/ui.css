@@ -783,3 +783,20 @@
   @media (min-height:780px) and (min-width:1200px){body.tnew .tm{width:43vh}body.tnew:not(.touch) .tm .btn,body.tnew.touch .tm .btn{font-size:2.45vh;padding:1.75vh 2.2vh 1.75vh 2.5vh}body.tnew .tm .btn .lbl{font-size:max(13px,1.7vh)}body.tnew .hint{font-size:max(13px,1.55vh)}body.tnew .sub{font-size:max(13px,1.8vh)}body.tnew .ver{font-size:max(11.5px,1.4vh)}}
   /* the smallest phones (iPhone SE, 667x375): the bag was as wide as it is and shrank to 0.64; its column of figures folds away there (they all stand on the hero's own page) */
   @media (orientation:landscape) and (max-width:780px){body.lp #p-inv{width:808px}body.lp #p-inv .body{grid-template-columns:340px 1fr}body.lp #p-inv .istat{display:none}body.lp #p-inv .tabs,body.lp #p-inv .grid,body.lp #p-inv .foot{grid-column:2}}
+
+  /* 12-27 (K132): the lock on a thing, the heap sale, straight to gold */
+  .cell .lk{position:absolute;right:1px;bottom:1px;width:13px;height:14px;z-index:3;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 14'%3E%3Cpath d='M3.6 6V4.2a2.9 2.9 0 0 1 5.8 0V6' fill='none' stroke='%23d9c08a' stroke-width='1.6'/%3E%3Cpath d='M2 6h9v7H2z' fill='%23d9c08a'/%3E%3Cpath d='M6 8.4h1v2.6H6z' fill='%23241c10'/%3E%3C/svg%3E") center/contain no-repeat}
+  .foot .seg span{white-space:nowrap}
+  .foot.auto{margin-top:8px;padding-top:8px;border-top:1px solid rgba(110,92,64,.3)}
+  .skeep{min-height:1.4em;margin-top:6px;text-align:right;font-family:var(--ft);font-size:12px;color:#a1978a}
+  #sjunk .coin{margin:0 3px 0 6px}
+  .shop .foot{gap:10px}
+  /* K132: the chart's key: coins from the same sheet as the marks on it */
+  #maplg.pic{align-items:center;gap:6px 18px;padding:11px 4px 1px;font-size:13px}
+  #maplg.pic i{width:22px;height:22px;border-radius:50%;background:url(assets/ui/map_marks.webp) 0 0/132px 44px;box-shadow:0 1px 3px #000}
+  #maplg.pic i.me{width:14px;background-position:-47.5px -22px;background-size:132px 44px;box-shadow:none;border-radius:0}
+  #maplg.pic i.foe{width:12px;height:12px;background:radial-gradient(circle at 35% 30%,#d0483a,#94180f 45%,#3c0705);box-shadow:0 0 0 2px #0e0603}
+  #maplg.pic b{margin-left:auto;color:#ecd9ae;font-weight:700;white-space:nowrap}
+  /* phones: what sells is above the grid, not under the fold; the chart's key stands beside it when the phone lies on its side */
+  body.lp #p-shop .shop>div:last-child{display:flex;flex-direction:column}body.lp #p-shop #sgrid{order:3}body.lp #p-shop .foot{margin:0 0 4px;border-top:0;padding-top:0}body.lp #p-shop .skeep{margin:0 0 8px}
+  @media (orientation:landscape){body.lp #p-map{width:calc((100vh - 86px) * 1.6 + 176px)}body.lp #p-map .body{display:grid;grid-template-columns:1fr 142px;gap:14px;align-items:start}body.lp #maplg.pic{flex-direction:column;align-items:flex-start;gap:11px;padding:4px 0}body.lp #maplg.pic b{margin:6px 0 0;white-space:normal}}

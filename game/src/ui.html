@@ -63,6 +63,7 @@
       <div class="tabs" id="itabs"><span class="tab on" data-f="all">전체</span><span class="tab" data-f="weapon">무기</span><span class="tab" data-f="armor">방어구</span><span class="tab" data-f="jewel">장신구</span><span class="tab" data-f="new">신규</span></div>
       <div class="grid" id="igrid"></div>
       <div class="foot"><span><span class="coin"></span><span class="num" id="igold">0</span></span><span class="lbl" id="icount"></span><span><button class="btn sm" id="ibest">최적 장착</button> <button class="btn sm" id="isort">정렬</button></span></div>
+      <div class="foot auto"><span class="lbl">줍자마자 골드로</span><div class="seg" id="iauto"><span data-v="0">끔</span><span data-v="1">일반</span><span data-v="2">마법까지</span></div></div>
     </div></div>
   <!-- character -->
   <div class="panel pn" id="p-char"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
@@ -113,7 +114,7 @@
     <h2 class="hd">돌의 왕의 상점</h2><div class="rule"></div>
     <div class="body"><div class="shop"><div><div class="lbl" style="margin:0 0 8px">판매 품목</div><div id="wares"></div></div>
       <div><div class="lbl" style="margin:0 0 8px">내 가방 — 아이템을 클릭하면 판매</div><div class="grid" id="sgrid"></div>
-        <div class="foot"><span><span class="coin"></span><span class="num" id="sgold">0</span></span><button class="btn sm" id="sjunk">일반 등급 모두 판매</button></div></div></div></div></div>
+        <div class="foot"><span><span class="coin"></span><span class="num" id="sgold">0</span></span><div class="seg" id="sgr"><span data-v="0">일반</span><span data-v="1">마법</span><span data-v="2">희귀</span></div><button class="btn sm" id="sjunk">한꺼번에 팔기</button></div><div class="skeep" id="skeep"></div></div></div></div></div>
   <!-- death -->
   <div class="panel" id="p-dead"><h1>쓰러졌다</h1><p id="dtx">골짜기가 또 하나의 영혼을 거두었다.</p>
     <div class="bt"><button class="btn" id="drev">다시 일어서기<span class="keycap kc">Enter</span></button><button class="btn red" id="dquit">타이틀로 나가기</button></div></div>
@@ -125,7 +126,7 @@
 </div>
 
 <div id="tip" class="pn"></div><div id="tip2" class="pn"></div>
-<div id="isheet" class="pn"><div class="is-b"></div><div class="is-a"><button class="btn" id="isuse">장착</button><button class="btn" id="isdrop">버리기</button><button class="btn" id="isx">닫기</button></div></div><div id="drag"></div>
+<div id="isheet" class="pn"><div class="is-b"></div><div class="is-a"><button class="btn" id="isuse">장착</button><button class="btn" id="isdrop">버리기</button><button class="btn" id="islock">잠금</button><button class="btn" id="isx">닫기</button></div></div><div id="drag"></div>
 
 <div id="title"><div>
   <h1 class="logo"><img src="assets/tex/ui_logo.webp" alt="ASHEN VALE" draggable="false"></h1><div class="sub">잿빛 골짜기의 파수</div>

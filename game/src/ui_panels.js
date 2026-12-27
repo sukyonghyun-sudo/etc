@@ -92,18 +92,19 @@ function hideTip() { tipEl.classList.remove('on'); tip2El.classList.remove('on')
 // Phones: a tapped item opens one card at the bottom (landscape: at the right edge) with its buttons, instead of two floating cards over the bag that
 // stayed until another tap (user 12-11 20:18, iPhone screenshot: "how do I close this"). The card shows the item, what changes if it is worn and which item
 // it replaces; its buttons wear/take off, drop (bag) or sell (shop), or close it. A tap anywhere else closes it too; a double tap still wears the item.
-const sheet = $('#isheet'), sheetUse = $('#isuse'), sheetDrop = $('#isdrop'); let sheetC = null, sheetShop = false;
+const sheet = $('#isheet'), sheetUse = $('#isuse'), sheetDrop = $('#isdrop'), sheetLock = $('#islock'); let sheetC = null, sheetShop = false;
 function closeSheet() { if (!sheet) return; sheet.classList.remove('on'); sheetC?.classList.remove('sel'); sheetC = null; }
 function openSheet(c, shop = false) { const it = shop ? INV[+c.dataset.i] : cellItem(c); hideTip(); if (!it) return; sheetC = c; sheetShop = shop; c.classList.add('sel'); const eqd = !!c.dataset.s;
   const s = it.base === 'ring' ? (EQ.ring1 ? 'ring1' : null) : it.base, cur = !eqd && s && EQ[s] && EQ[s] !== it ? EQ[s] : null;
   sheet.querySelector('.is-b').innerHTML = itemTip(it, { compare: !eqd, equipped: eqd }) + (cur ? `<div class="tt-x is-cur">바꿀 장비: <b style="color:${RAR[cur.rar].c}">${cur.name}</b></div>` : '');
-  sheetUse.textContent = shop ? '판매' : eqd ? '해제' : '장착'; sheetUse.classList.toggle('red', shop); sheetDrop.style.display = shop ? 'none' : ''; sheet.classList.add('on'); sheet.scrollTop = 0; }
+  sheetUse.textContent = shop ? '판매' : eqd ? '해제' : '장착'; sheetUse.classList.toggle('red', shop); sheetDrop.style.display = shop ? 'none' : ''; sheetLock.textContent = it.lock ? '잠금 해제' : '잠금'; sheet.classList.add('on'); sheet.scrollTop = 0; }
+sheetLock.onclick = () => { const c = sheetC, it = c && (sheetShop ? INV[+c.dataset.i] : cellItem(c)); closeSheet(); toggleLock(it); };
 sheetUse.onclick = () => { const c = sheetC, shop = sheetShop; closeSheet(); if (!c) return; if (shop) sellAt(+c.dataset.i); else if (cellItem(c)) useCell(c); };
 sheetDrop.onclick = () => { const c = sheetC; closeSheet(); const it = c && cellItem(c); if (!it || !started) return; discardCell(c, it); };
 // 12-12: dropping an item (dragged out of the bag, or the sheet's drop button) puts it on the ground; it can be picked up again, but ground items are
 // not saved, so after a reload or a trip to the title it is gone. Rare and better items ask first, as selling them does; common ones drop at once.
-function discardCell(c, it) { const go = () => { if (cellItem(c) !== it) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
-    const L = dropItem(player.pos, it); L.noAuto = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
+function discardCell(c, it) { if (lockSay(it)) return; const go = () => { if (cellItem(c) !== it) return; const fs = c.dataset.s; if (fs) EQ[fs] = null; else INV[+c.dataset.i] = null;
+    const L = dropItem(player.pos, it); L.noAuto = L.own = true; feed('버림: ' + it.name, '#a48e68'); if (fs) recalc(); renderInv(); uiSnd.pickup(); save(); };
   if (it.rar >= 2 || it.leg) confirmBox('아이템 버리기', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 바닥에 버릴까요?<br>다시 주울 수 있지만, 타이틀로 나가거나 다시 불러오면 바닥의 아이템은 사라집니다.`, go, '버리기'); else go(); }
 $('#isx').onclick = closeSheet;
 addEventListener('pointerdown', e => { if (sheetC && !e.target.closest('#isheet') && !e.target.closest('#p-inv .cell, #sgrid .cell')) closeSheet(); }, true);
@@ -118,7 +119,10 @@ for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"
 const EQPOS = { helm: [0, 0], chest: [0, 1], gloves: [0, 2], weapon: [0, 3], amulet: [1, 0], ring1: [1, 1], ring2: [1, 2], boots: [1, 3] };
 for (const s of SLOTS) { const c = mkEl('div', 'cell big es', `<div class="sl" style="background-image:url(${slotIcon(s)})"></div><div class="it"></div>`); c.dataset.s = s; const [col, row] = EQPOS[s]; c.style[col ? 'right' : 'left'] = STUDIO ? '0' : '24px'; c.style.top = (STUDIO ? 4 + row * 88 : 2 + row * 62) + 'px'; $('#doll').appendChild(c); eqCells[s] = c; }
 function setCell(c, it, dim = false) { c.className = c.className.replace(/\s?(r\d|ghost|ok|no|flash)\b/g, ''); if (it) c.classList.add('r' + it.rar); if (dim) c.classList.add('ghost'); const ic = c.querySelector('.it'); ic.style.backgroundImage = it ? `url(${itemIcon(it)})` : ''; const sl = c.querySelector('.sl'); if (sl) sl.style.display = it ? 'none' : '';
-  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); c.querySelector('.up')?.remove(); if (it && !c.dataset.s && c.closest('#p-inv') && isUpgrade(it)) c.insertAdjacentHTML('beforeend', '<i class="up"></i>'); }
+  c.querySelector('.new')?.remove(); if (it?.isNew) c.insertAdjacentHTML('beforeend', '<i class="new"></i>'); c.querySelector('.up')?.remove(); if (it && !c.dataset.s && c.closest('#p-inv,#sgrid') && isUpgrade(it)) c.insertAdjacentHTML('beforeend', '<i class="up"></i>'); c.querySelector('.lk')?.remove(); if (it?.lock) c.insertAdjacentHTML('beforeend', '<i class="lk"></i>'); }
+// 12-27 (K132): a locked thing is neither sold nor thrown away (Shift and a click; on a phone the button of its card)
+function toggleLock(it) { if (!it) return; it.lock = it.lock ? undefined : 1; uiSnd.click(); feed(it.lock ? `잠금: ${it.name}` : `잠금 해제: ${it.name}`, '#d8c48f'); if (openP.has('shop')) renderShop(); if (openP.has('inv')) renderInv(); save(); }
+const lockSay = it => { if (!it.lock) return false; uiSnd.deny(); feed('잠근 아이템입니다', '#ff8a6a'); return true; };
 // Inventory convenience (user 12-11 17:19). A small arrow marks bag items that would make the hero stronger overall (strike damage x health / damage taken),
 // so the better piece shows without opening each one; "최적 장착" wears every such piece in turn until nothing in the bag beats what is worn.
 const powerScore = o => avgStrike(o) * o.maxHp / (1 - o.dr);
@@ -130,7 +134,7 @@ function equipBest() { let n = 0, guard = 40; while (guard--) { const b0 = power
   if (n) { afterEquip(null); feed(`더 좋은 장비 ${n}개를 장착했습니다`, '#cfe0a8'); } else { uiSnd.deny(); feed('가방에 더 좋은 장비가 없습니다', '#a48e68'); } }
 $('#ibest').onclick = equipBest;
 const matchFilter = it => invFilter === 'all' || (invFilter === 'new' ? it.isNew : itemCat(it) === invFilter);
-function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; renderIStat(); }
+function renderInv() { INV.forEach((it, i) => setCell(icells[i], it, it && !matchFilter(it))); for (const s of SLOTS) setCell(eqCells[s], EQ[s]); $('#igold').textContent = fmt(PS.gold); $('#icount').textContent = `${INV.filter(Boolean).length} / ${INV_N}`; renderAuto(); renderIStat(); }
 // The bag's stats column (UI style A, 12-12 22:35): what the worn gear gives, read from the same numbers as the character sheet, so a swap shows at once.
 function renderIStat() { const o = ST, r = (n, v) => `<span>${n}</span><b class="num">${v}</b>`;
   $('#istat').innerHTML = '<div class="lbl">능력치</div>' + r('평균 공격 피해', fmt(avgStrike())) + r('무기 공격력', fmt(o.power)) + r('공격 속도', (aspdNow() * 100).toFixed(0) + '%') + r('치명타 확률', o.crit.toFixed(1) + '%')
@@ -142,11 +146,12 @@ function equipFromInv(i) { const it = INV[i]; if (!it) return; let s = it.base; 
 function unequip(s) { const it = EQ[s]; if (!it) return; const i = INV.indexOf(null); if (i < 0) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } INV[i] = it; EQ[s] = null; afterEquip(null); }
 function afterEquip(s) { recalc(); uiSnd.equip(); renderInv(); if (s) { const c = eqCells[s]; c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } hideTip(); save(); }
 const cellItem = c => c.dataset.s ? EQ[c.dataset.s] : INV[+c.dataset.i];
-const tipFor = c => { const it = cellItem(c); if (!it) return; showItemTip(it, c, { compare: !c.dataset.s, hint: PAD.on ? padKey('dodge') + (c.dataset.s ? ': 해제' : ': 장착') : IS_TOUCH ? (c.dataset.s ? '두 번 탭: 해제 · 끌기: 이동' : '두 번 탭: 장착 · 끌기: 이동') : (c.dataset.s ? '우클릭: 해제 · 끌기: 이동' : '우클릭: 장착 · 끌기: 이동/버리기') }); };
+const tipFor = c => { const it = cellItem(c); if (!it) return; showItemTip(it, c, { compare: !c.dataset.s, hint: PAD.on ? padKey('dodge') + (c.dataset.s ? ': 해제' : ': 장착') : IS_TOUCH ? (c.dataset.s ? '두 번 탭: 해제 · 끌기: 이동' : '두 번 탭: 장착 · 끌기: 이동') : (c.dataset.s ? '우클릭: 해제 · 끌기: 이동' : '우클릭: 장착 · Shift+클릭: 잠금 · 끌기: 이동/버리기') }); };
 $('#p-inv').addEventListener('pointerover', e => { if (drag?.on || IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && cellItem(c)) tipFor(c); });
 $('#p-inv').addEventListener('pointerout', e => { if (!IS_TOUCH && e.target.closest('.cell')) hideTip(); });
 const useCell = c => { if (c.dataset.s) unequip(c.dataset.s); else equipFromInv(+c.dataset.i); };
 $('#p-inv').addEventListener('contextmenu', e => { const c = e.target.closest('.cell'); e.preventDefault(); if (c && cellItem(c)) useCell(c); });
+$('#p-inv').addEventListener('click', e => { if (!e.shiftKey || IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && cellItem(c)) toggleLock(cellItem(c)); });
 $('#p-inv').addEventListener('dblclick', e => { const c = e.target.closest('.cell'); if (c && cellItem(c) && !IS_TOUCH) useCell(c); });
 // drag & drop (mouse and touch)
 let drag = null, lastTap = { c: null, t: 0 }; const dragEl = $('#drag');
@@ -203,7 +208,35 @@ function renderQuestLog() { const vis = QUESTS.filter(Q => qState(Q.id).st !== '
 
 // ---------------- world map
 const mapx = $('#mapc').getContext('2d');
-function drawMap() { const MK = LPNEW || UI2 && !IS_TOUCH ? Math.max(1, 11.5 / (22 * (mapx.canvas.clientWidth || 840) / 1600)) : 1; const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, cz = H2 / 2; const m = (wx, wz) => [cx + wx * S, cz + wz * S];
+// K132 (user 12-27 15:52 "the map is a crude code drawing"): the panel shows an inked chart of the valley. It was drawn over a straight-down picture of the real
+// scene (_qa/k132/top.js), so every tomb, wall and gate pillar on it stands where it stands in the game: 20 px a metre, 0,0 in the middle. The marks are cut from one
+// photograph-like sheet of cast coins. ?mapold = the drawing before.
+const MAPPIC = PLAN && !Q.has('mapold'), mapA = { bg: null, mk: null, hot: [], at: null }; let mapLoad = null;
+const mapGet = () => mapLoad || (mapLoad = MAPPIC ? Promise.all(['map_vale', 'map_marks'].map(n => { const i = new Image(); i.src = `assets/ui/${n}.webp`; return i.decode().then(() => i); })).then(([a, b]) => { mapA.bg = a; mapA.mk = b; if (openP.has('map')) drawMap(); }, () => { mapLoad = null; }) : Promise.resolve());
+const MKS = { boss: [0, 0], elite: [128, 0], king: [256, 0], altar: [384, 0], chest: [128, 128] };
+const MAPLG = [['me', '나'], ['foe', '망자'], ['elite', '정예'], ['boss', '우두머리'], ['king', '돌의 왕 (상점)'], ['altar', '납골당 제단'], ['chest', '떨어진 보물']];
+function drawMapPic() { const x = mapx, W = 1600, H = 1000, S = 20, m = (wx, wz) => [W / 2 + wx * S, H / 2 + wz * S], K = Math.min(2.6, Math.max(1, 1000 / (x.canvas.clientWidth || 840))), hot = []; x.drawImage(mapA.bg, 0, 0);
+  const coin = (k, wx, wz, d, t, c, sub) => { const [px, pz] = m(wx, wz), q = d * K, a = MKS[k]; x.save(); x.shadowColor = c || 'rgba(0,0,0,.9)'; x.shadowBlur = c ? 16 : 9; x.shadowOffsetY = c ? 0 : 3; if (c) x.drawImage(mapA.mk, a[0], a[1], 128, 128, px - q / 2, pz - q / 2, q, q); x.drawImage(mapA.mk, a[0], a[1], 128, 128, px - q / 2, pz - q / 2, q, q); x.restore(); hot.push([px, pz, q / 2 + 6, t, c || '#ecd9ae', sub]); };
+  const text = (t, px, pz, sz, c = '#ecd9ae') => { x.font = `700 ${sz}px Cinzel, 'Nanum Myeongjo', serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.save(); x.shadowColor = '#0a0603'; x.shadowBlur = 10; x.lineWidth = sz * 0.2; x.strokeStyle = 'rgba(12,8,4,.86)'; x.strokeText(t, px, pz); x.restore(); x.fillStyle = c; x.fillText(t, px, pz); };
+  x.save(); x.globalCompositeOperation = 'lighter'; for (const f of fires) { const [px, pz] = m(f.x, f.z), R = 46; x.fillStyle = icRG(x, px, pz, 0, R, [[0, 'rgba(255,176,84,.85)'], [0.16, 'rgba(214,104,30,.5)'], [1, 'rgba(120,40,6,0)']]); x.fillRect(px - R, pz - R, 2 * R, 2 * R); } x.restore();
+  const PL = 21 * K, place = (t, wx, wz) => { const [px, pz] = m(wx, wz); text(t, px, pz, PL, '#cdb98d'); };
+  if (K < 2) { place('수도원 폐허', 18.4, -14.6); place('무덤 행렬', 0, 12.6); place('어둠의 숲', -31, 2); place('어둠의 숲', 31, 4.5); } place('묘지 문', 0, 23.6);
+  coin('altar', MON.x, MON.z, 50, '납골당 제단'); coin('king', NPC_POS.x, NPC_POS.z, 50, '돌의 왕', null, '물건을 사고파는 곳');
+  for (const L of LOOT) if (L.kind === 'item') coin('chest', L.pos.x, L.pos.z, 26 + L.item.rar * 4, L.item.name, RAR[L.item.rar].c, RAR[L.item.rar].n);
+  for (const e of enemies) if (e.alive && !e.boss && !e.elite && !e.mb) { const [px, pz] = m(e.pos.x, e.pos.z), R = 7.5 * K; x.beginPath(); x.arc(px, pz, R + 2.5, 0, 7); x.fillStyle = 'rgba(14,6,3,.85)'; x.fill(); x.beginPath(); x.arc(px, pz, R, 0, 7); x.fillStyle = icRG(x, px - R * 0.35, pz - R * 0.4, 0, R * 1.5, [[0, '#d0483a'], [0.45, '#94180f'], [1, '#3c0705']]); x.fill(); hot.push([px, pz, R + 4, ENAME[e.kind] || '망자', '#e08a78']); }
+  for (const e of enemies) if (e.alive && e.elite && !e.boss && !e.mb) coin('elite', e.pos.x, e.pos.z, 34, e.disp || ENAME[e.kind], null, '정예');
+  for (const e of enemies) if (e.alive && (e.boss || e.mb)) coin('boss', e.pos.x, e.pos.z, 58, e.mb ? e.mb.n : '잊혀진 기사', null, '우두머리');
+  { const [px, pz] = m(player.pos.x, player.pos.z), h = 50 * K; x.save(); x.translate(px, pz); x.fillStyle = icRG(x, 0, 0, 0, h, [[0, 'rgba(255,226,160,.5)'], [1, 'rgba(255,200,110,0)']]); x.fillRect(-h, -h, 2 * h, 2 * h); x.rotate(-player.root.rotation.y + Math.PI); x.shadowColor = '#000'; x.shadowBlur = 8; x.drawImage(mapA.mk, 286, 130, 68, 80, -h * 0.425, -h * 0.55, h * 0.85, h); x.restore(); hot.push([px, pz, h / 2, '나', '#ffe9b8']); }
+  const lab = (t, wx, wz, d) => { const [px, pz] = m(wx, wz); text(t, px, pz - d * K * 0.5 - 9 * K, 24 * K); }; lab('납골당 제단', MON.x, MON.z, 50); lab('돌의 왕', NPC_POS.x, NPC_POS.z, 50);
+  if (K < 2) { x.save(); x.shadowColor = '#000'; x.shadowBlur = 12; x.drawImage(mapA.mk, 512, 0, 256, 256, W - 214, 28, 180, 180); x.restore(); text('북', W - 124, 26, 22); }
+  mapA.hot = hot; if (mapA.at) { let b = null, bd = 1e9; for (const h of hot) { const d = Math.hypot(h[0] - mapA.at[0], h[1] - mapA.at[1]); if (d < h[2] * 1.2 && d < bd) { bd = d; b = h; } }
+    if (b) { const sz = 24 * K, y = Math.max(sz * 2.6, b[1] - b[2] - 14); x.font = `700 ${sz}px Cinzel, 'Nanum Myeongjo', serif`; const w = Math.max(x.measureText(b[3]).width, 90 * K) + 34 * K, h = (b[5] ? 2.5 : 1.6) * sz, X = Math.min(W - w - 8, Math.max(8, b[0] - w / 2)); x.fillStyle = 'rgba(10,7,5,.94)'; x.fillRect(X, y - h, w, h); x.strokeStyle = '#7d6238'; x.lineWidth = 2; x.strokeRect(X, y - h, w, h);
+      x.textAlign = 'center'; x.fillStyle = b[4]; x.fillText(b[3], X + w / 2, y - h + sz * 1.12); if (b[5]) { x.font = `400 ${sz * 0.78}px 'Nanum Myeongjo', serif`; x.fillStyle = '#b7a681'; x.fillText(b[5], X + w / 2, y - h + sz * 2.08); } } }
+  let g = document.getElementById('maplg'); if (!g) { g = document.createElement('div'); g.id = 'maplg'; g.className = 'pic'; x.canvas.after(g); g.innerHTML = MAPLG.map(([k, t]) => `<span><i class="${k}"${MKS[k] ? ` style="background-position:${-MKS[k][0] * 22 / 128}px ${-MKS[k][1] * 22 / 128}px"` : ''}></i>${t}</span>`).join('') + '<b></b>'; fitPanel(PNL.map); }
+  const n = enemies.filter(e => e.alive).length + Math.max(0, waveLeft), t = wave ? `웨이브 ${wave} · 남은 적 ${n}` : ''; const b = g.querySelector('b'); if (b.textContent !== t) b.textContent = t; }
+if (MAPPIC) { const c = $('#mapc'), at = e => { const r = c.getBoundingClientRect(); mapA.at = [(e.clientX - r.left) * 1600 / r.width, (e.clientY - r.top) * 1000 / r.height]; if (mapA.bg) drawMap(); }; c.addEventListener('pointermove', at); c.addEventListener('pointerdown', at); c.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { mapA.at = null; if (mapA.bg) drawMap(); } }); setTimeout(mapGet, 9000); }
+function drawMap() { if (MAPPIC) { if (mapA.bg) drawMapPic(); else { mapx.fillStyle = '#17110a'; mapx.fillRect(0, 0, 1600, 1000); mapGet(); } return; }
+  const MK = LPNEW || UI2 && !IS_TOUCH ? Math.max(1, 11.5 / (22 * (mapx.canvas.clientWidth || 840) / 1600)) : 1; const x = mapx, W = 1600, H2 = 1000, S = 22.5, cx = W / 2, cz = H2 / 2; const m = (wx, wz) => [cx + wx * S, cz + wz * S];
   x.fillStyle = '#1d160e'; x.fillRect(0, 0, W, H2); x.save(); x.globalAlpha = 0.07; x.globalCompositeOperation = 'overlay'; for (let i = 0; i < W; i += 128) for (let j = 0; j < H2; j += 128) x.drawImage(icNoise, i, j); x.restore();
   x.fillStyle = icRG(x, cx, cz, 50, 760, [[0, 'rgba(150,115,70,.28)'], [1, 'rgba(0,0,0,.5)']]); x.fillRect(0, 0, W, H2);
   for (const t of trees) { const [tx, tz] = m(t.x, t.z); if (tx < -30 || tx > W + 30 || tz < -30 || tz > H2 + 30) continue; x.beginPath(); x.arc(tx, tz, 10 + t.s * 10, 0, 7); x.fillStyle = 'rgba(16,20,14,.85)'; x.fill(); x.beginPath(); x.arc(tx - 3, tz - 3, 5 + t.s * 5, 0, 7); x.fillStyle = 'rgba(40,46,30,.6)'; x.fill(); }
@@ -278,19 +311,25 @@ function buy(w, row) { if (PS.gold < w.price) { uiSnd.deny(); say(DLG.poor); row
   else { if (!INV.includes(null)) { feed('가방이 가득 찼습니다', '#ff5b4d'); uiSnd.deny(); return; } PS.gold -= w.price; const r = RS(); const rar = r < 0.08 ? 3 : r < 0.4 ? 2 : 1; const it = rollItem(PS.level + Math.max(1, Math.ceil(wave / 2)) + 1, 0, typeof w.base === 'function' ? w.base() : w.base, rar); if (it.rar < rar) it.rar = rar; addToInv(it); uiSnd.gold(); if (it.rar === 3) uiSnd.legend(); feed('성물함이 열렸다: ' + it.name, RAR[it.rar].c); }
   renderShop(); save(); }
 // 12-24: one stray click sold a magic item for good. What was sold can be bought back for the same gold until the hero leaves for the title (the last eight things).
-const SOLD = []; const soldPut = it => { if (!UI2) return; SOLD.unshift({ it, g: sellValue(it) }); if (SOLD.length > 8) SOLD.pop(); };
+const SOLD = []; const soldPut = it => { if (!UI2) return; SOLD.unshift({ it, g: sellValue(it) }); if (SOLD.length > 24) SOLD.pop(); };
 function buyBack(k) { const o = SOLD[k]; if (!o) return; if (PS.gold < o.g) { uiSnd.deny(); feed('골드가 모자랍니다', '#ff8a6a'); return; } if (!INV.includes(null)) { uiSnd.deny(); feed('가방이 가득 찼습니다', '#ff5b4d'); return; }
   SOLD.splice(k, 1); PS.gold -= o.g; addToInv(o.it); o.it.isNew = false; uiSnd.gold(); hideTip(); feed(`되삼: ${o.it.name} (골드 −${fmt(o.g)})`, '#f0d38b'); renderShop(); save(); }
 function renderBack(W) { if (!UI2) return; const d = mkEl('div', 'bb', `<div class="lbl">되사기 — 판 값 그대로</div><div class="g2">${SOLD.length ? '' : '<span class="no">방금 판 물건이 여기에 놓입니다.</span>'}</div>`), g = d.lastChild;
   SOLD.forEach((o, k) => { const c = mkEl('div', 'cell', '<div class="it"></div>'); setCell(c, o.it); c.onclick = () => buyBack(k); c.onpointerover = () => { if (!IS_TOUCH) showItemTip(o.it, c, { compare: true, buy: true, price: o.g, hint: '클릭: 되사기' }); }; c.onpointerout = () => { if (!IS_TOUCH) hideTip(); }; g.appendChild(c); }); W.appendChild(d); }
-function sellAt(i) { const it = INV[i]; if (!it) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); soldPut(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
+function sellAt(i) { const it = INV[i]; if (!it || lockSay(it)) return; const go = () => { INV[i] = null; PS.gold += sellValue(it); soldPut(it); uiSnd.gold(); feed(`판매: ${it.name} (골드 ${fmt(sellValue(it))})`, '#f0d38b'); hideTip(); renderShop(); save(); };
   if (it.rar >= 2) confirmBox('아이템 판매', `<b style="color:${RAR[it.rar].c}">${it.name}</b> 아이템을 <span class="coin"></span>${fmt(sellValue(it))} 골드에 판매할까요?`, go, '판매'); else go(); }
 const sgrid = $('#sgrid'); const scells = []; for (let i = 0; i < INV_N; i++) { const c = mkEl('div', 'cell', '<div class="it"></div>'); c.dataset.i = i; sgrid.appendChild(c); scells.push(c); }
-sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; if (IS_TOUCH) { if (INV[+c.dataset.i]) openSheet(c, true); } else sellAt(+c.dataset.i); });   // phones: the card first, then its sell button
-sgrid.addEventListener('pointerover', e => { if (IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매' }); });
+sgrid.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; if (IS_TOUCH) { if (INV[+c.dataset.i]) openSheet(c, true); } else if (e.shiftKey) toggleLock(INV[+c.dataset.i]); else sellAt(+c.dataset.i); });   // phones: the card first, then its sell button
+sgrid.addEventListener('pointerover', e => { if (IS_TOUCH) return; const c = e.target.closest('.cell'); if (c && INV[+c.dataset.i]) showItemTip(INV[+c.dataset.i], c, { compare: true, hint: '클릭: 판매 · Shift+클릭: 잠금' }); });
 sgrid.addEventListener('pointerout', () => { if (!IS_TOUCH) hideTip(); });
-$('#sjunk').onclick = () => { let g = 0, n = 0; INV.forEach((it, i) => { if (it && it.rar === 0) { g += sellValue(it); n++; soldPut(it); INV[i] = null; } }); if (!n) { feed('판매할 일반 아이템이 없습니다', '#a48e68'); return; } PS.gold += g; uiSnd.gold(); feed(`일반 아이템 ${n}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); renderShop(); save(); };
-function renderShop() { $('#sgold').textContent = fmt(PS.gold); INV.forEach((it, i) => setCell(scells[i], it)); const W = $('#wares'); W.innerHTML = '';
+// what a heap sale takes: the chosen grades, without what keepIt holds back. The button says how many and for how much before it is pressed
+const heap = () => { const L = []; let kept = 0; INV.forEach((it, i) => { if (!it || !(SETTINGS.sellR || [1])[it.rar]) return; if (keepIt(it)) kept++; else L.push(i); }); return { L, kept, g: L.reduce((a, i) => a + sellValue(INV[i]), 0) }; };
+$('#sjunk').onclick = () => { const { L, g } = heap(); if (!L.length) { uiSnd.deny(); feed('고른 등급에 팔 아이템이 없습니다', '#a48e68'); return; } for (const i of L) { soldPut(INV[i]); INV[i] = null; } PS.gold += g; uiSnd.gold(); feed(`아이템 ${L.length}개 판매 (골드 ${fmt(g)})`, '#f0d38b'); hideTip(); renderShop(); save(); };
+$('#sgr').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; const R = [...(SETTINGS.sellR || [1, 0, 0])]; R[v] = R[v] ? 0 : 1; SETTINGS.sellR = R; saveSettings(); uiSnd.click(); renderShop(); };
+$('#iauto').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; SETTINGS.autoSell = +v; saveSettings(); uiSnd.click(); renderAuto(); };
+function renderAuto() { $$('#iauto span').forEach(s => s.classList.toggle('on', +s.dataset.v === (SETTINGS.autoSell || 0))); }
+function renderHeap() { const { L, kept, g } = heap(); $$('#sgr span').forEach(s => s.classList.toggle('on', !!(SETTINGS.sellR || [1])[+s.dataset.v])); $('#sjunk').innerHTML = L.length ? `${L.length}개 팔기 <span class="coin"></span>${fmt(g)}` : '팔 것 없음'; $('#sjunk').disabled = !L.length; $('#skeep').textContent = kept ? `남겨 두는 것 ${kept}개: 잠금, 입은 세트의 짝, 지금보다 좋은 장비` : ''; }
+function renderShop() { renderHeap(); $('#sgold').textContent = fmt(PS.gold); INV.forEach((it, i) => setCell(scells[i], it)); const W = $('#wares'); W.innerHTML = '';
   for (const w of WARES()) { const row = mkEl('div', 'ware' + (PS.gold < w.price ? ' poor' : ''), `<div class="cell"><div class="it" style="background-image:url(${w.icon})"></div></div><div><b>${w.n}</b><i>${w.d}</i></div><div class="pr"><span class="coin"></span>${fmt(w.price)}</div>`); row.onclick = () => buy(w, row); W.appendChild(row); } renderBack(W); }
 
 // ---------------- death
