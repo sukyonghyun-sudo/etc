@@ -4,7 +4,7 @@ export const SIZE = {
   '3d/band.json': [1812888, 1365261],
   '3d/bang.json': [1909925, 1437982],
   '3d/betty.json': [11506, 8220],
-  '3d/button.json': [1322330, 994312],
+  '3d/button.json': [646110, 485094],
   '3d/c_boucle.webp': [140680, 140680],
   '3d/c_print.webp': [149052, 149052],
   '3d/cards.json': [2689735, 2011621],
