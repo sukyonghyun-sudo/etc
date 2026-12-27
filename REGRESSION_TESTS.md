@@ -171,6 +171,7 @@
 | R139 | `node game/tools/qa/glegdrag.js` (12-28 K138) | 모든 무기의 공격·스킬에서 두 발이 함께 몸 뒤에 끌리거나 두 무릎이 함께 펴진 프레임을 센다. 예전 빌드는 창 3타가 FAIL | PASS |
 | R140 | `node game/tools/qa/gsunk.js` (12-28 K138) | 팔과 무기가 갑옷 입은 몸 속에 들어간 깊이를 잰다. 6프레임 이상이면 BAD. `'&sunkold'`는 BAD가 크게 는다 | 짧은 겹침이 남음(FAIL, 12-28 K139 뒤 3개) |
 | R141 | `node game/tools/qa/gsunk.js "" 0,5,9,12,16,20,23,26,29 hurt` (12-28 K139) | 아홉 무기로 맞는 순간 무기·팔이 몸에 들어간 프레임. `"&hitinold"`는 줄마다 2~5프레임이 나온다 | 모두 ok, PASS |
+| R142 | `node game/tools/qa/gsunk.js "" 26,27,28` (12-28 K140) | 활의 모든 동작. `"&volleyold"`는 s2가 BAD. 사진은 `_qa/k140/views.cjs s2 26 8,14,20,26,32 out.jpg`: 넷째 줄(가슴 쪽)에서 당긴 팔뚝이 가슴 앞에 보여야 한다 | BAD 0, PASS |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
 | - | R95에 도끼(v 20)와 창(v 23)의 심판·도약 추가(12-27 K118). R81도 `V=20,23`으로 돌림: PASS | | |
 | R109 바뀜 | `node game/tools/qa/gnumlap.js` (12-26) | 싸움 한 판 대신 정해진 주사위 네 판의 평균 | 1.7 % 아래(지금 1.2 %, `"&numlapold"` 2.3 %) |
