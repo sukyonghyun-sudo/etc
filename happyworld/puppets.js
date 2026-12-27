@@ -220,6 +220,7 @@ Puppet.prototype.hit = function (d, q) { this.kick({ rx: d * 3.4, lean: -d * 1.5
 // what each of them reaches for when idle
 const TASTE = { bang: 'glance beam beam bop bop wave wave flail shove duck laugh nod whisper', band: 'glance glance beam shake shake fuss doze stare shove nod scratch', nubi: 'beam beam bop bop flail flail duck duck laugh wave shove whisper glance', chuk: 'glance beam doze doze shake fuss nod duck whisper laugh scratch', yeong: 'glance beam beam whisper whisper laugh laugh wave fuss shake shove', nugu: 'glance glance beam duck stare stare nod fuss wave scratch', dani: 'glance stare stare fuss mend mend nod hum hum doze scratch', button: 'sniff sniff cock pant pant wag flick nap lick woof', oks: 'glance glance beam fuss doze shake whisper whisper nod duck laugh scratch stare' };
 const HEED = { bang: .6, band: .75, nubi: .45, chuk: .6, yeong: .7, nugu: .4, dani: .35, button: .5, oks: .8 };
+const WAY_OFF = .95;   // how far aside anybody can be pushed
 export class Troupe {
   constructor(list) { this.all = list; this.by = Object.fromEntries(list.map(p => [p.n, p])); this.row = [...list].sort((a, b) => a.X - b.X); this.still = 0; this.nextStill = rnd(22, 34); this.nextBeam = Infinity; this.sunny = true; this.star = null; }
   others(p) { return this.all.filter(q => q !== p); } next(p) { const i = this.row.indexOf(p); return pick([this.row[i - 1], this.row[i + 1]].filter(Boolean)); } get alone() { return this.all.length < 2; } loud(p) { return pick(this.all.filter(q => q !== p && q.say)); }
@@ -233,13 +234,13 @@ export class Troupe {
     this.part(dt);
   }
   part(dt) { // nobody goes through anybody: whoever is touched, by a head, a shoulder or a bunch of yarn, is moved along by it
-    const R = this.row, G = .05, moved = new Map(R.map(p => [p, [0, 0, 0]])), any = {}; for (const p of R) p.wrap();
+    const R = this.row, G = .05, moved = new Map(R.map(p => [p, [0, 0, 0]])), any = {}, up = new Map(); for (const p of R) { p.wrap(); const j = p.J.ry, d = j.t > -1 && !p.sink ? Math.max(0, j.t - j.x) : 0; up.set(p, d); if (d > .3) for (let i = 1; i < p.shell.length; i += 4) p.shell[i] += d; }   // whoever is on the way up has his place cleared before his head comes through
     const near = (p, x, z, wide) => { const q = p.shell, o = []; for (let i = 0; i < q.length; i += 4) { const a = q[i] - x, c = q[i + 2] - z, w = wide + q[i + 3]; if (q[i + 1] > 0 && a * a + c * c < w * w) o.push(i); } return o; };
     for (let i = 0; i < R.length; i++) for (let k = i + 1; k < R.length; k++) {
       const a = R[i], b = R[k], ma = moved.get(a), mb = moved.get(b), dx = b.at[0] - a.at[0], dz = b.at[2] - a.at[2]; if (Math.abs(dx) > 3.6) continue; const l = Math.hypot(dx, dz) || 1, nx = dx / l, nz = dz / l, A = a.shell, B = b.shell, ia = near(a, b.balls[0], b.balls[2], 1.35), ib = near(b, a.balls[0], a.balls[2], 1.35); let t = 0;
       for (const u of ia) { const ha = a.hull[u >> 2][1]; for (const v of ib) { const y = B[v + 1] - A[u + 1], hb = b.hull[v >> 2][1], r = A[u + 3] + B[v + 3] + G - (ha && hb ? .30 : ha || hb ? .10 : -.05); if (y > r || y < -r) continue; const x = B[v] - A[u], z = B[v + 2] - A[u + 2], d2 = x * x + y * y + z * z; if (d2 >= r * r) continue; const dn = x * nx + z * nz, e = Math.sqrt(r * r - d2 + dn * dn) - dn; if (e > t) t = e; } }
       if (t > 0) { any[a.n] = any[b.n] = 1; t *= .5; ma[0] -= nx * t; ma[2] -= nz * t; mb[0] += nx * t; mb[2] += nz * t; } }
-    for (const p of R) { const m = moved.get(p); for (const c of [0, 2]) p.aim[c] = clamp(any[p.n] ? p.off[c] + m[c] * 1.15 : p.aim[c] * (1 - Math.min(1, dt * .45)), c ? -.8 : -.6, c ? Math.min(.8, Math.max(0, p.wall - 1.04 - p.spot[2])) : .6); }
+    for (const p of R) { const m = moved.get(p), g = p.J.rx.x - p.J.lean.x * 3.4; for (const c of [0, 2]) p.aim[c] = clamp(any[p.n] ? p.off[c] + m[c] * 1.15 : p.aim[c] * (1 - Math.min(1, dt * .45)), c ? -.95 : -WAY_OFF - clamp(g, 0, .8), c ? Math.min(.8, Math.max(0, p.wall - 1.04 - p.spot[2])) : WAY_OFF + clamp(-g, 0, .8)); }   // who bends over to another has to stand that much further off
   }
   get rods() { return this.all.flatMap(p => p.rods()); }
 }
