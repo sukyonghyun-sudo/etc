@@ -278,3 +278,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-27 `assets/ui/bag_stage.webp`: 우리 갤러리 무대(기사 없이)를 게임에서 직접 찍은 그림. 새로 받은 에셋 없음. 꿰뚫는 화살의 불줄기는 `bow.js`가 코드로 그림.
 
 - 12-27 `assets/ui/map_vale.webp`(지도 그림), `assets/ui/map_marks.webp`(동전 모양 표시 6개): Magnific 이미지 생성(유료 플랜 약관, 상용 출시 전 법무 확인). 지도는 우리 게임을 위에서 찍은 그림을 바탕으로 그림(충돌 원과 약 0.7 m 안에서 맞음). 크레딧 225.
+
+- 12-27 `assets/sfx/stbreak_0~1.mp3`(비석이 무너지는 소리), `stchip_0~1.mp3`(칼이 돌에 부딪히는 소리): Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 30.

@@ -914,7 +914,7 @@ function readSave() { try { const d = JSON.parse(LS.get(SAVE_KEY) || 'null'); if
 function loadSave(d) { Object.assign(PS, JSON.parse(JSON.stringify(d.PS))); PS.skills = Object.assign({ strike: 1, s1: 1, s2: 1, s3: 1 }, d.PS.skills); d.INV.forEach((it, i) => INV[i] = it); for (const s of SLOTS) EQ[s] = d.EQ[s] || null; itemSeq = d.seq || 1000; for (const it of [...INV, ...Object.values(EQ)]) if (it) koName(it);
   BUFFS.length = 0; for (const b of d.buf || []) BUFFS.push({ k: b.k, t: b.t, dur: b.dur }); uiDirty.buffs = true;
   for (const Q of QUESTS) qState(Q.id); vowLoad(); wave = Math.max(0, (d.wave || 1) - 1); waveLeft = 0; waveTimer = 2; recalc(); player.hp = player.maxHp; player.mana = ST.maxMana; uiDirty.all = true; }
-function newGame() { PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {}; delete PS.vow; delete PS.bk;
+function newGame() { brkReset(); PS.level = 1; PS.xp = 0; PS.gold = 25; PS.potions = 3; PS.pts = 0; PS.kills = PS.wraiths = PS.bosses = PS.bestWave = PS.deaths = 0; PS.time = 0; PS.talked = false; PS.q = {}; delete PS.vow; delete PS.bk;
   PS.skills = { strike: 1, s1: 1, s2: 1, s3: 1, trance: 0, exec: 0, font: 0, storm2: 0, oath: 0, iron: 0, quake2: 0, vigil: 0 }; INV.fill(null); for (const s of SLOTS) EQ[s] = null;
   EQ.weapon = makeItem('weapon', 0, 0); EQ.weapon.name = '낡은 대검'; EQ.weapon.v = 0; EQ.weapon.power = 100; EQ.weapon.isNew = false;
   EQ.chest = makeItem('chest', 0, 0); EQ.chest.name = '해진 사슬 갑옷'; if (SUITS_ON) EQ.chest.armor = Math.round(EQ.chest.armor / ARMT[armKind(EQ.chest)].a); EQ.chest.v = 0; EQ.chest.isNew = false;
