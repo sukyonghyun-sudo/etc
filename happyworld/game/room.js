@@ -62,8 +62,8 @@ export class Room { // X: what the page lends: stage, bring(n), lines, track(v),
   }
   // held by the fingers: he stays as he is put
   lead() { const p = this.p; if (!p || this.man) return; this.shut(); this.last = null; this.man = {}; p.rest(); p.set({ rx: 0, ry: 0, lean: 0, yaw: 0, pitch: 0, roll: 0, twist: 0 }); p.cue(led()); p.eyes = 0; p.flap = true; this.pose('both', 'hang'); this.X.doing(null); }
-  pose(side, k) { this.lead(); const p = this.p, own = p.way; if (!this.rate) this.pace(1); p.way = { ...own, habit: null }; p.arms(side === 'r' ? null : k, side === 'l' ? null : k, 0); p.way = own; for (const s of ['l', 'r']) if (k === 'wave' && side !== (s === 'l' ? 'r' : 'l')) p.A[s].wig = [.30, .07, 12]; this.X.doing(':' + k); }
-  string(k, v) { this.lead(); const p = this.p; if (k === 'ears') p.ears(v); else if (k === 'wag') { p.wag.to = v; p.wag.lift = v; } else p.set({ [k]: v }); this.man[k] = v; }
+  pose(side, k) { if (!this.p) return; this.lead(); const p = this.p, own = p.way; if (!this.rate) this.pace(1); p.way = { ...own, habit: null }; p.arms(side === 'r' ? null : k, side === 'l' ? null : k, 0); p.way = own; for (const s of ['l', 'r']) if (k === 'wave' && side !== (s === 'l' ? 'r' : 'l')) p.A[s].wig = [.30, .07, 12]; this.X.doing(':' + k); }
+  string(k, v) { if (!this.p) return; this.lead(); const p = this.p; if (k === 'ears') p.ears(v); else if (k === 'wag') { p.wag.to = v; p.wag.lift = v; } else p.set({ [k]: v }); this.man[k] = v; }
   read(k) { return this.man?.[k] ?? 0; }
   grab(h) { this.hold = h && this.drive ? { ...h } : null; if (!this.hold) return false; this.lead(); if (h.k === 'hand') { const p = this.p, A = p.A[h.side], c = p.chest; this.hold.p = p.inv(c, V.sub(A.p[1], [c[12], c[13], c[14]])); } if (!this.rate) this.pace(1); return true; }
   drag(dx, dy) { // in units of the stage, up is up; he may be standing with his back to us

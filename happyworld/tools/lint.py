@@ -14,6 +14,7 @@ FADE = dict(denim=1., cord=.42, melton=.45, tweed=.4, cardi=.35, ribs=.35, plaid
 SKINS = dict(bang=(226, 116, 58), band=(140, 150, 214), nubi=(238, 184, 50), chuk=(140, 146, 72), yeong=(226, 112, 118), nugu=(70, 172, 142), dani=(178, 150, 206), oks=(226, 176, 140))
 NEAR = dict(bang=['yeong', 'nubi', 'band'], band=['nubi', 'chuk', 'bang'], nubi=['band', 'chuk', 'bang'], chuk=['nubi', 'band', 'bang'], yeong=['bang', 'nugu', 'nubi'], nugu=['yeong', 'bang', 'dani'], dani=['nugu', 'yeong', 'oks'], oks=['dani', 'chuk', 'yeong'])
 THREAD = dict(bang=((206, 200, 184), ['pb']), chuk=((74, 60, 50), ['pearl', 'horn']), yeong=((214, 204, 182), ['vb', 'pearl']), nugu=((222, 196, 160), ['metal']), dani=((200, 52, 44), ['horn']), oks=((226, 214, 190), ['horn']))   # what the buttons are sewn on with, and which are sewn
+SEW = np.array((.56, .48, .50))   # buttonhole thread, a few shades down from the fleece
 for n in WHO or ALL:
     f = f'{D}/{n}.json'; J = json.load(open(f)); ity = '<u2' if J['verts'] < 65536 else '<u4'; a = np.frombuffer(un(J['v']), np.dtype(F)).copy(); t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); M = [m['name'] for m in J['mats']]; m = a['m'] & 15; P = a['p'] * K; no = a['n'] / 127.; bn = a['b'][:, 0]; rg = np.random.default_rng(sum(map(ord, n))); note = ''; LAY = np.repeat(J['coat'][1::2], J['coat'][::2])
     # 1. edges. How the surface turns, at the size of a thumb
@@ -52,6 +53,25 @@ for n in WHO or ALL:
                     g_ = np.clip((r_[i] - R * .95) / (R * .9), 0, 1); g_ = g_ * g_ * (3 - 2 * g_); w_ = B.find_nearest(Vector(Q[i]), .15); on = Q[i] + z * hi[i]; X1[0, i, :3] = on if w_[0] is None or np.dot(w_[1], z) < .2 else on * (1 - g_) + (np.array(w_[0]) + np.array(w_[1]) * .010) * g_
                 H1 = np.zeros((1, hb.shape[1])); H1[0, 0] = a['b'][v[0], 0]; H1[0, 1] = 64 + min(LAY[v[0]], 3); X = np.r_[X, X1]; C = np.r_[C, [[*np.clip(np.array(col) * rg.uniform(.9, 1.06), 0, 255), thick * 1.9]]]; H = np.r_[H, H1]; ends += 1
         W += ends; note += f' ends {ends}'
+    # 4. an ear is a little bag of fleece with foam in it, sewn on by hand from outside: short slanting stitches all round its root
+    he = np.isin(a['b'][:, 0], (2, 3)) & (m == M.index('fleece')); _, iv = np.unique(np.c_[a['p'], a['b'][:, :1]], axis=0, return_inverse=True); iv = iv.ravel(); q = t[he[t].all(1)]; ee = iv[q]; N_ = iv.max() + 1; _, lab = connected_components(coo_matrix((np.ones(len(ee) * 2), (np.r_[ee[:, 0], ee[:, 1]], np.r_[ee[:, 1], ee[:, 2]])), (N_, N_)), False); lab = lab[iv]; big = np.bincount(lab[he]).argmax(); BH = BVHTree.FromPolygons([tuple(v) for v in P], q[lab[q[:, 0]] == big].tolist()); sewn = 0
+    for k in np.unique(lab[he]):
+        v = np.flatnonzero(he & (lab == k)); c = P[v].mean(0)
+        if n == 'button' or not 340 < len(v) < 450 or abs(c[0]) < .6 or np.ptp(P[v, 1]) < .22: continue
+        BE = BVHTree.FromPolygons([tuple(x) for x in P], q[lab[q[:, 0]] == k].tolist()); h = BH.find_nearest(Vector(c)); o = np.array(h[0]); z = unit(np.array([np.sign(c[0]), 0, 0]) * .8 + np.array(h[1])); x = unit(np.cross([0, 1., 0], z)); y = np.cross(z, x); TH = np.linspace(0, 2 * np.pi, 72, endpoint=False); L = []
+        for th in TH:   # out along the head until the ear has been left behind: there it comes out of the head
+            d = np.cos(th) * x + np.sin(th) * y; last = o
+            for r in np.arange(.02, .40, .008):
+                w = BH.find_nearest(Vector(o + d * r)); w = np.array(w[0]); b_ = BE.find_nearest(Vector(w)); inside = np.dot(w - np.array(b_[0]), np.array(b_[1])) < 0
+                if inside: last = w
+            L.append(last)
+        L = np.array(L); L = np.stack([np.convolve(np.r_[L[-4:, i], L[:, i], L[:4, i]], np.ones(5) / 5, 'same')[4:-4] for i in range(3)], 1); per = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[L, L[:1]], axis=0), axis=1))]; num = int(per[-1] / .062)
+        if per[-1] < .5: continue
+        for i in range(num):
+            u_ = (i + rg.uniform(-.16, .16)) / num * per[-1] % per[-1]; j_ = np.searchsorted(per, u_, 'right') - 1; f_ = (u_ - per[j_]) / max(per[j_ + 1] - per[j_], 1e-6); p0 = L[j_ % 72] * (1 - f_) + L[(j_ + 1) % 72] * f_; ta = unit(L[(j_ + 2) % 72] - L[(j_ - 1) % 72]); hn = np.array(BH.find_nearest(Vector(p0))[1]); en = np.array(BE.find_nearest(Vector(p0))[1]); away = unit(en - hn * np.dot(en, hn)); up_ = unit(hn - en * np.dot(hn, en)); le = rg.uniform(.034, .046)
+            B_ = np.array(BH.find_nearest(Vector(p0 + away * le + ta * .012))[0]) - hn * .006; A_ = np.array(BE.find_nearest(Vector(p0 + up_ * le - ta * .012))[0]) - en * .006; mid = p0 + unit(hn + en) * .040; s_ = np.linspace(0, 1, kn)[:, None]; cv = (1 - s_) ** 2 * A_ + 2 * s_ * (1 - s_) * (2 * mid - (A_ + B_) / 2) + s_ ** 2 * B_
+            X1 = np.zeros((1, kn, 4)); X1[0, :, :3] = cv; X1[0, :, 3] = dark; X = np.r_[X, X1]; H1 = np.zeros((1, hb.shape[1])); H1[0, 0] = 2; H1[0, 1] = 64; H = np.r_[H, H1]; C = np.r_[C, [[*np.clip(np.array(SKINS[n]) * SEW * dict(oks=1.42, nugu=1.22, band=.84, dani=1.12).get(n, 1.) * rg.uniform(.92, 1.06), 0, 255), 24]]]; sewn += 1
+    W += sewn; note += f' ears {sewn}'
     # 4. what sticks out of Betty's pocket is a ball of wool, wound by hand
     if n == 'oks':
         v = np.flatnonzero((M_ := np.array(M)[m]) == 'floss'); v = v[(np.linalg.norm(P[v] - [.464, 1.175, .533], axis=1) < .075) & (P[v, 1] > 1.121)]; c = np.array([.464, 1.175, .533]); R = .062; v = v[np.linalg.norm(P[v] - c, axis=1) > .03]
