@@ -666,15 +666,42 @@ const SK = {
   pot: { n: '치유 물약', icon: 'potion', key: '1', type: '소모품', d: () => `즉시 체력의 <b>30%</b>를 회복하고, 이어서 5초 동안 <b>25%</b>를 더 회복합니다. 돌의 왕에게서 살 수 있습니다.` } };
 /* 12-27 (user DM 06:53: skills that change with the weapon): a weapon's own three skills, by name, picture and words; what is not given here is the greatsword's. The slots, what they cost, how long they rest and the
    ranks learned stay the same, so a change of weapon loses nothing */
+const wSec = () => (2.3 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1);
 const pcK = (k, x) => Math.round(x * rankMul(k)), SKW = {
+  ...(ARTS_ON ? {
+  mace: {
+    s1: { n: '지진 강타', d: () => `땅을 내리쳐 앞으로 <b>세 번</b> 이어지는 지진을 일으킵니다. 처음 맞은 적은 <b>${pcK('s1', 382 * ST.thunderMul)}%</b>, 다시 휩쓸리면 <b>${pcK('s1', 160 * ST.thunderMul)}%</b>의 무기 피해를 입고 잠시 굳습니다. 맞은 적의 갑옷에 균열을 냅니다.` },
+    s2: { n: '분쇄의 종', d: () => `<b>${wSec()}초</b> 동안 돌며 철퇴가 지나갈 때마다 <b>${pcK('s2', 94)}%</b>의 무기 피해를 줍니다. 한 바퀴 돌 때마다 종처럼 울려 반경 <b>5.4m</b>의 적을 밀어내고 <b>${pcK('s2', 46)}%</b>의 피해를 더 줍니다.` },
+    s3: { n: '운석 낙하', d: () => `불붙은 철퇴와 함께 떨어져 반경 <b>${(5.5 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 275 * ST.leapMul)}%</b>의 무기 피해를 줍니다. 0.5초 뒤 땅이 다시 솟아 더 넓은 범위에 <b>${pcK('s3', 97 * ST.leapMul)}%</b>를 더 줍니다.` } },
+  scythe: {
+    s1: { n: '망자의 손아귀', d: () => `땅에서 솟은 손들이 앞쪽 10m 안의 적을 최대 <b>${ST.thunderN + 3}</b>명까지 발밑으로 끌어옵니다. 각각 <b>${pcK('s1', 390 * ST.thunderMul)}%</b>의 무기 피해를 주고, 끌어온 적마다 체력을 회복합니다.` },
+    s2: { n: '영혼의 소용돌이', d: () => `<b>${wSec()}초</b> 동안 돌며 반경 7m 안의 적을 빨아들이고, 낫이 지나갈 때마다 <b>${pcK('s2', 108)}%</b>의 무기 피해를 줍니다. 벨 때마다 체력을 조금씩 회복합니다.` },
+    s3: { n: '무덤 수확', d: () => `뛰어올라 반경 <b>${(5.5 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 288 * ST.leapMul)}%</b>의 무기 피해를 줍니다. 체력이 <b>35%</b> 아래인 적에게는 <b>2.2배</b>입니다. 처치할 때마다 이 스킬의 대기시간이 1.5초 줄고 체력을 회복합니다.` } },
+  dual: {
+    s1: { n: '그림자 난무', d: () => `그림자가 앞쪽의 적 최대 <b>${ST.thunderN}</b>명 사이를 누비며 한 명을 <b>네 번</b>씩 벱니다. 한 번에 <b>${pcK('s1', 125 * ST.thunderMul)}%</b>의 무기 피해를 줍니다.` },
+    s2: { n: '칼날 폭풍', d: () => `<b>${wSec()}초</b> 동안 돌며 칼이 지나갈 때마다 <b>${pcK('s2', 94)}%</b>의 무기 피해를 주고, 사방으로 칼날을 쉬지 않고 날립니다. 날아간 칼날은 적을 꿰뚫으며 <b>${pcK('s2', 54)}%</b>의 피해를 줍니다.` },
+    s3: { n: '피의 낙인', d: () => `뛰어올라 최대 <b>${pcK('s3', 237 * ST.leapMul)}%</b>의 무기 피해를 주고 낙인을 새깁니다. 낙인이 찍힌 적은 2초 동안 피를 흘려 <b>${pcK('s3', 140 * ST.leapMul)}%</b>를 더 입고, 그 사이에 죽으면 터져서 가까운 적에게 <b>${pcK('s3', 115 * ST.leapMul)}%</b>의 피해를 줍니다.` } },
+  flail: {
+    s1: { n: '유성추', d: () => `쇠공을 한 점에 떨어뜨려 큰 구덩이를 냅니다. 가운데에 가까울수록 강해서 최대 <b>${pcK('s1', 660 * ST.thunderMul)}%</b>, 가장자리는 <b>${pcK('s1', 283 * ST.thunderMul)}%</b>의 무기 피해를 주고 적을 띄웁니다.` },
+    s2: { n: '사슬 폭풍', d: () => `<b>${wSec()}초</b> 동안 돌며 사슬을 점점 길게 풀어, 닿는 거리가 3m에서 <b>5.2m</b>까지 늘어납니다. 쇠공이 지나갈 때마다 <b>${pcK('s2', 100)}%</b>의 무기 피해를 주고, 마지막 한 바퀴는 적을 멀리 날립니다.` },
+    s3: { n: '쇠공 투하', d: () => `떨어지기 직전에 둘레 8m의 적을 사슬로 끌어모은 뒤 내려찍습니다. 최대 <b>${pcK('s3', 300 * ST.leapMul)}%</b>의 무기 피해를 줍니다. 덩치가 큰 적은 끌려오지 않습니다.` } },
+  axe: {
+    s1: { n: '대지 가르기', d: () => `앞으로 <b>10m</b> 넘게 땅을 갈라, 그 위에 선 모든 적에게 <b>${pcK('s1', 370 * ST.thunderMul)}%</b>의 무기 피해를 줍니다. 0.5초 뒤 갈라진 틈에서 불길이 솟아 <b>${pcK('s1', 147 * ST.thunderMul)}%</b>를 더 줍니다.` },
+    s2: { n: '되돌아오는 도끼', d: () => `<b>${wSec()}초</b> 동안 돌며 도끼가 지나갈 때마다 <b>${pcK('s2', 117)}%</b>의 무기 피해를 줍니다. 끝에 도끼를 놓으면 둘레를 <b>두 바퀴</b> 돌며 한 바퀴마다 <b>${pcK('s2', 105)}%</b>를 주고 손으로 돌아옵니다.` },
+    s3: { n: '처형', d: () => `뛰어올라 반경 <b>${(4.7 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 307 * ST.leapMul)}%</b>의 무기 피해를 줍니다. 체력이 <b>30%</b> 아래인 적은 바로 처형하고(우두머리에게는 1.6배), 처치할 때마다 마나를 <b>8</b> 회복합니다.` } },
+  spear: {
+    s1: { n: '꼬챙이 숲', d: () => `앞쪽의 적 최대 <b>${ST.thunderN}</b>명의 발밑에서 쇠꼬챙이가 솟아 <b>${pcK('s1', 452 * ST.thunderMul)}%</b>의 무기 피해를 주고, 1.3초 동안 꿰어 붙잡아 둡니다. 덩치가 큰 적은 짧게만 붙잡힙니다.` },
+    s2: { n: '장창 쓸기', d: () => `<b>${wSec()}초</b> 동안 반경 <b>4.1m</b>를 쓸어 적을 밀어냅니다. 창끝에 맞은 먼 적은 <b>${pcK('s2', 146)}%</b>, 창대에 맞은 가까운 적은 <b>${pcK('s2', 84)}%</b>의 무기 피해를 입습니다.` },
+    s3: { n: '내리꽂는 창', d: () => `뛰어올라 좁은 자리에 창을 내리꽂습니다. 반경 <b>${(3 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 480 * ST.leapMul)}%</b>의 무기 피해를 주고 붙잡아 두며, 뒤로 7m까지 <b>${pcK('s3', 157 * ST.leapMul)}%</b>로 꿰뚫습니다.` } } } : {}),
   bow: {
-    s1: { n: '꿰뚫는 화살', d: () => `시위를 한계까지 당겨, 일직선의 적을 최대 <b>${ST.thunderN + 4}</b>명까지 꿰뚫는 화살을 쏩니다. 맞은 적마다 <b>${pcK('s1', 385 * ST.thunderMul)}%</b>의 무기 피해를 줍니다.` },
+    s1: { n: '꿰뚫는 화살', d: () => `시위를 한계까지 당겨, 일직선의 적을 최대 <b>${ST.thunderN + 4}</b>명까지 꿰뚫는 화살을 쏩니다. 맞은 적마다 <b>${pcK('s1', 500 * ST.thunderMul)}%</b>의 무기 피해를 줍니다.` },
     s2: { n: '화살비', d: () => `하늘로 쏘아 올린 화살이 적들 위로 <b>${(1.7 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 쏟아집니다. 반경 3.1m 안의 모든 적에게 초당 5번 <b>${pcK('s2', 77)}%</b>의 무기 피해를 줍니다. 쏜 뒤에는 바로 움직일 수 있습니다.` },
     s3: { n: '물러나 쏘기', d: () => `뒤로 뛰어 물러나며 화살 다섯 발을 부채꼴로 쏩니다. 한 발마다 <b>${pcK('s3', 198 * ST.leapMul)}%</b>의 무기 피해를 주고 두 명까지 꿰뚫습니다. 뛰는 동안 잠시 공격을 받지 않습니다.` } },
   xbow: {
-    s1: { n: '폭렬 볼트', d: () => `화약을 채운 볼트를 쏩니다. 맞은 자리에서 터져 반경 <b>3.3m</b> 안의 적에게 최대 <b>${pcK('s1', 380 * ST.thunderMul)}%</b>의 무기 피해를 주고, 파편이 가까운 적 <b>${ST.thunderN}</b>명에게 더 날아갑니다.` },
-    s2: { n: '연발 사격', d: () => `<b>${(1.55 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 걸으면서 볼트를 쉬지 않고 쏩니다. 한 발마다 <b>${pcK('s2', 98)}%</b>의 무기 피해를 줍니다.` },
-    s3: { n: '반동 폭발', d: () => `발밑 앞쪽에 화약 볼트를 터뜨려 반경 <b>${(3.4 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 350 * ST.leapMul)}%</b>의 무기 피해를 주고, 그 힘으로 뒤로 날아갑니다.` } } };
+    s1: { n: '폭렬 볼트', d: () => `화약을 채운 볼트를 쏩니다. 맞은 자리에서 터져 반경 <b>3.3m</b> 안의 적에게 최대 <b>${pcK('s1', 485 * ST.thunderMul)}%</b>의 무기 피해를 주고, 파편이 가까운 적 <b>${ST.thunderN}</b>명에게 더 날아갑니다.` },
+    s2: { n: '연발 사격', d: () => `<b>${(1.55 * (ST.legs.has('dervish') ? 1.6 : 1)).toFixed(1)}초</b> 동안 걸으면서 볼트를 쉬지 않고 쏩니다. 한 발마다 두 명까지 꿰뚫고 <b>${pcK('s2', 138)}%</b>의 무기 피해를 줍니다.` },
+    s3: { n: '반동 폭발', d: () => `발밑 앞쪽에 화약 볼트를 터뜨려 반경 <b>${(3.4 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 455 * ST.leapMul)}%</b>의 무기 피해를 주고, 그 힘으로 뒤로 날아갑니다.` } } };
+for (const w in SKW) for (const k in SKW[w]) SKW[w][k].icon = w + '_' + k;   // each weapon's skills have their own painted pictures (sk_ on the buttons, gl_ in the skill window)
 for (const k of ['s1', 's2', 's3']) { const b = { ...SK[k] }, own = () => SKW[WPN.kind] && SKW[WPN.kind][k] || b; for (const p of ['n', 'icon', 'd']) Object.defineProperty(SK[k], p, { get: () => own()[p] || b[p], enumerable: true }); }
 const skWord = (k, a, b) => { const n = SK[k].n, c = (n.charCodeAt(n.length - 1) - 0xAC00) % 28; return n + (c ? a : b); };   // the name with the particle that fits it
 let skIcK = 'gs'; function skIcons() { if (skIcK === WPN.kind) return; skIcK = WPN.kind; for (const k of ['s1', 's2', 's3']) for (const e of document.querySelectorAll('.sk.' + k + ' .ic')) { const own = SKW[WPN.kind] && SKW[WPN.kind][k] && SKW[WPN.kind][k].icon; if (own) e.style.setProperty('background-image', `url(${skillIcon(own)})`, 'important'); else { e.style.removeProperty('background-image'); e.style.backgroundImage = `url(${skillIcon(SK[k].icon)})`; } } }

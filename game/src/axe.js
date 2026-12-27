@@ -48,9 +48,9 @@ function axeBuild() { const j = player.rig && player.rig.sword, src = P.w_axe; i
 
 // ---- the flight
 const _aA = V3(), _aB = V3(), _aQ = new THREE.Quaternion(), _aR = new THREE.Quaternion();
-const _aS = V3(), AX_ORB = 0.52, AX_ORAD = 4.4;
+const _aS = V3(), AX_ORB = 0.52, AX_TURN = Q.has('skillsame') ? 1 : 2, AX_ORAD = 4.4;
 // the whirl's last cut lets it go: once round him, wide, and back into his hands
-function axOrbit(Pl, u) { const A = AXS, e = 1 - Math.pow(1 - u, 1.25), az = A.a0 + A.sd * Math.PI * 2 * e, r = A.r0 + (AX_ORAD - A.r0) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.06)), 0.7); A.p.set(Pl.pos.x + Math.sin(az) * r, 1.0 + 0.15 * Math.sin(u * Math.PI), Pl.pos.z + Math.cos(az) * r); A.dir.set(A.sd * Math.cos(az), 0, -A.sd * Math.sin(az)); if (u > 0.7) A.p.lerp(axHand(_aA), sm(0.7, 1, u)); }
+function axOrbit(Pl, u) { const A = AXS, e = 1 - Math.pow(1 - u, 1.25), az = A.a0 + A.sd * Math.PI * 2 * AX_TURN * e, r = A.r0 + (AX_ORAD - A.r0) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.06)), 0.7); A.p.set(Pl.pos.x + Math.sin(az) * r, 1.0 + 0.15 * Math.sin(u * Math.PI), Pl.pos.z + Math.cos(az) * r); A.dir.set(A.sd * Math.cos(az), 0, -A.sd * Math.sin(az)); if (u > 0.7) A.p.lerp(axHand(_aA), sm(0.7, 1, u)); }
 const axHand = out => { const h = WPN.m.axe; h.updateWorldMatrix(true, false); return out.copy(h.userData.mid).applyMatrix4(h.matrixWorld); };
 function axHome(quick) { if (AXS.on && AXS.ph !== 2) { AXS.ph = 2; AXS.t = 0; AXS.a.copy(AXS.p); AXS.seen.clear(); AXS.bk = quick ? 0.16 : AX_BACK; snd('whoosh', 0.3, 1.25, 0.05); } else if (quick) AXS.bk = Math.min(AXS.bk, 0.16); }
 // thrown where he faces, or up to 15 degrees beside it when more of them stand in line there
@@ -63,7 +63,7 @@ function axeTick(d) { const Pl = player, h = WPN.m.axe, A = AXS; if (!A.grp) ret
   if (thr && !A.on && Pl.atkT >= AX_REL && Pl.atkT < AX_REL + 0.12 && A.id !== Pl.atkId) { A.id = Pl.atkId; A.on = true; A.ph = 0; A.t = 0; axHand(A.p); A.a.copy(A.p); axAim(Pl, A.dir); A.far.copy(Pl.pos).addScaledVector(A.dir, AX_FAR).setY(1.05); A.side.set(A.dir.z, 0, -A.dir.x); A.spin = 0; A.seen.clear(); A.bk = AX_BACK; A.wn = 0; sfx.whoosh(0.8); }
   if (!A.on) { A.grp.visible = false; h.userData.body.visible = true; return; }
   if (d > 1e-6) { if (A.ph === 3 ? !orb : !thr && A.ph < 2) axHome(true); else if (!thr && !orb) A.bk = Math.min(A.bk, 0.2); A.t += d; let sp = 24;
-    if (A.ph === 3) { const u = Math.min(1, A.t / AX_ORB); _aS.copy(A.p); axOrbit(Pl, u); for (const q of nearestEnemies(Pl.pos, AX_ORAD + 1)) if (!A.seen.has(q)) { const dx = A.p.x - _aS.x, dz = A.p.z - _aS.z, k = clamp(((q.pos.x - _aS.x) * dx + (q.pos.z - _aS.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(_aS.x + dx * k - q.pos.x, _aS.z + dz * k - q.pos.z) < q.rad + 0.65) { A.seen.add(q); hitE(q, 85, 125, 's2', Pl.pos, skillW({ kb: 4.5, col: '#ffcf7a', force: 1.2, sdir: A.dir.clone() })); } }
+    if (A.ph === 3) { const u = Math.min(1, A.t / (AX_ORB * (AX_TURN > 1 ? 1.75 : 1))); if (AX_TURN > 1 && u > 0.42 && !A.h2) { A.h2 = true; A.seen.clear(); } else if (u < 0.3) A.h2 = false; _aS.copy(A.p); axOrbit(Pl, u); for (const q of nearestEnemies(Pl.pos, AX_ORAD + 1)) if (!A.seen.has(q)) { const dx = A.p.x - _aS.x, dz = A.p.z - _aS.z, k = clamp(((q.pos.x - _aS.x) * dx + (q.pos.z - _aS.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(_aS.x + dx * k - q.pos.x, _aS.z + dz * k - q.pos.z) < q.rad + 0.65) { A.seen.add(q); hitE(q, 85, 125, 's2', Pl.pos, skillW({ kb: 4.5, col: '#ffcf7a', force: 1.2, sdir: A.dir.clone() })); } }
       if (u >= 1) { A.on = false; snd('clang', 0.3, 0.9, 0.05); kick(0.16, 0, A.dir.clone().negate()); } }
     else if (A.ph === 0) { const u = Math.min(1, A.t / AX_OUT), e = 1 - Math.pow(1 - u, 1.7); A.p.lerpVectors(A.a, A.far, e); A.p.y += 0.25 * Math.sin(u * Math.PI); if (thr && Pl.swHit) for (const q of nearestEnemies(A.p, 2)) if (!Pl.swHit.has(q) && Math.hypot(q.pos.x - A.p.x, q.pos.z - A.p.z) < q.rad + 0.6) { const f = !Pl.swHit.size, a = curAtk(Pl), at = A.p.clone().setY(1.2); Pl.swHit.add(q); strikeE(a, q, at); if (f) swingFX(a, 1, at); }
       if (u >= 1) { A.ph = 1; A.t = 0; } }

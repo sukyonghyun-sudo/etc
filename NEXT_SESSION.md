@@ -1,4 +1,5 @@
 
+**(12-27 13:16) K128 무기별 스킬(`game/src/arts.js`, `?skillsame`, R129), K129 모바일 최적화(`game/tools/phone_lod.mjs`, `?lightall`, R130) 끝(보고서 68, 69절). 12-27 06:52~07:13 지시 여섯은 모두 끝. 다음: 전체 다듬기(사용자 상시 지시).**
 **(12-27 11:04) K127 활·석궁 끝(보고서 67절, `game/src/bow.js`, R128, `?nobow`). 하는 중: 무기별 스킬 K128(`game/src/arts.js`, `?skillsame`, R129 garts.js). 다음: 모바일 최적화.**
 **(12-27 09:48) K125 무기 색·기본 대검, K126 갑옷 열 벌 끝(보고서 66절, `game/src/suit.js`, `game/tools/suit_*.mjs`, R127, `?nosuit`). 다음: 활·석궁(K127, `bow.js`, R128 gbow.js), 무기별 스킬(`SKW`), 모바일 최적화.**
 **(12-27 07:09) K124 제목 구도와 작은 글자 끝(보고서 65절, `titleShot`, `.lp`, R126, `?titleold`, `?lpold`). 다음: 스트 다듬기 한 번(번갈아), 그다음 애쉬에서 다음 다듬을 곳 고르기, K48(재현 안 됨).**

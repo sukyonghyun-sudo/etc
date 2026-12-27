@@ -7,7 +7,7 @@ async function open({ query = '?fixed&hq', width = 1280, height = 720, page = pr
   // ENGINE=webkit: Playwright's WebKit (Safari's engine; set PLAYWRIGHT_BROWSERS_PATH to where it is installed, e.g. _tools/ms-playwright) for Safari-only questions
   const b = process.env.ENGINE === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });
-  await ctx.route('http://av.test/**', r => { const u = new URL(r.request().url()); const f = path.join(ROOT, decodeURIComponent(u.pathname));
+  await ctx.route('http://av.test/**', r => { const u = new URL(r.request().url()); let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (process.env.AV_OVER) { const o = u.pathname.replace('/game/assets/', path.resolve(process.env.AV_OVER) + '/'); if (o !== u.pathname && fs.existsSync(o)) f = o; }   // AV_OVER: a folder whose files stand in for game/assets (new models before they go in)
     if (fs.existsSync(f) && fs.statSync(f).isFile()) r.fulfill({ body: fs.readFileSync(f), contentType: MIME[f.split('.').pop().toLowerCase()] || 'application/octet-stream' }); else r.fulfill({ status: 404, body: '' }); });
   await ctx.route(u => !u.href.startsWith('http://av.test/') && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), r => r.abort());   // nothing leaves the machine
   const p = await ctx.newPage(); const errs = [];
