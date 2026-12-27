@@ -1,10 +1,12 @@
 """python tools/tidy.py game/3d : what was left lying about the necks. Lucy's pinafore had two rows of stitches along one edge, one tangled in the other: the broken one goes. A curl of hers lay across her throat.
 The neck of Betty's blouse caught the light in dashes. After rows.py, before coats.py; may be run again."""
 import sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-D = sys.argv[1]; WHO = sys.argv[2:] or ['yeong', 'oks']; sys.argv = ['x', 'x', 'none']
+D = sys.argv[1]; WHO = sys.argv[2:] or ['yeong', 'oks', 'dani', 'bang', 'nugu', 'chuk']; sys.argv = ['x', 'x', 'none']
 from drape import F, un, names
 from pack import tight
 from scipy.spatial import cKDTree
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
 K = 4 / 32767
 for n in WHO:
     f = f'{D}/{n}.json'; J = json.load(open(f)); ity = '<u2' if J['verts'] < 65536 else '<u4'; a = np.frombuffer(un(J['v']), np.dtype(F)).copy(); t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); g, N, nb, wd = names(J, a, t); P = a['p'] * K; m = a['m'] & 15
@@ -26,4 +28,23 @@ for n in WHO:
         J['hs'] = tight(hs.tobytes(), 'hs', J['knots']); J['hc'] = tight(hc.tobytes(), 'v', 4); J['hb'] = tight(hb.tobytes(), 'v', hb.shape[1]); J['hv'] = tight(hv.tobytes(), 'v', 5); print(n, 'stitch corners off', int(gone.sum()), 'curls moved', int(bad.sum()))
     if n == 'oks':
         k = np.flatnonzero((g == N.index('crepe1')) & (P[:, 1] > 2.47) & (np.hypot(P[:, 0], P[:, 2]) < .40)); o = P[k] * [1, 0, 1]; o /= np.linalg.norm(o, axis=1, keepdims=True); o = o * .8 + [0, .6, 0]; good = a['ao'][(g == N.index('crepe1')) & (P[:, 2] > .2) & (P[:, 1] > 2.3)]; a['n'][k] = np.round(o * 127); a['ao'][k] = np.percentile(good, 60); print(n, 'edge', len(k))
+    if n == 'dani':   # little dark slits in the front of the jumper, where corners had been under a scarf that is no longer there
+        k = np.flatnonzero((g == N.index('jumper2')) & (np.abs(P[:, 0]) < .34) & (P[:, 2] > .3) & (P[:, 1] > .98)); q = a['n'][k] / 127.; T = cKDTree(P[k]); d, h = T.query(P[k], k=28); fine = np.percentile(a['ao'][k][h], 65, axis=1); b = a['ao'][k] < fine * .9; a['ao'][k[b]] = np.round(fine[b] * .95); b2 = q[:, 2] < .6; v = (q[h] * (q[h][..., 2:] > .6)).sum(1); v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-9; a['n'][k[b2]] = np.round(v[b2] * 127); print(n, 'slits', int(b.sum()), int(b2.sum()))
+    if n in ('oks', 'chuk'):   # a button is one hard thing: it goes where the cloth under its middle goes, with the thread that holds it
+        t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); P = a['p'] * K; M = [k['name'] for k in J['mats']]; hard = np.isin(m, [M.index(k) for k in ('horn', 'pearl') if k in M]); cloth = [M.index(k) for k in ('cardi', 'ribs', 'plaid', 'crepe') if k in M]; TB = BVHTree.FromPolygons([tuple(v) for v in P], t[np.isin(m[t[:, 0]], cloth)].tolist()); tt = t[np.isin(m[t[:, 0]], cloth)]; done = 0
+        for q in np.unique(wd[hard]):
+            s = wd == q; c = P[s].mean(0)
+            if np.ptp(P[s], axis=0).max() > .2 or c[1] < .5 or c[1] > 2.3 or c[2] < .2 or a['b'][s][0, 0] in (2, 3): continue
+            r_ = np.ptp(P[s], axis=0).max() * .62; near = np.unique(wd[(np.linalg.norm(P - c, axis=1) < r_ * .7) & ~s]); s |= np.isin(wd, [z for z in near if (wd == z).sum() < 90 and np.linalg.norm(P[wd == z] - c, axis=1).max() < r_]); h = TB.find_nearest(Vector(c)); v = tt[h[2]]; w = 1 / (np.linalg.norm(P[v] - np.array(h[0]), axis=1) + .004); w /= w.sum(); W = np.zeros(19)
+            for c_, v_ in zip(w, v): np.add.at(W, a['b'][v_].astype(int), a['w'][v_] * c_)
+            j = np.argsort(-W)[:4]; wi = np.round(W[j] / W[j].sum() * 255).astype(int); wi[0] += 255 - wi.sum(); a['b'][s] = j; a['w'][s] = wi; nn = np.array(h[1]) * np.sign(h[1][2]); gap = ((P[s] - np.array(h[0])) @ nn).min(); a['p'][s] = np.round((P[s] + nn * max(0, .002 - gap - .012)) / K); done += 1
+        print(n, 'buttons', done)
+    if n in ('dani', 'bang', 'nugu'):   # along the two edges of an open jacket some corners belong to the lining, and look out in front as dark nicks
+        t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); P = a['p'] * K; T = BVHTree.FromPolygons([tuple(v) for v in P], t.tolist()); body = N.index('body'); seen = set()
+        for y in np.arange(1.0, 2.40, .004):
+            for s_ in (-1, 1):
+                for x in np.arange(.11, .27, .003):
+                    h = T.ray_cast(Vector((s_ * x, y, 2)), Vector((0, 0, -1)))
+                    if h[0] is not None and g[t[h[2]][0]] == body: seen.update(t[h[2]].tolist())
+        q = np.array(sorted(seen)); m_ = a['m'][q] & 15; cloth = m_ == np.bincount(m_).argmax(); q = q[cloth]; no = a['n'][q] / 127.; bad = (no[:, 2] < .35) | (a['ao'][q] < 70); good = q[~bad]; d, h = cKDTree(P[good]).query(P[q[bad]], k=6); w = 1 / (d + .01); w /= w.sum(1, keepdims=True); v = ((a['n'][good][h] / 127.) * w[..., None]).sum(1); v /= np.linalg.norm(v, axis=1, keepdims=True); a['n'][q[bad]] = np.round(v * 127); a['ao'][q[bad]] = np.round((a['ao'][good][h] * w).sum(1) * .92); print(n, 'nicks', int(bad.sum()), 'of', len(q))
     J['v'] = tight(a.tobytes(), 'v', 32); J['verts'] = len(a); J.pop('coat', 0); json.dump(J, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)

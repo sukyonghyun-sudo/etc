@@ -8,7 +8,7 @@ from drape import F, un
 INNER = {'bang': [4, 6], 'band': [], 'chuk': [7], 'nubi': [4], 'yeong': [6], 'nugu': [5, 10], 'oks': [5], 'dani': [5]}
 OUTER = {'bang': [8], 'band': [5, 6], 'chuk': [9, 12], 'nubi': [6], 'yeong': [4, 10], 'nugu': [7], 'oks': [7, 8], 'dani': [6]}
 HANGS = {'dani': [10], 'oks': [10]}
-SKIN = ('fleece', 'mouth', 'eye', 'trousers', 'wire', 'tweed')
+SKIN = ('fleece', 'eye', 'trousers', 'wire', 'tweed')
 for n in who or INNER:
     f = os.path.join(G, n + '.json'); t = open(f).read(); J = json.loads(t); a = np.frombuffer(un(J['v']), np.dtype(F)); m = a['m'].astype(int); X = a['p'][:, :3] / 32767 * 4; body = np.isin(a['b'][:, 0], [0, 1] + list(range(4, 10)) + list(range(13, 17)))
     L = np.zeros(len(a), int); L[np.isin(m, INNER[n]) & body] = 1; L[np.isin(m, OUTER[n]) & body] = 2; L[np.isin(m, HANGS.get(n, [])) & body] = 3; done = np.isin(m, INNER[n] + OUTER[n] + HANGS.get(n, []) + [k for k, q in enumerate(J['mats']) if q['name'] in SKIN])
