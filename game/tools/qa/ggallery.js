@@ -14,7 +14,7 @@ require('fs').mkdirSync(O, { recursive: true });
   console.log('gear values', JSON.stringify(seen));
   const look = async () => p.evaluate(() => ({ helm: __dbg.HELM.kind, mant: __dbg.MANT.kind, g: __dbg.LIMB.g.kind, b: __dbg.LIMB.b.kind, wpn: __dbg.WPN.kind }));
   // a templar set: crown, templar chest, bone fists, steel greaves, a scythe, legendary
-  const setTo = async (k, label) => { for (let i = 0; i < 20; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === label) return; await click(`[data-gs="${k}"][data-d="1"]`); } throw new Error('no ' + label); };
+  const setTo = async (k, label) => { for (let i = 0; i < 80; i++) { const v = await p.$eval(`#gbody .g-row:has([data-gs="${k}"]) .g-v`, e => e.textContent); if (v === label) return; await click(`[data-gs="${k}"][data-d="1"]`); } throw new Error('no ' + label); };
   await setTo('helm', '텅 빈 왕관'); await setTo('chest', '성전기사 갑주'); await setTo('gloves', '뼈 주먹'); await setTo('boots', '강철 각반'); await setTo('weapon', process.env.WPN || '전쟁 낫'); await setTo('rar', '전설');
   await step(20); console.log('look after set', JSON.stringify(await look())); await shot('hero_set');
   // moves: each button, a frame mid-move

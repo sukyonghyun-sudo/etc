@@ -268,3 +268,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-27 props/w_mflange.glb(플랜지 철퇴, 삼각형 6,804): Magnific 그림 UPKEkriwny(25) → Tripo P1 Sy5CkAkUb8(1,035). props/w_mham.glb(파문의 망치, 삼각형 6,790): Magnific 그림 lJqabkXgv9(25) → Tripo P2 s7HvkEWl8e(2,290; 앞의 P1 두 번 2,070은 버림). 둘 다 우리가 만든 것, 상용 출시 전 법무 확인. 나머지 이름별 모양은 기존 w_mace·w_flail·w_scythe·w_dual을 코드로 바꾼 것(`game/src/names.js`). ui/items5.webp: 아이콘 한 장을 다시 찍음.
 
 - 12-27 props/suit_{mail,templ,bone,king,ash,mourn,gild,crow,blood,wolf}.glb(갑옷 열 벌)와 suit_things.glb(바닥에 놓이는 모양): 우리 주인공 사진만 참고로 준 Magnific 그림 → Tripo H3.1로 우리가 만든 것, 합계 13,195 크레딧. 유료 플랜 약관, 상용 출시 전 법무 확인. 크기 줄이기와 뼈 붙이기는 `game/tools/suit_simp.mjs`, `suit_pack.mjs`, `suit_things.mjs`. ui/items6.webp·items7.webp: 아이콘 한 장을 다시 찍음.
+
+- 12-27 props/w_bow.glb, w_xbow.glb: Magnific 그림(65씩) → Tripo H3.1(1,160씩)로 우리가 만든 것. ui/sk_*·gl_*(스킬 그림 24종): Magnific Nano Banana 3 두 장(65씩), 예전 우리 스킬 그림을 화풍 참고로 줌. 유료 플랜 약관, 상용 출시 전 법무 확인.
