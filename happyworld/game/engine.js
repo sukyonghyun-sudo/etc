@@ -84,7 +84,7 @@ const PUFF = 90, LW = 1024, SHEET = `uniform sampler2D sheet; uniform int base; 
 `, WRITE = `uniform int base; uniform float tall; flat out vec3 lit; void put(int i){ i += base; gl_Position = vec4((vec2(i % ${LW}, i / ${LW}) + .5) / vec2(${LW}., tall) * 2. - 1., 0., 1.); gl_PointSize = 1.; }
 `;
 const VLIT = HEAD + SKIN + LIGHT + WRITE + `uniform vec2 self;
-void main(){ mat4 S = skin(); vec3 n_ = face(aP.xyz * 4., aN), P = (S * vec4(give(cut(), n_), 1.)).xyz, N = normalize(mat3(S) * n_); bool hd = isHead(); int me = hd ? int(self.x) : int(self.y), mm = int(aM + .5) & 15; float sh = mm == glass.x || mm == glass.y ? .22 : 1.;
+void main(){ mat4 S = skin(); vec3 n_ = face(aP.xyz * 4., aN), P = (S * vec4(give(cut(), n_), 1.)).xyz, N = normalize(mat3(S) * n_); bool hd = isHead(); int me = hd ? int(self.x) : int(self.y), mm = int(aM + .5) & 15; float sh = mm == glass.x || mm == glass.y ? .22 : 1.; if(!hd) P += N * max(-aR.w, 0.) * 4.;   // cloth that goes on under a pocket asks for the light above the pocket, or its dark would run out from under the edge
   lit = vec3(min(soft(shD, P, N * sh, 0., .24), soft(shS, P, N, .7, .26)) * cone(P), aC.a * crowd(P, N, me), behind(P + N * .06) * smoothstep(.12, .55, aC.a)); put(gl_VertexID); }`;
 const VLITH = HEAD + STRAND + LIGHT + WRITE + `uniform vec2 self; uniform int hop;
 void main(){

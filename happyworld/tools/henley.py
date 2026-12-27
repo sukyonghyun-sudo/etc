@@ -1,0 +1,26 @@
+"""python tools/henley.py game/3d : Josh's green shirt had a tiny folded collar whose edge went up and down like torn paper. Now it is a henley: one even band round the neck, the shirt sewn
+under it, the placket running up to it. Once, after tidy.py and before coats.py and lint.py."""
+import sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+D = sys.argv[1]; sys.argv = ['x', D, 'none']; src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'collar.py')).read().rsplit('\nfor n in WHO', 1)[0].replace("D, *WHO = sys.argv[1:]", "WHO = []"); exec(src)
+f = f'{D}/bang.json'; J = json.load(open(f)); assert not J.get('henley'); ity = '<u2' if J['verts'] < 65536 else '<u4'; a = np.frombuffer(un(J['v']), F).copy(); L = {q: np.frombuffer(un(J[q]), ity).reshape(-1, 3).astype(int) for q in ('i', 'i1', 'i2', 'i3') if q in J}; t = L['i']; g, N, nb, wd = names(J, a, t); P = a['p'] * K; k = N.index('polo0'); cz = .03
+tree = lambda ks: BVHTree.FromPolygons([tuple(v) for v in P], t[np.isin(g[t[:, 0]], ks)].tolist()); TN = tree([N.index(q) for q in ('neck', 'tee0', 'tee1')]); h, th = .066, .020; A = np.linspace(-np.pi, np.pi, 73) + np.pi; yy = 2.362 - .024 * np.cos(A)
+R = np.array([max([1 - q[3] for y0 in (y - .02, y, y + .02) for q in [TN.ray_cast(Vector((np.sin(c), y0, cz + np.cos(c))), Vector((-np.sin(c), 0, -np.cos(c))), 1.)] if q[0] is not None]) for c, y in zip(A, yy)]); R = np.maximum(R, g1(R, 4, mode='wrap')); R = g1(R, 3, mode='wrap') + .004 + th / 2; R[-1] = R[0]
+o_ = np.stack([np.sin(A), 0 * A, np.cos(A)], 1); C = o_ * R[:, None]; C[:, 1] = yy; C[:, 2] += cz; T_ = np.gradient(C, axis=0); T_[0] = T_[-1] = C[1] - C[-2]; T_ = unit(T_); u = unit(np.array([0, 1., 0]) - o_ * .30); u = unit(u - T_ * (u * T_).sum(1, keepdims=True)); w = np.cross(T_, u); w *= np.sign((w * o_).sum(1))[:, None]; V, no, arc = loop(C, u, w, h, th, 24)
+ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; uv = np.stack([np.repeat(ln - ln[-1] / 2, len(arc)), np.tile(arc, len(C))], 1); wt = np.zeros((V.shape[0] * V.shape[1], 19)); wt[:, 1] = 1; o, new = dress(J, a, g, nb, P, t, k, V.reshape(-1, 3), no.reshape(-1, 3), uv, wt, len(arc)); I, flip, tri, lists = grid(V, no); assert len(new) <= len(o), (len(new), len(o)); print('radius', R.min().round(3), R.max().round(3))
+# light: the under side of the chin takes some, the collar of the jacket more
+other = tree([i for i in range(len(N)) if N[i] not in ('polo0', 'polo2')]); z = 1 - 2 * (np.arange(120) + .5) / 120; ph = np.arange(120) * 2.39996; Sph = np.stack([np.sqrt(1 - z * z) * np.cos(ph), z, np.sqrt(1 - z * z) * np.sin(ph)], 1)
+def sky(p, m): d = Sph[(Sph @ m) > .08]; c = d @ m; return sum(cc for dd, cc in zip(d, c) if other.ray_cast(Vector(p + m * .012), Vector(dd), 1.)[0] is None) / c.sum()
+ao = np.array([sky(p, m) for p, m in zip(V.reshape(-1, 3), no.reshape(-1, 3))]); ref = np.flatnonzero((g == N.index('tee0')) & (P[:, 2] > .15))[::7]; kf = np.median(a['ao'][ref] / np.maximum([sky(P[q], unit(a['n'][q] / 127.)) for q in ref], .15)); ao = g1(g1(ao.reshape(V.shape[:2]), 1.5, axis=0, mode='wrap'), 1, axis=1, mode='nearest'); new['ao'] = np.clip(ao.ravel() * kf, 20, 235)
+idx = o[:len(new)]; a[idx] = new; a['p'][o[len(new):]] = np.round(np.array([0, 2., 0]) / K); gone = np.isin(g, [N.index('polo2')])
+for q in L:
+    ri, ci = lists[q]; I_ = I[np.ix_(ri, ci)]; s = np.stack([I_[:-1, :-1], I_[1:, :-1], I_[1:, 1:], I_[:-1, 1:]], -1).reshape(-1, 4); tr = np.r_[s[:, [0, 1, 2]], s[:, [0, 2, 3]]]; tr = tr[:, ::-1] if flip else tr; fk = {'i': 'fur', 'i1': 'fur1', 'i2': 'fur2'}.get(q); was = L[q]; mine = g[was[:, 0]] == k; keep = ~mine & ~gone[was].any(1); w_ = np.flatnonzero(mine)[0]
+    head = was[:w_][keep[:w_]]; tail = was[w_:][keep[w_:]]
+    if J.get(fk): c_ = J[fk] // 3; J[fk] = int(3 * (keep[:c_].sum() + (len(tr) if w_ < c_ else 0)))
+    L[q] = np.r_[head, idx[tr], tail]
+# the shirt ends under the band; and the threads of the old collar go
+P = a['p'] * K; q = np.flatnonzero(g == N.index('polo1')); p = P[q]; an = np.arctan2(p[:, 0], p[:, 2] - cz) % (2 * np.pi); r = np.hypot(p[:, 0], p[:, 2] - cz); Ra, ya = np.interp(an, A, R), np.interp(an, A, yy); m = (p[:, 1] > ya - .026) & (r < Ra + .07) | (r < Ra) & (p[:, 1] > 2.2); p[m] = np.stack([np.sin(an) * Ra, ya - .012, cz + np.cos(an) * Ra], 1)[m]; a['p'][q] = np.round(p / K); print('sewn under', int(m.sum()))
+mt = a['m'] & 15; tm = [i for i, x in enumerate(J['mats']) if x['name'] == 'thread']; cut = 0; P = a['p'] * K
+for z_ in np.unique(wd[(g == N.index('trim')) & (P[:, 1] > 2.24)]):
+    b = np.flatnonzero(wd == z_); c = P[b].mean(0); an = np.arctan2(c[0], c[2] - cz) % (2 * np.pi); r = np.hypot(c[0], c[2] - cz)
+    if len(b) < 900 and J['mats'][mt[b[0]]]['name'] == 'polo' and c[1] > np.interp(an, A, yy) - .10 and np.ptp(P[b, 1]) < .2: print('  piece', z_, len(b), c.round(2), np.ptp(P[b], axis=0).round(2)); a['p'][b] = np.round(np.array([0, 2., 0]) / K); cut += 1
+print('old pieces', cut); J['v'] = tight(a.tobytes(), 'v', 32); J['tris'] = len(L['i']); [J.__setitem__(q, tight(L[q].astype(ity).tobytes(), 'i', 2 if ity == '<u2' else 4)) for q in L]; J['henley'] = 1; J.pop('coat', 0); json.dump(J, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
