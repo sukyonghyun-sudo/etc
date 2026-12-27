@@ -44,6 +44,18 @@ for n in WHO:
         Wk = W[k]; Wk[:, 1] += Wk[:, arms].sum(1); Wk[:, arms] = 0; o = np.argsort(-Wk, 1)[:, :4]; w = np.take_along_axis(Wk, o, 1); w = np.round(w / w.sum(1, keepdims=True) * 255).astype(int); w[:, 0] += 255 - w.sum(1); a['b'][k] = o; a['w'][k] = w; print(n, 'let go', len(k))
     if n == 'dani':   # and where the front of the jumper comes through its own welt
         t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); P = a['p'] * K; T = BVHTree.FromPolygons([tuple(v) for v in P], t.tolist()); w_ = np.flatnonzero((g == N.index('jumper0')) & (P[:, 1] > .95) & (P[:, 1] < 1.1) & (P[:, 2] > .3)); top = np.percentile(P[w_, 1], 90); k = np.flatnonzero((g == N.index('jumper2')) & (P[:, 1] < top) & (P[:, 1] > .9) & (P[:, 2] > .3)); far = np.minimum(1, (top - P[k, 1]) / .03); a['p'][k, 2] = np.round((P[k, 2] - .05 * far) / K); print(n, 'under the welt', len(k), round(float(top), 3))
+    if n == 'oks' and J.get('pockets') != 1:   # behind each knitted pocket an older one was still sewn on, a little to the side
+        own = [k['name'] for k in J['mats']].index('cardi'); gone = np.zeros(len(a), bool)
+        for q in np.unique(wd[(m == own) & (P[:, 1] > .8) & (P[:, 1] < 1.25) & (np.abs(np.abs(P[:, 0]) - .46) < .1)]):
+            s = wd == q; c = P[s].mean(0); w_ = np.ptp(P[s], axis=0)
+            if 100 < s.sum() < 300 and abs(abs(c[0]) - .46) < .06 and .8 < c[1] < 1.2 and w_[0] < .45: gone |= s
+        for q, fk in (('i', 'fur'), ('i1', 'fur1'), ('i2', 'fur2'), ('i3', None)):
+            if q not in J: continue
+            t_ = np.frombuffer(un(J[q]), ity).reshape(-1, 3).astype(int); keep = ~gone[t_].any(1)
+            if J.get(fk): J[fk] = int(3 * keep[:J[fk] // 3].sum())
+            if q == 'i': J['tris'] = int(keep.sum())
+            J[q] = tight(t_[keep].astype(ity).tobytes(), 'i', 2 if ity == '<u2' else 4)
+        J['pockets'] = 1; print(n, 'old pockets off', int(gone.sum()))
     if n in ('oks', 'chuk'):   # a button is one hard thing: it goes where the cloth under its middle goes, with the thread that holds it
         t = np.frombuffer(un(J['i']), ity).reshape(-1, 3).astype(int); P = a['p'] * K; M = [k['name'] for k in J['mats']]; hard = np.isin(m, [M.index(k) for k in ('horn', 'pearl') if k in M]); cloth = [M.index(k) for k in ('cardi', 'ribs', 'plaid', 'crepe') if k in M]; TB = BVHTree.FromPolygons([tuple(v) for v in P], t[np.isin(m[t[:, 0]], cloth)].tolist()); tt = t[np.isin(m[t[:, 0]], cloth)]; done = 0
         for q in np.unique(wd[hard]):
