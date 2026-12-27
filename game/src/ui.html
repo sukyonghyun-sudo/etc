@@ -136,9 +136,25 @@
     <button class="btn" id="tgal">갤러리</button>
     <button class="btn" id="tset">설정</button>
     <button class="btn" id="tcred">크레딧</button>
+    <div id="tload"><i></i><span></span></div>
   </div>
   <div class="hint">WASD 이동 · LMB / J 공격 · Space 대시 · Q E R 스킬 · 1 물약<br>F 상호작용 · V 근접 시점 · 휠 확대/축소 · I 가방 · C 캐릭터 · K 스킬 · L 퀘스트 · M 지도 · Esc 메뉴</div>
 </div><div class="ver">ASHEN VALE · 제1막 · 납골당</div></div>
+<script>
+// 12-27 (K136, user DM 21:36 "the first loading is too long"): the title does not wait for the game. A photograph of the same scene lies under it from the first second, the menu can be read and pressed, and what is pressed is
+// done as soon as the game stands behind it (uiBoot). Not after a reload in the middle of play, nor for the tests. ?coverold: the black loading screen
+(() => { const q = location.search, B = document.body, $ = s => document.getElementById(s); let play = 0; try { play = sessionStorage.getItem('av_play') === '1'; } catch (e) { } if (play || /[?&](fixed|auto|coverold|loadall|titleold|diag)/.test(q)) return;
+  const touch = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(q), W = innerWidth, H = innerHeight; B.classList.add('title', 'tnew', 'early'); if (touch) B.classList.add('touch'); else document.documentElement.style.setProperty('--big', Math.max(1, Math.min(W / 1650, H / 930)).toFixed(3));
+  const L = $('load'), T = $('title'); L.classList.add('still'); L.style.backgroundImage = 'url(assets/ui/title_' + (W / H < 0.9 ? 'p' : touch ? 'l' : 'w') + '.webp)'; T.classList.add('on');
+  let d = null; try { d = JSON.parse(localStorage.getItem('ashenvale.save.v1' + (/[?&]try=(sword|mace|scythe|dual|flail|axe|spear)\b/.test(q) ? '_try' : '')) || 'null'); if (!d || d.v !== 1 || !d.PS || !(d.PS.level >= 1)) d = null; } catch (e) { d = null; }
+  $('tcont').disabled = !d; if (d) $('tcinfo').textContent = '· 레벨 ' + d.PS.level + ' · 웨이브 ' + d.wave;
+  const bar = $('tload'), line = bar.firstChild, say = bar.lastChild, STEP = ['', '', '골짜기를 세우는 중', '불을 밝히는 중']; let k = 0, step = 1, want = '';
+  const show = () => { line.style.transform = 'scaleX(' + k.toFixed(3) + ')'; const p = Math.round(k * 100) + '%'; say.textContent = want === 'tnew' && d ? '저장된 진행을 덮어씁니다. 한 번 더 누르면 시작합니다' : want ? '준비되는 대로 ' + (want === 'tcont' || want === 'tnew!' || want === 'tnew' ? '시작합니다' : '보여 드립니다') + ' · ' + p : (STEP[step] || '불러오는 중') + ' · ' + p; };
+  window.__prog = (v, s) => { k = Math.max(k, v); if (s) step = s; show(); };
+  const press = e => { const b = e.target.closest && e.target.closest('.btn'); if (!b || b.disabled) return; e.preventDefault(); e.stopImmediatePropagation(); want = b.id === 'tnew' ? (!d || want === 'tnew' ? 'tnew!' : 'tnew') : b.id; for (const o of T.querySelectorAll('.btn')) o.classList.toggle('want', o === b); show(); };
+  T.addEventListener('click', press, true);
+  window.__early = { done() { T.removeEventListener('click', press, true); B.classList.remove('early'); for (const o of T.querySelectorAll('.btn')) o.classList.remove('want'); window.__prog = null; bar.classList.add('off'); return want; } }; show(); })();
+</script>
 <!-- 12-12 (user DM 15:01): the title's gallery, view only: the hero in each armour and doing each move, each monster and its moves -->
 <div id="gal"><div class="g-top"><span class="g-t">갤러리</span><button class="btn" id="gx">닫기</button></div>
   <div class="g-tabs"><button class="btn" data-gt="hero">주인공</button><button class="btn" data-gt="mon">괴물</button></div>

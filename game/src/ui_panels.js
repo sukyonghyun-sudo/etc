@@ -52,7 +52,8 @@ function confirmBox(title, text, yes, label = '확인') { $('#cft').textContent 
 document.addEventListener('pointerover', e => { if (e.target.closest?.('.btn,.tab,.opt,.ware,.mb') && !e.target.closest('.btn')?.disabled) uiSnd.hover(); });
 document.addEventListener('click', e => { if (e.target.closest?.('.btn,.tab,.opt,.mb,.seg span')) uiSnd.click(); });
 // paint all icons into the static markup
-$$('[data-icon]').forEach(e => { const k = e.dataset.icon; e.style.backgroundImage = `url(${skillIcon(k)})`; });
+const icPaint = e => { const k = e.dataset.icon; e.style.backgroundImage = `url(${skillIcon(k)})`; };   // 12-27 (K136): 1.3 s of painting before the title for pictures that are first seen in play: one at a time once the title stands, those of the action bar first
+if (LATER) { const L = [...$$('[data-icon]')], bar = e => e.closest('#hud,#ab,#mic,#tch') ? 0 : 1; L.sort((a, b) => bar(a) - bar(b)); const go = () => { const e = L.shift(); if (!e) return; icPaint(e); setTimeout(go, 24); }, w = () => window.__ready ? go() : setTimeout(w, 60); w(); } else $$('[data-icon]').forEach(icPaint);
 $('#boss').insertAdjacentHTML('afterbegin', `<div class="em" style="background-image:url(${skillIcon('boss-em')})"></div>`);
 $('#boss .bar').prepend($('#boss .em'));
 // the camera button switches between the close view and the high view (same as V and the Settings row); it stays lit while the close view is on
@@ -386,7 +387,8 @@ $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게�
 // (GALS.g), put on with applyGearLook(set): the worn items (EQ) and the save are never touched, and the worn look comes back on leaving.
 const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
 const GAL_ROWS = [...[['helm', '투구', 0], ['chest', '갑옷', -1], ['gloves', '장갑', -1], ['boots', '장화', -1]].map(r => [...r, SETS ? BASES[r[0]].names.length - 1 : BASES[r[0]].n0 - 1]), ['weapon', '무기', 0, BASES.weapon.names.length - 1], ['rar', '등급', 0, 3]];
-const GAL_KINDS = Object.keys(ET).filter(k => TPL[ET[k].tpl || k] && !ET[k].only).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
+const GAL_KINDS = Object.keys(ET).filter(k => TPL_H[ET[k].tpl || k] && !ET[k].only).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL_H[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
+const galHere = k => { const n = MB[k] && !ET[k] ? MB[k].kind : k; return here(ET[n].tpl || n); }, lateSeen = () => { if (GALS.tab === 'mon') galRender(); };   // a foe whose file is still on its way cannot be chosen yet
 const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
 const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }
@@ -396,7 +398,7 @@ function galFrame() { const r = $('#gal').getBoundingClientRect(); if (r.width >
 function galRender() { const B = $('#gbody'); let h = ''; document.querySelectorAll('#gal [data-gt]').forEach(b => b.classList.toggle('on', b.dataset.gt === GALS.tab));
   if (GALS.tab === 'hero') { h += GAL_ROWS.map(([k, l]) => `<div class="g-row"><span class="g-l">${l}</span><button class="btn g-a" data-gs="${k}" data-d="-1" aria-label="${l} 이전">‹</button><span class="g-v"${k === 'rar' ? ` style="color:${RAR[GALS.g.rar].c}"` : ''}>${galName(k, GALS.g[k])}</span><button class="btn g-a" data-gs="${k}" data-d="1" aria-label="${l} 다음">›</button></div>`).join('');
     h += `<div class="g-h">동작 · ${WC_NAME[WPN.kind]}</div><div class="g-grid">` + galMoves().map(([m, l]) => `<button class="btn${GALS.mv === m ? ' on' : ''}" data-gm="${m}">${l}</button>`).join('') + '</div>'; }
-  else { h += '<div class="g-grid">' + GAL_KINDS.map(k => `<button class="btn${GALS.mk === k ? ' on' : ''}" data-gk="${k}">${galEsc(galKN(k))}</button>`).join('') + '</div>';
+  else { h += '<div class="g-grid">' + GAL_KINDS.map(k => `<button class="btn${GALS.mk === k ? ' on' : ''}" data-gk="${k}"${galHere(k) ? '' : ' disabled'}>${galEsc(galKN(k))}</button>`).join('') + '</div>';
     if (GALS.mk) h += `<div class="g-h">동작 · ${galEsc(galKN(GALS.mk))}</div><div class="g-grid">` + galClips().map((c, i) => `<button class="btn${GALS.mc === i ? ' on' : ''}" data-gc="${i}">${galEsc(c.label)}${c.once && !c.live ? ' · 클립' : ''}</button>`).join('') + '</div><div class="g-n">표시 없는 동작은 실제 전투와 같게 재생. ‘클립’은 원본 동작만 재생(전투 연출 없음).</div>'; }   // 12-21: which buttons show the motion of play (galMonPlay)
   B.innerHTML = h; $('#grot').textContent = GAL.auto ? '자동 회전 끄기' : '자동 회전 켜기'; }
 function galEnter() { if (GAL.on) return; sfxOn(); uiSnd.open(); $('#title').classList.remove('on'); document.body.classList.add('gal'); galOpen(); Object.assign(GALS, { tab: 'hero', mv: 'idle', mk: null, mc: -1 }); galGear(); galHero('idle'); galRender(); galFrame(); }
@@ -422,10 +424,11 @@ addEventListener('resize', () => { if (GAL.on) galFrame(); });
   const up = e => { pts.delete(e.pointerId); if (!pts.size) GAL.drag = false; pd0 = 0; }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   addEventListener('wheel', e => { if (!GAL.on || e.target !== renderer.domElement) return; e.preventDefault(); e.stopImmediatePropagation(); GAL.dist = clamp(GAL.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 1.6, 14); }, { capture: true, passive: false }); }
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
+const soundLater = () => { const un = () => { sfxOn(); ambience(); musicOn(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); };
 function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');
   // pre-compile the direct-to-screen portrait path while the loading screen is still up
   if (STUDIO) studioShot($('#dollc')); else renderPortrait($('#dollc'), 172, 250, player.pos.clone().add(V3(0, 1.3, -4)), player.pos.clone().add(V3(0, 1, 0)), 30);
-  { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); }
+  { const bm = new THREE.Mesh(beamGeo, beamMat(RAR[2].c3)); bm.position.copy(player.pos); if (PRTON) renderer.setRenderTarget(composer.renderTarget2); if (PRTON) renderer.compile(bm, camera, scene); else { scene.add(bm); renderer.compile(scene, camera); scene.remove(bm); } renderer.setRenderTarget(null); }
   const ld = $('#load'), lift = () => { coverHold = false; ld.style.pointerEvents = 'none'; ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 850); };
   // 12-12: the big garbage collection after loading (the heap drops ~33 MB; 75-750 ms) fell in the first second of play when play starts at once (a reload in
   // the middle of play, autoplay). Then, where the browser reports its heap (Chrome), the cover stays up and the game clock waits until that collection has run
@@ -437,8 +440,10 @@ function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.
       // why it reloaded (12-12, iPhone reloads mid-fight): the phone took the GPU away (the game reloaded itself), or Safari dropped the page (only a heartbeat)
       let why = '화면 다시 불러옴', st = null; try { const L = sessionStorage.getItem('av_lost'), H = sessionStorage.getItem('av_hb'); if (L) { st = JSON.parse(L); why = '다시 불러옴(그래픽 회수)'; } else if (H) { st = JSON.parse(H); why = '다시 불러옴(사파리)'; } sessionStorage.removeItem('av_lost'); sessionStorage.removeItem('av_hb'); } catch (er) { }
       feed(why + ' · 저장된 곳에서 이어 함' + (st && st.w ? ` · 웨이브 ${st.w}${st.b ? ' 보스전' : ''} · 적 ${st.n}` : ''), '#a48e68');
-      const un = () => { sfxOn(); ambience(); musicOn(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); } }
+      soundLater(); } }
   if (IS_TOUCH) document.body.classList.add('touch');
-  const pm = performance.memory; if (started && pm) { coverHold = true; let h0 = pm.usedJSHeapSize, n = 0; const w = setInterval(() => { const h = pm.usedJSHeapSize; if (h < h0 - 16 * 1048576 || ++n >= 15) { clearInterval(w); lift(); } h0 = Math.max(h0, h); }, 100); } else lift(); }   // (after the resume above, which starts play)
+  const pm = performance.memory; if (started && pm) { coverHold = true; let h0 = pm.usedJSHeapSize, n = 0; const w = setInterval(() => { const h = pm.usedJSHeapSize; if (h < h0 - 16 * 1048576 || ++n >= 15) { clearInterval(w); lift(); } h0 = Math.max(h0, h); }, 100); } else lift();
+  // 12-27 (K136): the title stood there from the first second (ui.html): its buttons are live from here on, and what was pressed meanwhile is done now
+  if (window.__early) { const w = __early.done(); titleT0 = performance.now() / 1000; if (w && !started) { if (w === 'tnew!') beginPlay(false); else $('#' + w).click(); if (started) { soundLater(); const T = $('#title'); T.style.transition = 'opacity .5s'; } } } }
 const UIDBG = { TCAM, BASES, ARMK, ARMT, ARMSETS, save, makeItem, calcStats, ECON, spawnLoot, thingWarm, tip: it => itemTip(it), port(a, b, c, d, e, f) { const cv = document.createElement('canvas'); cv.width = cv.height = 240; renderPortrait(cv, 120, 120, V3(a, b, c), V3(d, e, f), 28); return cv.toDataURL(); }, setNpcCam(a, b, c, d, e, f) { NPCCAM = V3(a, b, c); NPCLOOK = V3(d, e, f); }, PS, INV, EQ, ST, BUFFS, LOOT, open: openPanel, close: closePanel, gainXP, give(n = 8, minR = 0) { for (let i = 0; i < n; i++) addToInv(rollItem(PS.level + 3, 0.1, null, minR)); }, drop(n = 4, minR = 0) { for (let i = 0; i < n; i++) dropItem(player.pos, rollItem(PS.level + 3, 0.1, null, minR)); }, dropAt(x, z, n = 3) { const p = V3(x, 0, z); for (let i = 0; i < n; i++) dropItem(p, rollItem(PS.level + 3, 0.1, null, i % 4)); spawnLoot(p, { kind: 'gold', amt: 57 }); spawnLoot(p, { kind: 'potion' }); }, talk, toast, feed, addBuff, recalc, floorGlow, begin: beginPlay, get title() { return titleOn; },
   learn, nodeState, TREE, addBuff, drinkPotion, equipFromInv, calcStats, SLOTS, get potCd() { return potCd; } };   // QA balance runs: a test player that spends points, drinks and wears better gear

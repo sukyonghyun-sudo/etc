@@ -800,3 +800,14 @@
   /* phones: what sells is above the grid, not under the fold; the chart's key stands beside it when the phone lies on its side */
   body.lp #p-shop .shop>div:last-child{display:flex;flex-direction:column}body.lp #p-shop #sgrid{order:3}body.lp #p-shop .foot{margin:0 0 4px;border-top:0;padding-top:0}body.lp #p-shop .skeep{margin:0 0 8px}
   @media (orientation:landscape){body.lp #p-map{width:calc((100vh - 86px) * 1.6 + 176px)}body.lp #p-map .body{display:grid;grid-template-columns:1fr 142px;gap:14px;align-items:start}body.lp #maplg.pic{flex-direction:column;align-items:flex-start;gap:11px;padding:4px 0}body.lp #maplg.pic b{margin:6px 0 0;white-space:normal}}
+/* 12-27 (K136): the title from the first second: a photograph of its own scene under the menu until the living one is there */
+#load.still{z-index:17;background:#050506 center/cover no-repeat}#load.still>*{display:none}
+.tm{position:relative}
+#tload{position:absolute;left:0;top:calc(100% + 18px);width:100%;pointer-events:none;transition:opacity .5s;display:none}
+body.early #tload,#tload.off{display:block}#tload.off{opacity:0}
+#tload i{display:block;height:2px;background:linear-gradient(90deg,#8a1a10,#c9a466);transform:scaleX(0);transform-origin:0 50%;transition:transform .7s cubic-bezier(.2,.7,.3,1);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#tload span{display:block;margin-top:9px;font-family:var(--fb);font-size:max(14px,1.8vh);letter-spacing:.02em;color:#b9ad98;text-shadow:0 1px 2px #000;white-space:nowrap}
+body.tnew .tm .btn.want{color:#fff3dc;padding-left:26px;background:linear-gradient(90deg,rgba(138,26,16,.42),rgba(138,26,16,.1) 60%,rgba(138,26,16,0))}
+body.tnew .tm .btn.want::before{height:62%}
+@media (max-height:480px){body #tload span{font-size:12.5px}#tload{top:calc(100% + 6px)}#tload span{margin-top:5px}}
+@media (max-aspect-ratio:9/10){#tload{top:calc(100% + 8px)}#tload span{text-align:center;margin-top:7px}body.early .ver{opacity:0}body.tnew .tm .btn.want{padding:12px 14px}}
