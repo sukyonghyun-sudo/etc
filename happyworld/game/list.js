@@ -72,7 +72,7 @@ export const SIZE = {
   '3d/look.json': [84196, 58787],
   '3d/lut.webp': [16060, 16060],
   '3d/nap.webp': [738940, 738940],
-  '3d/nubi.json': [2154825, 1622919],
+  '3d/nubi.json': [2154257, 1622403],
   '3d/nugu.json': [1909885, 1437913],
   '3d/oks.json': [2763083, 2078811],
   '3d/polar_fleece.webp': [215616, 215616],
