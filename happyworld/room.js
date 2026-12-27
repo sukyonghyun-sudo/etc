@@ -1,19 +1,26 @@
 // The back room, where they are made. One friend at a time, near enough to count the stitches: he can be turned round, leaned over and touched, and as far as his neck goes he goes on looking at you.
 import { M, V } from './engine.js';
-import { Puppet, Troupe, BIT } from './puppets.js';
+import { Puppet, Troupe, BIT, MOOD, flaps } from './puppets.js';
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 // who hangs here, what he is made of, how high he is held, and what he can be asked for
 export const CAST = {
-  bang: { name: '조쉬', of: '주황 털실 머리, 골이 진 코듀로이 겉옷. 웃는 얼굴로 꿰맸다.', up: -.10, does: 'say wave laugh bop flail nod doze' },
-  nubi: { name: '에이미', of: '하늘색 털실 두 묶음, 청 멜빵바지. 왼쪽 묶음이 늘 조금 처진다.', up: -.10, does: 'say wave bop laugh flail shake fuss' },
-  band: { name: '벤', of: '파란 털실, 줄무늬 스웨터. 찬물에 따로 빨 것.', up: -.10, does: 'say shake stare doze scratch fuss nod' },
-  chuk: { name: '맥스', of: '은색 털 콧수염, 손뜨개 카디건. 안경에 알은 없다.', up: -.10, does: 'say nod doze shake laugh scratch duck' },
-  yeong: { name: '루시', of: '양털 곱슬머리, 꽃무늬 조끼. 머리의 꽃도 바느질로 달았다.', up: -.05, does: 'say laugh wave fuss bop shake doze' },
-  nugu: { name: '샘', of: '보라색 털실, 물 빠진 데님 재킷. 솜이 남들보다 조금 적게 들었다.', up: -.10, does: 'say stare wave duck fuss scratch nod' },
-  dani: { name: '대니', of: '풀어서 다시 쓴 남색 털실, 모직 코트. 단추 하나가 모자란다.', up: -.05, does: 'mend hum stare nod fuss doze scratch' },
-  button: { name: '단추', of: '오트밀색 플리스, 덧대어 꿰맨 갈색 천, 검은 펠트 코, 가죽 목줄과 놋쇠 방울. 한쪽 눈은 누군가의 코트에서 왔다.', up: .30, does: 'wag cock sniff pant woof growl lick nap flick' },
-  oks: { name: '베티', of: '손으로 만 뽀글머리, 손뜨개 카디건. 결혼반지가 두 개다.', up: -.05, does: 'say nod shake laugh fuss doze stare' } };
-export const DOES = { say: '한마디', wave: '인사', laugh: '웃기', bop: '춤', flail: '난리', nod: '끄덕', shake: '도리도리', doze: '졸기', fuss: '매만지기', stare: '빤히 보기', scratch: '긁적', duck: '숨기', mend: '바느질', hum: '콧노래', wag: '꼬리 치기', cock: '갸웃', sniff: '킁킁', pant: '헥헥', woof: '짖기', growl: '으르렁', lick: '핥기', nap: '낮잠', flick: '귀 털기' };
+  bang: { name: '조쉬', of: '주황 털실 머리, 골이 진 코듀로이 겉옷. 웃는 얼굴로 꿰맸다.', up: -.10 },
+  nubi: { name: '에이미', of: '하늘색 털실 두 묶음, 청 멜빵바지. 왼쪽 묶음이 늘 조금 처진다.', up: -.10 },
+  band: { name: '벤', of: '파란 털실, 줄무늬 스웨터. 찬물에 따로 빨 것.', up: -.10 },
+  chuk: { name: '맥스', of: '은색 털 콧수염, 손뜨개 카디건. 안경에 알은 없다.', up: -.10 },
+  yeong: { name: '루시', of: '양털 곱슬머리, 꽃무늬 조끼. 머리의 꽃도 바느질로 달았다.', up: -.05 },
+  nugu: { name: '샘', of: '보라색 털실, 물 빠진 데님 재킷. 솜이 남들보다 조금 적게 들었다.', up: -.10 },
+  dani: { name: '대니', of: '풀어서 다시 쓴 남색 털실, 모직 코트. 단추 하나가 모자란다.', up: -.05 },
+  button: { name: '단추', of: '오트밀색 플리스, 덧대어 꿰맨 갈색 천, 검은 펠트 코, 가죽 목줄과 놋쇠 방울. 한쪽 눈은 누군가의 코트에서 왔다.', up: .30 },
+  oks: { name: '베티', of: '손으로 만 뽀글머리, 손뜨개 카디건. 결혼반지가 두 개다.', up: -.05 } };
+export const DOES = { free: '혼자 놀기', calm: '가만히', say: '한마디', wave: '인사', beam: '활짝 웃기', laugh: '웃기', bop: '춤', sing: '노래', ballad: '느린 노래', flail: '난리', nod: '끄덕', shake: '도리도리', glance: '두리번', stare: '빤히 보기', take: '할 말 잃기', gasp: '깜짝', whisper: '귓속말', shove: '밀치기', hit: '밀리기', doze: '졸기', fuss: '매만지기', scratch: '긁적', hum: '콧노래', mend: '바느질', duck: '숨기', nose: '코 눌리기', mouth: '입 뻐끔', eyes: '눈 가리기', hair: '머리 털기', belly: '간지럼', back: '뒤 확인', spun: '어지럼', limp: '축 늘어지기',
+  wag: '꼬리 치기', cock: '갸웃', sniff: '킁킁', pant: '헥헥', woof: '짖기', growl: '으르렁', lick: '핥기', nap: '낮잠', flick: '귀 털기', sneeze: '재채기', pet: '쓰다듬기', paw: '앞발 주기' };
+const HUMAN = 'free calm say wave beam laugh bop sing ballad flail nod shake glance stare take gasp whisper shove hit doze fuss scratch hum mend duck nose mouth eyes hair belly back spun limp', LIST = { button: 'free calm wag cock sniff pant woof growl lick nap flick sneeze pet paw duck', dani: HUMAN.replace('say ', '').replace('sing ballad ', '').replace('whisper ', '') };   // Danny does not talk
+export const moves = n => (LIST[n] || HUMAN).split(' ');
+export const FEEL = { bright: '신남', whoop: '환호', laugh: '깔깔', giddy: '들뜸', warm: '다정', smug: '으쓱', sly: '능청', prim: '새침', gossip: '수군수군', shy: '부끄럼', lull: '달래기', flat: '무덤덤', dry: '시큰둥', bored: '지루함', worry: '걱정', confess: '고백', crack: '울컥', hush: '쉿', cold: '싸늘', scold: '야단', panic: '허둥지둥', dizzy: '비틀비틀' };
+export const HANDS = { hang: '내리기', loose: '느슨히', limp: '힘 빼기', hip: '허리', belly: '배', beg: '모으기', out: '벌리기', point: '가리키기', over: '내밀기', cheek: '뺨', brow: '이마', wave: '흔들기', up: '만세' };
+// the strings of the workbench: joint, name, from, to
+export const STRINGS = n => [['yaw', '고개 돌리기', -1.1, 1.1], ['pitch', '위아래', -.5, .5], ['roll', '갸웃', -.45, .45], ['jaw', '입 벌리기', 0, 1], ['twist', '몸 돌리기', -.6, .6], ['lean', '옆으로 기울기', -.22, .22], ['bow', '앞으로 숙이기', -.12, .26], ['ry', '높이', -.7, .24], ...(n === 'button' ? [['ears', '귀', -.4, 1], ['wag', '꼬리', 0, 1]] : [])];
 const wig = (p, x, y, w) => { p.A[p.good].wig = [x, y, w]; }, shake = function* (p, n, a, dt = .085) { p.quick = 2.6; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, k = Math.sin((i + 1) / n * 3.14); p.set({ yaw: s * a * k, roll: s * a * .5 * k, twist: -s * a * .3 * k }); p.kick({ arms: 1.2 }); yield dt; } p.quick = 1; p.set({ yaw: 0, roll: 0, twist: 0 }); };
 // what happens when he is touched, and where
 const TOUCH = {
@@ -35,23 +42,48 @@ const DOG = {
   *hair(p) { p.ears(-.35); p.wag.to = .8; p.wag.hz = 2.4; p.look('you'); p.set({ pitch: -.20, ry: .10, roll: .22 }); yield .8; for (let i = 0; i < 6; i++) { p.set({ roll: i % 2 ? .30 : .12, pitch: -.24 }); yield .28; } p.flap = true; p.set({ jaw: .4 }); yield .7; p.flap = false; p.set({ jaw: 0 }); p.ears(0); p.wag.to = .1; p.rest(); },
   *belly(p, W) { yield* BIT.wag(p, W); }, *hand(p) { p.look('you'); p.ears(.4); p.hand('wave'); p.set({ lean: p.A[p.good].s * -.08, bow: .04 }); yield 1.6; p.wag.to = .6; yield .8; p.arms('hang', 'hang'); p.ears(0); p.wag.to = .1; p.rest(); }, *back(p, W) { p.ears(.7); p.kick({ ry: 2.5, arms: 3 }, true); yield .4; yield* BIT.wag(p, W); },
   *rise(p) { p.ears(.5); p.set({ ry: .15 }); yield .4; p.rest(); p.look('you'); p.ears(0); yield .2; yield* (Math.random() < .5 ? BIT.cock(p) : BIT.pant(p)); } };
+const hush = (function* (p) { p.rest(); p.arms('hang', 'hang'); p.look('you'); while (true) yield 1; }), led = (function* () { while (true) yield 1; });   // nothing in particular; and somebody else's fingers have hold of him
+const TUNE = n => Array.from({ length: n }, (_, i) => '0379640'[i % 7]).join('');
 export class Room { // X: what the page lends: stage, bring(n), lines, track(v), voice(v), noise(k, x), told(n, text), calm()
-  constructor(X) { this.X = X; this.a = this.a1 = 0; this.v = 0; this.to = null; this.z = this.zt = 0; this.y = this.yt = 0; this.n = null; this.p = null; this.was = {}; this.jig = 0; }
+  constructor(X) { this.X = X; this.a = this.a1 = 0; this.v = 0; this.to = null; this.z = this.zt = 0; this.y = this.yt = 0; this.n = null; this.p = null; this.was = {}; this.jig = 0; this.t = 0; this.rate = 1; this.loop = this.round = this.drive = false; this.base = 'free'; this.last = this.man = null; }
   who(n) { const d = this.X.stage.D.pup[n]; const p = this.was[n]?.d === d ? this.was[n] : this.was[n] = new Puppet(n.replace(/^x_/, ''), d); p.spot = [0, CAST[p.n].up, .25]; p.X = .2; p.home = 0; p.voice = null; p.noise = (k, x) => this.X.noise(k, x, p); return p; }
   async show(n) { // the one on the table goes down, the next comes up
-    if (n === this.n) return; const old = this.p; this.n = n; this.shut(); if (old) { old.cue((function* () { old.look('floor'); old.set({ ry: .16 }); yield .10; old.set({ ry: -5.8 }); while (true) yield 1; })()); } const [key] = await Promise.all([this.X.bring(n), new Promise(ok => setTimeout(ok, old ? 420 : 0))]); if (this.n !== n) return;
-    const p = this.p = this.who(key); this.key = key; for (const k of ['ry']) { p.J[k].x = p.J[k].g = -5.8; p.J[k].v = p.J[k].gv = 0; } p.sink = 0; p.dead = p.held = false; this.T = new Troupe([p]); this.T.nextStill = 1e9; this.a = this.a1 = this.a % 6.2832; this.to = 0; this.v = 0; this.zt = Math.min(this.zt, .35); p.pose(1 / 60, true); p.cue((p.d.tail ? DOG : TOUCH).rise(p, this.T));
+    if (n === this.n) return; const old = this.p; this.n = n; this.shut(); this.last = this.man = null; this.grab(null); if (!this.rate) this.pace(1); this.X.doing(this.base); if (old) { old.cue((function* () { old.look('floor'); old.set({ ry: .16 }); yield .10; old.set({ ry: -5.8 }); while (true) yield 1; })()); } const [key] = await Promise.all([this.X.bring(n), new Promise(ok => setTimeout(ok, old ? 420 : 0))]); if (this.n !== n) return;
+    const p = this.p = this.who(key); this.key = key; for (const k of ['ry']) { p.J[k].x = p.J[k].g = -5.8; p.J[k].v = p.J[k].gv = 0; } p.sink = 0; p.dead = p.held = false; this.T = new Troupe([p]); this.T.nextStill = 1e9; this.T.next = () => this.ghost(); this.a = this.a1 = this.a % 6.2832; this.to = 0; this.v = 0; this.zt = Math.min(this.zt, .35); p.pose(1 / 60, true); p.cue((p.d.tail ? DOG : TOUCH).rise(p, this.T));
   }
-  act(k) { const p = this.p; if (!p) return; this.shut(); if (k === 'say') return this.say(); p.ears?.(0); p.cue(BIT[k](p, this.T)); }
-  touch(k) { const p = this.p, S = p.d.tail ? DOG : p.n === 'dani' ? { ...TOUCH, ...HUSH } : TOUCH; if (!p || p.J.ry.x < -1.5) return; if (p.say) this.shut(); p.cue((S[k] || S.belly)(p, this.T)); if (S === TOUCH && k !== 'rise' && Math.random() < .45) setTimeout(() => { if (this.p === p && !p.say && this.on) this.say(); }, 900); }
-  say() { const p = this.p, L = this.X.lines[p.n]; if (!L) return; const n = L.mutter.length, k = this.k = ((this.k ?? Math.floor(rnd(0, n))) + 1) % n, v = `${p.n}_m${k}`; p.to = null; p.voiceover(this.X.track(v), this.X.now()); p.eyes = 'you'; p.voice = this.X.voice(v); this.X.told(L.mutter[k]); this.quiet = this.X.now() + this.X.track(v).length / 30 + .5; }
-  shut() { const p = this.p; if (!p) return; p.voice?.stop(); p.voice = null; if (p.say) p.shut(); this.X.told(''); this.quiet = 0; p.flap = false; p.quick = 1; if (p.d.tail) { p.ears(0); p.wag.to = .1; p.wag.lift = 0; } }
+  // somebody who is not there, for what takes two
+  ghost() { const p = this.p, d = Math.random() < .5 ? -1 : 1, spot = [d * 2.1, p.spot[1], .25], none = () => { }; return { X: p.X + d * 2.1, spot, at: [spot[0], p.at[1], p.at[2]], C: p.C, home: 0, busy: false, say: null, d: {}, J: { ry: { x: 0, t: 0 } }, look: none, cue: none, hit: none, set: none }; }
+  act(k) { // a word from the list: a motion, or a feeling (~bright)
+    const p = this.p; if (!p) return; if (!this.rate) this.pace(1); this.shut(); this.man = null; p.rest(); p.arms('hang', 'hang'); p.set({ pitch: 0, twist: 0 }); this.last = null; this.gap = 0; if (k === 'free' || k === 'calm') { this.base = k; p.play = null; p.wait = 0; p.busy = false; if (k === 'free') p.look('you'); this.X.doing(k); return; }
+    this.last = k; this.X.doing(k); const S = p.d.tail ? DOG : p.n === 'dani' ? { ...TOUCH, ...HUSH } : TOUCH, W = this.T, q = this.ghost(); if (k[0] === '~') return this.say(k.slice(1)); if (k === 'say') return this.say();
+    if (k === 'limp') { p.play = null; p.pull = { lift: 0, yaw: 0, arm: 0, wave: 0 }; p.dead = true; this.X.noise('snap', .4, p); } else if (k === 'hit') p.hit(Math.sign(q.X - p.X), q);
+    else if (k === 'sing' || k === 'ballad') { p.cue(BIT.sing(p, k === 'sing' ? 0 : 2)); const s = TUNE(104); p.to = null; p.say = { s, t0: this.t, ...flaps(s) }; p.i = -1; p.tone = 'you'; if (this.rate === 1) p.noise('hum', 3.4); }
+    else p.cue(k === 'take' || k === 'gasp' ? BIT[k](p, q) : k === 'sneeze' ? DOG.nose(p) : k === 'pet' ? DOG.hair(p) : k === 'paw' ? DOG.hand(p) : !p.d.tail && S[k] ? S[k](p, W) : BIT[k](p, W));
+  }
+  // held by the fingers: he stays as he is put
+  lead() { const p = this.p; if (!p || this.man) return; this.shut(); this.last = null; this.man = {}; p.rest(); p.set({ rx: 0, ry: 0, lean: 0, yaw: 0, pitch: 0, roll: 0, twist: 0 }); p.cue(led()); p.eyes = 0; p.flap = true; this.pose('both', 'hang'); this.X.doing(null); }
+  pose(side, k) { this.lead(); const p = this.p, own = p.way; if (!this.rate) this.pace(1); p.way = { ...own, habit: null }; p.arms(side === 'r' ? null : k, side === 'l' ? null : k, 0); p.way = own; for (const s of ['l', 'r']) if (k === 'wave' && side !== (s === 'l' ? 'r' : 'l')) p.A[s].wig = [.30, .07, 12]; this.X.doing(':' + k); }
+  string(k, v) { this.lead(); const p = this.p; if (k === 'ears') p.ears(v); else if (k === 'wag') { p.wag.to = v; p.wag.lift = v; } else p.set({ [k]: v }); this.man[k] = v; }
+  read(k) { return this.man?.[k] ?? 0; }
+  grab(h) { this.hold = h && this.drive ? { ...h } : null; if (!this.hold) return false; this.lead(); if (h.k === 'hand') { const p = this.p, A = p.A[h.side], c = p.chest; this.hold.p = p.inv(c, V.sub(A.p[1], [c[12], c[13], c[14]])); } if (!this.rate) this.pace(1); return true; }
+  drag(dx, dy) { // in units of the stage, up is up; he may be standing with his back to us
+    const h = this.hold, p = this.p, c = Math.cos(this.a), s = Math.sin(this.a), add = (k, d, a, b) => this.string(k, clamp(this.read(k) + d, a, b)); if (!h) return;
+    if (h.k === 'hand') { const A = p.A[h.side], q = h.p; q[0] = clamp(q[0] + dx * c, A.s > 0 ? -.35 : -1.75, A.s > 0 ? 1.75 : .35); q[1] = clamp(q[1] + dy, .95, 3.35); q[2] = clamp(q[2] + dx * s, .30, 1.35); A.wig = [0, 0, 0]; A.name = 'led'; A.hold = { p: [...q], k: 1, f: null, b: null, at: null }; }
+    else if (h.k === 'belly' || h.k === 'back') { add('rx', dx * c, -.8, .8); add('ry', dy, -.7, .24); } else if (h.k === 'mouth' && c > .2) add('jaw', -dy * 1.7, 0, 1); else { add('yaw', dx * c * .95, -1.1, 1.1); add('pitch', -dy * c * .6, -.5, .5); } this.X.pulled();
+  }
+  pace(r) { this.rate = r; if (r !== 1 && this.p?.voice) { this.p.voice.stop(); this.p.voice = null; } this.X.paced(r); }
+  step() { if (this.rate || !this.p) return; this.rate = 1; this.update(1 / 30, 0, false); this.rate = 0; }   // one picture on
+  home() { this.to = Math.round(this.a / 6.28319) * 6.28319; this.v = 0; this.zt = this.yt = 0; }
+  touch(k) { const p = this.p, S = p.d.tail ? DOG : p.n === 'dani' ? { ...TOUCH, ...HUSH } : TOUCH; if (!p || p.J.ry.x < -1.5) return; if (!this.rate) this.pace(1); if (p.say || p.dead || this.man) { this.shut(); p.arms('hang', 'hang'); } this.man = this.last = null; this.X.doing(null); p.cue((S[k] || S.belly)(p, this.T)); if (S === TOUCH && k !== 'rise' && Math.random() < .45) setTimeout(() => { if (this.p === p && !p.say && this.on) this.say(); }, 900); }
+  say(mood) { const p = this.p, L = this.X.lines[p.n]; p.to = null; if (!L) { if (mood) p.voiceover('0'.repeat(150), this.t, mood); return; } const n = L.mutter.length, k = this.k = ((this.k ?? Math.floor(rnd(0, n))) + 1) % n, v = `${p.n}_m${k}`; p.voiceover(this.X.track(v), this.t, mood); p.eyes = 'you'; if (this.rate === 1) p.voice = this.X.voice(v); this.X.told(L.mutter[k]); this.quiet = this.t + this.X.track(v).length / 30 + .5; }
+  shut() { const p = this.p; if (!p) return; p.voice?.stop(); p.voice = null; if (p.say) p.shut(); p.dead = false; if (p.J.ry.t < -1) p.set({ ry: 0 }); this.X.told(''); this.quiet = 0; p.flap = false; p.quick = 1; if (p.d.tail) { p.ears(0); p.wag.to = .1; p.wag.lift = 0; } }
   turnBy(d) { this.to = (this.to ?? this.a) + d; this.v = 0; }
-  update(dt, t, calm) {
-    const p = this.p; if (!p) return; const a0 = this.a; if (this.grip) this.v = this.v * .8 + .2 * (this.a - this.a1) / Math.max(dt, .004); else if (this.to !== null) { this.a = ease(this.a, this.to, 6, dt); if (Math.abs(this.to - this.a) < .002) this.to = null; } else { this.a += this.v * dt; this.v *= Math.exp(-dt * 1.9); if (Math.abs(this.v) < .02) this.v = 0; }
-    const w = (this.a - this.a1) / Math.max(dt, .004) || 0; this.fast = Math.max((this.fast || 0) * Math.exp(-dt * .7), Math.abs(w)); if (this.fast > 9 && Math.abs(w) < 1.2 && !this.grip) { this.fast = 0; if (!p.say) p.cue(TOUCH.spun(p)); }
-    const f = Math.atan2(Math.sin(this.a), Math.cos(this.a)); p.face = f; p.spin = clamp(w, -14, 14); const c = Math.cos(-(this.a - this.a1) * .55), s = Math.sin(-(this.a - this.a1) * .55); if (p.d.ears || p.n === 'nubi') for (const T of p.tails) if (T.p) for (const q of [T.p, T.q]) { const x = q[0] - p.spot[0], z = q[2] - p.spot[2]; q[0] = p.spot[0] + c * x + s * z; q[2] = p.spot[2] - s * x + c * z; }   // what hangs is left behind
-    this.a1 = this.a; this.z = ease(this.z, this.zt, 7, dt); this.y = ease(this.y, this.yt, 8, dt); if (this.quiet && t > this.quiet) { this.quiet = 0; this.X.told(''); } this.T.update(dt, t, calm);
+  update(real, now, calm) { // turning him round keeps its own time; what he does can be slowed down or stopped
+    const p = this.p, dt = real * this.rate, t = this.t += dt; if (!p) return; if (this.round && !this.grip && this.to === null && Math.abs(this.v) < .55) this.v = .55; if (this.grip) this.v = this.v * .8 + .2 * (this.a - this.a1) / Math.max(real, .004); else if (this.to !== null) { this.a = ease(this.a, this.to, 6, real); if (Math.abs(this.to - this.a) < .002) this.to = null; } else { this.a += this.v * real; this.v *= Math.exp(-real * 1.9); if (Math.abs(this.v) < .02) this.v = 0; }
+    const w = (this.a - this.a1) / Math.max(real, .004) || 0; this.fast = Math.max((this.fast || 0) * Math.exp(-real * .7), Math.abs(w)); if (this.fast > 9 && Math.abs(w) < 1.2 && !this.grip) { this.fast = 0; if (!p.say && !p.dead && !this.man && !this.last && this.rate) p.cue(TOUCH.spun(p)); }
+    const f = Math.atan2(Math.sin(this.a), Math.cos(this.a)); if (!dt) { this.a1 = this.a; this.z = ease(this.z, this.zt, 7, real); this.y = ease(this.y, this.yt, 8, real); return; } p.face = f; p.spin = clamp(w, -14, 14); const c = Math.cos(-(this.a - this.a1) * .55), s = Math.sin(-(this.a - this.a1) * .55); if (p.d.ears || p.n === 'nubi') for (const T of p.tails) if (T.p) for (const q of [T.p, T.q]) { const x = q[0] - p.spot[0], z = q[2] - p.spot[2]; q[0] = p.spot[0] + c * x + s * z; q[2] = p.spot[2] - s * x + c * z; }   // what hangs is left behind
+    this.a1 = this.a; this.z = ease(this.z, this.zt, 7, real); this.y = ease(this.y, this.yt, 8, real); if (this.quiet && t > this.quiet) { this.quiet = 0; this.X.told(''); } if (!p.play && !p.say && !p.dead && !this.man && this.n === this.key?.replace('x_', '')) { if (this.last && (this.gap = (this.gap || 0) + dt) > (this.loop ? .35 : .05)) { this.gap = 0; if (this.loop) this.act(this.last); else { this.last = null; this.X.doing(this.base); } } else if (!this.last && this.base === 'calm') p.cue(hush(p)); else if (this.last) p.wait = .1; }
+    this.T.update(dt, t, calm);
     if (p.d.tail) { const y = M.at(p.chest, [0, 2.2, .7]), v = this.b0 ? V.len(V.sub(y, this.b0)) / Math.max(dt, .004) : 0, j = Math.abs(v - (this.bv || 0)); this.b0 = y; this.bv = v; this.jig -= dt; if (j > .55 && this.jig < 0) { this.jig = rnd(.07, .16); p.noise('bell', clamp(j * .25, .15, 1)); } }
   }
   // everything he is made of, turned about the pole under the table
