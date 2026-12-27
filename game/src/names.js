@@ -3,7 +3,7 @@
    gravekeeper's with a second blade under the first; dual 13 curved fangs, 14 broad heavy blades, 15 waved ones. 5, 10 and 12 are as they were. Lengths, grips, speed and damage do not change. ?namedold: one shape each */
 const NAMED = !Q.has('namedold'), NM_V0 = { mace: 5, scythe: 9, dual: 12 }, NM_N = { mace: 4, scythe: 3, dual: 4 };
 // which of its shapes an item wears; a mesh shows if it belongs to no shape, to that one, or to a list with that one in it
-const wShape = (kd, v) => kd === 'spear' ? clamp(v - 23, 0, 2) : kd === 'axe' ? clamp(v - 20, 0, 2) : kd === 'flail' ? clamp(v - 16, 0, 3) : NAMED && NM_V0[kd] ? clamp(v - NM_V0[kd], 0, NM_N[kd] - 1) : 0;
+const wShape = (kd, v) => kd === 'bow' ? clamp(v - 26, 0, 2) : kd === 'xbow' ? clamp(v - 29, 0, 2) : kd === 'spear' ? clamp(v - 23, 0, 2) : kd === 'axe' ? clamp(v - 20, 0, 2) : kd === 'flail' ? clamp(v - 16, 0, 3) : NAMED && NM_V0[kd] ? clamp(v - NM_V0[kd], 0, NM_N[kd] - 1) : 0;
 const wShows = (o, f) => o.userData.fv === undefined || (Array.isArray(o.userData.fv) ? o.userData.fv.includes(f) : o.userData.fv === f);
 function namedHead(kd, v) { if (!NAMED || !NM_V0[kd]) return; const f = wShape(kd, v | 0); for (const h of [WPN.m[kd], WPN.m[kd + 'L']]) if (h) h.traverse(o => { if (o.isMesh && o.userData.fv !== undefined) o.visible = wShows(o, f); }); }
 // a copy of a mesh's shape in the space of `to`, as plain numbers, with an index

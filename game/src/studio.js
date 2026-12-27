@@ -9,7 +9,9 @@ const DISP = { gs: { p: [-0.2, -0.29, 0.26], d: [0.02, -1, 0.1], roll: 0, tw: 0,
   axe: { p: [-0.26, -0.36, 0.2], d: [-0.42, 1, 0.12], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.7, -0.4], poleL: [1, -0.5, -0.2], one: true, fov: 25 },
   flail: { p: [-0.26, -0.36, 0.2], d: [-0.42, 1, 0.12], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.7, -0.4], poleL: [1, -0.5, -0.2], one: true, fov: 25 },
   scythe: { p: [-0.2, -0.3, 0.2], d: [-0.05, 1, 0.02], roll: 2.6, tw: 0, pit: 0, poleR: [-0.7, -1, -0.5], poleL: [0.7, -1, -0.3], one: true, slide: -0.8, fov: 31.5, up: 0.33 },
-  dual: { p: [-0.12, -0.6, 0.12], d: [-0.22, -0.75, 0.55], roll: 1.57, tw: 0, pit: 0, poleR: [-0.5, -0.3, -1], poleL: [0.5, -0.3, -1], fov: 24.5 } };
+  dual: { p: [-0.12, -0.6, 0.12], d: [-0.22, -0.75, 0.55], roll: 1.57, tw: 0, pit: 0, poleR: [-0.5, -0.3, -1], poleL: [0.5, -0.3, -1], fov: 24.5 },
+  bow: { p: [-0.16, -0.56, 0.2], d: [-0.1, 1, 0.16], roll: 1.57, tw: 0, pit: 0, poleR: [-0.6, -0.3, -1], poleL: [0.6, -0.3, -1], fov: 27.5 },
+  xbow: { p: [-0.26, -0.36, 0.2], d: [-0.36, 1, 0.16], roll: 1.57, tw: 0, pit: 0, poleR: [-1, -0.7, -0.4], poleL: [1, -0.5, -0.2], one: true, fov: 25.5 } };
 const _dsq = new THREE.Quaternion(), _dsM = new THREE.Matrix4(), _dsN = new THREE.Matrix4(), _dsV = new THREE.Vector3(), _dsW = new THREE.Vector3(), _dsX = new THREE.Vector3();
 function studioRig() { if (STQ.rig) return STQ.rig; const N = [], B = new Map(); player.model.traverse(o => { N.push(o); if (o.isSkinnedMesh) o.skeleton.bones.forEach((b, i) => { if (!B.has(b)) B.set(b, [o.skeleton.boneInverses[i].clone().invert(), o.bindMatrixInverse]); }); });
   const L = []; const org = new THREE.Vector3(); 
@@ -30,8 +32,8 @@ function studioPose() { const P = player, r = P.rig, t = r.tk, R = studioRig(), 
     const hd = t.palmL, bd = q => R.L.find(e => e[0] === q)[1]; _dsN.copy(t.armL.matrixWorld).multiply(_dsX4.copy(bd(t.armL)).invert()).multiply(bd(hd)); hd.parent.updateWorldMatrix(true, false); _dsX4.copy(hd.parent.matrixWorld).invert().multiply(_dsN).decompose(hd.position, hd.quaternion, hd.scale); hd.updateMatrixWorld(true);
     left = []; for (const top of [t.upperarmL, hd]) top.traverse(o => left.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()])); }
   P.poseStance(r, 1, S); if (left) for (const [o, p, q, sc] of left) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); }
-  P.root.updateMatrixWorld(true); P.wrapHands(r); if (left) for (const [o, p, q, sc] of left) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } P.root.updateMatrixWorld(true);
-  return () => { WPN.glD = keep.gl; for (const [o, p, q, sc, q0, p0, s0] of keep.N) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); if (q0) o.userData.q0.copy(q0); if (p0) o.userData.p0.copy(p0); if (s0) o.userData.s0.copy(s0); } for (const k in keep.F) { const v = keep.F[k]; if (v === null || typeof v !== 'object') P[k] = v; } P._px.length = 0; P._px.push(...keep.px); P.root.updateMatrixWorld(true); }; }
+  const bwK = isRng() ? bowRest(P) : null; P.root.updateMatrixWorld(true); P.wrapHands(r); if (left) for (const [o, p, q, sc] of left) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); } P.root.updateMatrixWorld(true);
+  return () => { if (bwK) bwK(); WPN.glD = keep.gl; for (const [o, p, q, sc, q0, p0, s0] of keep.N) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); if (q0) o.userData.q0.copy(q0); if (p0) o.userData.p0.copy(p0); if (s0) o.userData.s0.copy(s0); } for (const k in keep.F) { const v = keep.F[k]; if (v === null || typeof v !== 'object') P[k] = v; } P._px.length = 0; P._px.push(...keep.px); P.root.updateMatrixWorld(true); }; }
 const _dsX4 = new THREE.Matrix4();
 // the niche: one painted card behind him and a round stone step under his feet, seen by this camera only
 function studioSet() { if (STQ.bd) return STQ.bd; const c = document.createElement('canvas'); c.width = 512; c.height = 768; const x = c.getContext('2d'), r = rng(7);
