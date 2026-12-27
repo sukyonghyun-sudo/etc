@@ -69,6 +69,7 @@
   #banner{position:absolute;top:8%;left:0;right:0;text-align:center;font-family:var(--ft);font-weight:700;font-size:clamp(11px,1.25vw,16px);letter-spacing:0.098em;text-indent:.1em;color:var(--bone);pointer-events:none;
     text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 18px rgba(0,0,0,.9);opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s,top .45s}
   #banner::before,#banner::after{content:'';display:block;width:min(18vw,190px);height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,var(--bz2) 18%,var(--bz2) 82%,transparent)}
+  #banner .bsub{display:block;margin-top:.25em;font-size:.82em;font-weight:400;letter-spacing:.06em;opacity:.85}
   #banner::before{margin-bottom:.4em}#banner::after{margin-top:.4em}
   #banner:empty::before,#banner:empty::after{display:none}
   #banner[style*="opacity: 1"]{transform:none}

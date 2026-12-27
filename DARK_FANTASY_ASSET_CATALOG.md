@@ -272,3 +272,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-27 props/w_bow.glb, w_xbow.glb: Magnific 그림(65씩) → Tripo H3.1(1,160씩)로 우리가 만든 것. ui/sk_*·gl_*(스킬 그림 24종): Magnific Nano Banana 3 두 장(65씩), 예전 우리 스킬 그림을 화풍 참고로 줌. 유료 플랜 약관, 상용 출시 전 법무 확인.
 
 - 12-27 휴대폰용 모델(assets/k, assets/m): 같은 모델의 점과 삼각형만 줄인 것(`game/tools/phone_lod.mjs`), 출처와 라이선스는 원래 항목 그대로. 뼈 손, 쇠꼬챙이, 날아가는 칼날은 `arts.js`가 코드로 만듦.
+
+- 12-27 `assets/sfx/amb_rain_0.mp3`, `thunder_0~2.mp3`: Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 190. 비, 눈, 재의 알갱이와 웅덩이는 `sky.js`와 바닥 셰이더가 코드로 그림.

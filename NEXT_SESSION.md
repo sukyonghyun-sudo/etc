@@ -1,4 +1,5 @@
 
+**(12-27 14:47) K130 보스를 넘길 때마다 바뀌는 밤 끝(보고서 70절, `game/src/sky.js`, R131, `?skyold`, `?sky=0..4`). 색과 세기는 `SKYS` 표 한 곳. 자동 전투 사진 도구 `W=물결 V=무기 node _qa/k130/run.js <폴더>`. 다음: 전체 다듬기 계속, 스트와 번갈아. 남은 것: K48(재현 안 됨).**
 **(12-27 13:16) K128 무기별 스킬(`game/src/arts.js`, `?skillsame`, R129), K129 모바일 최적화(`game/tools/phone_lod.mjs`, `?lightall`, R130) 끝(보고서 68, 69절). 12-27 06:52~07:13 지시 여섯은 모두 끝. 다음: 전체 다듬기(사용자 상시 지시).**
 **(12-27 11:04) K127 활·석궁 끝(보고서 67절, `game/src/bow.js`, R128, `?nobow`). 하는 중: 무기별 스킬 K128(`game/src/arts.js`, `?skillsame`, R129 garts.js). 다음: 모바일 최적화.**
 **(12-27 09:48) K125 무기 색·기본 대검, K126 갑옷 열 벌 끝(보고서 66절, `game/src/suit.js`, `game/tools/suit_*.mjs`, R127, `?nosuit`). 다음: 활·석궁(K127, `bow.js`, R128 gbow.js), 무기별 스킬(`SKW`), 모바일 최적화.**
