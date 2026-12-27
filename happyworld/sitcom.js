@@ -2,7 +2,7 @@
 import { BIT, Troupe, spell } from './puppets.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = u => u * u * (3 - 2 * u), KEY = 'hlw_sit', $ = i => document.getElementById(i), near = (v, to, k) => v + clamp(to - v, -k, k);
 export const SPOT = [-4.92, -2.28, .58, 1.555, 2.53, 4.98], TOP = 1.325, Z = 2.44, ITEMS = ['beer', 'fluff', 'mass', 'photo', 'brush', 'toast'];
-const BX = 3.80, BZ = 3.10, LOW = -.42, SMALL = .88, STAND = { choose: 4.4, hand: 4.0, wide: 4.5, pair: 4.30, two: 4.4, trio: 4.5 }, LAUGH = [0, .45, 1.3, 2.15];
+const BX = 3.80, BZ = 3.10, LOW = -.42, SMALL = .88, STAND = { choose: 4.4, hand: 4.0, wide: 4.5, pair: 4.30, two: 4.4, trio: 4.5, yeong: 4.5, nugu: 3.3 }, LAUGH = [0, .45, 1.3, 2.15];
 const put = (name, kit, x, y, z, o = {}) => { // one piece of cloth, somewhere, leaning somehow: yaw, then pitch, then roll
   const { yaw = 0, pitch = 0, roll = 0, w = 1, h = w } = o, c = Math.cos(yaw), s = Math.sin(yaw), T = Math.cos(roll), S = Math.sin(roll), N = Math.cos(pitch), Q = Math.sin(pitch), R = ([p, q, r]) => { [p, q] = [p * T - q * S, p * S + q * T];[q, r] = [q * N - r * Q, q * Q + r * N]; return [p * c + r * s, q, -p * s + r * c]; }, A = R([1, 0, 0]), B = R([0, 1, 0]), C = R([0, 0, 1]);
   return { name, kit, m: new Float32Array([...A.map(v => v * w), 0, ...B.map(v => v * h), 0, ...C.map(v => v * w), 0, x, y, z, 1]) };
@@ -60,7 +60,7 @@ export class Sitcom {
     if (this.tally && this.now >= this.tally) { this.tally = 0; this.score(); } this.stood(); if (this.ear) this.lend(dt); if (this.step) this.run(dt, t); else if (this.now >= this.until && !this.over && !this.dark && !this.after) this.next(); if (this.hug) this.reach(dt); return this.props(dt, t);
   }
   stood() { // the hand has a mark for every camera, and moves to it while nobody is looking
-    const c = this.shot; if (c === this.was0) return; this.was0 = c; const x = c === 'it' ? clamp((this.itx ?? 0) + (this.itx > 3 ? -1.25 : 1.25), -4, 4.6) : c === 'table' ? this.step?.do === 'guess' ? 3.55 : 3.6 : STAND[c] ?? 3.85, B = this.betty; B.move(x, this.cut);
+    let c = this.shot; if (c === 'wide' && this.slim && this.line && /yeong|nugu/.test(this.line.w)) c = this.line.w; if (c === this.was0) return; this.was0 = c; const x = c === 'it' ? clamp((this.itx ?? 0) + (this.itx > 3 ? -1.25 : 1.25), -4, 4.6) : c === 'table' ? this.step?.do === 'guess' ? 3.55 : 3.6 : STAND[c] ?? 4.2, B = this.betty; B.move(x, this.cut);
   }
   props(dt, t) {
     const out = [], calm = this.X.calm(); ITEMS.forEach(k => { const q = this.items[k], x = SPOT[q.slot], step = this.step?.do; q.t += dt; q.up1 = near(q.up1 ?? q.up, q.up, dt * 3.2); q.hat1 = near(q.hat1 ?? q.hat, q.hat, dt * (q.hat ? 6.5 : 3.4)); q.hop = Math.max(0, q.hop - dt * 2.3); const jump = Math.sin(Math.PI * q.hop) * .34, shake = (k === 'mass' && this.X.hum() ? Math.sin(t * 71) * .030 * this.X.hum() : 0) + (step === 'guess' && k === 'toast' && t % 2.6 < .5 && !calm ? Math.sin(t * 34) * .025 : 0) + (step === 'guess' && k === 'mass' && t % 3.1 < .3 && !calm ? Math.sin(t * 60) * .015 : 0);
@@ -152,6 +152,7 @@ export class Sitcom {
   }
   finish() { if (this.over) return; this.over = true; this.line = null; this.X.caption(null); this.shut(); this.X.crowd('clap', 3, 0); const e = this.ep.ends.find(e => e.id === this.ans.end) || this.ep.ends[0], S = Sitcom.saved(), seen = [...new Set([...(S.seen || []), e.id])]; Sitcom.save({ go: null, seen }); this.X.end(this, { ...e, seen: seen.length, all: this.ep.ends.length }); }
   where(c, slim) {
+    this.slim = slim;   // on a phone held upright a wide shot is a shot of whoever speaks: she must not stand before him
     const w = this.X.who, X = n => w[n].X, B = this.betty.at; if (c === 'hand') return this.betty.on > .3 ? { p: [B[0] - .30, 2.72, 1.7], size: 3.7 } : { p: [0, 3.1, 0], size: 4.9 }; if (c === 'two') { const d = Math.abs(X('band') - X('chuk')); return { p: [(X('band') + X('chuk')) / 2, 3.35, -.6], size: Math.max(4.1, d * 1.15 + 2.1) }; } if (c === 'pair') { const h = { ben: 'band', max: 'chuk', josh: 'bang' }[this.sc?.id === 'z4' ? 'ben' : this.ans.hus] || 'band'; return { p: [(X(h) + X('yeong')) / 2 + .1, 3.2, -.2], size: slim ? 5.4 : 4.9 }; } if (c === 'choose') return slim ? { p: [w[this.step?.w]?.X ?? 0, 3.3, 0], size: 4.0 } : { p: [0, 3.2, 0], size: 6.4 }; if (c === 'trio') return { p: [(X('band') + X('yeong')) / 2, 3.2, -.2], size: slim ? 5.6 : 6.0 };
     if (c === 'key') return { p: [5.15, 2.75, 1.6], size: 3.5 }; if (c === 'it') return { p: [((this.itx ?? 0) + (this.betty.gx ?? 0)) / 2, 2.75, 1.9], size: 3.9 }; if (c === 'table') { if (slim) { const hot = this.step?.do === 'stash' ? ITEMS.map(k => this.items[k]).filter(i => !i.hat).sort((a, b) => b.t - a.t)[0] : null; if (hot) this.pan = near(this.pan, clamp(SPOT[hot.slot], -3.2, 3.2), .09); return { p: [clamp(this.pan, -3.4, 3.4), 3.5, 1.2], wide: 5.3, still: true }; } return { p: [.05, 2.45, 1.2], wide: 13 }; } return null;
   }
