@@ -139,6 +139,8 @@ let titleOn = false; const titleLook = V3(0, 1.4, -4);
 // 12-27 (K124): one composed picture instead of a camera that circles the graveyard behind the words (fires, bone heaps and statues passed under the menu): over the hero's shoulder at the lord on the altar between two fires; the hero stands large on the right, the logo and the menu have
 // the dark left side to themselves; upright phones: he stands between the logo and the menu. The picture only breathes. a = angle from his front, d = distance, h = height, ly = where it looks, sx / sy = how far he is moved off the middle (?titleold)
 const TITLENEW = !Q.has('titleold'); document.body.classList.toggle('tnew', TITLENEW); const TCAM = { a: 3.0, d: 4.3, h: 1.35, ly: 1.42, sx: 0.54, sy: 0, fov: 34, k: 26 }, TCAMP = { a: 2.86, sx: 0.12, sy: -0.2, d: 7.4, ly: 1.2 };
+// 12-28 (K150): from the front and from below: he kneels over his sword, the dead stand behind him in the mist (film.js)
+if (FILMON) { Object.assign(TCAM, { a: 0.34, d: 3.9, h: 0.5, ly: 1.06, sx: 0.46, fov: 32, k: 9 }); Object.assign(TCAMP, { a: 0.19, sx: 0.02, sy: 0, d: 5.9, h: 0.6, ly: 0.52 }); }
 let titleT0 = 0;   // the living picture sets out from where the still one was taken
 function titleShot() { const o = camera.aspect < 0.9 ? { ...TCAM, ...TCAMP } : TCAM, t = performance.now() / 1000 - titleT0, P = player.pos, yaw = player.root.rotation.y + o.a + Math.sin(t * 0.11) * 0.05, d = o.d + Math.sin(t * 0.083 + 1) * 0.12, th = Math.tan(o.fov * Math.PI / 360) * d, ox = -o.sx * th * camera.aspect, oy = o.sy * th, rx = -Math.cos(yaw), rz = Math.sin(yaw);
   camera.position.set(P.x + Math.sin(yaw) * d + rx * -ox, o.h + oy + Math.sin(t * 0.17) * 0.03, P.z + Math.cos(yaw) * d + rz * -ox); titleLook.set(P.x + rx * -ox, o.ly + oy, P.z + rz * -ox); camera.lookAt(titleLook); if (Math.abs(camera.fov - o.fov) > 0.01) { camera.fov = o.fov; camera.updateProjectionMatrix(); }
@@ -149,7 +151,7 @@ function titleCamera() { if (TITLENEW) return titleShot(); const t = performance
 let hudT = 0, lastMana = 100;
 let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
 function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.016)); hintTick(paused ? 0 : dt); if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
-  if (titleOn && !GAL.on) titleCamera();   // the gallery's own camera (updateCamera) while it is open
+  if (titleOn && !GAL.on && !FILMON) titleCamera();   // the gallery's own camera (updateCamera) while it is open
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
   if (!paused && started) { updateLoot(dt); bossPhases(); }

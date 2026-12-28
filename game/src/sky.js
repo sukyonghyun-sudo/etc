@@ -9,6 +9,10 @@ const SKYS = [
   { n: '폭풍우가 골짜기를 덮친다', moon: 0x86a0cc, mi: 1.3, hemi: 0x36486a, hg: 0x0b0c0e, hi: 0.46, fog: 0x0b121a, fd: 0.038, env: 0.3, rim: [0.74, 0.88, 1.1], wet: 1, set: 0, sc: [0.2, 0.2, 0.2], rain: 1, fl: 0, fc: [0.5, 0.5, 0.5], fv: 0.8, fs: 0.05, em: 0, wind: 0.75, bolt: 1 },
   { n: '붉은 달이 떠오른다', moon: 0xf04a2a, mi: 2.7, hemi: 0x5e2f38, hg: 0x160908, hi: 0.52, fog: 0x1a0a0b, fd: 0.034, env: 0.2, rim: [1.2, 0.62, 0.52], wet: 0, set: 0, sc: [0.2, 0.2, 0.2], rain: 0, fl: 0.15, fc: [0.3, 0.26, 0.26], fv: 0.5, fs: 0.045, em: 0.5, wind: 0.5, bolt: 0 },
   { n: '첫눈이 무덤을 덮는다', moon: 0x9fbcf0, mi: 1.7, hemi: 0x566885, hg: 0x14161a, hi: 0.55, fog: 0x101722, fd: 0.036, env: 0.24, rim: [0.82, 0.92, 1.1], wet: 0, set: 0.9, sc: [0.15, 0.175, 0.22], rain: 0, fl: 1, fc: [0.5, 0.56, 0.68], fv: 1.15, fs: 0.05, em: 0, wind: 0.7, bolt: 0 }];
+// 5-7 are the title's and the opening's alone (K150): a dead grey night with ash like snow, where far things are only shapes in the mist; the same storm with a paler mist; the night of the burning
+SKYS.push({ n: '', moon: 0xb4c0ce, mi: 2.7, hemi: 0x4c5762, hg: 0x100f0e, hi: 0.42, fog: 0x4a5359, fd: 0.068, env: 0.18, rim: [0.9, 0.97, 1.06], wet: 0, set: 0.6, sc: [0.14, 0.14, 0.145], rain: 0, fl: 1, fc: [0.27, 0.27, 0.28], fv: 0.5, fs: 0.062, em: 0.6, wind: 0.8, bolt: 0 },
+  { ...SKYS[2], n: '', fog: 0x27303a, fd: 0.06, hi: 0.5, mi: 1.8 },
+  { ...SKYS[1], n: '', fog: 0x54240c, fd: 0.07, moon: 0xffa060, mi: 1.6, em: 9, set: 0.4 });
 for (const s of SKYS) for (const k of ['moon', 'hemi', 'hg', 'fog']) { const c = new THREE.Color(s[k]); s[k] = [c.r, c.g, c.b]; }
 const SKS = { to: 0, run: false, s: JSON.parse(JSON.stringify(SKYS[0])), fl: 0, ft: 9, amp: 1, next: 6, t: 0, snd: false, sT: 0, mat: null, flakes: null, splash: null, drops: null, warm: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1 };
 const skyOf = w => { const c = Math.floor((Math.max(1, w) - 1) / 3); return c < 1 ? 0 : (c - 1) % 4 + 1; };
@@ -30,7 +34,7 @@ function skyInit() { const N = MOB ? 900 : 2600, SP = MOB ? 180 : 460, FN = MOB 
     fragmentShader: 'varying vec4 vC; void main() { float r = length(gl_PointCoord * 2. - 1.); gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(1., .25, r)); }' }))); }
 function skySnd() { if (SKS.snd || !AC || !SND.amb_wind) return; SKS.snd = true;   // the storm's own sounds are fetched only when a storm is near
   for (const f of ['amb_rain_0', 'thunder_0', 'thunder_1', 'thunder_2']) loadSnd(f + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { const k = f.replace(/_\d$/, ''); if (SNDFIT) { if (k === 'amb_rain') buf = loopBuf(buf); else buf._ld = sndLoud(buf); } (SND[k] = SND[k] || []).push(buf); }).catch(() => { }); }
-function skyTick(d) { if (!SKYON) return; if (!SKS.U) skyInit(); const S = SKS.s, play = started && !GAL.on, want = SKYQ >= 0 ? SKYQ : play ? skyOf(wave) : 0; let snap = false;
+function skyTick(d) { if (!SKYON) return; if (!SKS.U) skyInit(); const S = SKS.s, play = started && !GAL.on, want = SKYQ >= 0 ? SKYQ : play ? skyOf(wave) : !FILMON || GAL.on ? 0 : FILM.on ? SHOTS[Math.max(0, FILM.i)].sky : 5; let snap = FILM.cut || SKS.gal !== GAL.on; FILM.cut = false; SKS.gal = GAL.on;
   if (play !== SKS.run) { SKS.run = play; snap = true; }
   if (want !== SKS.to) { SKS.to = want; if (!snap && play && SKYS[want].n && banT > 0) { const e = mkEl('small', 'bsub'); e.textContent = SKYS[want].n; banEl.append(e); banT = Math.max(banT, 3); } }
   const T = SKYS[SKS.to], k = snap || SKS.warm < 2 ? 1 : 1 - Math.exp(-d * 0.42), mx = (a, b) => a + (b - a) * k; for (const q in T) { if (q === 'n') continue; if (Array.isArray(T[q])) for (let i = 0; i < 3; i++) S[q][i] = mx(S[q][i], T[q][i]); else S[q] = mx(S[q], T[q]); }

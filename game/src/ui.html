@@ -133,6 +133,7 @@
   <div class="tm">
     <button class="btn" id="tcont">이어하기 <span class="lbl" id="tcinfo"></span></button>
     <button class="btn" id="tnew">새 게임</button>
+    <button class="btn" id="tfilm">오프닝</button>
     <button class="btn" id="tgal">갤러리</button>
     <button class="btn" id="tset">설정</button>
     <button class="btn" id="tcred">크레딧</button>
@@ -155,6 +156,8 @@
   T.addEventListener('click', press, true);
   window.__early = { done() { T.removeEventListener('click', press, true); B.classList.remove('early'); for (const o of T.querySelectorAll('.btn')) o.classList.remove('want'); window.__prog = null; bar.classList.add('off'); return want; } }; show(); })();
 </script>
+<!-- 12-28 (K150): the opening: bars, black, the words, the name, the skip button (film.js) -->
+<div id="film"><div class="f-b"></div><div class="f-b f-b2"></div><div class="f-k"></div><img class="f-l" src="assets/tex/ui_logo.webp" alt="" draggable="false"><div class="f-s"></div><button class="btn" id="fskip"><span>건너뛰기</span><i></i></button></div>
 <!-- 12-12 (user DM 15:01): the title's gallery, view only: the hero in each armour and doing each move, each monster and its moves -->
 <div id="gal"><div class="g-top"><span class="g-t">갤러리</span><button class="btn" id="gx">닫기</button></div>
   <div class="g-tabs"><button class="btn" data-gt="hero">주인공</button><button class="btn" data-gt="mon">괴물</button></div>

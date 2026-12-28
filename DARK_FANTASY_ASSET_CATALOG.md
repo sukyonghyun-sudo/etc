@@ -288,3 +288,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 15:00) 메뉴의 설정 그림(`m-set`)은 코드로 그린 톱니바퀴. 새 생성·내려받기 없음.
 
 - (12-28 15:27) `game/assets/ui/mn_{char,inv,skill,quest,map,set,view,menu}.webp`: Magnific 생성(Nano Banana 3, 65 크레딧, 직접 쓴 설명과 우리 스킬 그림을 참고로 줌). 유료 플랜 약관, 상용 출시 전 법무 확인 필요.
+
+- (12-28 K150) `game/assets/sfx/vo_open_0.mp3` 돌의 왕 독백 6줄: Magnific 음성(ElevenLabs v4, Jaewon Yoon, 74 크레딧), 7 % 낮추고 저음 보강. `game/assets/sfx/amb_dirge_0.mp3` 합창: Magnific 효과음(150). 비교용으로 만든 목소리 2개(138)는 쓰지 않음. 유료 플랜 약관, 상용 출시 전 법무 확인. `game/assets/ui/title_*.webp`는 게임 화면 사진.

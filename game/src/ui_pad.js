@@ -15,7 +15,7 @@ function setPad(on) { if (PAD.on === on) return; PAD.on = on; document.body.clas
 // the character is let go of (a window opens, the pad is unplugged)
 function padDrop() { if (PAD.drove) { if (stick.id === null) stick.x = stick.y = 0; held.delete('atk'); PAD.drove = false; } }
 const PSEL = '.btn,.cell,.qi,.tab,.st,.tg,.seg span,.ware,.opt,.x,.ht,.node,.nd,[data-node],[data-gs],[data-mv],input';
-const padRoot = () => { const top = [...openP].pop(); return top ? PNL[top] : GAL.on ? $('#gal') : titleOn ? $('#title') : null; };
+const padRoot = () => { const top = [...openP].pop(); return top ? PNL[top] : GAL.on ? $('#gal') : FILM.on ? $('#film') : titleOn ? $('#title') : null; };
 const padMid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; };
 function padSpots() { const R = padRoot(); if (!R) return []; const out = []; for (const e of R.querySelectorAll(PSEL)) { if (e.disabled || !e.offsetWidth && !e.getClientRects().length) continue; const [x, y] = padMid(e); if (x < 2 || y < 2 || x > innerWidth - 2 || y > innerHeight - 2) continue; const h = document.elementFromPoint(x, y); if (h && (h === e || e.contains(h) || h.contains(e) && h !== R && R.contains(h))) out.push([e, x, y]); } return out; }
 // the next button that way: near, and more or less straight ahead

@@ -839,3 +839,20 @@ body.touch #p-pause .tile .ti{width:70px;height:70px}body.touch #p-pause .btn.ti
   body.touch #p-pause .btn.rs{grid-column:1;grid-row:1}body.touch #p-pause .btn.sy{grid-column:1}body.touch #p-pause .tiles{grid-column:2;grid-row:1/4;gap:8px;padding:6px 0 0}
   body.touch #p-pause .tile .ti{width:58px;height:58px}body.touch #p-pause .btn.tile{font-size:16px;gap:11px}}
 @media (orientation:portrait){body.touch .panel.pn>.rule{margin-left:14px;margin-right:14px}}   /* the line under a title began further in than the title */
+
+/* 12-28 (K150): the opening film (film.js) */
+#film{position:fixed;inset:0;z-index:40;display:none;cursor:none;--fb:max(9vh,34px)}#film.on{display:block}#film.out{pointer-events:none}
+#film .f-b{position:absolute;left:0;right:0;top:0;height:var(--fb);background:#000}#film .f-b2{top:auto;bottom:0;height:calc(var(--fb) + env(safe-area-inset-bottom)*.5)}
+#film .f-k{position:absolute;inset:0;background:#000}
+#film .f-s{position:absolute;left:8%;right:8%;bottom:calc(var(--fb) + 3.2vh);text-align:center;font-family:var(--ft);font-weight:700;font-size:clamp(17px,3vh,34px);line-height:1.5;letter-spacing:.06em;color:#e4dccd;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 18px #000;opacity:0;word-break:keep-all}
+#film .f-s.on{animation:fsay 1.1s ease-out forwards}@keyframes fsay{from{opacity:0;letter-spacing:.1em;filter:blur(3px)}to{opacity:1;letter-spacing:.06em;filter:none}}
+#film .f-l{position:absolute;left:50%;top:48%;width:min(62vw,900px);transform:translate(-50%,-50%);opacity:0}#film .f-l.on{animation:flogo 4.5s ease-out forwards}@keyframes flogo{0%{opacity:0;filter:brightness(.2) blur(5px);transform:translate(-50%,-50%) scale(1.045)}38%{opacity:1;filter:brightness(1.12) blur(0)}78%{opacity:1;filter:none}100%{opacity:0;filter:brightness(.4);transform:translate(-50%,-50%) scale(1)}}
+#film #fskip{position:absolute;left:auto;width:auto;right:max(3.2vw,calc(env(safe-area-inset-right) + 14px));bottom:calc(env(safe-area-inset-bottom)*.5);height:var(--fb);min-height:0;margin:0;padding:0 6px;border:0;background:none;box-shadow:none;font-family:var(--ft);font-weight:700;font-size:clamp(13px,1.75vh,18px);letter-spacing:.12em;color:#b9ae9c;opacity:.5;cursor:pointer;transition:opacity .35s,color .2s;display:flex;align-items:center}
+#film #fskip::before,#film #fskip::after{display:none}#film #fskip span::after{content:'›';margin-left:.55em;font-size:1.25em;line-height:0}
+#film #fskip i{position:absolute;left:6px;right:6px;bottom:22%;height:1px;background:#a8894f;transform:scaleX(0);transform-origin:0 50%}
+#film #fskip.lit,#film #fskip:hover,#film #fskip:focus-visible,#film #fskip.padh{opacity:1;color:#fff0d6;outline:0;background:none}
+#film.out .f-b,#film.out #fskip,#film.out .f-s{opacity:0;transition:opacity .3s}#film:hover{cursor:default}
+body.film #title,body.film #banner{visibility:hidden}
+@media (max-aspect-ratio:9/10){#film{--fb:13vh}#film .f-s{font-size:clamp(18px,2.7vh,26px);bottom:calc(var(--fb) + 5vh)}#film .f-l{width:86vw}#film #fskip{font-size:15px}}
+/* the title comes out of the dark */
+body.tnew:not(.early) #title.on .logo img{animation:tlogo 2.6s ease-out both}@keyframes tlogo{from{opacity:0;filter:brightness(.25) blur(4px)}55%{opacity:1;filter:brightness(1.18) blur(0)}to{filter:none}}
