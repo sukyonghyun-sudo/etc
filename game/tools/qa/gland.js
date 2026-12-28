@@ -1,0 +1,10 @@
+// a phone held upright and sideways: how tall the hero is on the screen, how often a foe strikes him from outside the picture. S = seconds; EXTRA=&landold = as before K144
+const { open } = require('./lib'); const S=+(process.env.S||360),W=+(process.env.W||7),X=process.env.EXTRA||'';
+(async()=>{ const R={}; for(const [n,w,h] of [['upright',390,844],['sideways',844,390],['tablet',1180,820]]){ const {b,p,errs}=await open({query:'?fixed&auto&touch'+X,width:w,height:h,ctxOpts:{deviceScaleFactor:1,isMobile:true,hasTouch:true}});
+ const r=await p.evaluate(([S,W])=>{const D=__dbg,P=D.player; D.setWave(W-1); const c=D.camera,v=P.pos.clone(),H=[],Y=[]; let atk=0,off=0,near=0,noff=0; const st=new Map();
+  for(let k=0;k<S*30;k++){ if(P.hp<P.maxHp*.35)P.hp=P.maxHp*.8; __step(1); if(P.st==='dead'||document.body.classList.contains('cine')) continue; c.updateMatrixWorld(); const pr=(q,y)=>{v.copy(q);v.y+=y;v.project(c);return [v.x,v.y]};
+   for(const e of D.enemies){ if(!e.alive||e.st==='spawn') continue; const d=e.pos.distanceTo(P.pos); if(d>7) {st.set(e,e.st);continue;} const q=pr(e.pos,1),o=Math.abs(q[0])>1||Math.abs(q[1])>1; near++; if(o)noff++; if((e.st==='atk'||e.st==='attack')&&st.get(e)!==e.st){ atk++; if(o)off++; } st.set(e,e.st); }
+   if(k%6||k<240) continue; const a=pr(P.pos,0),t=pr(P.pos,1.8); H.push((t[1]-a[1])/2*innerHeight); Y.push((1-(a[1]+t[1])/2)/2); }
+  H.sort((a,b)=>a-b); Y.sort((a,b)=>a-b); return {px:H[H.length>>1],y98:Y[Math.floor(Y.length*.98)],atk,off,noff:noff/near,sts:[...new Set([...st.values()])].join()}; },[S,W]);
+ R[n]=r; console.log(n,X,'hero px',r.px.toFixed(0),'y98',(r.y98*100).toFixed(0)+'%','attacks begun',r.atk,'from outside',r.off,(r.off/r.atk*100).toFixed(1)+'%','foes<7m outside',(r.noff*100).toFixed(1)+'%','err',errs.length); if(errs.length)R.bad=1; await b.close(); }
+ const k=R.sideways.px/R.upright.px; console.log('sideways / upright',k.toFixed(2)); if(!X) console.log(!R.bad&&k>.9&&k<1.15&&R.sideways.off/R.sideways.atk<.08?'PASS':'FAIL'); })();
