@@ -286,3 +286,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 14:03) `assets/ui/fr_ibtn_on.webp`, `fr_ibtn_red.webp`: 기존 `fr_ibtn.webp`(Magnific, 12-12)의 안쪽 색만 바꾼 것. 새 생성 없음.
 
 - (12-28 15:00) 메뉴의 설정 그림(`m-set`)은 코드로 그린 톱니바퀴. 새 생성·내려받기 없음.
+
+- (12-28 15:27) `game/assets/ui/mn_{char,inv,skill,quest,map,set,view,menu}.webp`: Magnific 생성(Nano Banana 3, 65 크레딧, 직접 쓴 설명과 우리 스킬 그림을 참고로 줌). 유료 플랜 약관, 상용 출시 전 법무 확인 필요.

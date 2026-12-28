@@ -259,4 +259,6 @@ const SKILL_ICON = {
 // Stained-glass skill tree pictures (UI style E, 12-12 22:20, Magnific): the skill tree shows these; other places keep the drawn icons.
 const GLASS = new Set(['strike', 'judge', 'whirl', 'leap', 'trance', 'exec', 'font', 'storm2', 'oath', 'iron', 'quake2', 'vigil']);
 function treeIcon(k) { return GLASS.has(k) || /_s\d$/.test(k) ? `assets/ui/gl_${k}.webp` : skillIcon(k); }
-function skillIcon(k) { if (/_s\d$/.test(k)) return `assets/ui/sk_${k}.webp`; return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON.strike)(x)); }
+// 12-28 (K148, user: the menu's pictures are too flat for this game): painted ones (Magnific) in place of the drawn. ?mnold
+const MENUPIC = Q.has('mnold') ? new Set() : new Set(['m-char', 'm-inv', 'm-skill', 'm-quest', 'm-map', 'm-set', 'm-view', 'm-menu']);
+function skillIcon(k) { if (MENUPIC.has(k)) return `assets/ui/mn_${k.slice(2)}.webp`; if (/_s\d$/.test(k)) return `assets/ui/sk_${k}.webp`; return icon('sk-' + k, x => (SKILL_ICON[k] || SKILL_ICON.strike)(x)); }

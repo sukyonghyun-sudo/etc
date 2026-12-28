@@ -487,7 +487,7 @@
   body.touch #mm{width:104px;transform:none;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
   body.touch #mm .ring{width:104px;height:104px}body.touch #mm canvas{width:102px;height:102px}body.touch #mm .zone{display:none}
   body.touch #mic{top:calc(max(12px,env(safe-area-inset-top)) + 6px);bottom:auto;right:calc(max(14px,env(safe-area-inset-right)) + 124px);transform:none;gap:16px}
-  body.touch #mic .mb{width:36px;height:36px;border:0;box-shadow:none;background-size:118% 118%}
+  body.touch #mic .mb{width:36px;height:36px;border:0;box-shadow:none;background-size:106% 106%}
   body.touch #mic .mb::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat;pointer-events:none}
   body.touch #mic .mb.act::after{filter:brightness(1.35)}
   body.touch #mic .mb:not(.menu):not(.inv):not(.view):not(.skl){display:none}   /* skills have their own button (12-12), with the unspent points on it */
@@ -827,7 +827,7 @@ body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2e
 #p-pause .btn.rs{grid-column:1/3;padding:13px 10px;font-size:18px;color:#f6e6c0;letter-spacing:.12em;border-image-source:url(assets/ui/fr_ibtn_on.webp);background-image:linear-gradient(#4a130d,#2a0b08)}
 #p-pause .tiles{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:12px 0 8px}
 #p-pause .btn.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;padding:8px 0 6px;border:0;border-image:none;background:none;font-size:15px;color:#e2d3b4;letter-spacing:.04em}
-#p-pause .tile .ti{position:relative;width:62px;height:62px;background:#0d0b09 center/118%;box-shadow:0 0 0 3px #0c0a08}
+#p-pause .tile .ti{position:relative;width:62px;height:62px;background:#0d0b09 center/103%;box-shadow:0 0 0 3px #0c0a08}
 #p-pause .tile .ti::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat}
 #p-pause .tile .tb{position:absolute;z-index:2;right:-13px;top:-12px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;font:700 14px/22px var(--fb);font-variant-numeric:lining-nums;letter-spacing:0;text-align:center;color:#f3e9dc;background:var(--red);box-shadow:0 0 0 1px #000}#p-pause .tile .tb:empty{display:none}
 #p-pause .tile .tn{display:flex;align-items:center;gap:7px}body.touch #p-pause .keycap{display:none}
