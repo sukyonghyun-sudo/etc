@@ -862,3 +862,9 @@ body.tnew.again #title.on .logo img{animation:tlogo 2.6s ease-out both}@keyframe
 /* K153: the wide picture needs its lower edge (the sun lies in the water there) */
 body.vista #title{background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.42) 24%,rgba(0,0,0,.06) 42%,rgba(0,0,0,0) 52%),linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 86%,rgba(0,0,0,.4))}
 @media (max-aspect-ratio:9/10){body.vista #title{background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 48%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.72))}}
+/* 12-29 (K164) held upright the lines about gold, finds and warnings lay in the middle of the fight, right under the hero: now over the stick, along the left edge. ?feedmid */
+@media (orientation:portrait){
+  body.feedl.mui.touch #feed{left:max(14px,env(safe-area-inset-left));right:auto;transform:none;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 30px + 148px * var(--tb,1));width:max-content;max-width:min(50vw,calc(100vw - 200px));align-items:flex-start;text-align:left;word-break:keep-all;text-wrap:pretty}
+  body.feedl.mui.touch #feed .fl.out{transform:translateX(-12px)}
+  body.feedl.touch .ts p{text-wrap:balance}
+}

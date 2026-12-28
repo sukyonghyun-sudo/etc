@@ -28,10 +28,11 @@ const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 // feed + toast
 const hudBoxes = { t: 0, r: [] };
 // 12-29 (K163): names of elites and damage numbers ran on under his own bars, the marks of what ails him, the wave line and the buttons, and neither could be read (worst on a phone held sideways). Near such a box they go out. ?hudlap: as before
+document.body.classList.toggle('feedl', !Q.has('feedmid'));   // K164
 const HUDCLR = !Q.has('hudlap'), hudQ = { t: -1e9, r: [] };
 function hudRead() { const tn = performance.now(); if (tn - hudQ.t < 400) return; hudQ.t = tn; hudQ.r = [...document.querySelectorAll('#vit, #buffs > *, #mm .zone, #qt > *, #mic .mb, #ab .sk, #ab .pslot')].map(e => e.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0); }
 const hudLap = (l, t, rr, b) => { let m = 0; for (const q of hudQ.r) { const d = Math.min(rr - q.left, q.right - l, b - q.top, q.bottom - t); if (d > m) m = d; } return m; };   // how deep a label lies in one of them
-function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > 4) H.feed.firstChild.remove(); feedLife(d); return d; }
+function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > (IS_TOUCH && innerHeight > innerWidth ? 3 : 4)) H.feed.firstChild.remove(); feedLife(d); return d; }
 const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); };
 // 12-13 (user 01:53): gold picked up in a row adds into one line instead of one line per pile
 let goldL = null;
