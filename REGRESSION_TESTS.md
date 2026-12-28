@@ -173,6 +173,7 @@
 | R141 | `node game/tools/qa/gsunk.js "" 0,5,9,12,16,20,23,26,29 hurt` (12-28 K139) | 아홉 무기로 맞는 순간 무기·팔이 몸에 들어간 프레임. `"&hitinold"`는 줄마다 2~5프레임이 나온다 | 모두 ok, PASS |
 | R142 | `node game/tools/qa/gsunk.js "" 26,27,28` (12-28 K140) | 활의 모든 동작. `"&volleyold"`는 s2가 BAD. 사진은 `_qa/k140/views.cjs s2 26 8,14,20,26,32 out.jpg`: 넷째 줄(가슴 쪽)에서 당긴 팔뚝이 가슴 앞에 보여야 한다 | BAD 0, PASS |
 | R143 | `W=9 V=23 S=240 node game/tools/qa/gheroscr.js`, `node game/tools/qa/gyank.js` (12-28 K141) | 자동 전투 중 주인공의 화면 위치와 사슬에 끌리는 속도. `EXTRA="&camold&kbstack"`이 옛것 | 화면 70 % 아래 2 % 이하, 끌리는 속도 초속 30 m 이하 |
+| R144 | `V=2,3,20,26 S=80 node game/tools/qa/gnumhero.js` (12-28 K142) | 자동 전투 중 피해 숫자가 주인공 몸을 덮는 넓이. `EXTRA=&numhero`가 옛것 | 10 % 넘게 덮인 화면 6 % 이하(지금 0~0.6 %) |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
 | - | R95에 도끼(v 20)와 창(v 23)의 심판·도약 추가(12-27 K118). R81도 `V=20,23`으로 돌림: PASS | | |
 | R109 바뀜 | `node game/tools/qa/gnumlap.js` (12-26) | 싸움 한 판 대신 정해진 주사위 네 판의 평균 | 1.7 % 아래(지금 1.2 %, `"&numlapold"` 2.3 %) |
