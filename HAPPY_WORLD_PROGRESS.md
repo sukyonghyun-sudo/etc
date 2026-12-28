@@ -248,6 +248,8 @@
 - **도구 순서**: hips → bare(dani) → collar(bang nugu dani chuk) → rows → tidy → henley(bang) → lapel(dani) → coats → lint → blind → sill → open → drops(oks) → belly·paws(button) → turn → shut(bang nugu button) → brim(chuk) → bell(button) → muzzle(button) → placket(dani) → side(chuk) → holes(bang nugu dani chuk oks) → scye(yeong) → armhole(bang nugu dani oks yeong) → label(여덟) → shade(여덟) → cap(chuk) → mellow(chuk) → longer(chuk oks dani) → far.mjs(여덟) → darn(여덟) → spine·tailtip(button) → throat(oks nubi yeong band) → slip(여덟) → weigh → onefile. nubi.json의 `lobe`는 손으로 넣은 값.
 - 주의: far.mjs와 darn은 button에 돌리지 말 것. armhole은 chuk에 돌리지 말 것. 무늬 좌표 `r.y`는 위아래가 뒤집혀 있다.
 - **속도**: 같은 장면 한 장 1187~1211 → 1232~1265 ms(이 컴퓨터, 그래픽칩 없음), 약 4~5% 무거워졌다. 휴대폰 실제 장수는 재지 못했다.
+- 마지막 손질: `throat2.py`(베티 목을 턱 색과 빛에 맞춤), `unstretch.py`(여덟 인형 목의 플리스 무늬가 세로로 늘어나 나무결처럼 보이던 것을 얼굴과 같은 크기로 다시 입힘; JSON 키 `nap`), `engine.js` 겹치기 단계에서 홀로 있는 검은 점을 둘레 천으로 메움(속도 차이 없음).
+- 정지 촬영(한 장만 그리기)은 겹치기 단계를 건너뛰므로 멀리서 본 흠은 꼭 열 장 이상 이어 그린 뒤 판단할 것.
 
 ## 프레임 올리기와 남은 흠 4 (2026-12-27)
 
