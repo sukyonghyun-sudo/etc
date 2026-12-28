@@ -48,7 +48,8 @@ function padTick(dt) { if (!PAD_ON) return; const L = navigator.getGamepads(); l
     if (PAD.eat) PAD.eat = PAD.eat.map((b, i) => b && B[i]); const go = i => hit(i) && !(PAD.eat && PAD.eat[i]);
     if (started && player.st !== 'dead') { if (stick.id === null && (lx || ly || PAD.drove)) { stick.x = lx; stick.y = ly; } PAD.drove = true;
       if (go(2)) pressed.add('atk'); if (B[2] && !(PAD.eat && PAD.eat[2])) held.add('atk'); else held.delete('atk');
-      const near = player.pos.distanceTo(NPC_POS) < 3.6 && !enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 7);
+      const by = player.pos.distanceTo(NPC_POS) < 3.6, near = by && !enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 7);
+      if (by && !near && go(6)) talk();   /* K145: in a fight A stays the dodge; the left trigger speaks to him */
       if (go(0)) { if (near) talk(); else pressed.add('dodge'); } if (go(1)) pressed.add('dodge'); if (go(3)) pressed.add('s1'); if (go(5)) pressed.add('s2'); if (go(7)) pressed.add('s3'); if (go(4)) drinkPotion();
       if (go(15)) togglePanel('inv'); else if (go(14)) togglePanel('char'); else if (go(13)) togglePanel('skill'); else if (go(12)) togglePanel('quest'); else if (go(8)) togglePanel('map'); else if (go(9)) openPanel('pause'); if (go(11)) toggleView();
       const hp = player.hp; if (hp < PAD.hp - 1 && hp > 0) padRumble(150 + 200 * Math.min(1, (PAD.hp - hp) / player.maxHp * 5), 0.55 + (PAD.hp - hp) / player.maxHp * 3, 0.5); else if (shake > PAD.sh + 0.08) padRumble(50 + 160 * Math.min(1, shake - PAD.sh), (shake - PAD.sh) * 1.1, 0.25 + (shake - PAD.sh) * 0.6); PAD.hp = hp; PAD.sh = shake; }

@@ -575,7 +575,7 @@
   #gal .btn{padding:8px 8px;text-align:center;font-size:12px;letter-spacing:.04em}
   #gal #gx{width:auto;padding:7px 14px}
   .g-tabs{display:flex;gap:6px}
-  #gal .btn.on{color:#f0e2c4;background:linear-gradient(180deg,rgba(138,26,16,.6),rgba(70,12,8,.6))}
+  #gal .btn.on{color:#f0e2c4;background:none;border-image-source:url(assets/ui/fr_ibtn_on.webp)}
   #gbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
   .g-row{display:flex;align-items:center;gap:6px}
   .g-l{width:40px;flex:none;font-size:12px;color:#9f9583}
@@ -600,8 +600,8 @@
   .panel.pn>.x{right:16px;top:15px}
   .btn{border:1px solid transparent;border-image:url(assets/ui/fr_ibtn.webp) 12 34 fill / 5px 13px stretch;background:transparent;box-shadow:none}
   .btn:hover{box-shadow:none;border-image-source:url(assets/ui/fr_ibtn.webp);filter:brightness(1.18)}
-  .btn::before{left:5px;top:5px;bottom:5px}
-  .btn.red{border-image:url(assets/ui/fr_ibtn.webp) 12 34 / 5px 13px stretch;background:linear-gradient(180deg,#2a100c,#170807) padding-box;box-shadow:none}
+  .btn::before{display:none}#p-pause .btn::before{display:block}   /* K145: the plate has pointed ends; a square bar, fill or shadow behind it stood out at the four corners (user 12-28). A button's colour is part of the plate's picture now */
+  .btn.red{border-image-source:url(assets/ui/fr_ibtn_red.webp);background:none;box-shadow:none}.btn.red:hover{border-image-source:url(assets/ui/fr_ibtn_red.webp)}
   .btn.red:hover{box-shadow:none}
   body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
   body.touch .panel.pn>.x{right:10px;top:10px}
@@ -811,3 +811,40 @@ body.tnew .tm .btn.want{color:#fff3dc;padding-left:26px;background:linear-gradie
 body.tnew .tm .btn.want::before{height:62%}
 @media (max-height:480px){body #tload span{font-size:12.5px}#tload{top:calc(100% + 6px)}#tload span{margin-top:5px}}
 @media (max-aspect-ratio:9/10){#tload{top:calc(100% + 8px)}#tload span{text-align:center;margin-top:7px}body.early .ver{opacity:0}body.tnew .tm .btn.want{padding:12px 14px}}
+/* 12-28 (K145, user 13:24 "the phone layout is awkward here"; ?topold = before): the phone held upright. Before: a column of four buttons down the right side, the boss's bar squeezed beside its foot in the middle of the
+   field, the wave count and the ailments each on an edge of their own. Now one strip along the top: life left, the four buttons in a row right; under it one line (the wave on the bars' edge, ailments right);
+   under that the boss, the full width of the screen (Diablo Immortal, Path of Exile 2: what belongs to the foe has the top middle to itself) */
+@media (orientation:portrait){
+  body.top2.mui #mic{flex-direction:row;gap:13px}body.top2.mui #mic .mb::before{inset:-7px -6px}
+  body.top2.mui #mic .mb.view{order:1}body.top2.mui #mic .mb.skl{order:2}body.top2.mui #mic .mb.inv{order:3}body.top2.mui #mic .mb.menu{order:4}
+  body.top2.ui2.touch #mm{left:calc(max(14px,env(safe-area-inset-left)) + 82px * var(--ui));top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 4px)}
+  body.top2.ui2.touch #buffs{left:auto;right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 44px);transform:scale(.86);transform-origin:100% 0}
+  body.top2.ui2.touch #boss{left:max(22px,calc(env(safe-area-inset-left) + 22px));right:max(22px,calc(env(safe-area-inset-right) + 22px));top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 32px)}body.top2.touch #boss .hpv{bottom:calc(100% + 9px)}
+  body.top2.ui2.touch #toast.cp{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 82px)}
+  body.top2.ui2.touch #banner{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 92px)}
+}
+@media (orientation:portrait) and (max-width:388px){body.top2.mui #mic{gap:10px}body.top2.mui #mic .mb{width:28px;height:28px}body.top2.mui #mic .mb::before{inset:-9px -5px}}
+body.top2.touch #boss .bar{height:7px}body.top2.touch #boss .bar::before,body.top2.touch #boss .bar::after{top:-3px;bottom:-3px;width:3px}body.top2.touch #boss .tick{top:0;bottom:0;background:rgba(11,7,7,.85);box-shadow:none}
+/* K145 the foes' own bars: ordinary foes carry none (Diablo IV shows them only under the pointer, Path of Exile 2 only after a blow); elites a hairline under the name once wounded. A setting brings all of them back */
+.eb.thin .br{height:3px!important;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.75);background:rgba(11,7,7,.7)}.eb.thin .f{background:linear-gradient(180deg,#b8362a,#86190f)}.eb.thin.full .br{opacity:0}
+.eb.mk .br{background:none;border:0;box-shadow:none}.eb.mk .f,.eb.mk .g{display:none}.eb.mk .ck{left:50%;margin:0;transform:translate(-50%,-50%)}
+/* K145 the shop: with a heap to sell, the amount on the button pushed the whole window wider than itself and it could be dragged sideways */
+.shop,body.touch .shop{min-width:0}.shop>div{min-width:0}.shop .foot{flex-wrap:wrap}@media (orientation:portrait){body.touch .shop{grid-template-columns:minmax(0,1fr)}}
+/* ...and what was sold lay in one row that never broke: 74 px wider than the window after a heap sale. On the narrow phones (360) the bag's ten columns were wider too: eight there */
+.shop .bb .g2{display:flex;flex-wrap:wrap;gap:3px}
+@media (orientation:portrait) and (max-width:388px){body.ui2.touch .shop #sgrid,body.touch #p-inv .grid{grid-template-columns:repeat(8,34px)}body.ui2.touch #sgrid .cell,body.touch #p-inv .grid .cell{width:34px;height:34px}}
+.panel .body{overflow-x:hidden}
+.pts .all{margin-left:10px;color:#a1978a;letter-spacing:0;text-transform:none}
+/* K145, every button of every window over a loud colour (user 12-28 "look through all of them"; _qa/k145/btns.js): the plate is put together from nine pieces and the ground showed through the joints as bright
+   specks -> a dark middle under them; the icon of a phone's menu button ended short of its bronze frame -> its ground reaches under the frame; the count on the bag lay under the frame; the gold box round a
+   button chosen by key follows the plate's points now; the closing cross stood on a black square */
+.btn,.btn.red,#gal .btn.on{background:linear-gradient(#1c1b1a,#131212) 12px 4px/calc(100% - 24px) calc(100% - 8px) no-repeat}
+.btn.red{background-image:linear-gradient(#32110d,#1d0a08)}#gal .btn.on{background-image:linear-gradient(#4a130d,#2a0b08)}
+#p-pause .btn,#p-pause .btn.red{background:none}
+body.touch #mic .mb{box-shadow:0 0 0 3px #0c0a08}body.touch #mic .mb .dot{z-index:2}
+body.ui2 .panel .btn.kf,body.ui2 .panel .btn:focus-visible,body.ui2 #gal .btn.kf{outline:0;filter:brightness(1.22) drop-shadow(1px 0 0 #b8965a) drop-shadow(-1px 0 0 #b8965a) drop-shadow(0 1px 0 #b8965a) drop-shadow(0 -1px 0 #b8965a)}
+body.ui2 #p-pause .btn.kf,body.ui2 #p-pause .btn:focus-visible{outline:1px solid var(--gd);filter:brightness(1.18)}
+.panel.pn>.x{background-color:transparent;border-color:transparent;box-shadow:none}.panel.pn>.x:hover{box-shadow:0 0 0 1px var(--bz2)}
+/* K145: in a fight the Stone King's prompt stands out of the way of the blades, under the top strip; a phone has no F key */
+body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2em}body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
+@media (orientation:portrait){body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 74px)}}

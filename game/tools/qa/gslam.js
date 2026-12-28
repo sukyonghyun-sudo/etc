@@ -1,6 +1,6 @@
 // R85 (12-25, K52, user DM 03:44: Judgement and the Leap do not smash down hard enough): what the player gets at the blow, for the four weapons.
 //   node game/tools/qa/gslam.js [query]     "&slamold" must FAIL
-// slabs: paving heaved up within 8 frames; stop: frames the world holds, and it must begin 2-5 frames after the blow (when the stones are up), not in it; cam: how far the lens is knocked (m); foes: thrown
+// slabs: paving heaved up within 8 frames; stop: frames the world holds, and it must begin 2-8 frames after the blow, the Leap 2-6 (when the stones are up; since K111, 12-26, with the pillar of fire: "&wtold" 4-5), not in it; cam: how far the lens is knocked (m); foes: thrown
 // down or off their feet of the ones hit; after: 1.5 s later nobody is left hanging and no slab stands; time: frames from the key to the blow (12-25 K54, DM 04:39 "faster and more dynamic": s1 29, s3 40; before 36 and 45)
 // body: how far the head travels from drawn back to folded over the blade, seen along the way he faces (K54: 1.2 m and more; before 0.6). "&smashold" must FAIL
 const { open } = require('./lib');
@@ -12,6 +12,6 @@ const { open } = require('./lib');
         if (o.hit >= 0 && P.st === S) { const f = i + 1 - o.hit; if (P.stT - t0 < 0.004) { o.stop++; if (o.stop0 < 0) o.stop0 = f; } if (f <= 14 && sl) o.slabs = Math.max(o.slabs, sl.count); if (f <= 12) o.cam = Math.max(o.cam, D.camera.position.distanceTo(c0)); }
         D.enemies.forEach((e, j) => { if (e.st === 'down' || (e.lift && e.lift.position.y > 0.12)) fl.add(j); }); }
       o.thrown = fl.size; o.hurt = D.enemies.filter((e, j) => e.hp < h0[j]).length; __step(90, 1 / 60); o.left = (sl ? sl.count : 0) + D.enemies.filter(e => e.lift.position.y > 0.02).length; o.nan = [P.pos.x, P.rig.head.matrixWorld.elements[12], D.camera.position.x].some(x => !isFinite(x)); return o; }, [V, S]);
-    const good = r.slabs >= 8 && r.stop0 >= 2 && r.stop0 <= 5 && r.stop >= 3 && r.cam > (S === 's3' ? 0.2 : 0.12) && r.thrown >= Math.min(2, r.hurt) && r.hurt > 0 && !r.left && !r.nan && (S === 's1' ? r.hit <= 30 : r.hit <= 42) && r.za - r.zi >= 1; if (!good) ok = false;
+    const good = r.slabs >= 8 && r.stop0 >= 2 && r.stop0 <= (S === 's1' ? 8 : 6) && r.stop >= 3 && r.cam > (S === 's3' ? 0.2 : 0.12) && r.thrown >= Math.min(2, r.hurt) && r.hurt > 0 && !r.left && !r.nan && (S === 's1' ? r.hit <= 30 : r.hit <= 42) && r.za - r.zi >= 1; if (!good) ok = false;
     console.log(`v${V} ${S} blow at ${r.hit}  slabs ${r.slabs}  stop from +${r.stop0} for ${r.stop}  cam ${r.cam.toFixed(2)} m  body ${(r.za - r.zi).toFixed(2)} m  thrown ${r.thrown}/${r.hurt} hit  left ${r.left}${good ? '' : '  <<'}`); }
   console.log(ok && !errs.length ? 'PASS' : 'FAIL', 'errors', errs.length); await b.close(); })().catch(e => { console.log('FAIL', e); process.exit(1); });
