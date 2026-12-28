@@ -832,6 +832,9 @@ body.ui2 .panel .btn.kf,body.ui2 .panel .btn:focus-visible,body.ui2 #gal .btn.kf
 /* K145: in a fight the Stone King's prompt stands out of the way of the blades, under the top strip; a phone has no F key */
 body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2em}body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
 @media (orientation:portrait){body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 74px)}}
+/* K168: it lay across the line that tells of a new level. Held sideways it stands under the four buttons at the right, near the thumb and off the fight; upright it steps below that line while it is there */
+@media (orientation:landscape){body.touch:not(.pfold) #prompt.fight{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
+@media (orientation:portrait){body.touch.toasting:not(.pfold) #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 150px)}}
 /* 12-28 (K147, user: "this menu is not intuitive"): bare words in two columns, nothing said what could be pressed. Now one plate to go on, the six windows as framed pictures with their names, and saving and leaving as plates below */
 #p-pause{width:440px}#p-pause .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;padding:10px 10px 13px}#p-pause .btn{text-align:center}
 #p-pause .btn.rs{grid-column:1/3;padding:13px 10px;font-size:18px;color:#f6e6c0;letter-spacing:.12em;border-image-source:url(assets/ui/fr_ibtn_on.webp);background-image:linear-gradient(#4a130d,#2a0b08)}

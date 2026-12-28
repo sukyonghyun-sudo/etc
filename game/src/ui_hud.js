@@ -16,6 +16,7 @@ const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.se
 
 const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gmp .g'), vit: $('#vit'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
   prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), spd: $('#spd') };
+document.body.classList.toggle('pfold', Q.has('promptold'));   // K168
 const actEls = [...document.querySelectorAll('#ab .sk[data-a]')];
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');

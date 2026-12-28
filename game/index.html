@@ -844,6 +844,9 @@ body.ui2 .panel .btn.kf,body.ui2 .panel .btn:focus-visible,body.ui2 #gal .btn.kf
 /* K145: in a fight the Stone King's prompt stands out of the way of the blades, under the top strip; a phone has no F key */
 body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2em}body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
 @media (orientation:portrait){body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 74px)}}
+/* K168: it lay across the line that tells of a new level. Held sideways it stands under the four buttons at the right, near the thumb and off the fight; upright it steps below that line while it is there */
+@media (orientation:landscape){body.touch:not(.pfold) #prompt.fight{left:auto;right:max(12px,env(safe-area-inset-right));transform:none;top:calc(max(12px,env(safe-area-inset-top)) + 50px)}}
+@media (orientation:portrait){body.touch.toasting:not(.pfold) #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 150px)}}
 /* 12-28 (K147, user: "this menu is not intuitive"): bare words in two columns, nothing said what could be pressed. Now one plate to go on, the six windows as framed pictures with their names, and saving and leaving as plates below */
 #p-pause{width:440px}#p-pause .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;padding:10px 10px 13px}#p-pause .btn{text-align:center}
 #p-pause .btn.rs{grid-column:1/3;padding:13px 10px;font-size:18px;color:#f6e6c0;letter-spacing:.12em;border-image-source:url(assets/ui/fr_ibtn_on.webp);background-image:linear-gradient(#4a130d,#2a0b08)}
@@ -6196,7 +6199,7 @@ function bxThorn(l) { const g = new THREE.ConeGeometry(0.055, l, 6, 5).toNonInde
 function bxThorns(n, l, w) { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const c = new THREE.Mesh(bxThorn(l * (0.6 + ((i * 37) % 10) / 14)), bxBone), s = (i % 3) - 1; c.position.set(s * 0.17 * w, 0.28 - i * 0.085, -0.2 - 0.05 * w); c.rotation.set(-1.0 - ((i * 13) % 7) * 0.05, 0, -s * 0.45); g.add(c); } return g; }
 const bxWarm = () => [new THREE.Mesh(bxBellGeo, bxBellMat), new THREE.Mesh(bxShGeo, bxShMat), new THREE.Mesh(bxGlobGeo, bxGlobMat), new THREE.Mesh(bxLoopGeo, bxRope), new THREE.Mesh(bxShGeo, bxWood), new THREE.Mesh(bxShGeo, bxBone), new THREE.Mesh(bxSkullGeo, bxOrbMat('soul')), new THREE.Mesh(bxSkullGeo, bxOrbMat('blood'))];   // compiled under the loading screen
 // the camera leans towards a big one, so that it is not hidden behind its own health bar at the top of the screen
-const _bxL = V3(); const bxLean = dt => { const b = BXON && cineT <= 0 && player.st !== 'dead' ? (boss && boss.alive ? boss : mid && mid.alive ? mid : null) : null; let x = 0, z = 0; if (b) { const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = Math.min(2.6, d * 0.34) * (1 - sm(13, 19, d)); x = dx / d * k; z = dz / d * k; } const q = 1 - Math.exp(-dt * 1.8); _bxL.x += (x - _bxL.x) * q; _bxL.z += (z - _bxL.z) * q; return _bxL; };
+const _bxL = V3(); const bxLean = dt => { const b = BXON && cineT <= 0 && player.st !== 'dead' ? (boss && boss.alive ? boss : mid && mid.alive ? mid : null) : null; let x = 0, z = 0; if (b) { const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z, d = Math.hypot(dx, dz) || 1, k = Math.min(2.6, d * 0.34) * (1 - sm(13, 19, d)); x = dx / d * k; z = dz / d * k; if (CAMTALL && b.hgt > 2.6) z -= (Math.min(b.hgt, 4.6) * 0.5 - 1) * 0.95 * (1 - sm(9, 14, d)); } const q = 1 - Math.exp(-dt * 1.8); _bxL.x += (x - _bxL.x) * q; _bxL.z += (z - _bxL.z) * q; return _bxL; };
 /* The saint of wax (12-25): the first boss with a body of its own. The other twelve are enlarged monsters. A tall embalmed saint, candles burning on his crown and shoulders and on the iron
    processional candelabra he carries. His candles are also his health: they go out one by one as he is hurt, and all of them flare up again when he rages at half.
    Moves of his own: hot wax flung in a fan that stays on the ground and slows; a file of candles that grow out of the stones and burst one after another; embers scattered off the candelabra
@@ -8873,6 +8876,7 @@ const npcLight = new THREE.PointLight(0xffa860, 5, 8, 1.8); npcLight.position.se
 
 const H = { hpf: $('#ghp .f'), hpg: $('#ghp .g'), mpf: $('#gmp .f'), mpg: $('#gmp .g'), vit: $('#vit'), ghv: $('#ghv'), gmv: $('#gmv'), lvl: $('#lvl span'), xp: $('#xp i'), xpt: $('#xpt'), potc: $('#potc'), pot: $('#pot'), buffs: $('#buffs'), qt: $('#qt'), feed: $('#feed'), toast: $('#toast'),
   prompt: $('#prompt'), ptx: $('#ptx'), zw: $('#zw'), mm: $('#mmc'), bf: $('#bf'), bg: $('#bg'), bv: $('#bv'), wl: $('#wl'), spd: $('#spd') };
+document.body.classList.toggle('pfold', Q.has('promptold'));   // K168
 const actEls = [...document.querySelectorAll('#ab .sk[data-a]')];
 const slotEls = Object.fromEntries(['s1', 's2', 's3'].map(k => { const s = $('.sk.' + k); return [k, { s, cd: s.querySelector('.cd'), ct: s.querySelector('.ct'), mc: s.querySelector('.mc'), was: 0 }]; }));
 const potCdEl = H.pot.querySelector('.cd');
@@ -9858,7 +9862,9 @@ if (window.visualViewport) { const vm = document.querySelector('meta[name=viewpo
 renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userZoom = clamp(userZoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 0.62, 1.3); localStorage.setItem('av_zoom', userZoom.toFixed(3)); }, { passive: false });
 // K141: he was pushed to the lower edge of the screen, under the buttons and behind the backs of his foes: the leans towards the foes, his run and the boss added up, and a chain or a blow carried him off faster than the camera follows.
 // The leans together now stay within CAMZ metres (at zoom 1) up or down the screen, and the camera never trails more than CAMLAG metres behind. ?camold: as before
-const CAMHOLD = !Q.has('camold'), CAMZ = 2.4, CAMX = 3.6, CAMLAG = 1.9; let camFree = 0; const _cg = V3();
+// K168: the camera leaned to a giant's feet: with him on the near side it sank, and his three metres of body, and the hero behind him, went up under the health bars, above half a screen of bare ground. It leans to the
+// middle of his body now, and on a phone held sideways, where the readings take the top quarter, it sinks no more than CAMDN metres. ?camfeet: as before
+const CAMHOLD = !Q.has('camold'), CAMZ = 2.4, CAMX = 3.6, CAMLAG = 1.9, CAMTALL = !Q.has('camfeet'), CAMDN = 1.05; let camFree = 0; const _cg = V3();
 function camHold(p, t) { _cg.subVectors(t, p); const g = Math.hypot(_cg.x, _cg.z); if (g > CAMLAG) { const k = (g - CAMLAG) / g; p.x += _cg.x * k; p.z += _cg.z * k; } }
 // 12-29 (K167): he fell well, and then a black board with two buttons was laid over it all. Now the camera comes slowly down to the body and the sword he drove into the ground, the colour goes out of the
 // world, the readings leave the screen, and only the words stand below him (ui.css, body.dying). The foes stay round him and breathe on at half speed. ?deadscrold: as before
@@ -9889,7 +9895,7 @@ function updateCamera(dt) { const Pp = player.pos;
   const wantZoom = userZoom * ((boss ? 1.18 : mid ? 1.1 : 1) + Math.min(0.14, near.length * 0.011)) - zoomKick * 0.08 + camPull * 0.1 + (player.st === 'run' ? 0.05 * sm(0, 1, player.spr || 0) : 0) - (player.st === 'atk' && near.length ? 0.035 : 0); camZoom += (wantZoom - camZoom) * (1 - Math.exp(-dt * 1.5)); zoomKick = Math.max(0, zoomKick - dt * 2.5); camPull = Math.max(0, camPull - dt * 1.3);
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
-  lead.add(bxLean(dt)); const lz = LANDZ && camera.aspect > 1.3 ? Math.sqrt(1.3 / camera.aspect) : 1, hz = CAMZ * lz * camZoom * (1 - 0.4 * nk), hx = CAMX * camZoom * (1 - 0.4 * nk); if (CAMHOLD) { lead.z = hz * Math.tanh(lead.z / hz); lead.x = hx * Math.tanh(lead.x / hx); }
+  lead.add(bxLean(dt)); const lz = LANDZ && camera.aspect > 1.3 ? Math.sqrt(1.3 / camera.aspect) : 1, hz = CAMZ * lz * camZoom * (1 - 0.4 * nk), hx = CAMX * camZoom * (1 - 0.4 * nk); const hd = CAMTALL && lz < 1 ? Math.min(hz, CAMDN * camZoom) : hz; if (CAMHOLD) { const hq = lead.z > 0 ? hd : hz; lead.z = hq * Math.tanh(lead.z / hq); lead.x = hx * Math.tanh(lead.x / hx); }
   let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
   if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize().applyAxisAngle(UPV, cineYaw); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
@@ -9897,7 +9903,7 @@ function updateCamera(dt) { const Pp = player.pos;
   if (deadOn()) { deadCam(dt, tgtLook, tgtPos); rate = 3.2; } else if (deadKT) { deadKT = 0; dPool.position.y = -9; dPool.material.uniforms.r.value = 0; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * rate)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * (rate + 2)));
-  if (cineE || GAL.on || deadKT > 0) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos); camHold(camLook, tgtLook); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hz + 0.25) - oz, sx = clamp(ox, -hx - 0.5, hx + 0.5) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
+  if (cineE || GAL.on || deadKT > 0) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos); camHold(camLook, tgtLook); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hd + 0.25) - oz, sx = clamp(ox, -hx - 0.5, hx + 0.5) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
   // damped spring for directional impacts + light noise shake
   camVel.addScaledVector(camImp, -160 * dt).multiplyScalar(Math.exp(-dt * 11)); camImp.addScaledVector(camVel, dt);
   shkT += dt; const s = shake * shake * 0.22, tt = (SLAM ? shkT : now) * 31;   /* the shake runs on through a hit stop (it froze with the game clock) */  const n = V3(Math.sin(tt * 1.3) + Math.sin(tt * 2.9) * .5, Math.sin(tt * 1.7 + 2) + Math.sin(tt * 3.3) * .5, Math.sin(tt * 1.1 + 4)).multiplyScalar(s);
