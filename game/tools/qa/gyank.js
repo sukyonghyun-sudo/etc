@@ -1,0 +1,6 @@
+// every chain pull in a long fight: how long, how fast, where he is on the screen
+const { open } = require('./lib'); const S=+(process.env.S||300);
+(async()=>{ const {b,p,errs}=await open({query:'?fixed&auto'+(process.env.EXTRA||''),width:960,height:540});
+ const r=await p.evaluate(S=>{const D=__dbg,P=D.player; D.setWave(11); const pp=P.pos.clone(),v=P.pos.clone(); const o=[]; let c=null; const cam=D.camera;
+  for(let k=0;k<S*30;k++){ if(P.hp<P.maxHp*.35)P.hp=P.maxHp*.8; pp.copy(P.pos); __step(1); const d=P.pos.distanceTo(pp); const m=!!P.hookBy&&P.curName==='MG Stagger'&&d>.03; if(m){ cam.updateMatrixWorld(); v.copy(P.pos); v.y+=1; v.project(cam); const y=(1-v.y)/2,x=(v.x+1)/2; c=c||{n:0,L:0,mx:0,y0:1,y1:0,x0:1,x1:0}; c.n++; c.L+=d; c.mx=Math.max(c.mx,d*30); c.y0=Math.min(c.y0,y); c.y1=Math.max(c.y1,y); c.x0=Math.min(c.x0,x); c.x1=Math.max(c.x1,x); } else if(c&&!P.hookBy){ o.push(c); c=null; } } return o; },S);
+ for(const c of r) console.log((process.env.EXTRA||'new')+' pull '+c.L.toFixed(1)+' m in '+(c.n/30).toFixed(2)+' s, top '+c.mx.toFixed(0)+' m/s, screen y '+(c.y0*100).toFixed(0)+'..'+(c.y1*100).toFixed(0)+' x '+(c.x0*100).toFixed(0)+'..'+(c.x1*100).toFixed(0)); console.log('err',errs.length); await b.close(); })();
