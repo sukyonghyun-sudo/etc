@@ -680,6 +680,15 @@ body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-
     body.ui2.touch .shop #sgrid{grid-template-columns:repeat(10,32px)}body.ui2.touch #sgrid .cell{width:32px;height:32px}body.ui2.touch .bb{margin-top:8px;padding-top:8px}body.ui2.touch .bb .g2{margin-top:4px}body.ui2.touch .ware i{font-size:14px;letter-spacing:-.02em}
   }
   .stats .sg{display:grid;grid-column:1/3;grid-template-columns:1fr auto;gap:2px 12px}
+  /* 12-29 (K167): his death. No board: the picture stays, the dark comes up from below it and the words stand in that */
+  body.dsc.dying #hud,body.dsc.dying #toast{opacity:0!important;pointer-events:none;transition:opacity .8s}body.dsc.dying #dim{opacity:0}
+  body.dsc #p-dead{justify-content:flex-end;padding:0 16px calc(7vh + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(to top,rgba(3,2,2,.95) 0,rgba(3,2,2,.86) 18%,rgba(3,2,2,.5) 36%,rgba(3,2,2,.14) 50%,transparent 60%)}
+  body.dsc #p-dead::before{display:none}
+  body.dsc #p-dead h1{font-size:clamp(44px,6.6vw,88px);line-height:1.1;letter-spacing:.3em;text-indent:.3em;color:#9c2217;text-shadow:0 0 2px #000,0 2px 10px #000,0 0 34px rgba(0,0,0,.9)}
+  body.dsc #p-dead h1::after{content:'';display:block;height:1px;width:min(560px,78vw);margin:14px auto 0;background:linear-gradient(90deg,transparent,rgba(168,120,84,.75) 30%,rgba(168,120,84,.75) 70%,transparent)}
+  body.dsc #p-dead.open h1{animation:dscT 2.6s cubic-bezier(.2,.6,.2,1)}@keyframes dscT{from{opacity:0;letter-spacing:.46em;text-indent:.46em;filter:blur(6px)}}
+  body.dsc #p-dead p{margin:14px 0 22px;font-size:19px;text-align:center;line-height:1.5}body.dsc #p-dead.open p{animation:dscP 2s ease-out}body.dsc #p-dead.open .bt{animation:dscP 2.4s ease-out}@keyframes dscP{0%,42%{opacity:0}}
+  @media (max-height:560px){body.dsc #p-dead{padding-bottom:calc(14px + env(safe-area-inset-bottom))}body.dsc #p-dead h1{font-size:clamp(30px,11vh,46px)}body.dsc #p-dead h1::after{margin-top:7px}body.dsc #p-dead p{margin:7px 0 11px;font-size:15px}}
   body.touch #p-dead .kc,body:not(.ui2) #p-dead .kc{display:none}
   /* 12-24 gamepad pointer, edge markers, first-play hints (ui_pad.js) */
   #padc{position:fixed;left:0;top:0;width:26px;height:32px;margin:-3px 0 0 -4px;z-index:60;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}#padc.on{display:block}
@@ -7000,6 +7009,9 @@ const _fwV = V3(), _rnV = V3();
 const DEADRING = !Q.has('deadringold');
 function overBody(e, d, dt) { const T = e.T, t = player.stT, a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z); if (e.dbV === undefined || e.dbT > t) { e.dbV = Math.random(); e.dbS = Math.random() < 0.5 ? -1 : 1; } e.dbT = t;
   let q = a + Math.PI - Math.atan2(camera.position.x - player.pos.x, camera.position.z - player.pos.z); q = Math.abs(Math.atan2(Math.sin(q), Math.cos(q)));
+  if (DEADSC && deadKT > 0 && d < 6.8) { let s = a + Math.PI - deadYw; s = Math.atan2(Math.sin(s), Math.cos(s)); const w = 0.62 + 0.9 / Math.max(1.5, d) + (e.rad - 0.4) * 0.3;   // K167: nobody stands between the eye and the body: those on that side step round to the left or the right
+    if (Math.abs(s) < w) { if (!e.dbD || t < 0.1) e.dbD = s < 0 ? -1 : 1; const v = Math.min(e.spd, 1.5) * clamp((w - Math.abs(s)) * 5, 0.4, 1.25), m = a + Math.PI + e.dbD * (d < 2.6 + e.rad ? 1.15 : 1.57); _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.turn(m - e.dbD * 0.5, dt, 5);
+      if (e.T.float) return false; const F = FW[e.kind]; e.leanT.set(0.1, 0, 0); e.play(F && F.n || T.walk, true, 0.22, F ? clamp(e.vel.length() / F.v, 0.35, 1.9) : T.walkSp * clamp(e.vel.length() / T.spd, 0.35, 1.2), true); return true; } e.dbD = 0; }
   const ring = 2.3 + e.rad + e.dbV * 0.7 + 1.2 * (1 - sm(0.5, 1.1, q)), F = FW[e.kind]; e.leanT.set(0.1, 0, 0);
   if (t < 0.15 + e.dbV * 0.35 || d > ring) { e.vel.multiplyScalar(Math.exp(-dt * 8)); e.turn(a, dt, 4); return false; }
   const v = Math.min(e.spd, 1.5) * clamp((ring - d) * 2.5, 0.35, 1), m = a + Math.PI + e.dbS * 0.25; _fwV.set(Math.sin(m) * v, 0, Math.cos(m) * v); e.vel.lerp(_fwV, 1 - Math.exp(-dt * 6)); e.pos.addScaledVector(e.vel, dt); e.turn(a, dt, 5);
@@ -7220,10 +7232,10 @@ composer.addPass(new OutputPass());
 // 12-26 (K108): the damage numbers were drawn under the blade's trail and the pillars of fire, and the bloom washed over what was left. They are now laid on the finished picture, before the grade
 if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { let w0 = null; if (warm) { warm = false; w0 = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('0', '#f4ecd8'), transparent: true, depthTest: false, opacity: 0.001 })); w0.position.copy(camera.position); w0.frustumCulled = false; numScene.add(w0); }
   if (!numScene.children.length || ENTRY_ON && cineT > 0) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
-const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, dim: { value: 0 }, fl: { value: 0 }, aspect: { value: VW / VH },
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, dead: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, dim: { value: 0 }, fl: { value: 0 }, aspect: { value: VW / VH },
     px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, hdir: { value: new THREE.Vector2() }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, sharp, punch, aspect, dim, fl; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, dead, sharp, punch, aspect, dim, fl; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){ vec2 uv = vUv;
       float hz = 0.0;
@@ -7249,6 +7261,8 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c *= mix(0.25, 1.0, smoothstep(0.9, 0.2, length(d * vec2(1.2, 1.0))));
       ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : `if (hurt > 0.0) { float el = length(max(abs(d) - vec2(0.16, 0.10), 0.0) * vec2(1.0, 1.05)), sd = dot(hdir, normalize(d * vec2(aspect, 1.0) + 1e-5)), rw = hurt * smoothstep(0.12, 0.44, el) * (0.22 + 0.78 * smoothstep(0.1, 0.95, sd));
         c = mix(c, c * vec3(1.25, .38, .34) + vec3(0.17, 0.006, 0.004), rw * 0.85); }`}
+      if (dead > 0.0) { float g = dot(c, vec3(.299,.587,.114)), mr = c.r - max(c.g, c.b), rd = max(smoothstep(0.1, 0.4, c.r - max(c.g, c.b) * 0.8), smoothstep(0.55, 0.85, mr / max(c.r, 0.02)) * smoothstep(0.02, 0.09, c.r) * 1.6);   // he lies dead: the colour goes out of the world but for blood and fire, and the dark closes round him
+        c = mix(c, mix(vec3(g) * vec3(.95, .98, 1.05), c, rd * 0.55), dead * 0.86); c *= 1.0 - dead * 0.8 * smoothstep(0.14, 0.62, length((d - vec2(0.0, 0.11)) * vec2(1.0, 1.05))); }
       c += (h(vUv * 900.0 + time) - .5) * 0.03;
       c = mix(c, vec3(dot(c, vec3(.299,.587,.114))) * vec3(.95,.85,.72) * .5, pause * .85);
       if (isnan(c.r + c.g + c.b)) c = vec3(0.0);
@@ -8431,7 +8445,7 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 let deadT = -1;
 const WAKE = !Q.has('wakeold'), wakeEl = document.createElement('div'); wakeEl.id = 'wake'; wakeEl.className = 'off'; document.body.appendChild(wakeEl);   // the dark he wakes from
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01); const vb = vowBreak();
-  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}${vb}`;
+  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;<span style="white-space:nowrap">잃은 골드: <span class="coin"></span>${fmt(lost)}</span>` : ''}${vb}`;
   setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; if (WAKE) { Pl.set('rise'); Pl.root.rotation.y = 0; if (!Pl.die) { Pl.play('MG Death', false, 0, 0); Pl.cur.time = 2.6; } Pl.kb.set(0, 0, 0); wakeEl.classList.remove('off'); void wakeEl.offsetWidth; wakeEl.classList.add('off'); } else { Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); } Pl.iframe = WAKE ? 3.2 : 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); if (player.rootT > 0 || player.mound) unburyHero(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';
@@ -9013,6 +9027,7 @@ let hudT = 0, lastMana = 100;
 let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
 function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.016)); hintTick(paused ? 0 : dt); if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
   if (titleOn && !GAL.on && !FILMON) titleCamera();   // the gallery's own camera (updateCamera) while it is open
+  { const on = deadOn(); if (on !== document.body.classList.contains('dying')) document.body.classList.toggle('dying', on); deadG = on ? Math.min(1, deadG + dt / 3.2) : 0; grade.uniforms.dead.value = sm(0, 1, deadG); }
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
   if (!paused && started) { updateLoot(dt); bossPhases(); }
@@ -9287,12 +9302,12 @@ const PNL = {}; $$('.panel').forEach(p => PNL[p.id.slice(2)] = p);
 const openP = new Set(); let zTop = 10, backToPause = false;
 const SIDE = new Set(['inv', 'char']);
 let coverHold = false;   // the game clock waits under the loading cover (uiBoot)
-const uiPaused = () => started && (openP.size > 0 || coverHold);
+const uiPaused = () => started && (openP.size > (DEADSC && openP.has('dead') ? 1 : 0) || coverHold);   // (the world goes on round his body)
 // A menu that covers the whole phone screen (user DM 12-11 23:29: learning a skill "restarted the game" on the iPhone; Safari drops a page that uses too
 // much memory and reloads it, which lands on the title): behind such a panel the 3D picture is not drawn at all, and the resolution scaler does not climb
 // while the game is paused (a paused frame is cheap, so it used to raise the resolution and reallocate every render target in the menu).
 let uiCover = false, coverT = 0;
-function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
+function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { if (DEADSC && n === 'dead') return false; const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
 addEventListener('resize', () => { if (openP.size) setTimeout(updCover, 200); });
 // scale each panel so it always fits the viewport (short phones, small windows) without clipping
 // 12-27 (K124): on a phone held sideways the skill window was drawn at 0.67 and the credits at 0.6 (letters of 7 to 8 px): there the windows are laid out for the low screen (ui.css .lp) and what is still too tall scrolls (?lpold)
@@ -9845,6 +9860,27 @@ renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); userZoo
 // The leans together now stay within CAMZ metres (at zoom 1) up or down the screen, and the camera never trails more than CAMLAG metres behind. ?camold: as before
 const CAMHOLD = !Q.has('camold'), CAMZ = 2.4, CAMX = 3.6, CAMLAG = 1.9; let camFree = 0; const _cg = V3();
 function camHold(p, t) { _cg.subVectors(t, p); const g = Math.hypot(_cg.x, _cg.z); if (g > CAMLAG) { const k = (g - CAMLAG) / g; p.x += _cg.x * k; p.z += _cg.z * k; } }
+// 12-29 (K167): he fell well, and then a black board with two buttons was laid over it all. Now the camera comes slowly down to the body and the sword he drove into the ground, the colour goes out of the
+// world, the readings leave the screen, and only the words stand below him (ui.css, body.dying). The foes stay round him and breathe on at half speed. ?deadscrold: as before
+const DEADSC = !Q.has('deadscrold'), _k167V = V3(), _k167H = V3(), _k167D = V3(), _k167U = V3(); let deadKT = 0, deadYw = 0, deadG = 0; document.body.classList.toggle('dsc', DEADSC);
+const deadOn = () => DEADSC && started && !AUTO && player.st === 'dead' && !GAL.on;
+function deadYaw(P) { let bY = 0, bS = 1e9; for (const y of [0.35, -0.35, 0, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5]) { let s = Math.abs(y) * 0.12; const ux = Math.sin(y), uz = Math.cos(y);   // the side from which no stone stands before him
+    for (const o of solids) { const x = o.x - P.x, z = o.z - P.z, l = clamp(x * ux + z * uz, 0, 6.5), d = Math.hypot(x - ux * l, z - uz * l) - o.r; if (d < 0.5) s += 0.5 - Math.max(-0.5, d); }
+    for (const e of enemies) if (e.alive) { const x = e.pos.x - P.x, z = e.pos.z - P.z, l = clamp(x * ux + z * uz, 0, 6.5); if (Math.hypot(x - ux * l, z - uz * l) < e.rad + 0.5) s += 0.12; } if (s < bS) { bS = s; bY = y; } } return bY; }
+// what he has left in him runs out from under him, slowly, into the joints of the stones (one flat mesh; there from the start, so that nothing is compiled as he falls)
+const dPool = DEADSC ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, uniforms: { r: { value: 0 }, sd: { value: 0 } },
+  vertexShader: 'varying vec2 u; varying vec3 w; void main(){ u = uv - .5; vec4 p = modelMatrix * vec4(position, 1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  fragmentShader: `uniform float r, sd; varying vec2 u; varying vec3 w; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+    void main(){ vec2 q = w.xz + sd; float e = n(q * 2.6) * .55 + n(q * 6.1 + 7.) * .28 + n(q * 15. + 3.) * .1, d = length(u * vec2(1., 1.2)) * 2., f = r * (.52 + e * .62) - d; if (r <= 0. || f <= 0.) discard;
+      vec3 v = normalize(cameraPosition - w), N = normalize(vec3(n(q * 5.) - .5, 6.5 - 5. * (1. - smoothstep(0., .04, f)), n(q * 5. + 31.) - .5)), H = normalize(v + normalize(vec3(-.35, .8, -.6)));
+      gl_FragColor = vec4(mix(vec3(.15, .0042, .003), vec3(.07, .0014, .0011), smoothstep(.0, .34, f)) * (.85 + .3 * n(q * 3.7)) + vec3(.075, .06, .06) * pow(max(dot(N, H), 0.), 260.), smoothstep(0., .02, f) * (.6 + .32 * smoothstep(0., .3, f)) * (.86 + .28 * n(q * 11.))); }` })) : null;
+if (dPool) { dPool.scale.setScalar(2.35); dPool.position.y = -9; dPool.renderOrder = 1; dPool.frustumCulled = false; scene.add(dPool); }
+function deadCam(dt, look, pos) { const P = player.pos; if (!deadKT) { deadYw = deadYaw(P); _k167V.copy(P); } deadKT += dt; if (deadKT > 2) fbT = Math.max(fbT, 3); const k = sm(0.7, 6.2, deadKT), h = player.rig && player.rig.head;
+  if (h) _k167H.setFromMatrixPosition(h.matrixWorld).setY(0).add(P).multiplyScalar(0.5); else _k167H.copy(P); _k167V.lerp(_k167H, 1 - Math.exp(-dt * 2));
+  if (deadKT > 1.7) { dPool.position.copy(_k167V).setY(0.03); if (h) dPool.position.setFromMatrixPosition(h.matrixWorld).sub(P).setY(0).multiplyScalar(0.62).add(P).setY(0.03); if (!dPool.material.uniforms.r.value) dPool.material.uniforms.sd.value = P.x * 3 + P.z; dPool.material.uniforms.r.value = 1 - Math.exp(-(deadKT - 1.7) / 3.4); }
+  const wide = camera.aspect > 1, a = deadYw * k + Math.sin(deadKT * 0.09) * 0.16 * k, el = 0.76 - 0.2 * k, d = CAM_OFF.length() * camZoom * (1 - k) + (wide ? 6.4 : 7.6) * k * Math.tan(0.31416) / Math.tan(camera.fov * Math.PI / 360) * (wide ? 1 : 1.25), up = (wide ? 0.27 : 0.16) * k * Math.tan(camera.fov * Math.PI / 360) * d;
+  _k167D.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)); _k167U.set(-Math.sin(a) * Math.sin(el), Math.cos(el), -Math.cos(a) * Math.sin(el));   // (he lies above the words)
+  _k167H.copy(_k167V).setY(0.4).addScaledVector(_k167U, -up); look.lerp(_k167H, sm(0, 0.35, k)); pos.copy(look).addScaledVector(_k167D, d); }
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss
   const near = enemies.filter(e => e.alive && e.pos.distanceTo(Pp) < 10); const ctr = V3(); near.forEach(e => ctr.add(e.pos)); if (near.length) ctr.multiplyScalar(1 / near.length).sub(Pp).clampLength(0, 2.2).multiplyScalar(0.35);
@@ -9858,9 +9894,10 @@ function updateCamera(dt) { const Pp = player.pos;
   if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize().applyAxisAngle(UPV, cineYaw); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     const up = cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0; tgtLook = B.clone().add(V3(0, 2.3 + up * 0.75, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6 + up * 0.35, 0)); rate = 2.2; }
+  if (deadOn()) { deadCam(dt, tgtLook, tgtPos); rate = 3.2; } else if (deadKT) { deadKT = 0; dPool.position.y = -9; dPool.material.uniforms.r.value = 0; }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * rate)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * (rate + 2)));
-  if (cineE || GAL.on) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos); camHold(camLook, tgtLook); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hz + 0.25) - oz, sx = clamp(ox, -hx - 0.5, hx + 0.5) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
+  if (cineE || GAL.on || deadKT > 0) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos); camHold(camLook, tgtLook); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hz + 0.25) - oz, sx = clamp(ox, -hx - 0.5, hx + 0.5) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
   // damped spring for directional impacts + light noise shake
   camVel.addScaledVector(camImp, -160 * dt).multiplyScalar(Math.exp(-dt * 11)); camImp.addScaledVector(camVel, dt);
   shkT += dt; const s = shake * shake * 0.22, tt = (SLAM ? shkT : now) * 31;   /* the shake runs on through a hit stop (it froze with the game clock) */  const n = V3(Math.sin(tt * 1.3) + Math.sin(tt * 2.9) * .5, Math.sin(tt * 1.7 + 2) + Math.sin(tt * 3.3) * .5, Math.sin(tt * 1.1 + 4)).multiplyScalar(s);
@@ -9933,11 +9970,11 @@ function frame(dtReal) {
   const PAUSED = uiPaused(), span = Math.min(dtReal, 0.1), nSub = PAUSED ? 1 : Math.max(1, Math.ceil(span / (1 / 30) - 1e-6)); let dt = 0;
   for (let si = 0; si < nSub; si++) { let d = PAUSED ? 0 : span / nSub; const dR = span / nSub; DTR = PAUSED ? 0 : dR;
     if (hitstop > 0) { hitstop -= d; d *= 0.05; } else if (WT && !PAUSED) d *= wtRate(dR);
-    if (slowmoT > 0 && !PAUSED) { slowmoT -= dR; d *= 0.3; }
+    if (slowmoT > 0 && !PAUSED) { slowmoT -= dR; d *= 0.3; } if (deadG > 0 && openP.has('dead')) d *= 1 - 0.5 * deadG;
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT < 0.6 && !CINELATE) cineEl.style.opacity = 0; if (cineT <= 0) endCine(); }   // 12-26 (K91): the name is gone by the time the camera leaves for the hero (it hung over him for half a second). ?cinelate: as before
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { updateEnemy(e, d); if (e.elite) elEmber(e, d); } crowdApart(d); updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { updateEnemy(e, d); if (e.elite) elEmber(e, d); } crowdApart(d); if (!(DEADSC && openP.has('dead'))) updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) { if (FILM.dead.length && FILM.set !== 'none') { deadPut('none'); FILM.kneel = false; } galTick(d); } else if (stageOn()) stageTick(d); else player.tickBase(d); }
     if (player && AX_ON) axeTick(d);
     if (player && BOW_ON) { bowDress(player, d); bowTick(d); }

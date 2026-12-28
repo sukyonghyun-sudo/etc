@@ -894,7 +894,7 @@ function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; ret
 let deadT = -1;
 const WAKE = !Q.has('wakeold'), wakeEl = document.createElement('div'); wakeEl.id = 'wake'; wakeEl.className = 'off'; document.body.appendChild(wakeEl);   // the dark he wakes from
 function onPlayerDeath() { PS.deaths++; const lost = Math.floor(PS.gold * 0.1); PS.gold -= lost; deadT = 0; banner('', 0.01); const vb = vowBreak();
-  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;잃은 골드: <span class="coin"></span>${fmt(lost)}` : ''}${vb}`;
+  $('#dtx').innerHTML = `골짜기가 또 하나의 영혼을 거두었다.${lost ? ` &nbsp;<span style="white-space:nowrap">잃은 골드: <span class="coin"></span>${fmt(lost)}</span>` : ''}${vb}`;
   setTimeoutGame(2.7, () => { if (player.st !== 'dead') return; if (AUTO) { revive(); return; } openPanel('dead'); }); }   // after the body has come to rest (it reaches the ground about 1.85 s in)
 function revive() { if (player.st !== 'dead') return; closePanel('dead'); const Pl = player; Pl.hp = Pl.maxHp; Pl.mana = ST.maxMana; if (WAKE) { Pl.set('rise'); Pl.root.rotation.y = 0; if (!Pl.die) { Pl.play('MG Death', false, 0, 0); Pl.cur.time = 2.6; } Pl.kb.set(0, 0, 0); wakeEl.classList.remove('off'); void wakeEl.offsetWidth; wakeEl.classList.add('off'); } else { Pl.set('idle'); Pl.play('Unsheathed Idle', true, 0.3); } Pl.iframe = WAKE ? 3.2 : 2; BUFFS.length = 0; uiDirty.buffs = true;
   for (const e of [...enemies]) { puff(e.pos, 6, 1.2); e.remove(); } enemies.length = 0; for (const b of orbs) scene.remove(b.o); orbs.length = 0; clearBile(); if (player.rootT > 0 || player.mound) unburyHero(); boss = null; mid = null; midPend = 0; bossEl.style.display = 'none';

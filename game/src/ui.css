@@ -668,6 +668,15 @@ body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-
     body.ui2.touch .shop #sgrid{grid-template-columns:repeat(10,32px)}body.ui2.touch #sgrid .cell{width:32px;height:32px}body.ui2.touch .bb{margin-top:8px;padding-top:8px}body.ui2.touch .bb .g2{margin-top:4px}body.ui2.touch .ware i{font-size:14px;letter-spacing:-.02em}
   }
   .stats .sg{display:grid;grid-column:1/3;grid-template-columns:1fr auto;gap:2px 12px}
+  /* 12-29 (K167): his death. No board: the picture stays, the dark comes up from below it and the words stand in that */
+  body.dsc.dying #hud,body.dsc.dying #toast{opacity:0!important;pointer-events:none;transition:opacity .8s}body.dsc.dying #dim{opacity:0}
+  body.dsc #p-dead{justify-content:flex-end;padding:0 16px calc(7vh + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(to top,rgba(3,2,2,.95) 0,rgba(3,2,2,.86) 18%,rgba(3,2,2,.5) 36%,rgba(3,2,2,.14) 50%,transparent 60%)}
+  body.dsc #p-dead::before{display:none}
+  body.dsc #p-dead h1{font-size:clamp(44px,6.6vw,88px);line-height:1.1;letter-spacing:.3em;text-indent:.3em;color:#9c2217;text-shadow:0 0 2px #000,0 2px 10px #000,0 0 34px rgba(0,0,0,.9)}
+  body.dsc #p-dead h1::after{content:'';display:block;height:1px;width:min(560px,78vw);margin:14px auto 0;background:linear-gradient(90deg,transparent,rgba(168,120,84,.75) 30%,rgba(168,120,84,.75) 70%,transparent)}
+  body.dsc #p-dead.open h1{animation:dscT 2.6s cubic-bezier(.2,.6,.2,1)}@keyframes dscT{from{opacity:0;letter-spacing:.46em;text-indent:.46em;filter:blur(6px)}}
+  body.dsc #p-dead p{margin:14px 0 22px;font-size:19px;text-align:center;line-height:1.5}body.dsc #p-dead.open p{animation:dscP 2s ease-out}body.dsc #p-dead.open .bt{animation:dscP 2.4s ease-out}@keyframes dscP{0%,42%{opacity:0}}
+  @media (max-height:560px){body.dsc #p-dead{padding-bottom:calc(14px + env(safe-area-inset-bottom))}body.dsc #p-dead h1{font-size:clamp(30px,11vh,46px)}body.dsc #p-dead h1::after{margin-top:7px}body.dsc #p-dead p{margin:7px 0 11px;font-size:15px}}
   body.touch #p-dead .kc,body:not(.ui2) #p-dead .kc{display:none}
   /* 12-24 gamepad pointer, edge markers, first-play hints (ui_pad.js) */
   #padc{position:fixed;left:0;top:0;width:26px;height:32px;margin:-3px 0 0 -4px;z-index:60;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}#padc.on{display:block}

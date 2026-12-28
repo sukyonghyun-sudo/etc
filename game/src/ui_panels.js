@@ -3,12 +3,12 @@ const PNL = {}; $$('.panel').forEach(p => PNL[p.id.slice(2)] = p);
 const openP = new Set(); let zTop = 10, backToPause = false;
 const SIDE = new Set(['inv', 'char']);
 let coverHold = false;   // the game clock waits under the loading cover (uiBoot)
-const uiPaused = () => started && (openP.size > 0 || coverHold);
+const uiPaused = () => started && (openP.size > (DEADSC && openP.has('dead') ? 1 : 0) || coverHold);   // (the world goes on round his body)
 // A menu that covers the whole phone screen (user DM 12-11 23:29: learning a skill "restarted the game" on the iPhone; Safari drops a page that uses too
 // much memory and reloads it, which lands on the title): behind such a panel the 3D picture is not drawn at all, and the resolution scaler does not climb
 // while the game is paused (a paused frame is cheap, so it used to raise the resolution and reallocate every render target in the menu).
 let uiCover = false, coverT = 0;
-function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
+function updCover() { uiCover = IS_TOUCH && [...openP].some(n => { if (DEADSC && n === 'dead') return false; const r = PNL[n].getBoundingClientRect(); return r.width >= innerWidth * 0.96 && r.height >= innerHeight * 0.9; }); }
 addEventListener('resize', () => { if (openP.size) setTimeout(updCover, 200); });
 // scale each panel so it always fits the viewport (short phones, small windows) without clipping
 // 12-27 (K124): on a phone held sideways the skill window was drawn at 0.67 and the credits at 0.6 (letters of 7 to 8 px): there the windows are laid out for the low screen (ui.css .lp) and what is still too tall scrolls (?lpold)
