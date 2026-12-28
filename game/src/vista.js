@@ -3,7 +3,16 @@
    All of it is built and filmed in the engine (DESIGN_LOCK 5: no painted picture). It is a scene of its own with one kind of material (dark shapes, the sun behind them, a mist that has the colour of the sky behind it), so it
    costs the game nothing: while it is shown the graveyard is not drawn, and it is never shown in play. Everything stands round the place where he starts. ?vistaold: the kneeling knight (K151) */
 const GOD = { x: 9, y: 7, z: 170, h: 68 }, VCZ = -26;
-const VISTA = FILMON && !Q.has('vistaold') && !!P.god, VS = { sc: null, on: false, prox: [], key: '', nf: [camera.near, camera.far] };
+/* 12-28 (K156; the user chose the church among three pictures, DM 19:52 "number 1, but some soldiers float above the floor and there is too little detail; refine it and give it movement"): the title is a scene of our own film
+   studio (_qa/k155: carved stone, real light and shadow, fog, a lens), a loop of 16 seconds without a seam, played under the menu; its first moment is the still picture that lies there while the game loads. Nothing of the game
+   is drawn meanwhile. ?titlevold: the drowned battlefield drawn live (K153) */
+const TITLEV = FILMON && !Q.has('titlevold') && !Q.has('vistaold'), TV = { on: null, e: null, f: '', n: 0, t: 0 };
+const titleFile = () => innerWidth / innerHeight < 0.9 ? ['title_p', 'p'] : IS_TOUCH ? ['title_m', 'l'] : ['title_w', 'w'];
+function titleVid() { if (!TITLEV) return false; const on = titleOn && !GAL.on && !FILM.on, e = TV.e || (TV.e = $('#tvid')); if (on !== TV.on) { TV.on = on; document.body.classList.toggle('vista', on); e.classList.toggle('on', on); if (on) TV.t = 0; else { e.pause(); document.body.classList.add('again'); } }
+  if (!on) return false; const [f, s] = titleFile(); if (e.dataset.f !== f) { e.dataset.f = f; e.poster = 'assets/ui/title_' + s + '.webp'; if (!navigator.connection?.saveData) e.src = 'assets/film/' + f + '.mp4'; }
+  if (e.paused && e.src && !document.hidden && performance.now() > TV.t) { TV.t = performance.now() + 1500; const p = e.play(); if (p) p.catch(() => { }); }
+  return ++TV.n > 6; }   // the first pictures of the game are drawn behind it once: what they need is then ready when play starts
+const VISTA = FILMON && !TITLEV && !Q.has('vistaold') && !!P.god, VS = { sc: null, on: false, prox: [], key: '', nf: [camera.near, camera.far] };
 if (VISTA) (() => {
   const SC = VS.sc = new THREE.Scene(), LOW = IS_TOUCH || MOB, r = rng(2077), rr = (a, b) => a + (b - a) * r(), dbl = THREE.DoubleSide;
   const N = (k, d) => (Q.get(k) || d).split(',').map(Number), SE = N('vsun', '0.055,0.245,0.148');   // the sun: to the side (rad), height (rad), radius (rad)

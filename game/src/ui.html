@@ -122,12 +122,13 @@
   <div class="panel pn center" id="p-cred"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i><div class="x" data-close></div>
     <h2 class="hd">크레딧</h2><div class="rule"></div>
     <div class="body"><p>모델 (CC BY 4.0, Sketchfab): 주인공: sanyaork의 “Knight”, Fikso의 “Animated Warrior” 모션 적용 · 적: everlasting17th의 “Templar Knight (rigged, game-ready)” · DJMaesen의 “Paladin” · dark_igorek의 “⛨ The Forgotten Knight ⛨” · Mr.Prizz의 “Nightmare Creature 1#” · Purple.Point의 “Terrifying Hooded Horror Woman” · Muru의 “Stelae knight” · Calviking073의 “Armored King” · Kigha의 “Grave Stone Collection” · Sousinho의 “Broken Medieval column set” · That's Cool Jack의 “Scanned Angel Statue Collection” · Magicmix의 “Celtic Cross” · halkiridze의 “Old broken stone arch” · Tiia Tuulia의 “Gothic iron Fence” · wolfgar74의 “Primitive Brazier (Free)” · denj666의 “Wall_collumn_00014_” · looksfeels의 “Sawley Abbey Pillar Ruin” · Abimael Gonzalez의 “Pile of Skulls” · TheoClarke의 “Stone Altar” · Pigcraft의 “Collapsed Gothic Chapel Ruin”, “Ancient Stone Gate Ruin - Moss Covered” · Kigha의 “Medieval Wall Torch” · Aparicio Silva 3D의 “Wooden Post Banner (game ready asset)” · dabori의 “Iron chain” · thegraphicsgeek의 “Candles” · James Curtis의 “Weathered Sword” · DivyeSh PanchAl의 “Broken Coffin”. 변경 사항: 이 게임에 맞게 모델의 메시를 다시 짜고, 압축하고, 색을 바꾸고, 애니메이션을 새로 입혔습니다. 라이선스: creativecommons.org/licenses/by/4.0</p>
-      <p>CC0: Cavan3D의 “Drumgoon Hill Headstone 537”; Poly Haven: 지면 텍스처(Rob Tuytel의 Burned Ground 01, Brown Mud Rocks 01, Amal Kumar의 Monastery Stone Floor), Ulan Cabanilla의 Kite Shield, Benny Weimer의 Gothic Statue, Dario Barresi의 Rock Face 01/02, Jenelle van Heerden·Rico Cilliers의 Namaqualand Cliff 01, Dead Tree Trunk 02, Root Cluster 01, 그리고 HDRI·나무·바위. 서체: Natanael Gama의 Cinzel, Christian Thalmann의 Cormorant Garamond (SIL Open Font License). 엔진: three.js (MIT). 사운드는 브라우저에서 합성합니다.</p></div></div>
+      <p>CC0: Cavan3D의 “Drumgoon Hill Headstone 537”; Poly Haven: 지면 텍스처(Rob Tuytel의 Burned Ground 01, Brown Mud Rocks 01, Amal Kumar의 Monastery Stone Floor), Ulan Cabanilla의 Kite Shield, Benny Weimer의 Gothic Statue, Dario Barresi의 Rock Face 01/02, Jenelle van Heerden·Rico Cilliers의 Namaqualand Cliff 01, Dead Tree Trunk 02, Root Cluster 01, 그리고 HDRI·나무·바위. 서체: Natanael Gama의 Cinzel, Christian Thalmann의 Cormorant Garamond (SIL Open Font License). 엔진: three.js (MIT). 소리는 Magnific으로 만들었습니다.</p></div></div>
 </div>
 
 <div id="tip" class="pn"></div><div id="tip2" class="pn"></div>
 <div id="isheet" class="pn"><div class="is-b"></div><div class="is-a"><button class="btn" id="isuse">장착</button><button class="btn" id="isdrop">버리기</button><button class="btn" id="islock">잠금</button><button class="btn" id="isx">닫기</button></div></div><div id="drag"></div>
 
+<video id="tvid" playsinline muted loop preload="none" disablepictureinpicture></video>
 <div id="title"><div>
   <h1 class="logo"><img src="assets/tex/ui_logo.webp" alt="ASHEN VALE" draggable="false"></h1><div class="sub">잿빛 골짜기의 파수</div>
   <div class="tm">
@@ -147,17 +148,18 @@
 (() => { const q = location.search, B = document.body, $ = s => document.getElementById(s); let play = 0; try { play = sessionStorage.getItem('av_play') === '1'; } catch (e) { } if (play || /[?&](fixed|auto|coverold|loadall|titleold|diag)/.test(q)) return;
   const touch = matchMedia('(pointer:coarse)').matches || /[?&]touch/.test(q), W = innerWidth, H = innerHeight; B.classList.add('title', 'tnew', 'early'); if (touch) B.classList.add('touch'); else document.documentElement.style.setProperty('--big', Math.max(1, Math.min(W / 1650, H / 930)).toFixed(3));
   const L = $('load'), T = $('title'); L.classList.add('still'); L.style.backgroundImage = 'url(assets/ui/title_' + (W / H < 0.9 ? 'p' : touch ? 'l' : 'w') + '.webp)'; T.classList.add('on');
+  const TVN = /[?&](titlevold|vistaold|introold)/.test(q) ? null : $('tvid'), tvGo = () => { if (!TVN || TVN.dataset.f) return; const f = W / H < 0.9 ? ['title_p', 'p'] : touch ? ['title_m', 'l'] : ['title_w', 'w']; TVN.dataset.f = f[0]; TVN.poster = 'assets/ui/title_' + f[1] + '.webp'; TVN.classList.add('on'); B.classList.add('vista'); if (navigator.connection && navigator.connection.saveData) return; TVN.src = 'assets/film/' + f[0] + '.mp4'; const p = TVN.play(); if (p) p.catch(() => { }); }; if (TVN) B.classList.add('vista');
   let d = null; try { d = JSON.parse(localStorage.getItem('ashenvale.save.v1' + (/[?&]try=(sword|mace|scythe|dual|flail|axe|spear)\b/.test(q) ? '_try' : '')) || 'null'); if (!d || d.v !== 1 || !d.PS || !(d.PS.level >= 1)) d = null; } catch (e) { d = null; }
   $('tcont').disabled = !d; if (d) $('tcinfo').textContent = '· 레벨 ' + d.PS.level + ' · 웨이브 ' + d.wave;
   const bar = $('tload'), line = bar.firstChild, say = bar.lastChild, STEP = ['', '', '골짜기를 세우는 중', '불을 밝히는 중']; let k = 0, step = 1, want = '';
   const show = () => { line.style.transform = 'scaleX(' + k.toFixed(3) + ')'; const p = Math.round(k * 100) + '%'; say.textContent = want === 'tnew' && d ? '저장된 진행을 덮어씁니다. 한 번 더 누르면 시작합니다' : want ? '준비되는 대로 ' + (want === 'tcont' || want === 'tnew!' || want === 'tnew' ? '시작합니다' : '보여 드립니다') + ' · ' + p : (STEP[step] || '불러오는 중') + ' · ' + p; };
-  window.__prog = (v, s) => { k = Math.max(k, v); if (s) step = s; show(); };
+  window.__prog = (v, s) => { k = Math.max(k, v); if (s) step = s; show(); if (step > 1 || k > 0.6) tvGo(); };
   const press = e => { const b = e.target.closest && e.target.closest('.btn'); if (!b || b.disabled) return; e.preventDefault(); e.stopImmediatePropagation(); want = b.id === 'tnew' ? (!d || want === 'tnew' ? 'tnew!' : 'tnew') : b.id; for (const o of T.querySelectorAll('.btn')) o.classList.toggle('want', o === b); show(); };
   T.addEventListener('click', press, true);
   window.__early = { done() { T.removeEventListener('click', press, true); B.classList.remove('early'); for (const o of T.querySelectorAll('.btn')) o.classList.remove('want'); window.__prog = null; bar.classList.add('off'); return want; } }; show(); })();
 </script>
 <!-- 12-28 (K150): the opening: bars, black, the words, the name, the skip button (film.js) -->
-<div id="film"><div class="f-b"></div><div class="f-b f-b2"></div><div class="f-k"></div><img class="f-l" src="assets/tex/ui_logo.webp" alt="" draggable="false"><div class="f-s"></div><button class="btn" id="fskip"><span>건너뛰기</span><i></i></button></div>
+<div id="film"><video class="f-v" playsinline muted preload="none" disablepictureinpicture></video><div class="f-b"></div><div class="f-b f-b2"></div><div class="f-k"></div><img class="f-l" src="assets/tex/ui_logo.webp" alt="" draggable="false"><div class="f-s"></div><button class="btn" id="fskip"><span>건너뛰기</span><i></i></button></div>
 <!-- 12-12 (user DM 15:01): the title's gallery, view only: the hero in each armour and doing each move, each monster and its moves -->
 <div id="gal"><div class="g-top"><span class="g-t">갤러리</span><button class="btn" id="gx">닫기</button></div>
   <div class="g-tabs"><button class="btn" data-gt="hero">주인공</button><button class="btn" data-gt="mon">괴물</button></div>

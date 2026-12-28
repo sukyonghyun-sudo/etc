@@ -2,12 +2,13 @@
 // interception, so no local server and no open port are needed. usage: const { open } = require('./lib');
 const { chromium, webkit } = require('playwright-core'); const fs = require('fs'), path = require('path');
 const ROOT = process.env.AV_ROOT || path.resolve(__dirname, '../../..');
-const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
+const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', png: 'image/png', mp3: 'audio/mpeg', mp4: 'video/mp4', jpg: 'image/jpeg', wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain' };
 async function open({ query = '?fixed&hq', width = 1280, height = 720, page = process.env.AV_PAGE || 'game/index.html', ctxOpts = {}, cover = true, film = false } = {}) {
   // ENGINE=webkit: Playwright's WebKit (Safari's engine; set PLAYWRIGHT_BROWSERS_PATH to where it is installed, e.g. _tools/ms-playwright) for Safari-only questions
   const b = process.env.ENGINE === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width, height }, ...ctxOpts });
   await ctx.route('http://av.test/**', r => { const u = new URL(r.request().url()); let f = path.join(ROOT, decodeURIComponent(u.pathname)); if (process.env.AV_OVER) { const o = u.pathname.replace('/game/assets/', path.resolve(process.env.AV_OVER) + '/'); if (o !== u.pathname && fs.existsSync(o)) f = o; }   // AV_OVER: a folder whose files stand in for game/assets (new models before they go in)
+    if (/\.mp4$/.test(f) && fs.existsSync(f)) { const B = fs.readFileSync(f), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), s = m ? +m[1] : 0, e = m && m[2] ? +m[2] : B.length - 1; return r.fulfill({ status: m ? 206 : 200, body: B.subarray(s, e + 1), headers: { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', ...(m ? { 'Content-Range': `bytes ${s}-${e}/${B.length}` } : {}) } }); }   // a film is sought in
     if (fs.existsSync(f) && fs.statSync(f).isFile()) r.fulfill({ body: fs.readFileSync(f), contentType: MIME[f.split('.').pop().toLowerCase()] || 'application/octet-stream' }); else r.fulfill({ status: 404, body: '' }); });
   await ctx.route(u => !u.href.startsWith('http://av.test/') && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), r => r.abort());   // nothing leaves the machine
   const p = await ctx.newPage(); const errs = [];

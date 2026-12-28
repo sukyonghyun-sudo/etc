@@ -296,3 +296,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 K153) `assets/props/god.glb`(+ `m/`, `k/`): 매달린 신. Magnific 그림 1장(우리 글 설명) → 이미지→3D, 줄이기는 `game/tools/god_lod.mjs`. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 1,420(버린 그림 포함). 무기·나무·까마귀·교수대·깃발·물은 코드.
 
 - (12-28 K154) `assets/chr3/crusader.glb`(+ `m/`, `k/`): 십자군 병사와 방패. Magnific 그림(우리 글 설명) → 이미지→3D → 뼈대. 칼은 전에 만든 `w_tsword`를 줄인 것. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 약 6,850(안 쓴 동작 포함).
+
+- (12-28 K155·K156) `assets/film/open_*.mp4`, `title_*.mp4`, `assets/sfx/film.mp3`: 우리 모델로 찍은 영상. 성당의 기둥·벽·창(`_qa/k155/cath/`, 게임에는 안 들어감), 목소리와 소리는 Magnific(유료 플랜 약관, 상용 출시 전 법무 확인). 크레딧 약 5,835.
