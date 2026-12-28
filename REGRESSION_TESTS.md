@@ -189,6 +189,7 @@
 | R157 | `node _qa/k154/toe.js`(디딘 발 속도), `K=templar node game/tools/qa/gfoejolt.js`, `KINDS=templar node game/tools/qa/genemypop.js`, `node game/tools/qa/gkdview.js <폴더> templar 200`, `node _qa/k154/play.js <폴더>`, `node _qa/k154/phone.js` (12-28 K154) | 디딘 발 0~0.1 m/s, 큰 튐 0(작은 튐 10, 옛것 15), 순간 튐 0, 넘어졌다 일어남, 폰 두 종류에서 나옴, 오류 0 | 통과 |
 | R158 | `node game/tools/qa/gtitlev.js <폴더>` (12-28 K156): 타이틀 영상이 PC·폰 가로·세로에서 돌고, 끝에서 이어지고, 돌리면 다른 그림, 갤러리·오프닝·게임에 들어가면 멈추고 돌아오면 다시 돎. `node game/tools/qa/gfilm.js [full]`(R153을 넓힘) | 모두 PASS, 오류 0 | 통과 |
 | R159 | `node game/tools/qa/gfoefeet.js [종류] [쿼리]` (12-28 K157): 쫓아오는 적의 디딘 발이 땅 위에서 미끄러지는 속도(중앙값) | 0.5 m/s 이하(시체 포식자 0.9, 사슬 고행자 0.7, 기사 1.2: 발끝이 스치며 넘어가는 장면이 섞임), 오류 0 | 통과(옛 파일 `AV_OVER=_qa/k157/ovr` + `&wardenhold`는 실패) |
+| R160 | `node game/tools/qa/gbighide.js [쿼리] [사진 폴더]` (12-29 K158): 거인 11종이 주인공과 카메라 사이 네 자리에 설 때, 주인공 위로 보이는 거인의 점 중 아직 주인공을 덮는 비율 | 3 % 이하, 오류 0 | 통과(전부 0 %). `"&silnear"`는 실패(6종) |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
 | - | R95에 도끼(v 20)와 창(v 23)의 심판·도약 추가(12-27 K118). R81도 `V=20,23`으로 돌림: PASS | | |
 | R109 바뀜 | `node game/tools/qa/gnumlap.js` (12-26) | 싸움 한 판 대신 정해진 주사위 네 판의 평균 | 1.7 % 아래(지금 1.2 %, `"&numlapold"` 2.3 %) |
@@ -198,3 +199,5 @@
 - 12-27: `gu_shop.js`는 팔 것이 없으면 잠기는 새 단추에 맞춰 고침. `gbagguard.js`의 '가방 닫은 뒤 튐'은 평소 24프레임의 최댓값과 비교(한 프레임만 보면 발 조절 뼈가 평소에도 7도까지 움직여 우연히 걸림). `gmob.js`는 이 PC에 없는 경로를 불러 못 돈다 → `gmob2.js <폴더>`를 쓴다.
 
 - 12-27: `gsoak.js`는 부서진 비석(최대 26개) 때문에 앞 몇 분 동안 geo가 늘 수 있다. MIN=14로 돌려 멈추는지 본다.
+
+- 12-29: R94 `gcrowd.js`는 K143에서 없앤 흰 거미줄 윤곽을 재므로 그대로 돌리면 FAIL(전부터), `"&silweb"`로 돌리면 PASS. 무리 속에서 보이는지는 `gherosee.js`와 R160으로 본다.
