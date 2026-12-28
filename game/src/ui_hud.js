@@ -144,7 +144,7 @@ if (FILMON) { Object.assign(TCAM, { a: 0.34, d: 3.9, h: 0.5, ly: 1.06, sx: 0.46,
 let titleT0 = 0;   // the living picture sets out from where the still one was taken
 function titleShot() { const o = camera.aspect < 0.9 ? { ...TCAM, ...TCAMP } : TCAM, t = performance.now() / 1000 - titleT0, P = player.pos, yaw = player.root.rotation.y + o.a + Math.sin(t * 0.11) * 0.05, d = o.d + Math.sin(t * 0.083 + 1) * 0.12, th = Math.tan(o.fov * Math.PI / 360) * d, ox = -o.sx * th * camera.aspect, oy = o.sy * th, rx = -Math.cos(yaw), rz = Math.sin(yaw);
   camera.position.set(P.x + Math.sin(yaw) * d + rx * -ox, o.h + oy + Math.sin(t * 0.17) * 0.03, P.z + Math.cos(yaw) * d + rz * -ox); titleLook.set(P.x + rx * -ox, o.ly + oy, P.z + rz * -ox); camera.lookAt(titleLook); if (Math.abs(camera.fov - o.fov) > 0.01) { camera.fov = o.fov; camera.updateProjectionMatrix(); }
-  heroLight.position.set(P.x + Math.sin(yaw + 0.75) * 2.6, 3.1, P.z + Math.cos(yaw + 0.75) * 2.6); heroLight.intensity = o.k; }
+  if (FILMON) return stageLight(yaw); heroLight.position.set(P.x + Math.sin(yaw + 0.75) * 2.6, 3.1, P.z + Math.cos(yaw + 0.75) * 2.6); heroLight.intensity = o.k; }
 function titleCamera() { if (TITLENEW) return titleShot(); const t = performance.now() / 1000 * 0.05 + 2.2; camera.position.set(Math.sin(t) * 15, 4.2 + Math.sin(t * 1.7) * 0.6, -4 + Math.cos(t) * 15); camera.lookAt(titleLook); if (Math.abs(camera.fov - 42) > 0.01) { camera.fov = 42; camera.updateProjectionMatrix(); } }
 
 // ---------------- per-frame HUD

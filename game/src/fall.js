@@ -20,7 +20,7 @@ const DIE_FL = (() => { const o = {}; for (const k of ['gs', 'mace', 'scythe', '
     o[k] = { die: mk(B, K, cut(H.R), cut(H.L), { L: [[0.03, 0.19, 0.15, -0.36, 22, 0.08]], R: [[0.15, 0.34, -0.15, -0.44, -20, 0.08]] }), rise: mk(uB, uK, hold(H.R), hold(H.L), { L: [], R: [] }) }; } return o; })();
 const dieCan = Pl => DIE && swCan(Pl) && (WPN.kind === 'dual' ? DU_FLOW && !!WPN.jL : !Q.has('twoold')) && !!DIE_FL[WPN.kind], _dv = Array.from({ length: 10 }, () => V3()), _dm = Array.from({ length: 5 }, () => new THREE.Matrix4()), _dq = Array.from({ length: 3 }, () => new THREE.Quaternion());
 // the weapon standing in the ground, in the world: J[0] the right hand's (or the only) one, J[1] the left's
-function diePlant(Pl) { const D = Pl.die, P = DIE_P[WPN.kind], ry = Pl.root.rotation.y, sc = Pl.rig.sword.matrixWorld.getMaxScaleOnAxis(), end = P.staff ? WPN.dieLo : WPN.dieHi; D.J = [];
+function diePlant(Pl) { const D = Pl.die, P = D.P || DIE_P[WPN.kind], ry = Pl.root.rotation.y, sc = Pl.rig.sword.matrixWorld.getMaxScaleOnAxis(), end = P.staff ? WPN.dieLo : WPN.dieHi; D.J = [];
   for (const m of WPN.kind === 'dual' ? [1, -1] : [1]) { const d = toWorld(ry, 0.05 * m, P.staff ? 1 : -1, P.staff ? -P.lean : P.lean, V3()).normalize(), X = toWorld(ry, 1, 0, 0, V3()); X.addScaledVector(d, -X.dot(d)).normalize(); const Z = V3().crossVectors(X, d), O = toWorld(ry, P.at[0] * m, -P.bury, P.at[1], V3()).add(V3(Pl.pos.x, 0, Pl.pos.z)).addScaledVector(d, -end * sc);
     D.J.push(new THREE.Matrix4().makeBasis(X, d, Z).scale(V3(sc, sc, sc)).setPosition(O)); } return D.J; }
 // how far the weapon reaches along its own line, both ways from the joint it hangs on (its own frame)
@@ -34,7 +34,7 @@ function dieBegin(Pl, up) { if (!dieCan(Pl)) return false; const A = DIE_FL[WPN.
 function diePose(Pl, at) { const D = Pl.die; if (D.kind !== WPN.kind) { D.kind = WPN.kind; dieEnds(Pl); D.J = null; D.A = DIE_FL[D.kind][D.up ? 'rise' : 'die']; Pl.swS.flow.two = !!D.A.flow.two; Pl.duW = null; }   // (another weapon put into his hands meanwhile)
   const S = flowPose(Pl, D.A, at), Z = S.flow; Z.K = Z.K || []; D.A.flow.Kf(at, Z.K); Z.die = D; if (!D.J && Z.K[2] > 0.001) diePlant(Pl); }
 // a staff stood on its butt is held higher up than in the guard: where on it, for the fists' last word (seatFists)
-function dieHandY(A, right, y) { const D = A.die, P = D && DIE_P[D.kind], Z = A.swS && A.swS.flow; return P && P.y && Z && Z.die && Z.K ? y + (P.y[right ? 0 : 1] - y) * Z.K[2] : y; }
+function dieHandY(A, right, y) { const D = A.die, P = D && (D.P || DIE_P[D.kind]), Z = A.swS && A.swS.flow; return P && P.y && Z && Z.die && Z.K ? y + (P.y[right ? 0 : 1] - y) * Z.K[2] : y; }
 // how each hand lies to its forearm on the handle, kept for the moment it lets go
 function dieHold(Pl) { const t = Pl.rig.tk, D = Pl.die; if (!D) return; for (const s of ['R', 'L']) { const fa = s === 'R' ? t.armR : t.armL, pa = s === 'R' ? t.palmR : t.palmL; fa.updateWorldMatrix(true, false); pa.updateWorldMatrix(true, false); const q = D['q' + s] || (D['q' + s] = new THREE.Quaternion()); fa.getWorldQuaternion(q).invert().multiply(pa.getWorldQuaternion(_dq[0])); } }
 function dieEnd(Pl) { if (Pl.swS && Pl.swS.flow) Pl.swS.flow.die = null; Pl.die = null; }
@@ -53,7 +53,7 @@ Actor.prototype.dieF = function (r, Z, k) { const t = r.tk, D = Math.PI / 180, B
   const ax = V[0].set(Math.cos(hy), 0, -Math.sin(hy)); this.hingeD(r, ax, B[4] * D * k);
   // legs: the hips at their height, the feet where they stepped, then under him behind the knees, then drawn out along the ground
   t.legL.updateWorldMatrix(true, false); t.legR.updateWorldMatrix(true, false); const low = ((t.legL.matrixWorld.elements[13] + t.legR.matrixWorld.elements[13]) / 2 - this.pos.y - K[0]) * k; this.myD = (this.myD || 0) + low; this.model.position.y -= low; this.root.updateMatrixWorld(true);
-  for (const s of ['L', 'R']) { const L = s === 'L', a = L ? t.legL : t.legR, b = L ? t.leg2L : t.leg2R, e = L ? t.footL : t.footR, G = Z.f[s], sg = L ? 1 : -1, H = V[1].setFromMatrixPosition(a.matrixWorld), W = V[2].copy(G.p); W.y += ANK_Y;
+  for (const s of ['L', 'R']) { const L = s === 'L', kn = L && this.die && this.die.vig ? 0 : K[1], a = L ? t.legL : t.legR, b = L ? t.leg2L : t.leg2R, e = L ? t.footL : t.footR, G = Z.f[s], sg = L ? 1 : -1, H = V[1].setFromMatrixPosition(a.matrixWorld), W = V[2].copy(G.p); W.y += ANK_Y;
     const kx = hy + sg * -0.1 * (1 - ly) + sg * -0.05 * ly, back = 0.5 + (L ? 0.03 : 0) + (L ? 0.27 : 0.24) * ly; V[3].set(H.x - Math.sin(kx) * back, 0.1 - 0.02 * ly, H.z - Math.cos(kx) * back); W.lerp(V[3], kn); W.y += 0.1 * Math.sin(Math.PI * kn) * (1 - ly) * 0.5;
     e.updateWorldMatrix(true, false); e.getWorldQuaternion(_dq[0]); V[4].setFromMatrixPosition(e.matrixWorld).lerp(W, k); const py = hy + sg * 0.12; V[5].set(Math.sin(py) * (1 - ly * 0.8), 0.15 * (1 - kn) - 1.0 * ly, Math.cos(py) * (1 - ly * 0.8)); this._reach(a, b, e, V[4], V[5], 0.992);
     const Bf = bindQ(this, e); if (Bf) { const yw = G.yw + wrapPi(hy - sg * 0.12 - G.yw) * kn, pt = (1.45 * kn + 1.0 * ly) * (0.96 + (L ? 0.04 : 0)); _dq[1].setFromAxisAngle(UPV, yw).multiply(_dq[2].setFromAxisAngle(V[6].set(1, 0, 0), pt)).multiply(Bf); _dq[0].slerp(_dq[1], k); } e.updateWorldMatrix(true, false); e.getWorldQuaternion(_dq[1]); this._rotQ(e, _dq[1].invert().premultiply(_dq[0])); }
@@ -63,7 +63,7 @@ Actor.prototype.dieF = function (r, Z, k) { const t = r.tk, D = Math.PI / 180, B
   // the weapon in his hands, then in the ground with his hands on it, then left standing
   this.root.updateMatrixWorld(true); const cy = pl < 0.999 ? boneYaw(this, r.chest) : ry, two = Z.two; let J0 = null, J1 = null; const JL = two ? null : WPN.jL;
   if (pl < 0.999) { for (const s of two ? ['R'] : ['R', 'L']) { const A = Z[s], h = cy + A[0] * D, e = A[1] * D; this.armF(r, s, A, T['f' + s].set(Math.sin(h) * Math.cos(e), Math.sin(e), Math.cos(h) * Math.cos(e)), k, cy); } if (two) this.holdF(r, k, cy); }
-  if (!(pl > 0.001) || !this.die || !this.die.J) return; const P = DIE_P[WPN.kind], mix = (O, A) => { A.decompose(V[1], _dq[0], V[2]); O.decompose(V[3], _dq[1], V[4]); return O.compose(V[1].lerp(V[3], pl), _dq[0].slerp(_dq[1], pl), V[2]); };
+  if (!(pl > 0.001) || !this.die || !this.die.J) return; const P = this.die.P || DIE_P[WPN.kind], mix = (O, A) => { A.decompose(V[1], _dq[0], V[2]); O.decompose(V[3], _dq[1], V[4]); return O.compose(V[1].lerp(V[3], pl), _dq[0].slerp(_dq[1], pl), V[2]); };
   J0 = M[0].copy(this.die.J[0]); r.sword.updateWorldMatrix(true, false); if (pl < 0.999) mix(J0, r.sword.matrixWorld); if (JL) { J1 = M[1].copy(this.die.J[1]); JL.updateWorldMatrix(true, false); if (pl < 0.999) mix(J1, JL.matrixWorld); }
   this._setWorld(r.sword, J0);
   for (const s of ['R', 'L']) { const R = s === 'R', ua = R ? t.upperarmR : t.upperarmL, fa = R ? t.armR : t.armL, en = fa.children[0], pa = R ? t.palmR : t.palmL, sg = R ? -1 : 1, G = M[2].fromArray(R ? THR.gR : gripL(WPN.kind)); if (P.y) G.elements[13] = P.y[R ? 0 : 1]; G.premultiply(!R && J1 ? J1 : J0);
