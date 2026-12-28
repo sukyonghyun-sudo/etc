@@ -165,7 +165,7 @@ void main(){
 #define key KEY
   bool orb = shells == 0. && (mt == glass.x || mt == glass.y && length(R - E.xyz) < E.w * 1.15); if(orb) KEY = mix(KEY, 1., .62);   // the shadow of a curl or a lash falls on a polished ball as a soft tone; measured at a few points it came out as a bruise
  
-  vec3 n = normalize(N), v = normalize(eye - P); if(shells == 0. && !gl_FrontFacing){ float dv = dot(n, v); n = dv < -.4 ? -n : normalize(n - min(dv - .08, 0.) * v); }   // the inside of a cuff is lit from its own side; the one stray pixel past the crest of a crease still belongs to the crest (turned round it drew a dotted line down every fold)
+  vec3 n = normalize(N), v = normalize(eye - P); if(shells == 0. && !gl_FrontFacing){ float dv = dot(n, v); n = dv < -.4 ? -n : normalize(n - min(dv - .08, 0.) * v); if(mt != 0){ float out1 = smoothstep(.25, .5, AO); KEY = mix(KEY, 1., out1 * .85); AO = mix(AO, 1., out1 * .6); } }   // the inside of a cuff is lit from its own side; the one stray pixel past the crest of a crease still belongs to the crest (turned round it drew a dotted line down every fold)
   vec4 a = m0[mt], b = m1[mt], c2 = m2[mt]; vec3 base; float lay = a.x, bump = a.z, h = 1., lum = 1.; bool fleece = b.w > 1.5 && b.w < 2.5;
   // which way the cloth was laid here
   vec3 rx = dFdx(R), ry = dFdy(R), w = abs(RN); if(b.w > 2.5) w.z *= 1.7; w = pow(w, vec3(b.w > 2.5 ? 60. : 16.)); w /= w.x + w.y + w.z; vec3 cell = floor(R / exp2(ceil(log2(max(length(rx), length(ry)) * 2. + 1e-6)))); float r = hash(cell.xy + cell.z * 1.7);   // the grains of the blend belong to the cloth and are never finer than the screen, or they would sizzle
