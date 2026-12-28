@@ -1,0 +1,26 @@
+// R168 (K167): the death screen. In a normal game (no autopilot) he dies among foes: the readings leave the screen, the camera comes down to the body, nobody stands between, the words and the two buttons
+// lie inside the screen below him, the world goes on; "rise" and "to the title" really work and put everything back.  node game/tools/qa/gfallen.js   (Q='&deadscrold' = before: must FAIL)
+const { open } = require('./lib');
+(async () => { let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+  for (const [nm, w, h, t] of [['pc', 1280, 720, 0], ['land', 844, 390, 1], ['port', 390, 844, 1]]) {
+    const { b, p, errs } = await open({ query: '?fixed&hq' + (t ? '&touch' : '') + (process.env.Q || ''), width: w, height: h, ctxOpts: t ? { deviceScaleFactor: 1, isMobile: true, hasTouch: true } : {} });
+    const step = n => p.evaluate(n => __step(n), n); const die = async wv => { await p.evaluate(w => __dbg.setWave(w), wv); for (let i = 0; i < 200; i++) { await step(6); if (await p.evaluate(() => { const P = __dbg.player, n = __dbg.enemies.filter(e => e.alive && e.pos.distanceTo(P.pos) < 5).length; if (P.st !== 'dead') P.hp = n < 3 ? P.maxHp : 1; return P.st === 'dead'; })) return true; } return false; };
+    await p.evaluate(() => { let s = 5; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; __dbg.ui.begin(false); }); await step(120);
+    const cam0 = await p.evaluate(() => __dbg.camera.position.distanceTo(__dbg.player.pos));
+    ok(await die(12), nm + ' dies among foes'); await step(240); await p.waitForTimeout(2700);
+    const S = await p.evaluate(() => { const D = __dbg, P = D.player, C = D.camera, V = P.pos.clone(); C.updateMatrixWorld(); const pr = v => { const q = v.clone().project(C); return [q.x * 0.5 + 0.5, 0.5 - q.y * 0.5, q.z]; }; const B = pr(V.setY(0.3)), dB = C.position.distanceTo(P.pos);
+      const dir = P.pos.clone().sub(C.position).setY(0); const L = dir.length(); dir.multiplyScalar(1 / L); const front = D.enemies.filter(e => e.alive && e.root.visible && (() => { const x = e.pos.x - C.position.x, z = e.pos.z - C.position.z, l = x * dir.x + z * dir.z; return l > 0.6 && l < L - 0.5 && Math.abs(x * dir.z - z * dir.x) < 0.55; })()).map(e => e.kind);
+      const r = s => { const q = document.querySelector(s).getBoundingClientRect(); return [q.left / innerWidth, q.top / innerHeight, q.right / innerWidth, q.bottom / innerHeight]; }; const hit = s => { const q = document.querySelector(s).getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!e && !!e.closest(s); };
+      return { B, dB, front, hud: +getComputedStyle(document.getElementById('hud')).opacity, dim: +getComputedStyle(document.getElementById('dim')).opacity, h1: r('#p-dead h1'), rev: r('#drev'), quit: r('#dquit'), hr: hit('#drev'), hq: hit('#dquit'), a: D.enemies.filter(e => e.alive).map(e => e.stT).slice(0, 5) }; });
+    ok(S.hud < 0.02 && S.dim < 0.02, `${nm} readings gone (hud ${S.hud}, dim ${S.dim})`); ok(S.dB < cam0 * 0.72, `${nm} camera came down: ${cam0.toFixed(1)} -> ${S.dB.toFixed(1)} m`);
+    ok(S.B[0] > 0.3 && S.B[0] < 0.7 && S.B[1] > 0.12 && S.B[1] < S.h1[1], `${nm} body in view above the words (${S.B[0].toFixed(2)}, ${S.B[1].toFixed(2)}; words from ${S.h1[1].toFixed(2)})`); ok(!S.front.length, `${nm} nobody before the lens (${S.front.join()})`);
+    ok([S.h1, S.rev, S.quit].every(r => r[0] >= 0 && r[1] >= 0 && r[2] <= 1 && r[3] <= 1) && S.hr && S.hq, nm + ' words and buttons inside the screen and free');
+    const pos0 = await p.evaluate(() => __dbg.enemies.filter(e => e.alive).map(e => e.stT)); await step(20); ok(await p.evaluate(a => __dbg.enemies.filter(e => e.alive).some((e, i) => e.stT !== a[i]), pos0), nm + ' the world goes on');
+    if (process.env.OUT) await p.screenshot({ path: `${process.env.OUT}/${nm}.jpg`, type: 'jpeg', quality: 92 });
+    if (t) await p.tap('#drev'); else { await p.waitForTimeout(600); await p.keyboard.press('Enter'); } await step(150); await p.waitForTimeout(1000);
+    const R = await p.evaluate(() => ({ st: __dbg.player.st, cls: document.body.className, d: __dbg.camera.position.distanceTo(__dbg.player.pos), hud: +getComputedStyle(document.getElementById('hud')).opacity, hp: __dbg.player.hp, open: document.querySelector('#p-dead').classList.contains('open') }));
+    ok(R.st !== 'dead' && R.hp > 1 && !/dying|modal/.test(R.cls) && !R.open && R.hud > 0.98 && Math.abs(R.d - cam0) < cam0 * 0.25, `${nm} rises: ${R.st}, camera ${R.d.toFixed(1)} m, hud ${R.hud}`);
+    ok(await die(12), nm + ' dies again'); await step(120); await p.waitForTimeout(300); if (t) await p.tap('#dquit'); else await p.click('#dquit'); await step(30); await p.waitForTimeout(900);
+    const T = await p.evaluate(() => ({ cls: document.body.className, st: __dbg.player.st })); ok(/title/.test(T.cls) && !/dying|modal/.test(T.cls) && T.st !== 'dead', nm + ' back to the title');
+    ok(!errs.length, nm + ' errors ' + errs.length); await b.close(); }
+  console.log(bad ? `FAIL ${bad}` : 'PASS'); process.exit(bad ? 1 : 0); })();
