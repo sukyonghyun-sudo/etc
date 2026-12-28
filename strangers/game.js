@@ -4879,10 +4879,18 @@ float folds(vec3 p,out float dk){ float x=abs(p.x),sl=smoothstep(uFa.x-.03,uFa.x
   if(sl>.01){ float el=bell(x-uFa.z,.085),wr=bell(x-uFa.w+.07,.07),sh=bell(x-uFa.x-.05,.07); float k=(.22+.85*el+.60*wr+.40*sh)*sl; h+=k*fr(vec3((x+p.y*.35-p.z*.25)*27.,p.y*7.,p.z*7.+sign(p.x)*4.)+wp*1.5); a+=k; }
   float m=smoothstep(uFl.w+.03,uFl.w+.08,p.y); dk=(a*.42-h)*m; return h*m; }
 #endif
+#ifdef C_EYE
+const float uEyeV=1.;
+float eH(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float eN(vec2 p){ vec2 i=floor(p),f=p-i; f*=f*(3.-2.*f); return mix(mix(eH(i),eH(i+vec2(1.,0.)),f.x),mix(eH(i+vec2(0.,1.)),eH(i+vec2(1.,1.)),f.x),f.y); }
+// the sky or a lamp in the wet of the eye: a soft, slightly tall patch, a weak answer below it, much less on the white than on the bulge over the iris
+float eyeLight(vec3 N,vec3 v,float sc){ vec3 a=normalize(cross(vec3(0.,1.,0.),v)),b=cross(v,a),r=reflect(-v,N); vec2 q=vec2(dot(r,a)-.24,dot(r,b)-.20); q.x+=q.y*.25; float d=length(max(abs(q)-vec2(.030,.055),0.));
+  return (exp(-d*d*620.)*.62+exp(-d*7.)*.05)*mix(1.,.25,sc); }
+#endif
 void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(d>uFadeN) discard; }
   vec4 A=texture(tC,vU);
 #ifdef C_HAIR
-  float al=clamp((A.a-uCut)/max(fwidth(A.a),.0001)+.5,0.,1.); if(al<.02) discard;
+  float al=clamp((A.a-uCut)/max(fwidth(A.a),.16)+.5,0.,1.); if(al<.02) discard;
 #else
   float al=1.;
 #endif
@@ -4893,6 +4901,9 @@ void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy
   s.ng=N; vec3 alb=A.rgb*uTint; float ro=uRM.x,ao=1.,mt=uRM.y; if(uHasT.y>.5){ vec3 r=texture(tR,vU).rgb; ro=r.g; ao=r.r; mt=r.b*step(.5,uHasT.z); }
 #ifdef C_EYE
   // glassy ball under shaded lids
+  vec2 eq=vU-.5; float er=length(eq),sc=smoothstep(.265,.30,er); { float side=smoothstep(.27,.46,abs(eq.x)); vec2 g=vec2(atan(eq.y,abs(eq.x))*7.+sin(er*31.)*.35,er*9.); float w=abs(eN(g)-.5),w2=abs(eN(g*2.1+7.)-.5);
+    alb*=mix(vec3(1.),mix(vec3(1.10,1.02,.94),vec3(1.10,.86,.78),side*.8),sc); alb*=1.-vec3(.10,.42,.44)*sc*smoothstep(.30,.44,er)*max(smoothstep(.055,.0,w)*.75,smoothstep(.05,.0,w2)*.4);   // the white is warm, pinker to the corners, with fine veins
+    float ir=1.-sc; alb*=1.+ir*smoothstep(.09,.13,er)*(1.5*smoothstep(-.02,.2,dot(eq,vec2(0.,uEyeV)))-.12); }   // light gathers in the lower half of the iris
   s.n=N; ro=.055; float nearE=smoothstep(.0042,.0011,length(fwidth(vP))); alb*=mix(.45,1.,nearE); float up=clamp(N.y*1.25+.15,0.,1.); alb*=mix(1.,.42,up*up); ao=mix(1.,.55,up); { float k=smoothstep(.15,.95,uLid); alb*=mix(1.,.16,k); ao*=mix(1.,.35,k); }   // the slit of a closing eye is dark, not a white thread
 #else
   if(uHasT.x>.5){ vec2 m=texture(tN,vU).xy*2.-1.;
@@ -4952,7 +4963,7 @@ void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy
     c+=s.alb*s.dif/PI+s.spe; s.dif+=d0; s.spe+=s0; }
 #ifdef C_EYE
   c-=s.spe*.85*(1.-nearE);   // an eye of two pixels is dark: no mirror of the sky, no catch light
-  c+=(1.-smoothstep(.3,.8,uLid))*nearE*vec3(.9,.95,1.)*dot(s.dif,vec3(.3333))*.95*smoothstep(.982,.992,dot(reflect(-s.v,N),normalize(s.v+normalize(cross(vec3(0.,1.,0.),s.v))*.26+vec3(0.,.17,0.)))); // catch light
+  c+=(1.-smoothstep(.3,.8,uLid))*nearE*vec3(.9,.95,1.)*dot(s.dif,vec3(.3333))*.95*eyeLight(N,s.v,sc); // catch light
 #endif
   c=fog(c,vP);
 #ifdef DIRECT
