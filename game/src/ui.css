@@ -856,3 +856,7 @@ body.film #title,body.film #banner{visibility:hidden}
 @media (max-aspect-ratio:9/10){#film{--fb:13vh}#film .f-s{font-size:clamp(18px,2.7vh,26px);bottom:calc(var(--fb) + 5vh)}#film .f-l{width:86vw}#film #fskip{font-size:15px}}
 /* the title comes out of the dark */
 body.tnew:not(.early) #title.on .logo img{animation:tlogo 2.6s ease-out both}@keyframes tlogo{from{opacity:0;filter:brightness(.25) blur(4px)}55%{opacity:1;filter:brightness(1.18) blur(0)}to{filter:none}}
+
+/* K153: the wide picture needs its lower edge (the sun lies in the water there) */
+body.vista #title{background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.42) 24%,rgba(0,0,0,.06) 42%,rgba(0,0,0,0) 52%),linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 86%,rgba(0,0,0,.4))}
+@media (max-aspect-ratio:9/10){body.vista #title{background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 48%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.72))}}

@@ -292,3 +292,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 K150) `game/assets/sfx/vo_open_0.mp3` 돌의 왕 독백 6줄: Magnific 음성(ElevenLabs v4, Jaewon Yoon, 74 크레딧), 7 % 낮추고 저음 보강. `game/assets/sfx/amb_dirge_0.mp3` 합창: Magnific 효과음(150). 비교용으로 만든 목소리 2개(138)는 쓰지 않음. 유료 플랜 약관, 상용 출시 전 법무 확인. `game/assets/ui/title_*.webp`는 게임 화면 사진.
 
 - (12-28 K152) `assets/sfx/` 새 파일 `blow_0~3`, `slam_0~2`, `bowstr_0~1`, `xbstr_0~1`, 교체 `ui_legend_0, ui_level_0, ui_quest_0, ui_close_0, ui_deny_0, cast_0, fbCast_0, amb_drone_0, amb_boss_0`: Magnific 효과음 생성(우리 글 설명), 자르기·음량은 `_qa/k152/mk.py`. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 720.
+
+- (12-28 K153) `assets/props/god.glb`(+ `m/`, `k/`): 매달린 신. Magnific 그림 1장(우리 글 설명) → 이미지→3D, 줄이기는 `game/tools/god_lod.mjs`. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 1,420(버린 그림 포함). 무기·나무·까마귀·교수대·깃발·물은 코드.
