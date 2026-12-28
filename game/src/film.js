@@ -37,7 +37,7 @@ addEventListener('keydown', e => { if (!FILM.on) return; const k = keyOf(e); e.p
 // ---------------- the people
 function deadPut(name) { if (FILM.set === name) return; FILM.set = name; const S = DEADS[name], L = S.L.slice(0, IS_TOUCH || MOB ? 8 : 12), B = S.rel ? bootPos || player.pos : _z0, T = ET.templar; if (L.length && !here('templar')) { FILM.set = ''; return; }
   L.forEach(([x, z, r, s], i) => { let e = FILM.dead[i]; if (!e) { e = FILM.dead[i] = new Actor('templar', B.x + x, B.z + z, 1); Object.assign(e, { kind: 'templar', T, hp: T.hp, maxHp: T.hp, dmgK: 1, spd: 0, cd: 99 }); for (const m of e.mats) { m.color.multiplyScalar(0.62); m.userData.c0?.multiplyScalar(0.62); } e.nod = 0.42 + (i * 7 % 5) * 0.06; e.ph = 0.36 + (i * 5 % 7) * 0.055; }
-    e.home = [B.x + x, B.z + z]; e.root.rotation.y = r; e.play(T.walk, true, 0, S.v ? S.v / 1.8 : 0, true); if (e.cur) e.cur.time = S.v ? (i * 0.71) % 2.9 : e.ph; });
+    e.home = [B.x + x, B.z + z]; e.root.rotation.y = r; e.play(T.walk, true, 0, S.v ? S.v / (CRUS ? CRUV : 1.8) : 0, true); if (e.cur) e.cur.time = S.v ? (i * 0.71) % 2.9 : e.ph; });
   FILM.dead.forEach((e, i) => { e.root.visible = i < L.length; }); }
 const _z0 = V3();
 function deadGone() { for (const e of FILM.dead) e.remove(); FILM.dead.length = 0; FILM.set = ''; }

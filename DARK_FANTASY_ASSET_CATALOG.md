@@ -294,3 +294,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 K152) `assets/sfx/` 새 파일 `blow_0~3`, `slam_0~2`, `bowstr_0~1`, `xbstr_0~1`, 교체 `ui_legend_0, ui_level_0, ui_quest_0, ui_close_0, ui_deny_0, cast_0, fbCast_0, amb_drone_0, amb_boss_0`: Magnific 효과음 생성(우리 글 설명), 자르기·음량은 `_qa/k152/mk.py`. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 720.
 
 - (12-28 K153) `assets/props/god.glb`(+ `m/`, `k/`): 매달린 신. Magnific 그림 1장(우리 글 설명) → 이미지→3D, 줄이기는 `game/tools/god_lod.mjs`. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 1,420(버린 그림 포함). 무기·나무·까마귀·교수대·깃발·물은 코드.
+
+- (12-28 K154) `assets/chr3/crusader.glb`(+ `m/`, `k/`): 십자군 병사와 방패. Magnific 그림(우리 글 설명) → 이미지→3D → 뼈대. 칼은 전에 만든 `w_tsword`를 줄인 것. 유료 플랜 약관, 상용 출시 전 법무 확인. 크레딧 약 6,850(안 쓴 동작 포함).

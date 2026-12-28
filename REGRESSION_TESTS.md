@@ -186,6 +186,7 @@
 | R154 | `node _qa/k151/turn.js <이름>` + `sheet.py <이름>` (12-28 K151) | 타이틀 기사를 12방향에서 가까이: 뚫린 곳, 무기를 쥔 손, 몸에 박힌 무기 | 대검 12장, 다른 무기 6종 앞·옆 확인 |
 | R155 | `grep -c createOscillator game/src/*.js game/src/tpl.html`(old_index 제외) + `node game/tools/qa/gsnd.js` (12-28 K152) | 코드로 만든 소리 0, 소리 파일 83개가 모두 열림 | 통과 |
 | R156 | `node game/tools/qa/gfilm.js` (넓은 장면으로 고침), `node _qa/k153/tv.js <이름> "" wpl`, `node _qa/k153/near.js <이름>` (12-28 K153) | 타이틀이 넓은 장면이고 죽은 병사 0, 갤러리·게임에서는 꺼지고 돌아오면 다시 켜짐, 사진 PC·세로·가로, 오류 0 | 통과 |
+| R157 | `node _qa/k154/toe.js`(디딘 발 속도), `K=templar node game/tools/qa/gfoejolt.js`, `KINDS=templar node game/tools/qa/genemypop.js`, `node game/tools/qa/gkdview.js <폴더> templar 200`, `node _qa/k154/play.js <폴더>`, `node _qa/k154/phone.js` (12-28 K154) | 디딘 발 0~0.1 m/s, 큰 튐 0(작은 튐 10, 옛것 15), 순간 튐 0, 넘어졌다 일어남, 폰 두 종류에서 나옴, 오류 0 | 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
 | - | R95에 도끼(v 20)와 창(v 23)의 심판·도약 추가(12-27 K118). R81도 `V=20,23`으로 돌림: PASS | | |
 | R109 바뀜 | `node game/tools/qa/gnumlap.js` (12-26) | 싸움 한 판 대신 정해진 주사위 네 판의 평균 | 1.7 % 아래(지금 1.2 %, `"&numlapold"` 2.3 %) |
