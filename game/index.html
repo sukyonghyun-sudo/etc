@@ -131,7 +131,6 @@
   .sk .mc{position:absolute;right:5px;top:2px;font-family:var(--fb);font-weight:700;font-size:12px;line-height:1.1;font-variant-numeric:lining-nums;color:#aab7cc;text-shadow:0 1px 1px #000,0 0 3px #000;z-index:3;pointer-events:none}
   .sk .kc,.pslot .kc{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);z-index:3}
   .sk.big{width:60px;height:60px}
-
   /* Painted action buttons (2026-12-11, user: make the skill buttons and UI as graphics). Each button is one painted image, frame included
      (assets/ui/sk_*.webp, cut to the octagon of the frame); the cooldown shade and the ready flash sit inside the frame's opening. */
   #ab .sk::before,#ab .pslot::before{display:none}
@@ -382,7 +381,6 @@
   .tg.on{background:linear-gradient(90deg,#272421,#3f3a35)}.tg.on::after{left:28px;background:linear-gradient(135deg,#ece0d1,#968c81);box-shadow:none}
   .seg{display:flex}.seg span{padding:5px 10px;cursor:pointer;font-family:var(--ft);font-size:10px;letter-spacing:0.042em;color:#867c70;border:1px solid #000;box-shadow:0 0 0 1px #35312c;background:#0e0c0b}
   .seg span.on{color:#11100e;background:linear-gradient(#d8c9b6,#766d63)}
-  #p-pause{width:300px}#p-pause .body{display:flex;flex-direction:column;gap:9px;padding-top:4px}
   #p-dlg{left:50%;bottom:max(24px,env(safe-area-inset-bottom));translate:-50% 0;width:min(760px,96vw)}
   .dl{display:grid;grid-template-columns:120px 1fr;gap:18px;padding:18px 22px 18px}
   .pt{width:120px;height:120px;border-radius:50%;background:#000;overflow:hidden;box-shadow:0 0 0 2px #000,0 0 0 4px #746b61,0 0 0 5px #000}
@@ -430,15 +428,7 @@
   .qd .qo::before{content:'';position:absolute;left:2px;top:.5em;width:6px;height:6px;border:1px solid #6b5236}
   .qd .qo.done::before{background:#5e140d;border-color:#5e140d}
   #p-dead h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#a8261a;filter:none;font-weight:700;text-shadow:0 3px 0 #000}
-  #p-pause{width:280px}#p-pause .body{gap:0;padding-top:0}
-  #p-pause .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.28);box-shadow:none;padding:11px 2px}
-  #p-pause .btn:last-child{border-bottom:0}
   /* the menu in two groups (12-12, user: skills sat in one list with save and quit): what the hero has (character, bag, skills, quests, map) and the game itself */
-  #p-pause .grp{display:flex;flex-direction:column}#p-pause .gl{margin:14px 2px 2px;font-size:10px;color:#8a7650}
-  #p-pause .btn.rs{border-bottom:1px solid rgba(110,92,64,.5)}
-  #p-pause .btn::before{top:50%;bottom:auto;height:1px}
-  #p-pause .btn:hover{box-shadow:none;padding-left:18px}#p-pause .btn:hover::before{width:10px}
-  #p-pause .btn.red{background:none;color:#c9675a}
   /* title */
   /* Title (2026-12-11, user: use the forged wordmark, leave the painted key art out): the wordmark at the top centre, the menu low in the centre, the live scene between them */
   #title{position:fixed;inset:0;z-index:18;display:none;justify-content:center;background:radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 80%),linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.34) 30%,rgba(0,0,0,.1) 50%,rgba(0,0,0,.74) 76%,rgba(0,0,0,.94));transition:opacity .8s}
@@ -523,13 +513,8 @@
   body.touch #prompt{bottom:auto;top:34%}
   body.touch #p-inv,body.touch #p-char{left:50%;right:auto;top:50%;translate:-50% -50%;transform-origin:50% 50%}
   @media (max-height:480px){body.touch #qt{display:none}}
-  body.touch #p-pause{width:520px}body.touch #p-pause .body{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:1fr;column-gap:26px}
-  body.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;grid-auto-flow:row}
-  body.touch #p-pause .grp.adv{grid-column:1;grid-row:1/3}body.touch #p-pause .btn.rs{grid-column:2;grid-row:1;align-self:end}body.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
-  body.touch #p-pause .btn{padding:17px 2px}
   body.touch .btn{padding-top:13px;padding-bottom:13px}body.touch .btn.sm{padding:10px 14px}
   body.touch .x{width:34px;height:34px;right:8px;top:8px}
-
   @media (max-width:900px) and (pointer:fine){#qt{display:none}}
   @media (max-height:560px){
     .logo img{width:clamp(220px,40vw,440px);max-height:25vh}.sub{margin:0;font-size:9px}.tm{width:260px}.tm .btn{padding:6px 2px;font-size:12px}#title>div:first-child{padding-top:8px;padding-bottom:26px}
@@ -540,8 +525,6 @@
     #p-inv .doll{grid-row:1/4;margin:4px 0 0}#p-inv .tabs,#p-inv .grid,#p-inv .foot{grid-column:2}#p-inv .foot{margin-top:8px}
     #p-dead h1{font-size:clamp(28px,9vh,54px)}#p-dead p{font-size:17px;margin:6px 0 16px}
   }
-
-
   /* ================= phone held upright (12-11, user: make portrait work properly) =================
      Panels take the screen width and scroll inside instead of shrinking; two-column panels stack; the message line sits above the buttons. */
   @media (orientation:portrait){
@@ -553,7 +536,6 @@
     body.touch .ql{grid-template-columns:1fr;gap:10px;min-height:0}
     body.touch .shop{grid-template-columns:1fr}body.touch .shop .grid{grid-template-columns:repeat(8,34px)}
     body.touch .row{font-size:15px;gap:10px}body.touch .row>:first-child{flex:1;min-width:0}body.touch input[type=range]{width:120px}
-    body.touch #p-pause .body{column-gap:14px}
     body.touch .dl{grid-template-columns:72px 1fr;gap:12px;padding:14px}body.touch .pt{width:72px;height:72px}
     body.touch #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 280px);max-width:88vw;text-align:center}
     /* top of the screen held upright (12-12, user screenshot: the boss bar was squeezed to a sliver next to the buttons, its numbers broke over three
@@ -566,7 +548,6 @@
     body.touch #banner{top:calc(max(12px,env(safe-area-inset-top)) + 150px * var(--ui) + 34px);max-width:calc(100vw - 124px)}
     body.touch #toast{width:calc(100vw - 124px);top:max(180px,21%)}body.touch .ts{white-space:normal;word-break:keep-all;padding:12px 10px;background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent)}body.touch .ts p{font-size:15px}
   }
-
 /* ================= vellum pages: quest details, the Stone King's words, credits ================= */
 :root{--blood:#6e160f;--blood2:#a8261a;--ink:#26190f;--parch:#c8b38a;
   --leather:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .06' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23l)'/%3E%3C/svg%3E");
@@ -612,7 +593,7 @@
   .panel.pn>.x{right:16px;top:15px}
   .btn{border:1px solid transparent;border-image:url(assets/ui/fr_ibtn.webp) 12 34 fill / 5px 13px stretch;background:transparent;box-shadow:none}
   .btn:hover{box-shadow:none;border-image-source:url(assets/ui/fr_ibtn.webp);filter:brightness(1.18)}
-  .btn::before{display:none}#p-pause .btn::before{display:block}   /* K145: the plate has pointed ends; a square bar, fill or shadow behind it stood out at the four corners (user 12-28). A button's colour is part of the plate's picture now */
+  .btn::before{display:none}   /* K145: the plate has pointed ends; a square bar, fill or shadow behind it stood out at the four corners (user 12-28). A button's colour is part of the plate's picture now */
   .btn.red{border-image-source:url(assets/ui/fr_ibtn_red.webp);background:none;box-shadow:none}.btn.red:hover{border-image-source:url(assets/ui/fr_ibtn_red.webp)}
   .btn.red:hover{box-shadow:none}
   body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
@@ -660,10 +641,9 @@
   body:not(.touch) .fl{max-width:min(400px,30vw);text-align:right;word-break:keep-all;text-wrap:balance}
   body.ui2 .fl{font-size:16px}body.ui2:not(.touch) #ab .sk .mc{font-size:12px;top:-9px;line-height:14px}body.ui2.touch #ab .sk .mc{font-size:12px;line-height:14px}
   body.ui2 .sub{font-size:13px;color:#bdb3a3}body.ui2 .tm .btn .lbl{font-size:11px}body.ui2 .ver{font-size:10.5px}body.ui2 .hint{font-size:14px;color:#a89f91}
-  body.ui2 #p-pause .gl{font-size:12px;color:#b0966a}body.ui2:not(.touch) #p-pause{width:320px}body.ui2:not(.touch) #p-pause .btn{font-size:15px;padding:12px 6px}body.ui2:not(.touch) #p-pause .gl{margin-left:6px}body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-wrap:wrap;gap:0 .7em;line-height:1.3}body.ui2.touch .ts.cp h3{font-size:15px}body.ui2.touch .ts.cp p{font-size:13px;margin:0}body.ui2.touch .ts.cp .rw{display:none}
+body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-wrap:wrap;gap:0 .7em;line-height:1.3}body.ui2.touch .ts.cp h3{font-size:15px}body.ui2.touch .ts.cp p{font-size:13px;margin:0}body.ui2.touch .ts.cp .rw{display:none}
   /* names on the ground: still plain text without a frame (user 12-11), but large and dark-edged enough to read over fire and stone */
   body.ui2 .loot{font-size:calc(13.5px * var(--big,1));line-height:1.18;letter-spacing:.01em;opacity:1;font-weight:700;filter:brightness(1.3);text-shadow:0 0 1px #000,0 0 2px #000,0 0 3px #000,0 0 4px #000,0 1px 3px #000,0 0 9px #000,0 0 14px rgba(0,0,0,.8)}
-  
   body.ui2 .eb .nm{font-size:calc(11px * var(--big,1))}body.ui2 .eb{width:calc(58px * var(--big,1));margin-left:calc(-29px * var(--big,1))}body.ui2 .eb .br{height:calc(4px * var(--big,1))}
   /* keyboard: the lit choice */
   body.ui2 .btn:focus{outline:none}body.ui2 .btn:focus-visible,body.ui2 .btn.kf{outline:1px solid var(--gd);outline-offset:2px;color:#fff3dc;filter:brightness(1.18)}
@@ -685,13 +665,10 @@
   body.ui2.touch #buffs{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 22px)}
   body.ui2.touch .panel.center,body.ui2.touch #p-inv,body.ui2.touch #p-char{left:calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);top:calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2)}
   body.ui2.touch #isheet{padding-bottom:12px}
-  body.ui2.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
-  body.ui2.touch #p-pause .btn.rs{grid-column:1/3;grid-row:1;align-self:auto;text-align:center}body.ui2.touch #p-pause .grp.adv{grid-column:1;grid-row:2}body.ui2.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
   body.ui2.touch .xp{height:4px}
   @media (orientation:landscape){
     body.touch #feed{left:calc(max(14px,env(safe-area-inset-left)) + 160px);right:calc(max(14px,env(safe-area-inset-right)) + 254px);transform:none;max-width:none;text-align:center;word-break:keep-all;text-wrap:balance}   /* clear of the potion and the stick */
     body.ui2.touch #toast{top:46px}body.ui2.touch #toast.cp{top:70px}body.ui2.touch .ts{padding:6px 44px 6px}body.ui2.touch .ts h3{font-size:18px}body.ui2.touch .ts p{font-size:14px;margin-top:1px}body.ui2.touch .ts .rw{font-size:11px;margin-top:3px}
-    body.ui2.touch #p-pause .btn{padding:12px 2px}body.ui2.touch #p-pause .gl{margin-top:8px}
     body.ui2.touch #p-char{width:640px}body.ui2.touch .stats{display:block;columns:2;column-gap:30px}
     body.ui2.touch .stats .sg{break-inside:avoid}
     body.ui2.touch .tm{background:radial-gradient(ellipse at center,rgba(0,0,0,.66),rgba(0,0,0,.42) 55%,transparent 78%)}
@@ -795,7 +772,6 @@
   @media (min-height:780px) and (min-width:1200px){body.tnew .tm{width:43vh}body.tnew:not(.touch) .tm .btn,body.tnew.touch .tm .btn{font-size:2.45vh;padding:1.75vh 2.2vh 1.75vh 2.5vh}body.tnew .tm .btn .lbl{font-size:max(13px,1.7vh)}body.tnew .hint{font-size:max(13px,1.55vh)}body.tnew .sub{font-size:max(13px,1.8vh)}body.tnew .ver{font-size:max(11.5px,1.4vh)}}
   /* the smallest phones (iPhone SE, 667x375): the bag was as wide as it is and shrank to 0.64; its column of figures folds away there (they all stand on the hero's own page) */
   @media (orientation:landscape) and (max-width:780px){body.lp #p-inv{width:808px}body.lp #p-inv .body{grid-template-columns:340px 1fr}body.lp #p-inv .istat{display:none}body.lp #p-inv .tabs,body.lp #p-inv .grid,body.lp #p-inv .foot{grid-column:2}}
-
   /* 12-27 (K132): the lock on a thing, the heap sale, straight to gold */
   .cell .lk{position:absolute;right:1px;bottom:1px;width:13px;height:14px;z-index:3;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 14'%3E%3Cpath d='M3.6 6V4.2a2.9 2.9 0 0 1 5.8 0V6' fill='none' stroke='%23d9c08a' stroke-width='1.6'/%3E%3Cpath d='M2 6h9v7H2z' fill='%23d9c08a'/%3E%3Cpath d='M6 8.4h1v2.6H6z' fill='%23241c10'/%3E%3C/svg%3E") center/contain no-repeat}
   .foot .seg span{white-space:nowrap}
@@ -852,14 +828,29 @@ body.top2.touch #boss .bar{height:7px}body.top2.touch #boss .bar::before,body.to
    button chosen by key follows the plate's points now; the closing cross stood on a black square */
 .btn,.btn.red,#gal .btn.on{background:linear-gradient(#1c1b1a,#131212) 12px 4px/calc(100% - 24px) calc(100% - 8px) no-repeat}
 .btn.red{background-image:linear-gradient(#32110d,#1d0a08)}#gal .btn.on{background-image:linear-gradient(#4a130d,#2a0b08)}
-#p-pause .btn,#p-pause .btn.red{background:none}
 body.touch #mic .mb{box-shadow:0 0 0 3px #0c0a08}body.touch #mic .mb .dot{z-index:2}
 body.ui2 .panel .btn.kf,body.ui2 .panel .btn:focus-visible,body.ui2 #gal .btn.kf{outline:0;filter:brightness(1.22) drop-shadow(1px 0 0 #b8965a) drop-shadow(-1px 0 0 #b8965a) drop-shadow(0 1px 0 #b8965a) drop-shadow(0 -1px 0 #b8965a)}
-body.ui2 #p-pause .btn.kf,body.ui2 #p-pause .btn:focus-visible{outline:1px solid var(--gd);filter:brightness(1.18)}
 .panel.pn>.x{background-color:transparent;border-color:transparent;box-shadow:none}.panel.pn>.x:hover{box-shadow:0 0 0 1px var(--bz2)}
 /* K145: in a fight the Stone King's prompt stands out of the way of the blades, under the top strip; a phone has no F key */
 body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2em}body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
 @media (orientation:portrait){body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 74px)}}
+/* 12-28 (K147, user: "this menu is not intuitive"): bare words in two columns, nothing said what could be pressed. Now one plate to go on, the six windows as framed pictures with their names, and saving and leaving as plates below */
+#p-pause{width:440px}#p-pause .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;padding:10px 10px 13px}#p-pause .btn{text-align:center}
+#p-pause .btn.rs{grid-column:1/3;padding:13px 10px;font-size:18px;color:#f6e6c0;letter-spacing:.12em;border-image-source:url(assets/ui/fr_ibtn_on.webp);background-image:linear-gradient(#4a130d,#2a0b08)}
+#p-pause .tiles{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:12px 0 8px}
+#p-pause .btn.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;padding:8px 0 6px;border:0;border-image:none;background:none;font-size:15px;color:#e2d3b4;letter-spacing:.04em}
+#p-pause .tile .ti{position:relative;width:62px;height:62px;background:#0d0b09 center/118%;box-shadow:0 0 0 3px #0c0a08}
+#p-pause .tile .ti::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat}
+#p-pause .tile .tb{position:absolute;z-index:2;right:-13px;top:-12px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;font:700 14px/22px var(--fb);font-variant-numeric:lining-nums;letter-spacing:0;text-align:center;color:#f3e9dc;background:var(--red);box-shadow:0 0 0 1px #000}#p-pause .tile .tb:empty{display:none}
+#p-pause .tile .tn{display:flex;align-items:center;gap:7px}body.touch #p-pause .keycap{display:none}
+#p-pause .btn.tile:hover,#p-pause .btn.tile.down{color:#fff3dc}
+body.ui2 #p-pause .btn.sy{padding:11px 4px;font-size:15px}#p-pause .btn.sy.red{color:#e08a78;border-image-source:url(assets/ui/fr_ibtn.webp);background-image:linear-gradient(#1c1b1a,#131212)}body.touch #p-pause .body{padding:10px 14px 14px}
+body.touch #p-pause .tile .ti{width:70px;height:70px}body.touch #p-pause .btn.tile{font-size:17px}body.ui2.touch #p-pause .btn.sy{padding:14px 4px;font-size:16px}
+@media (orientation:portrait) and (max-width:388px){body.touch #p-pause .tile .ti{width:60px;height:60px}}
+@media (orientation:landscape){body.touch #p-pause{width:640px}body.touch #p-pause .body{grid-template-columns:200px 1fr;grid-template-rows:repeat(3,auto);gap:12px 22px;align-content:center;padding:4px 10px 8px 14px}
+  body.touch #p-pause .btn.rs{grid-column:1;grid-row:1}body.touch #p-pause .btn.sy{grid-column:1}body.touch #p-pause .tiles{grid-column:2;grid-row:1/4;gap:8px;padding:6px 0 0}
+  body.touch #p-pause .tile .ti{width:58px;height:58px}body.touch #p-pause .btn.tile{font-size:16px;gap:11px}}
+@media (orientation:portrait){body.touch .panel.pn>.rule{margin-left:14px;margin-right:14px}}   /* the line under a title began further in than the title */
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -970,16 +961,16 @@ if (/[?&]diag\b/.test(location.search)) { const L = [], t0 = performance.now(), 
     <h2 class="hd">메뉴</h2><div class="rule"></div>
     <div class="body">
       <button class="btn rs" data-act="resume">계속하기</button>
-      <div class="grp adv"><div class="gl lbl">모험</div>
-        <button class="btn" data-open="char">캐릭터</button>
-        <button class="btn" data-open="inv">가방</button>
-        <button class="btn" data-open="skill">스킬 <span class="lbl" id="pskp"></span></button>
-        <button class="btn" data-open="quest">퀘스트</button>
-        <button class="btn" data-open="map">지도</button></div>
-      <div class="grp sys"><div class="gl lbl">시스템</div>
-        <button class="btn" data-open="set">설정</button>
-        <button class="btn" data-act="save">저장하기</button>
-        <button class="btn red" data-act="quit">타이틀로 나가기</button></div>
+      <div class="tiles">
+        <button class="btn tile" data-open="char"><span class="ti" data-icon="m-char"></span><span class="tn">캐릭터<span class="keycap">C</span></span></button>
+        <button class="btn tile" data-open="inv"><span class="ti" data-icon="m-inv"><span class="tb" id="pinew"></span></span><span class="tn">가방<span class="keycap">I</span></span></button>
+        <button class="btn tile" data-open="skill"><span class="ti" data-icon="m-skill"><span class="tb" id="pskp"></span></span><span class="tn">스킬<span class="keycap">K</span></span></button>
+        <button class="btn tile" data-open="quest"><span class="ti" data-icon="m-quest"></span><span class="tn">퀘스트<span class="keycap">L</span></span></button>
+        <button class="btn tile" data-open="map"><span class="ti" data-icon="m-map"></span><span class="tn">지도<span class="keycap">M</span></span></button>
+        <button class="btn tile" data-open="set"><span class="ti" data-icon="m-set"></span><span class="tn">설정</span></button>
+      </div>
+      <button class="btn sy" data-act="save">저장하기</button>
+      <button class="btn sy red" data-act="quit">타이틀로 나가기</button>
     </div></div>
   <!-- confirm -->
   <div class="panel pn center" id="p-conf"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>
@@ -1119,6 +1110,7 @@ if (!/[?&]lightall/.test(location.search)) { const C = THREE.ShaderChunk, sw = (
   // As a loop it is the same sum, and builds in a quarter of the time. The lamps cast no shadows, so nothing in it has to be written out. ?unroll: before
   if (!/[?&]unroll/.test(location.search)) { const l0 = T.lastIndexOf('#pragma unroll_loop_start', i), l1 = T.indexOf('#pragma unroll_loop_end', i), s0 = T.indexOf('#if defined( USE_SHADOWMAP ) && ( UNROLLED', i), s1 = T.indexOf('#endif', s0) + 6; if (l0 < 0 || l1 < s1 || s0 < 0) console.warn('lights: the loop has changed'); else T = T.slice(0, l0) + T.slice(l0 + 25, s0) + T.slice(s1, l1) + T.slice(l1 + 23); }
   C.lights_fragment_begin = T; } }
+const LEAN = !Q.has('leanold'), LAMPN = { v: 0, n: 160 };
 // 12-28 (K144): the lamps were handed to every material one number at a time (nineteen lamps, four numbers each), and every pixel asked all nineteen how far off they were. Now they go over in two blocks, only those that burn and
 // whose reach touches what the lens sees, and the loop ends after the last of them. The same sum, in the same order. ?lampold
 if (!/[?&](lampold|lightall|unroll)/.test(location.search)) { const C = THREE.ShaderChunk, A = 'uniform PointLight pointLights[ NUM_POINT_LIGHTS ];', B = 'pointLight = pointLights[ i ];'; if (C.lights_pars_begin.split(A).length !== 2 || C.lights_fragment_begin.split(B).length !== 2) console.warn('lamps: the chunk has changed'); else {
@@ -1126,7 +1118,11 @@ if (!/[?&](lampold|lightall|unroll)/.test(location.search)) { const C = THREE.Sh
   const P = new Float32Array(160), K = new Float32Array(160), v = new THREE.Vector3(), M = new THREE.Matrix4(), F = new THREE.Frustum(), S = new THREE.Sphere(); let L = [], n = 0; for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.pointLights) { u.lampP = { value: P }; u.lampC = { value: K }; } }
   scene.onBeforeRender = (r, s, c) => { if (n-- <= 0) { n = 40; L = []; scene.traverse(o => { if (o.isPointLight) L.push(o); }); } F.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); let i = 0;
     for (const l of L) { if (!l.visible || !(l.intensity > 0)) continue; S.center.setFromMatrixPosition(l.matrixWorld); S.radius = l.distance; if (l.distance > 0 && !F.intersectsSphere(S)) continue; v.copy(S.center).applyMatrix4(c.matrixWorldInverse); P[i] = v.x; P[i + 1] = v.y; P[i + 2] = v.z; P[i + 3] = l.distance; K[i] = l.color.r * l.intensity; K[i + 1] = l.color.g * l.intensity; K[i + 2] = l.color.b * l.intensity; K[i + 3] = l.decay; i += 4; if (i > 152) break; }
-    P[i + 3] = -1; }; } }
+    P[i + 3] = -1; LAMPN.v++; LAMPN.n = i + 4; };
+  // 12-28 (K147): three sends arrays again with every material, 277 times a frame in a crowd, the same numbers each time. A program keeps what it was given, so each now gets the lamps once a picture, only as far as the last one that burns, and a shadow matrix only when it has changed. ?leanold
+  if (LEAN) { const gl = renderer.getContext(), u4 = gl.uniform4fv, m4 = gl.uniformMatrix4fv, seenP = new WeakMap(), seenK = new WeakMap(), kept = new WeakMap();
+    gl.uniform4fv = function (loc, d, o, n) { if (loc && (d === P || d === K)) { const w = d === P ? seenP : seenK; if (w.get(loc) === LAMPN.v) return; w.set(loc, LAMPN.v); return u4.call(gl, loc, d, 0, LAMPN.n); } return n === undefined ? u4.call(gl, loc, d) : u4.call(gl, loc, d, o, n); };
+    gl.uniformMatrix4fv = function (loc, t, d, o, n) { if (loc && n === undefined && !t && d.length === 16) { const c = kept.get(loc); if (!c) kept.set(loc, new Float32Array(d)); else { let i = 0; while (i < 16 && c[i] === d[i]) i++; if (i === 16) return; c.set(d); } } return n === undefined ? m4.call(gl, loc, t, d) : m4.call(gl, loc, t, d, o, n); }; } } }
 // 12-27 (K130): rain darkens and polishes every stone and coat, ash and snow lie on whatever faces the sky (sky.js). Two shared uniforms: skyK (x wet, y how much has settled) and skyC (its colour)
 const SKYON = !/[?&]skyold/.test(location.search), SKYK = { x: 0, y: 0, z: 0, w: 0 }, SKYC = { x: 0.2, y: 0.2, z: 0.2 };
 const SKYGL = gr => !SKYON ? '' : `
@@ -2268,7 +2264,16 @@ function cullScatter() {
   cullCam.fov = camera.fov; cullCam.aspect = camera.aspect; cullCam.zoom = camera.zoom; cullCam.near = camera.near; cullCam.far = Math.min(camera.far, far + 1); cullCam.updateProjectionMatrix();
   _cfr.setFromProjectionMatrix(_fm.multiplyMatrices(cullCam.projectionMatrix, camera.matrixWorldInverse));
   for (let i = 0; i < CULL_IM.length; i++) { const o = CULL_IM[i], sp = o.userData.sph, v = _cfr.intersectsSphere(o.boundingSphere) && (!sp || sp.some(s => _cfr.intersectsSphere(s))); if (o.castShadow) o.userData.cv = v; else o.visible = v; } }
-function cullActors() { camera.updateMatrixWorld(); _fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_fm);
+// 12-28 (K147): the renderer walks everything that is visible to find what to draw, and half of what it met in a crowd was bare bones (a thousand of them), in the shadow pass again. A bone with nothing but bones on it is now marked
+// as not visible: that is only read by this walk, its place is worked out all the same. Whatever is hung on a bone later makes the bones above it visible again. ?leanold
+function bareBones(root) { if (!LEAN) return; const w = o => { let k = !o.isBone; for (const c of o.children) if (w(c)) k = true; if (o.isBone) o.visible = k; return k; }; w(root); }
+if (LEAN) { const add = THREE.Object3D.prototype.add; THREE.Bone.prototype.add = function (...a) { for (const c of a) if (c && c.isObject3D && (!c.isBone || c.visible)) { for (let q = this; q && q.isBone; q = q.parent) q.visible = true; break; } return add.apply(this, a); }; }
+const _bared = new WeakSet();
+// Solid things were drawn in the order their materials were made, so the graphics program changed with nearly every one (133 times a picture in a crowd) and everything it needs went over again. Now those of one program follow each other: the same things, the same depth test, the same picture. (What has a place of its own in the order, him seen through a foe, keeps it.) ?leanold
+if (LEAN) { const PRP = renderer.properties, pid = m => { if (m._pf !== LAMPN.v) { m._pf = LAMPN.v; const g = PRP.get(m).currentProgram; m._pg = g ? g.id : 0; } return m._pg; };
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || !a.renderOrder && pid(a.material) - pid(b.material) || a.material.id - b.material.id || a.z - b.z || a.id - b.id); }
+function cullActors() { if (LEAN) { for (const e of enemies) if (e.root && !_bared.has(e.root)) { _bared.add(e.root); bareBones(e.root); } if (!_bared.has(player.root)) { _bared.add(player.root); bareBones(player.root); } }
+   camera.updateMatrixWorld(); _fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_fm);
   for (const e of enemies) { _fs.center.copy(e.pos); _fs.center.y += 1.2; _fs.radius = e.boss ? 7 : 4.2; const v = _fr.intersectsSphere(_fs); if (v !== e.vis) { e.vis = v; e.root.visible = v; } } }
 
 // ---------------------------------------------------------------- audio: recorded-style sound files made with Magnific (assets/sfx, see DARK_FANTASY_ASSET_CATALOG.md), no synthesised voices
@@ -2291,7 +2296,7 @@ function loopBuf(b) { const sr = b.sampleRate, a = Math.floor(sr * 0.06), X = Ma
   for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c), q = o.getChannelData(c); q.set(d.subarray(a, a + n)); for (let i = 0; i < X; i++) { const w = i / X * Math.PI / 2; q[i] = d[a + i] * Math.sin(w) + d[a + n + i] * Math.cos(w); } } o._loop = true; return o; }
 const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1 };
 function sndPeak(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; let m = 0; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(a); m = Math.max(m, a); } return E.findIndex(a => a >= 0.49 * m) * 0.01; }   // when a take first reaches 70 % of its loudest 10 ms
-const sfxOn = () => { try { if (!AC) { AC = new AudioContext(); const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
+const sfxOn = () => { try { if (!AC) { try { AC = new AudioContext(IS_TOUCH && !Q.has('aclat') ? { latencyHint: 0.03 } : undefined); } catch (e) { AC = new AudioContext(); } const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
   AC._sg = AC.createGain(); AC._ag = AC.createGain(); AC._mug = AC.createGain();
   if (Q.has('wtold')) { AC._sg.connect(AC._mg); AC._ag.connect(AC._mg); AC._mug.connect(AC._mg); }
   else { const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 34; hp.Q.value = 0.7; AC._sg.connect(hp).connect(AC._mg); AC._dk = AC.createGain(); AC._ag.connect(AC._dk); AC._mug.connect(AC._dk); AC._dk.connect(AC._mg); }   // (K111) what nobody can hear (below 34 Hz: up to half of the big booms) pressed the limiter and with it everything else; the ambience and the music step back for a skill's blow
@@ -2357,12 +2362,31 @@ function ambience() { if (!AC || AC._amb) return; AC._amb = true; ambOn = true; 
 // Background music (user DM 12-13 02:25: their own track "The Cathedral's Lament"). Streamed from an <audio> element (the whole song decoded would hold about
 // 70 MB) into its own bus (settings: 음악 음량). It fades in, fades its own ending out over the last 4 s and comes back in from the top; it pauses while the
 // tab is hidden. ?nomusic leaves it off.
-let MUS = null;
-function musicOn() { if (!AC || MUS || Q.has('nomusic')) return; try { const el = new Audio(A + 'music/cathedral_lament.mp3'); el.loop = true; el.preload = 'auto';
+/* 12-28 (K146, user 13:51 "when it stutters the music breaks up"): the player element hands its sound to the mixer from a thread of the browser's own; with the processor full it came late and tore. Now the song is
+   read as what it is, a row of small mp3 frames: twenty seconds at a time are decoded beside the game (8 MB each, two at once) and laid down in the mixer's own clock half a piece ahead, so a long frame of the game
+   cannot reach it. Neighbours overlap by 40 ms of the same samples: no seam. ?musel: the player element, as before (also when the file cannot be read this way) */
+function musicEl() { try { const el = new Audio(A + 'music/cathedral_lament.mp3'); el.loop = true; el.preload = 'auto';
     const g = AC.createGain(); g.gain.value = 0; AC.createMediaElementSource(el).connect(g).connect(AC._mug); MUS = { el, g };
     const go = () => el.play().catch(() => { }); go(); g.gain.setTargetAtTime(1, AC.currentTime, 1.5);
     document.addEventListener('visibilitychange', () => document.hidden ? el.pause() : go());
     setInterval(() => { const d = el.duration, t = el.currentTime; if (!(d > 8)) return; const out = d - t < 4; if (out !== MUS.out) { MUS.out = out; g.gain.setTargetAtTime(out ? 0 : 1, AC.currentTime, out ? 1.0 : 1.5); } }, 250); } catch (e) { MUS = null; } }
+let MUS = null; const MUSX = 0.04, MUSC = 784;   // seconds two pieces overlap; frames in a piece (20 s; a multiple of 49 frames is a whole number of samples at 44.1 and at 48 kHz, so the overlapping samples are the same ones)
+function mp3Frames(u8) { const o = []; let i = 0, sr = 0; if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) i = 10 + (u8[6] << 21 | u8[7] << 14 | u8[8] << 7 | u8[9]);
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
+  while (i + 4 < u8.length) { if (u8[i] !== 0xff || (u8[i + 1] & 0xfe) !== 0xfa) { if (o.length) break; i++; continue; } const br = BR[u8[i + 2] >> 4], r = SR[u8[i + 2] >> 2 & 3]; if (!br || !r) break; const n = Math.floor(144000 * br / r) + (u8[i + 2] >> 1 & 1);
+    let tag = false; if (!o.length) for (let k = i + 4; k < i + 44; k++) if ((u8[k] === 0x58 && u8[k + 1] === 0x69 && u8[k + 2] === 0x6e && u8[k + 3] === 0x67) || (u8[k] === 0x49 && u8[k + 1] === 0x6e && u8[k + 2] === 0x66 && u8[k + 3] === 0x6f)) tag = true; if (!tag) { o.push(i); sr = r; } i += n; }
+  o.push(Math.min(i, u8.length)); return { at: o, n: o.length - 1, sr, u8 }; }
+function musPiece(ctx, F, k) { const f0 = k * MUSC, pre = Math.min(f0, 49), f1 = Math.min(F.n, f0 + MUSC + 6); return ctx.decodeAudioData(F.u8.slice(F.at[f0 - pre], F.at[f1]).buffer).then(b => ({ b, off: pre * 1152 / F.sr, len: Math.min(MUSC, F.n - f0) * 1152 / F.sr, last: f0 + MUSC >= F.n })); }
+function musLay(ctx, dest, P, when, skip = 0) { const s = ctx.createBufferSource(), g = ctx.createGain(), L = P.len - skip, x = P.last ? 0.001 : MUSX; s.buffer = P.b; s.connect(g).connect(dest); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + MUSX); g.gain.setValueAtTime(1, when + L); g.gain.linearRampToValueAtTime(0, when + L + x); s.start(when, P.off + skip, L + x); s.onended = () => { s.disconnect(); g.disconnect(); }; return s; }
+function musicOn() { if (!AC || MUS || Q.has('nomusic')) return; if (Q.has('musel')) { musicEl(); return; } const g = AC.createGain(); g.gain.value = 0; g.connect(AC._mug); const M = MUS = { g, k: 0, next: 0, skip: 0, busy: false, live: [], late: 0, laid: 0 };
+  fetch(A + 'music/cathedral_lament.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(ab => { const F = M.F = mp3Frames(new Uint8Array(ab)); if (F.n < 200) throw 0; const N = Math.ceil(F.n / MUSC), dur = M.dur = F.n * 1152 / F.sr;
+    const lay = async () => { if (M.busy || document.hidden || AC.state !== 'running' || M.next - AC.currentTime > 10) return; M.busy = true; const id = M.id; try { const P = await musPiece(AC, F, M.k); if (id !== M.id) return; let w = M.next; const t = AC.currentTime; if (w < t + 0.05) { if (w) M.late++; w = t + 0.1; M.g.gain.cancelScheduledValues(t); M.g.gain.setTargetAtTime(1, t, 0.4); }
+        const o = { s: musLay(AC, g, P, w, M.skip), w, k: M.k, skip: M.skip, end: w + P.len - M.skip }; M.live = M.live.filter(q => q.end > t); M.live.push(o); M.laid++; M.next = o.end; M.skip = 0;
+        if (P.last) { M.g.gain.setTargetAtTime(0, Math.max(t, o.end - 4), 1.0); M.g.gain.setTargetAtTime(1, o.end, 1.5); } M.k = (M.k + 1) % N; } catch (e) { M.err = String(e); } finally { M.busy = false; } };
+    M.id = 0; M.pos = () => { const t = AC.currentTime, o = M.live.find(q => q.w <= t && q.end > t); return o ? o.k * MUSC * 1152 / F.sr + o.skip + t - o.w : M.live.length ? M.live[0].k * MUSC * 1152 / F.sr + M.live[0].skip : M.k * MUSC * 1152 / F.sr + M.skip; };
+    M.seek = p => { M.id++; const t = AC.currentTime; for (const o of M.live) try { o.s.stop(t + 0.02); } catch (e) { } M.live = []; M.next = 0; p = ((p % dur) + dur) % dur; M.k = Math.floor(p / (MUSC * 1152 / F.sr)); M.skip = p - M.k * MUSC * 1152 / F.sr; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(p > dur - 4 ? 0 : 1, t, 0.6); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { M.held = M.pos(); M.seek(M.held); } else lay(); }); lay(); setInterval(lay, 500);
+  }).catch(() => { try { g.disconnect(); } catch (e) { } MUS = null; musicEl(); }); }
 // the title plays it too: browsers allow sound only after a touch or a key, so the first one anywhere starts the mixer and the song
 { const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); sfxOn(); if (typeof applyAudio === 'function') applyAudio(); musicOn(); };
   addEventListener('pointerdown', first, true); addEventListener('keydown', first, true); }
@@ -7417,6 +7441,9 @@ const SKILL_ICON = {
   'm-view': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); x.beginPath(); x.moveTo(-46, 0); x.quadraticCurveTo(0, -42, 46, 0); x.quadraticCurveTo(0, 42, -46, 0); x.closePath(); x.fillStyle = icLG(x, 0, -30, 0, 30, [[0, '#f6e2b0'], [1, '#8a6332']]); x.fill(); icInk(x, 2.2);
     x.beginPath(); x.arc(0, 0, 19, 0, 7); x.fillStyle = '#1a1009'; x.fill(); x.beginPath(); x.arc(0, 0, 19, 0, 7); x.strokeStyle = 'rgba(0,0,0,.85)'; x.lineWidth = 2; x.stroke(); x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fillStyle = '#c9361f'; x.fill(); x.beginPath(); x.arc(-6, -7, 4, 0, 7); x.fillStyle = 'rgba(255,240,210,.85)'; x.fill();
     for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 50, -30); x.lineTo(s * 50, -46); x.lineTo(s * 34, -46); x.moveTo(s * 50, 30); x.lineTo(s * 50, 46); x.lineTo(s * 34, 46); x.strokeStyle = '#e0b766'; x.lineWidth = 4; x.stroke(); } x.restore(); icVig(x, 0.5); },
+  // settings: a cogwheel
+  'm-set': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); const cog = () => { x.beginPath(); for (let i = 0; i < 8; i++) for (const [a, r] of [[-0.24, 31], [-0.15, 44], [0.15, 44], [0.24, 31]]) { const t = i / 8 * Math.PI * 2 + a; x.lineTo(Math.cos(t) * r, Math.sin(t) * r); } x.closePath(); x.moveTo(13, 0); x.arc(0, 0, 13, 0, Math.PI * 2, true); };
+    x.save(); icShadow(x); cog(); x.fillStyle = icLG(x, 0, -44, 0, 44, [[0, '#f6e2b0'], [0.55, '#a77c45'], [1, '#5a3c1c']]); x.fill('evenodd'); x.restore(); cog(); icInk(x, 2.2); x.beginPath(); x.arc(0, 0, 22, 0, 7); x.strokeStyle = 'rgba(60,36,14,.7)'; x.lineWidth = 2.4; x.stroke(); x.restore(); icVig(x, 0.5); },
   'm-menu': x => { icBg(x, '#2a2016', '#060504'); x.save(); x.translate(64, 64); for (const y of [-22, 0, 22]) { x.beginPath(); x.roundRect(-30, y - 5, 60, 10, 4); x.fillStyle = icLG(x, 0, y - 5, 0, y + 5, [[0, '#f6e2b0'], [1, '#8a6332']]); x.fill(); icInk(x, 1.8);
     for (const s of [-1, 1]) { x.save(); x.translate(s * 38, y); x.rotate(Math.PI / 4); x.fillStyle = '#e0b766'; x.fillRect(-4, -4, 8, 8); x.restore(); } } x.restore(); icVig(x, 0.5); },
   'boss-em': x => { x.save(); x.translate(64, 70); x.scale(0.9, 0.9); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 20, -16); x.bezierCurveTo(s * 50, -20, s * 56, -44, s * 44, -60); x.bezierCurveTo(s * 40, -40, s * 30, -32, s * 22, -2); x.closePath(); x.fillStyle = icLG(x, s * 20, 0, s * 50, -60, [[0, '#3a0a04'], [1, '#e8c69a']]); x.fill(); icInk(x, 2); }
@@ -8892,7 +8919,7 @@ function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 // phones: a menu button answers the finger at once (:active comes too late or not at all on a quick tap)
 if (IS_TOUCH && UI2) { let hd = null; const off = () => { hd?.classList.remove('down'); hd = null; }; addEventListener('pointerdown', e => { off(); hd = e.target.closest?.('.mb,.btn,.ht,.tab,.st') || null; hd?.classList.add('down'); }, true); addEventListener('pointerup', () => setTimeout(off, 90), true); addEventListener('pointercancel', off, true); }
-const newDot = () => { const d = document.querySelector('.mb.inv .dot'); if (d && UI2) d.textContent = INV.filter(it => it && it.isNew).length || ''; };   // how many new things are in the bag (it was an empty red square)
+const newDot = () => { const n = INV.filter(it => it && it.isNew).length || ''; $('#pinew').textContent = n; $('#pskp').textContent = PS.pts || ''; const d = document.querySelector('.mb.inv .dot'); if (d && UI2) d.textContent = n; };   // how many new things are in the bag (it was an empty red square)
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
 $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanel(b.closest('.panel').id.slice(2)); }));
 // Tabs across the hero's screens (12-12, menu stage 2; ARPGs such as Diablo IV move between character, bag, skills, quests and map in one strip): the
@@ -9033,7 +9060,7 @@ function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</spa
 
 // ---------------- skill tree
 let selNode = 's1';
-function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, LP = LAND(), HH = LP ? 288 : 430, NR = LP ? 24 : 34, colX = c => (c + 0.5) / 4 * W, rowY = r => LP ? 46 + r * 94 : 80 + r * 140, LY = LP ? 36 : 58; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts ? `· ${PS.pts}포인트` : '';
+function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, LP = LAND(), HH = LP ? 288 : 430, NR = LP ? 24 : 34, colX = c => (c + 0.5) / 4 * W, rowY = r => LP ? 46 + r * 94 : 80 + r * 140, LY = LP ? 36 : 58; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts || '';
   let svg = `<svg viewBox="0 0 ${W} ${HH}">`; for (const N of TREE) { if (!N.row) continue; const P = TREE.find(o => o.col === N.col && o.row === N.row - 1), st = nodeState(N), lit = st.parOk && st.lvlOk;
     svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + NR}" x2="${colX(N.col)}" y2="${rowY(N.row) - NR}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
   for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - LY}" fill="${PS.level >= L ? '#a8916a' : UI2 ? '#b0966a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="${UI2 ? 12 : 10}" letter-spacing="${UI2 ? 1 : 2}"${UI2 ? ' font-weight="700" stroke="#14120e" stroke-width="5" paint-order="stroke"' : ''}>레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - LY + 8}" x2="${W - 8}" y2="${rowY(r) - LY + 8}" stroke="rgba(160,120,70,.16)"/>`;
@@ -9139,7 +9166,7 @@ function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view'
 
 // ---------------- pause
 $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; if (b.dataset.open) { closePanel('pause', true); openPanel(b.dataset.open, true); return; }
-  const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? '저장했습니다' : '이 브라우저에서는 저장할 수 없습니다', ok ? '#f0cf86' : '#ff8a6a'); }
+  const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? '저장했습니다' : '이 브라우저에서는 저장할 수 없습니다', ok ? '#f0cf86' : '#ff8a6a'); if (ok) { b.textContent = '저장했습니다'; clearTimeout(b._t); b._t = setTimeout(() => b.textContent = '저장하기', 1600); } }   // the line in the corner lies behind this window: the plate says it too
   if (a === 'quit') confirmBox('타이틀로 나가기', '골짜기를 떠나 타이틀 화면으로 돌아갈까요? 진행 상황은 저장됩니다.', () => toTitle(), '나가기'); });
 
 // ---------------- the Stone King: dialog + shop
@@ -9201,14 +9228,16 @@ function toTitle() { save(); SOLD.length = 0; try { sessionStorage.removeItem('a
   const T = $('#title'); T.classList.remove('out'); T.classList.add('on'); uiDirty.all = true; }
 
 // ---------------- render table
-const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
+const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop, pause: newDot };
 
 // ---------------- keyboard
 // 12-24: the menus answer the keyboard. Arrow keys move over the buttons of the top panel (or the title), Enter presses the lit one; after a fall Enter stands him up.
 function menuBtns() { const top = [...openP].pop(); const R = top ? PNL[top] : titleOn && !GAL.on ? $('#title') : null; return R ? [...R.querySelectorAll('.btn')].filter(b => !b.disabled && b.offsetWidth > 0) : []; }
 let deadAt = 0;
 function menuKeys(e, k) { if (!UI2 || IS_TOUCH || e.target.matches?.('input')) return false; const dead = openP.has('dead'), d = { arrowdown: 1, arrowright: 1, arrowup: -1, arrowleft: -1 }[k];
-  if (d) { const B = menuBtns(); if (!B.length) return false; const i = B.indexOf(document.activeElement); B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length].focus(); uiSnd.hover(); e.preventDefault(); return true; }
+  if (d) { const B = menuBtns(); if (!B.length) return false; const i = B.indexOf(document.activeElement);
+    if (i >= 0 && openP.has('pause') && [...openP].pop() === 'pause') { const c = e => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, [x, y] = c(B[i]), v = k === 'arrowup' || k === 'arrowdown'; let g = null, m = 1e9; for (const o of B) { const [a, f] = c(o), l = (v ? f - y : a - x) * d, s = Math.abs(v ? a - x : f - y); if (l > 8 && l + s * 2 < m) { m = l + s * 2; g = o; } } if (g) g.focus(); uiSnd.hover(); e.preventDefault(); return true; }   // pictures in rows: the arrows go where they point
+    B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length].focus(); uiSnd.hover(); e.preventDefault(); return true; }
   if (dead && k === 'enter' && !e.repeat && performance.now() - deadAt > 500) { if (document.activeElement !== $('#dquit')) { e.preventDefault(); revive(); } return true; }
   return false; }
 addEventListener('keydown', e => { const k = keyOf(e); if (!AUTO && menuKeys(e, k)) return; if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;
@@ -9554,16 +9583,21 @@ if (SETTINGS.maxres) applyRes();
 fitReady = true; fitView();
 // 12-23: when the script and not the graphics chip is the limit, a lower resolution does not make frames shorter: the picture only got softer (phones went from 1.5 down to 1.0).
 // A step down that does not shorten the frame by 5 % within 2.5 s is taken back and not tried again for a minute.
+// 12-28 (K147): a crowd costs the script, hardly the graphics chip (1 foe 2.4 ms, 16 foes 3.4), yet the picture was made softer first and the check came after. The script's own time is now known: when it fills most of the frame the
+// resolution is left alone, and one slow moment (less than three seconds on end) does not touch it either. ?leanold
+let cpuAvg = 0, longN = 0, failN = 0;   // each step down that brought nothing keeps the next try off twice as long (a phone that saves power draws 30 pictures a second whatever their size)
 let trPr = 0, trFt = 0, trT = 0, trB = 0, ftRaw = 16.7;
 function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
-  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = 60; } trPr = 0; } return; }
+  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; } else failN = 0; trPr = 0; } return; }
   if (drT < 1 || SETTINGS.maxres) return; drT = 0;
+  longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < 3 || cpuAvg > ftRaw * 0.6)) return;
   if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76 && trB <= 0) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
-function loop(t) { const dt = (t - last) / 1000; last = t; frame(dt); if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
+function loop(t) { const dt = (t - last) / 1000; last = t; const c0 = performance.now(); frame(dt); cpuAvg += (Math.min(60, performance.now() - c0) - cpuAvg) * 0.06; if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
+window.__res = { tick(ms, cpu, n) { for (let i = 0; i < n; i++) { cpuAvg += (cpu - cpuAvg) * 0.06; dynRes(ms / 1000); } return pr; } };
 window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); };
 // Texture memory without touching the picture (2026-12-11: on the iPhone Safari kept killing the page). The models bring 192 textures of 512x512; 28 of
 // them are byte-for-byte copies of others (the pines' bark, trunks and twigs come once per tree model), and every one kept its decoded image in memory
@@ -9653,7 +9687,7 @@ if (PERF) { const noop = () => {}, SM = renderer.shadowMap, s0 = SM.render, fs =
 let PWQ = null, pwT = 0, pwN = 0; function portWarm() { if (!PERF || PRTON || (pwT = (pwT + 1) % 3)) return; if (!PWQ) { const seen = new Set(); PWQ = []; const foe = new Set(enemies.map(e => e.root)); for (const c of scene.children) if (!foe.has(c)) c.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && !o.userData.noPort && !seen.has(o.material)) { seen.add(o.material); PWQ.push(o); } }); const pd = o => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - player.pos.x, e[14] - player.pos.z); }; PWQ = PWQ.map(o => [pd(o), o]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
   if (!PWQ.length) { if (pwN < 0) return; const L = renderer.info.programs; for (; pwN < L.length; pwN++) { if (!L[pwN].isReady()) return; const t = performance.now(); L[pwN].getUniforms(); if (performance.now() - t > 1) { pwN++; return; } } pwN = -1; return; }   // each finished form is asked for its result once, one a frame: the first asking is what waits
   const h = new THREE.Object3D(); h.children = PWQ.splice(0, 2).map(o => o.children.length ? Object.assign(Object.create(o), { children: [] }) : o); const cur = renderer.getRenderTarget(); renderer.setRenderTarget(null); renderer.compile(h, portCam, scene); renderer.setRenderTarget(cur); }
-window.__dbg = { JOINED, STI, STX: stainTex || [], stain: bloodDecal, lamps: () => scene.onBeforeRender, SIL, silShape, bd: () => BD, PRT, lateLeft: () => LATEQ.size, waveS: () => [wave, waveLeft, waveTimer], titleAt: s => { titleT0 = performance.now() / 1000 - s; }, xb: () => [xbFrag.length, xbBurn.length, xbVol.filter(v => v.on).length], BRK, BRKF, brkHit, brkReset, brkGround, brkRam, NAVM, SKS, SKYS, SKYK, get SUIT() { return SUIT; }, gearLook: applyGearLook, get FLS() { return FLS; }, FL_FL, FL_SK, AXS, AX_FL, SPS, SP_FL, BWS, BW_FL, XB_FL, RG_SK, RAIN, ART, ARS, bwm: () => BWM, studioYaw(y) { STQ.yaw = STQ.y1 = y; }, DISP, studioShot, thing, thingBuild, TH, kit: { THREE, renderer, get scene() { return scene; } }, cracks, decals, get imp() { return { now, hitstop, shake, zoomKick, punch, camImp }; }, formU: FORMU, SND, AMB, sndEq, bloodDecal, bileAt(p) { BILE.push({ p, r: 1.9, t: 0, life: 4.5, m: bileMesh(p), tk: 0 }); }, dmgNum, numScene, TW_SK, DU_SK, shc: SHC, seeU: SEEU, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, TALL, cineCost, cineWay, cineReset() { cineSeen.clear(); }, get cineYaw() { return cineYaw; }, get cineE() { return cineE; }, get MUS() { return MUS; }, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, bx: { mesh: bxMesh, BXM, BXH, MB, draw: b => bossDraw(b), get n() { return bxLive; }, go: (e, id) => { const m = BXM[e.boss ? 'fknight' : e.mbId].find(x => x.id === id); e.bxs = {}; e.hd = false; e.vel.set(0, 0, 0); e.set('atk'); if (m.go) { m.go(e); return; } e.ak = { bx: m, n: m.n, sp: 1, hit: m.dur, end: m.dur, heavy: true }; if (e.clip(m.n)) e.play(m.n, false, 0.16, 1, true); } }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
+window.__dbg = { JOINED, STI, STX: stainTex || [], stain: bloodDecal, lamps: () => scene.onBeforeRender, SIL, silShape, bd: () => BD, PRT, lateLeft: () => LATEQ.size, waveS: () => [wave, waveLeft, waveTimer], titleAt: s => { titleT0 = performance.now() / 1000 - s; }, xb: () => [xbFrag.length, xbBurn.length, xbVol.filter(v => v.on).length], BRK, BRKF, brkHit, brkReset, brkGround, brkRam, NAVM, SKS, SKYS, SKYK, get SUIT() { return SUIT; }, gearLook: applyGearLook, get FLS() { return FLS; }, FL_FL, FL_SK, AXS, AX_FL, SPS, SP_FL, BWS, BW_FL, XB_FL, RG_SK, RAIN, ART, ARS, bwm: () => BWM, studioYaw(y) { STQ.yaw = STQ.y1 = y; }, DISP, studioShot, thing, thingBuild, TH, kit: { THREE, renderer, get scene() { return scene; } }, cracks, decals, get imp() { return { now, hitstop, shake, zoomKick, punch, camImp }; }, formU: FORMU, SND, AMB, sndEq, bloodDecal, bileAt(p) { BILE.push({ p, r: 1.9, t: 0, life: 4.5, m: bileMesh(p), tk: 0 }); }, dmgNum, numScene, TW_SK, DU_SK, shc: SHC, seeU: SEEU, texslim: TEXSLIM, flowMeasure, SETL, whirlGo, get TPL() { return TPL; }, composer, gal: GAL, get LOOK() { return LOOK; }, get CUT() { return CUT; }, get MANT() { return MANT; }, get solids() { return solids; }, collide, TALL, cineCost, cineWay, cineReset() { cineSeen.clear(); }, get cineYaw() { return cineYaw; }, get cineE() { return cineE; }, get MUS() { return MUS; }, mp3Frames, musPiece, musLay, get AC() { return AC; }, get tip() { return trail ? trail.tipWorld().clone() : null; }, SWP, SWPL, WPN, BILE, SHELLS, CLODS, unburyHero, HELM, MANT, LIMB, get ATK() { return ATK; }, strike: c => { player.combo = c; startAttack(); }, audio: { on: () => { sfxOn(); ambience(); }, get SND() { return SND; }, get AC() { return AC; }, get AMB() { return AMB; }, sfx, uiSnd: () => uiSnd }, renderer, thr: THR, hurt: (n, from) => hurtPlayer(n, from), get runBase() { return RUN_BASE; }, set runBase(v) { RUN_BASE = v; }, get strideGain() { return STRIDE; }, set strideGain(v) { STRIDE = v; }, holdWaves(t = 1e9) { waveTimer = t; }, bx: { mesh: bxMesh, BXM, BXH, MB, draw: b => bossDraw(b), get n() { return bxLive; }, go: (e, id) => { const m = BXM[e.boss ? 'fknight' : e.mbId].find(x => x.id === id); e.bxs = {}; e.hd = false; e.vel.set(0, 0, 0); e.set('atk'); if (m.go) { m.go(e); return; } e.ak = { bx: m, n: m.n, sp: 1, hit: m.dur, end: m.dur, heavy: true }; if (e.clip(m.n)) e.play(m.n, false, 0.16, 1, true); } }, RUN_SPD, THREE, scene, camera, player, enemies, spawnEnemy, hurtEnemy, press: a => pressed.add(a), fx: { spawnFireball, fireBlast, flameAt, cinderAt, fireballs, flames, cinders, kick }, get pr() { return pr; }, get trail() { return trail; }, setWave(w) { wave = w; waveLeft = 0; }, ui: UIDBG, get wave() { return wave; }, get boss() { return boss; },
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)

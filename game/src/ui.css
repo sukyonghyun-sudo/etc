@@ -119,7 +119,6 @@
   .sk .mc{position:absolute;right:5px;top:2px;font-family:var(--fb);font-weight:700;font-size:12px;line-height:1.1;font-variant-numeric:lining-nums;color:#aab7cc;text-shadow:0 1px 1px #000,0 0 3px #000;z-index:3;pointer-events:none}
   .sk .kc,.pslot .kc{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);z-index:3}
   .sk.big{width:60px;height:60px}
-
   /* Painted action buttons (2026-12-11, user: make the skill buttons and UI as graphics). Each button is one painted image, frame included
      (assets/ui/sk_*.webp, cut to the octagon of the frame); the cooldown shade and the ready flash sit inside the frame's opening. */
   #ab .sk::before,#ab .pslot::before{display:none}
@@ -370,7 +369,6 @@
   .tg.on{background:linear-gradient(90deg,#272421,#3f3a35)}.tg.on::after{left:28px;background:linear-gradient(135deg,#ece0d1,#968c81);box-shadow:none}
   .seg{display:flex}.seg span{padding:5px 10px;cursor:pointer;font-family:var(--ft);font-size:10px;letter-spacing:0.042em;color:#867c70;border:1px solid #000;box-shadow:0 0 0 1px #35312c;background:#0e0c0b}
   .seg span.on{color:#11100e;background:linear-gradient(#d8c9b6,#766d63)}
-  #p-pause{width:300px}#p-pause .body{display:flex;flex-direction:column;gap:9px;padding-top:4px}
   #p-dlg{left:50%;bottom:max(24px,env(safe-area-inset-bottom));translate:-50% 0;width:min(760px,96vw)}
   .dl{display:grid;grid-template-columns:120px 1fr;gap:18px;padding:18px 22px 18px}
   .pt{width:120px;height:120px;border-radius:50%;background:#000;overflow:hidden;box-shadow:0 0 0 2px #000,0 0 0 4px #746b61,0 0 0 5px #000}
@@ -418,15 +416,7 @@
   .qd .qo::before{content:'';position:absolute;left:2px;top:.5em;width:6px;height:6px;border:1px solid #6b5236}
   .qd .qo.done::before{background:#5e140d;border-color:#5e140d}
   #p-dead h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#a8261a;filter:none;font-weight:700;text-shadow:0 3px 0 #000}
-  #p-pause{width:280px}#p-pause .body{gap:0;padding-top:0}
-  #p-pause .btn{background:none;border:0;border-bottom:1px solid rgba(110,92,64,.28);box-shadow:none;padding:11px 2px}
-  #p-pause .btn:last-child{border-bottom:0}
   /* the menu in two groups (12-12, user: skills sat in one list with save and quit): what the hero has (character, bag, skills, quests, map) and the game itself */
-  #p-pause .grp{display:flex;flex-direction:column}#p-pause .gl{margin:14px 2px 2px;font-size:10px;color:#8a7650}
-  #p-pause .btn.rs{border-bottom:1px solid rgba(110,92,64,.5)}
-  #p-pause .btn::before{top:50%;bottom:auto;height:1px}
-  #p-pause .btn:hover{box-shadow:none;padding-left:18px}#p-pause .btn:hover::before{width:10px}
-  #p-pause .btn.red{background:none;color:#c9675a}
   /* title */
   /* Title (2026-12-11, user: use the forged wordmark, leave the painted key art out): the wordmark at the top centre, the menu low in the centre, the live scene between them */
   #title{position:fixed;inset:0;z-index:18;display:none;justify-content:center;background:radial-gradient(120% 90% at 50% 46%,rgba(0,0,0,0) 30%,rgba(0,0,0,.5) 80%),linear-gradient(180deg,rgba(0,0,0,.88),rgba(0,0,0,.34) 30%,rgba(0,0,0,.1) 50%,rgba(0,0,0,.74) 76%,rgba(0,0,0,.94));transition:opacity .8s}
@@ -511,13 +501,8 @@
   body.touch #prompt{bottom:auto;top:34%}
   body.touch #p-inv,body.touch #p-char{left:50%;right:auto;top:50%;translate:-50% -50%;transform-origin:50% 50%}
   @media (max-height:480px){body.touch #qt{display:none}}
-  body.touch #p-pause{width:520px}body.touch #p-pause .body{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:1fr;column-gap:26px}
-  body.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;grid-auto-flow:row}
-  body.touch #p-pause .grp.adv{grid-column:1;grid-row:1/3}body.touch #p-pause .btn.rs{grid-column:2;grid-row:1;align-self:end}body.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
-  body.touch #p-pause .btn{padding:17px 2px}
   body.touch .btn{padding-top:13px;padding-bottom:13px}body.touch .btn.sm{padding:10px 14px}
   body.touch .x{width:34px;height:34px;right:8px;top:8px}
-
   @media (max-width:900px) and (pointer:fine){#qt{display:none}}
   @media (max-height:560px){
     .logo img{width:clamp(220px,40vw,440px);max-height:25vh}.sub{margin:0;font-size:9px}.tm{width:260px}.tm .btn{padding:6px 2px;font-size:12px}#title>div:first-child{padding-top:8px;padding-bottom:26px}
@@ -528,8 +513,6 @@
     #p-inv .doll{grid-row:1/4;margin:4px 0 0}#p-inv .tabs,#p-inv .grid,#p-inv .foot{grid-column:2}#p-inv .foot{margin-top:8px}
     #p-dead h1{font-size:clamp(28px,9vh,54px)}#p-dead p{font-size:17px;margin:6px 0 16px}
   }
-
-
   /* ================= phone held upright (12-11, user: make portrait work properly) =================
      Panels take the screen width and scroll inside instead of shrinking; two-column panels stack; the message line sits above the buttons. */
   @media (orientation:portrait){
@@ -541,7 +524,6 @@
     body.touch .ql{grid-template-columns:1fr;gap:10px;min-height:0}
     body.touch .shop{grid-template-columns:1fr}body.touch .shop .grid{grid-template-columns:repeat(8,34px)}
     body.touch .row{font-size:15px;gap:10px}body.touch .row>:first-child{flex:1;min-width:0}body.touch input[type=range]{width:120px}
-    body.touch #p-pause .body{column-gap:14px}
     body.touch .dl{grid-template-columns:72px 1fr;gap:12px;padding:14px}body.touch .pt{width:72px;height:72px}
     body.touch #feed{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 280px);max-width:88vw;text-align:center}
     /* top of the screen held upright (12-12, user screenshot: the boss bar was squeezed to a sliver next to the buttons, its numbers broke over three
@@ -554,7 +536,6 @@
     body.touch #banner{top:calc(max(12px,env(safe-area-inset-top)) + 150px * var(--ui) + 34px);max-width:calc(100vw - 124px)}
     body.touch #toast{width:calc(100vw - 124px);top:max(180px,21%)}body.touch .ts{white-space:normal;word-break:keep-all;padding:12px 10px;background:radial-gradient(closest-side,rgba(0,0,0,.62),transparent)}body.touch .ts p{font-size:15px}
   }
-
 /* ================= vellum pages: quest details, the Stone King's words, credits ================= */
 :root{--blood:#6e160f;--blood2:#a8261a;--ink:#26190f;--parch:#c8b38a;
   --leather:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .06' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .07 0 0 0 0 .06 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23l)'/%3E%3C/svg%3E");
@@ -600,7 +581,7 @@
   .panel.pn>.x{right:16px;top:15px}
   .btn{border:1px solid transparent;border-image:url(assets/ui/fr_ibtn.webp) 12 34 fill / 5px 13px stretch;background:transparent;box-shadow:none}
   .btn:hover{box-shadow:none;border-image-source:url(assets/ui/fr_ibtn.webp);filter:brightness(1.18)}
-  .btn::before{display:none}#p-pause .btn::before{display:block}   /* K145: the plate has pointed ends; a square bar, fill or shadow behind it stood out at the four corners (user 12-28). A button's colour is part of the plate's picture now */
+  .btn::before{display:none}   /* K145: the plate has pointed ends; a square bar, fill or shadow behind it stood out at the four corners (user 12-28). A button's colour is part of the plate's picture now */
   .btn.red{border-image-source:url(assets/ui/fr_ibtn_red.webp);background:none;box-shadow:none}.btn.red:hover{border-image-source:url(assets/ui/fr_ibtn_red.webp)}
   .btn.red:hover{box-shadow:none}
   body.touch .panel.pn::after,body.touch #isheet::after{inset:-6px;border-width:13px}   /* phones: panels sit 7 px from the screen edge, the frame must fit */
@@ -648,10 +629,9 @@
   body:not(.touch) .fl{max-width:min(400px,30vw);text-align:right;word-break:keep-all;text-wrap:balance}
   body.ui2 .fl{font-size:16px}body.ui2:not(.touch) #ab .sk .mc{font-size:12px;top:-9px;line-height:14px}body.ui2.touch #ab .sk .mc{font-size:12px;line-height:14px}
   body.ui2 .sub{font-size:13px;color:#bdb3a3}body.ui2 .tm .btn .lbl{font-size:11px}body.ui2 .ver{font-size:10.5px}body.ui2 .hint{font-size:14px;color:#a89f91}
-  body.ui2 #p-pause .gl{font-size:12px;color:#b0966a}body.ui2:not(.touch) #p-pause{width:320px}body.ui2:not(.touch) #p-pause .btn{font-size:15px;padding:12px 6px}body.ui2:not(.touch) #p-pause .gl{margin-left:6px}body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-wrap:wrap;gap:0 .7em;line-height:1.3}body.ui2.touch .ts.cp h3{font-size:15px}body.ui2.touch .ts.cp p{font-size:13px;margin:0}body.ui2.touch .ts.cp .rw{display:none}
+body.ui2 .ts .rw{font-size:12px}body.ui2.touch .ts.cp{padding:3px 40px 4px;flex-wrap:wrap;gap:0 .7em;line-height:1.3}body.ui2.touch .ts.cp h3{font-size:15px}body.ui2.touch .ts.cp p{font-size:13px;margin:0}body.ui2.touch .ts.cp .rw{display:none}
   /* names on the ground: still plain text without a frame (user 12-11), but large and dark-edged enough to read over fire and stone */
   body.ui2 .loot{font-size:calc(13.5px * var(--big,1));line-height:1.18;letter-spacing:.01em;opacity:1;font-weight:700;filter:brightness(1.3);text-shadow:0 0 1px #000,0 0 2px #000,0 0 3px #000,0 0 4px #000,0 1px 3px #000,0 0 9px #000,0 0 14px rgba(0,0,0,.8)}
-  
   body.ui2 .eb .nm{font-size:calc(11px * var(--big,1))}body.ui2 .eb{width:calc(58px * var(--big,1));margin-left:calc(-29px * var(--big,1))}body.ui2 .eb .br{height:calc(4px * var(--big,1))}
   /* keyboard: the lit choice */
   body.ui2 .btn:focus{outline:none}body.ui2 .btn:focus-visible,body.ui2 .btn.kf{outline:1px solid var(--gd);outline-offset:2px;color:#fff3dc;filter:brightness(1.18)}
@@ -673,13 +653,10 @@
   body.ui2.touch #buffs{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 22px)}
   body.ui2.touch .panel.center,body.ui2.touch #p-inv,body.ui2.touch #p-char{left:calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);top:calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2)}
   body.ui2.touch #isheet{padding-bottom:12px}
-  body.ui2.touch #p-pause .body{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
-  body.ui2.touch #p-pause .btn.rs{grid-column:1/3;grid-row:1;align-self:auto;text-align:center}body.ui2.touch #p-pause .grp.adv{grid-column:1;grid-row:2}body.ui2.touch #p-pause .grp.sys{grid-column:2;grid-row:2}
   body.ui2.touch .xp{height:4px}
   @media (orientation:landscape){
     body.touch #feed{left:calc(max(14px,env(safe-area-inset-left)) + 160px);right:calc(max(14px,env(safe-area-inset-right)) + 254px);transform:none;max-width:none;text-align:center;word-break:keep-all;text-wrap:balance}   /* clear of the potion and the stick */
     body.ui2.touch #toast{top:46px}body.ui2.touch #toast.cp{top:70px}body.ui2.touch .ts{padding:6px 44px 6px}body.ui2.touch .ts h3{font-size:18px}body.ui2.touch .ts p{font-size:14px;margin-top:1px}body.ui2.touch .ts .rw{font-size:11px;margin-top:3px}
-    body.ui2.touch #p-pause .btn{padding:12px 2px}body.ui2.touch #p-pause .gl{margin-top:8px}
     body.ui2.touch #p-char{width:640px}body.ui2.touch .stats{display:block;columns:2;column-gap:30px}
     body.ui2.touch .stats .sg{break-inside:avoid}
     body.ui2.touch .tm{background:radial-gradient(ellipse at center,rgba(0,0,0,.66),rgba(0,0,0,.42) 55%,transparent 78%)}
@@ -783,7 +760,6 @@
   @media (min-height:780px) and (min-width:1200px){body.tnew .tm{width:43vh}body.tnew:not(.touch) .tm .btn,body.tnew.touch .tm .btn{font-size:2.45vh;padding:1.75vh 2.2vh 1.75vh 2.5vh}body.tnew .tm .btn .lbl{font-size:max(13px,1.7vh)}body.tnew .hint{font-size:max(13px,1.55vh)}body.tnew .sub{font-size:max(13px,1.8vh)}body.tnew .ver{font-size:max(11.5px,1.4vh)}}
   /* the smallest phones (iPhone SE, 667x375): the bag was as wide as it is and shrank to 0.64; its column of figures folds away there (they all stand on the hero's own page) */
   @media (orientation:landscape) and (max-width:780px){body.lp #p-inv{width:808px}body.lp #p-inv .body{grid-template-columns:340px 1fr}body.lp #p-inv .istat{display:none}body.lp #p-inv .tabs,body.lp #p-inv .grid,body.lp #p-inv .foot{grid-column:2}}
-
   /* 12-27 (K132): the lock on a thing, the heap sale, straight to gold */
   .cell .lk{position:absolute;right:1px;bottom:1px;width:13px;height:14px;z-index:3;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 14'%3E%3Cpath d='M3.6 6V4.2a2.9 2.9 0 0 1 5.8 0V6' fill='none' stroke='%23d9c08a' stroke-width='1.6'/%3E%3Cpath d='M2 6h9v7H2z' fill='%23d9c08a'/%3E%3Cpath d='M6 8.4h1v2.6H6z' fill='%23241c10'/%3E%3C/svg%3E") center/contain no-repeat}
   .foot .seg span{white-space:nowrap}
@@ -840,11 +816,26 @@ body.top2.touch #boss .bar{height:7px}body.top2.touch #boss .bar::before,body.to
    button chosen by key follows the plate's points now; the closing cross stood on a black square */
 .btn,.btn.red,#gal .btn.on{background:linear-gradient(#1c1b1a,#131212) 12px 4px/calc(100% - 24px) calc(100% - 8px) no-repeat}
 .btn.red{background-image:linear-gradient(#32110d,#1d0a08)}#gal .btn.on{background-image:linear-gradient(#4a130d,#2a0b08)}
-#p-pause .btn,#p-pause .btn.red{background:none}
 body.touch #mic .mb{box-shadow:0 0 0 3px #0c0a08}body.touch #mic .mb .dot{z-index:2}
 body.ui2 .panel .btn.kf,body.ui2 .panel .btn:focus-visible,body.ui2 #gal .btn.kf{outline:0;filter:brightness(1.22) drop-shadow(1px 0 0 #b8965a) drop-shadow(-1px 0 0 #b8965a) drop-shadow(0 1px 0 #b8965a) drop-shadow(0 -1px 0 #b8965a)}
-body.ui2 #p-pause .btn.kf,body.ui2 #p-pause .btn:focus-visible{outline:1px solid var(--gd);filter:brightness(1.18)}
 .panel.pn>.x{background-color:transparent;border-color:transparent;box-shadow:none}.panel.pn>.x:hover{box-shadow:0 0 0 1px var(--bz2)}
 /* K145: in a fight the Stone King's prompt stands out of the way of the blades, under the top strip; a phone has no F key */
 body.touch #prompt .keycap{display:none}body.ui2.touch #prompt{padding:.7em 1.2em}body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
 @media (orientation:portrait){body.touch #prompt.fight{top:calc(max(12px,env(safe-area-inset-top)) + 90px * var(--ui) + 74px)}}
+/* 12-28 (K147, user: "this menu is not intuitive"): bare words in two columns, nothing said what could be pressed. Now one plate to go on, the six windows as framed pictures with their names, and saving and leaving as plates below */
+#p-pause{width:440px}#p-pause .body{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;padding:10px 10px 13px}#p-pause .btn{text-align:center}
+#p-pause .btn.rs{grid-column:1/3;padding:13px 10px;font-size:18px;color:#f6e6c0;letter-spacing:.12em;border-image-source:url(assets/ui/fr_ibtn_on.webp);background-image:linear-gradient(#4a130d,#2a0b08)}
+#p-pause .tiles{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:12px 0 8px}
+#p-pause .btn.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;padding:8px 0 6px;border:0;border-image:none;background:none;font-size:15px;color:#e2d3b4;letter-spacing:.04em}
+#p-pause .tile .ti{position:relative;width:62px;height:62px;background:#0d0b09 center/118%;box-shadow:0 0 0 3px #0c0a08}
+#p-pause .tile .ti::after{content:'';position:absolute;left:-15.6%;right:-16.4%;top:-13.9%;bottom:-17.2%;background:url(assets/ui/fr_btn.webp) center/100% 100% no-repeat}
+#p-pause .tile .tb{position:absolute;z-index:2;right:-13px;top:-12px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;font:700 14px/22px var(--fb);font-variant-numeric:lining-nums;letter-spacing:0;text-align:center;color:#f3e9dc;background:var(--red);box-shadow:0 0 0 1px #000}#p-pause .tile .tb:empty{display:none}
+#p-pause .tile .tn{display:flex;align-items:center;gap:7px}body.touch #p-pause .keycap{display:none}
+#p-pause .btn.tile:hover,#p-pause .btn.tile.down{color:#fff3dc}
+body.ui2 #p-pause .btn.sy{padding:11px 4px;font-size:15px}#p-pause .btn.sy.red{color:#e08a78;border-image-source:url(assets/ui/fr_ibtn.webp);background-image:linear-gradient(#1c1b1a,#131212)}body.touch #p-pause .body{padding:10px 14px 14px}
+body.touch #p-pause .tile .ti{width:70px;height:70px}body.touch #p-pause .btn.tile{font-size:17px}body.ui2.touch #p-pause .btn.sy{padding:14px 4px;font-size:16px}
+@media (orientation:portrait) and (max-width:388px){body.touch #p-pause .tile .ti{width:60px;height:60px}}
+@media (orientation:landscape){body.touch #p-pause{width:640px}body.touch #p-pause .body{grid-template-columns:200px 1fr;grid-template-rows:repeat(3,auto);gap:12px 22px;align-content:center;padding:4px 10px 8px 14px}
+  body.touch #p-pause .btn.rs{grid-column:1;grid-row:1}body.touch #p-pause .btn.sy{grid-column:1}body.touch #p-pause .tiles{grid-column:2;grid-row:1/4;gap:8px;padding:6px 0 0}
+  body.touch #p-pause .tile .ti{width:58px;height:58px}body.touch #p-pause .btn.tile{font-size:16px;gap:11px}}
+@media (orientation:portrait){body.touch .panel.pn>.rule{margin-left:14px;margin-right:14px}}   /* the line under a title began further in than the title */

@@ -38,7 +38,7 @@ function closePanel(n, silent = false) { if (!openP.has(n)) return; openP.delete
   if (!silent) { uiSnd.close(); if (backToPause && openP.size === 0 && started && n !== 'pause') { backToPause = false; openPanel('pause'); } } }
 // phones: a menu button answers the finger at once (:active comes too late or not at all on a quick tap)
 if (IS_TOUCH && UI2) { let hd = null; const off = () => { hd?.classList.remove('down'); hd = null; }; addEventListener('pointerdown', e => { off(); hd = e.target.closest?.('.mb,.btn,.ht,.tab,.st') || null; hd?.classList.add('down'); }, true); addEventListener('pointerup', () => setTimeout(off, 90), true); addEventListener('pointercancel', off, true); }
-const newDot = () => { const d = document.querySelector('.mb.inv .dot'); if (d && UI2) d.textContent = INV.filter(it => it && it.isNew).length || ''; };   // how many new things are in the bag (it was an empty red square)
+const newDot = () => { const n = INV.filter(it => it && it.isNew).length || ''; $('#pinew').textContent = n; $('#pskp').textContent = PS.pts || ''; const d = document.querySelector('.mb.inv .dot'); if (d && UI2) d.textContent = n; };   // how many new things are in the bag (it was an empty red square)
 const togglePanel = (n, fp) => openP.has(n) ? closePanel(n) : openPanel(n, fp);
 $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanel(b.closest('.panel').id.slice(2)); }));
 // Tabs across the hero's screens (12-12, menu stage 2; ARPGs such as Diablo IV move between character, bag, skills, quests and map in one strip): the
@@ -179,7 +179,7 @@ function renderChar() { const o = ST; const row = (n, v, up) => `<span>${n}</spa
 
 // ---------------- skill tree
 let selNode = 's1';
-function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, LP = LAND(), HH = LP ? 288 : 430, NR = LP ? 24 : 34, colX = c => (c + 0.5) / 4 * W, rowY = r => LP ? 46 + r * 94 : 80 + r * 140, LY = LP ? 36 : 58; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts ? `· ${PS.pts}포인트` : '';
+function renderSkills() { const tree = $('#tree'), W = tree.clientWidth || 520, LP = LAND(), HH = LP ? 288 : 430, NR = LP ? 24 : 34, colX = c => (c + 0.5) / 4 * W, rowY = r => LP ? 46 + r * 94 : 80 + r * 140, LY = LP ? 36 : 58; $('#spts').textContent = PS.pts; $('#pskp').textContent = PS.pts || '';
   let svg = `<svg viewBox="0 0 ${W} ${HH}">`; for (const N of TREE) { if (!N.row) continue; const P = TREE.find(o => o.col === N.col && o.row === N.row - 1), st = nodeState(N), lit = st.parOk && st.lvlOk;
     svg += `<line x1="${colX(N.col)}" y1="${rowY(N.row - 1) + NR}" x2="${colX(N.col)}" y2="${rowY(N.row) - NR}" stroke="${lit ? '#d6ae6c' : '#3a2c1c'}" stroke-width="${lit ? 3 : 2}" ${lit ? 'style="filter:drop-shadow(0 0 4px rgba(255,190,110,.7))"' : ''}/>`; }
   for (const [r, L] of [[1, 3], [2, 6]]) svg += `<text x="8" y="${rowY(r) - LY}" fill="${PS.level >= L ? '#a8916a' : UI2 ? '#b0966a' : '#5c4a33'}" font-family="Cinzel, Nanum Myeongjo, serif" font-size="${UI2 ? 12 : 10}" letter-spacing="${UI2 ? 1 : 2}"${UI2 ? ' font-weight="700" stroke="#14120e" stroke-width="5" paint-order="stroke"' : ''}>레벨 ${L} 필요</text><line x1="8" y1="${rowY(r) - LY + 8}" x2="${W - 8}" y2="${rowY(r) - LY + 8}" stroke="rgba(160,120,70,.16)"/>`;
@@ -285,7 +285,7 @@ function renderSettings() { const b = $('#setb'); b.innerHTML = ''; $('.mb.view'
 
 // ---------------- pause
 $('#p-pause').addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b) return; if (b.dataset.open) { closePanel('pause', true); openPanel(b.dataset.open, true); return; }
-  const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? '저장했습니다' : '이 브라우저에서는 저장할 수 없습니다', ok ? '#f0cf86' : '#ff8a6a'); }
+  const a = b.dataset.act; if (a === 'resume') closePanel('pause'); if (a === 'save') { const ok = save(); feed(ok ? '저장했습니다' : '이 브라우저에서는 저장할 수 없습니다', ok ? '#f0cf86' : '#ff8a6a'); if (ok) { b.textContent = '저장했습니다'; clearTimeout(b._t); b._t = setTimeout(() => b.textContent = '저장하기', 1600); } }   // the line in the corner lies behind this window: the plate says it too
   if (a === 'quit') confirmBox('타이틀로 나가기', '골짜기를 떠나 타이틀 화면으로 돌아갈까요? 진행 상황은 저장됩니다.', () => toTitle(), '나가기'); });
 
 // ---------------- the Stone King: dialog + shop
@@ -347,14 +347,16 @@ function toTitle() { save(); SOLD.length = 0; try { sessionStorage.removeItem('a
   const T = $('#title'); T.classList.remove('out'); T.classList.add('on'); uiDirty.all = true; }
 
 // ---------------- render table
-const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop };
+const RENDER = { inv: renderInv, char: renderChar, skill: renderSkills, quest: renderQuestLog, map: drawMap, set: renderSettings, dlg: dlgOptions, shop: renderShop, pause: newDot };
 
 // ---------------- keyboard
 // 12-24: the menus answer the keyboard. Arrow keys move over the buttons of the top panel (or the title), Enter presses the lit one; after a fall Enter stands him up.
 function menuBtns() { const top = [...openP].pop(); const R = top ? PNL[top] : titleOn && !GAL.on ? $('#title') : null; return R ? [...R.querySelectorAll('.btn')].filter(b => !b.disabled && b.offsetWidth > 0) : []; }
 let deadAt = 0;
 function menuKeys(e, k) { if (!UI2 || IS_TOUCH || e.target.matches?.('input')) return false; const dead = openP.has('dead'), d = { arrowdown: 1, arrowright: 1, arrowup: -1, arrowleft: -1 }[k];
-  if (d) { const B = menuBtns(); if (!B.length) return false; const i = B.indexOf(document.activeElement); B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length].focus(); uiSnd.hover(); e.preventDefault(); return true; }
+  if (d) { const B = menuBtns(); if (!B.length) return false; const i = B.indexOf(document.activeElement);
+    if (i >= 0 && openP.has('pause') && [...openP].pop() === 'pause') { const c = e => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, [x, y] = c(B[i]), v = k === 'arrowup' || k === 'arrowdown'; let g = null, m = 1e9; for (const o of B) { const [a, f] = c(o), l = (v ? f - y : a - x) * d, s = Math.abs(v ? a - x : f - y); if (l > 8 && l + s * 2 < m) { m = l + s * 2; g = o; } } if (g) g.focus(); uiSnd.hover(); e.preventDefault(); return true; }   // pictures in rows: the arrows go where they point
+    B[i < 0 ? (d > 0 ? 0 : B.length - 1) : (i + d + B.length) % B.length].focus(); uiSnd.hover(); e.preventDefault(); return true; }
   if (dead && k === 'enter' && !e.repeat && performance.now() - deadAt > 500) { if (document.activeElement !== $('#dquit')) { e.preventDefault(); revive(); } return true; }
   return false; }
 addEventListener('keydown', e => { const k = keyOf(e); if (!AUTO && menuKeys(e, k)) return; if (titleOn) { if (k === 'escape') { const top = [...openP].pop(); if (top) closePanel(top); } return; } if (!started || AUTO) return;

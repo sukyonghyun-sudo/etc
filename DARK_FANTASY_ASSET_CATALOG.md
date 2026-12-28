@@ -284,3 +284,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-27 22:37 `game/assets/ui/title_w.webp`, `title_l.webp`, `title_p.webp`: 우리 게임의 타이틀 장면을 찍은 사진(`_qa/k136/still.js`). 외부 에셋 없음.
 
 - (12-28 14:03) `assets/ui/fr_ibtn_on.webp`, `fr_ibtn_red.webp`: 기존 `fr_ibtn.webp`(Magnific, 12-12)의 안쪽 색만 바꾼 것. 새 생성 없음.
+
+- (12-28 15:00) 메뉴의 설정 그림(`m-set`)은 코드로 그린 톱니바퀴. 새 생성·내려받기 없음.
