@@ -177,8 +177,8 @@ function fistAt(P, s, out) { const g = flGrip(P, s), pa = s === 'R' ? P.rig.tk.p
 const _bM2 = new THREE.Matrix4();
 
 /* ---- the flight. One pool of arrows: flying, then standing in what they struck for a while */
-function twang(v, k, xb) { if (!AC || !AC._sg) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), l = AC.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(xb ? 120 : 210 * k, t); o.frequency.exponentialRampToValueAtTime(xb ? 58 : 96 * k, t + 0.11); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0008, t + (xb ? 0.16 : 0.24)); l.type = 'lowpass'; l.frequency.value = 1300; o.connect(l).connect(g).connect(AC._sg); o.start(t); o.stop(t + 0.28);
-  snd('whoosh', 0.42 * v, xb ? 1.5 : 1.9, 0.05); if (xb) { knock(0.5 * v, 240, 0.12); snd('clang', 0.16 * v, 1.5, 0.05); } }
+function twang(v, k, xb) { snd(xb ? 'xbstr' : 'bowstr', (xb ? 0.95 : 0.8) * v, xb ? 1 : clamp(k, 0.85, 1.15), 0.06);   // (K152) a real string, not an oscillator
+    snd('whoosh', 0.42 * v, xb ? 1.5 : 1.9, 0.05); if (xb) { knock(0.5 * v, 240, 0.12); snd('clang', 0.16 * v, 1.5, 0.05); } }
 // whom he shoots at: the one nearest to the line he faces, within 20 degrees of it
 function rgPick(yaw, r, cone = 0.36, skip) { let b = null, bv = 9; for (const e of nearestEnemies(player.pos, r)) { if (skip && skip.has(e)) continue; const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.abs(wrapPi(Math.atan2(dx, dz) - yaw)); if (a > cone + 0.5 / Math.max(d, 0.5)) continue; const v = a * 1.6 + d * 0.03; if (v < bv) { bv = v; b = e; } } return b; }
 const rgMid = (e, o) => o.copy(e.pos).setY(e.pos.y + Math.min(2.2, (e.hgt || 1.9) * 0.62));

@@ -2304,7 +2304,7 @@ function cullActors() { if (LEAN) { for (const e of enemies) if (e.root && !_bar
 // (user, 2026-12-11: no code-made sound, one consistent set). Buses: sfx and ambience -> master limiter; a light stone-hall reverb send per voice. Each effect has 1-4 takes,
 // picked at random and played at a slightly varied rate so repeats never match.
 let AC = null;
-const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, quake: 2, cast: 1, stbreak: 2, stchip: 2, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
+const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, blow: 4, slam: 3, bowstr: 2, xbstr: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, quake: 2, cast: 1, stbreak: 2, stchip: 2, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
   amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_clash: 2, amb_boss: 1, ui_open: 1, ui_close: 1, ui_click: 2, ui_equip: 2, ui_gold: 2, ui_pickup: 1, ui_legend: 1, ui_deny: 1, ui_potion: 1, ui_level: 1, ui_quest: 1, ui_page: 1 };
 const SND = {}; let sndAsked = false;
 const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
@@ -2318,7 +2318,7 @@ function sndLoud(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(
 const sndEq = (L, i) => { if (!SNDFIT || L.length < 2 || L[i]._ld === undefined) return 1; let t = 0; for (const b of L) t += b._ld; return Math.pow(10, Math.max(-6, Math.min(6, t / L.length - L[i]._ld)) / 20); };
 function loopBuf(b) { const sr = b.sampleRate, a = Math.floor(sr * 0.06), X = Math.floor(sr * 1.5), n = b.length - 2 * a - X; if (n < X * 2) return b; const o = AC.createBuffer(b.numberOfChannels, n, sr);
   for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c), q = o.getChannelData(c); q.set(d.subarray(a, a + n)); for (let i = 0; i < X; i++) { const w = i / X * Math.PI / 2; q[i] = d[a + i] * Math.sin(w) + d[a + n + i] * Math.cos(w); } } o._loop = true; return o; }
-const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1 };
+const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1, blow: 1, slam: 1 };
 function sndPeak(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; let m = 0; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(a); m = Math.max(m, a); } return E.findIndex(a => a >= 0.49 * m) * 0.01; }   // when a take first reaches 70 % of its loudest 10 ms
 const sfxOn = () => { try { if (!AC) { try { AC = new AudioContext(IS_TOUCH && !Q.has('aclat') ? { latencyHint: 0.03 } : undefined); } catch (e) { AC = new AudioContext(); } const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
   AC._sg = AC.createGain(); AC._ag = AC.createGain(); AC._mug = AC.createGain();
@@ -2340,7 +2340,8 @@ const sfxOn = () => { try { if (!AC) { try { AC = new AudioContext(IS_TOUCH && !
    its strikes run 7 % quicker, the camera and the low thump answer harder, every cut of the Whirlwind and the pillars of Judgement are felt, and a phone that can buzzes (with the screen shake setting). ?punchold: as before */
 const PUNCH = !Q.has('punchold'), buzz = ms => { if (PUNCH && SETTINGS.shake > 0 && window.matchMedia('(pointer: coarse)').matches && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 const SND_LAST = {}, SND_T = {}, IMP_OLD = Q.has('impold'), BLOW = !IMP_OLD && !Q.has('blowold');
-function thump(v = 0.5, f = 120, d = 0.16) { if (!AC || !AC._sg) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.36, t + d * 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g).connect(AC._sg); o.start(t); o.stop(t + d + 0.02); if (window.__SNDLOG) __SNDLOG.push(['thump', now, 0, 0]); }
+// (12-28, K152, user 17:19) nothing is made by code any more: the body of a blow is a taken sound like all the others
+function thump(v = 0.5, f = 120, d = 0.16) { return d >= 0.28 ? snd('slam', v * 0.6, clamp(f / 88, 0.8, 1.2), 0.15, undefined, 0, 0) : snd('blow', v * 0.65, clamp(f / 115, 0.8, 1.2), 0.08, undefined, 0, 0); }
 function snd(k, vol = 1, rate = 1, wet = 0.12, bus, delay = 0, lead) { if (!AC) return null; const L = SND[k]; if (!L || !L.length) return null;
   const tn = AC.currentTime, ts = (SND_T[k] || []).filter(t => tn - t < 0.05); if (ts.length >= 3) return null; ts.push(tn); SND_T[k] = ts; if (ts.length > 1) vol *= 0.75;
   let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === SND_LAST[k]) i = (i + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; SND_LAST[k] = i; vol *= sndEq(L, i);
@@ -4474,8 +4475,8 @@ function fistAt(P, s, out) { const g = flGrip(P, s), pa = s === 'R' ? P.rig.tk.p
 const _bM2 = new THREE.Matrix4();
 
 /* ---- the flight. One pool of arrows: flying, then standing in what they struck for a while */
-function twang(v, k, xb) { if (!AC || !AC._sg) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), l = AC.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(xb ? 120 : 210 * k, t); o.frequency.exponentialRampToValueAtTime(xb ? 58 : 96 * k, t + 0.11); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0008, t + (xb ? 0.16 : 0.24)); l.type = 'lowpass'; l.frequency.value = 1300; o.connect(l).connect(g).connect(AC._sg); o.start(t); o.stop(t + 0.28);
-  snd('whoosh', 0.42 * v, xb ? 1.5 : 1.9, 0.05); if (xb) { knock(0.5 * v, 240, 0.12); snd('clang', 0.16 * v, 1.5, 0.05); } }
+function twang(v, k, xb) { snd(xb ? 'xbstr' : 'bowstr', (xb ? 0.95 : 0.8) * v, xb ? 1 : clamp(k, 0.85, 1.15), 0.06);   // (K152) a real string, not an oscillator
+    snd('whoosh', 0.42 * v, xb ? 1.5 : 1.9, 0.05); if (xb) { knock(0.5 * v, 240, 0.12); snd('clang', 0.16 * v, 1.5, 0.05); } }
 // whom he shoots at: the one nearest to the line he faces, within 20 degrees of it
 function rgPick(yaw, r, cone = 0.36, skip) { let b = null, bv = 9; for (const e of nearestEnemies(player.pos, r)) { if (skip && skip.has(e)) continue; const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.abs(wrapPi(Math.atan2(dx, dz) - yaw)); if (a > cone + 0.5 / Math.max(d, 0.5)) continue; const v = a * 1.6 + d * 0.03; if (v < bv) { bv = v; b = e; } } return b; }
 const rgMid = (e, o) => o.copy(e.pos).setY(e.pos.y + Math.min(2.2, (e.hgt || 1.9) * 0.62));
@@ -5155,14 +5156,8 @@ function wtOwe(Pl, dt) { if (!WT || !(WTS.owe > 0) || hitstop > 0 || WTS.slow > 
 // loose grit thrown up as the shock passes under it, further out later and lower
 function gritWave(p, R, k) { const n = HQ ? 6 : 4; for (let j = 0; j < n; j++) { const r0 = 1.2 + (R - 1.2) * j / n; setTimeoutGame(0.012 + r0 * 0.02, () => { drkEmit(HQ ? 13 : 7, s => { const a = Math.random() * 6.283, r = r0 + Math.random() * R / n, f = 1 - 0.65 * r / R; s.life = 0.5 + Math.random() * 0.35; s.p.set(p.x + Math.cos(a) * r, 0.03, p.z + Math.sin(a) * r); s.v.set(Math.cos(a) * 0.6, (2.0 + Math.random() * 2.4) * f * k, Math.sin(a) * 0.6); s.g = 9.8; s.drag = 0.2; s.hd = 0; const c = 0.05 + Math.random() * 0.06; s.c.setRGB(c, c * 0.94, c * 0.88); s.a = 0.95; s.sz = 0.035 + Math.random() * 0.05; });
     for (let i = 0; i < (HQ ? 5 : 3); i++) { const a = Math.random() * 6.283, r = r0 + Math.random() * 0.8; smokeDir(p.x + Math.cos(a) * r, 0.08, p.z + Math.sin(a) * r, Math.cos(a) * 1.6, 0.35 + Math.random() * 0.4, Math.sin(a) * 1.6, 0.2 + Math.random() * 0.2, 2.6, 0.45 + Math.random() * 0.4, 0.2, 0.24 * (1 - 0.6 * r0 / R)); } }); } }
-// the body of the blow for small speakers: a low knock driven until it has overtones, and the crunch on top. v: how loud, f: where the knock starts
-let wtSh = null, wtNz = null;
-function knock(v, f = 170, d = 0.3) { if (!AC || !AC._sg) return; const t = AC.currentTime;
-  if (!wtSh) { wtSh = new Float32Array(257); for (let i = 0; i < 257; i++) wtSh[i] = Math.tanh((i / 128 - 1) * 5) * 0.8; const n = Math.floor(AC.sampleRate * 0.5); wtNz = AC.createBuffer(1, n, AC.sampleRate); const D = wtNz.getChannelData(0); for (let i = 0; i < n; i++) D[i] = Math.random() * 2 - 1; }
-  const o = AC.createOscillator(), e = AC.createGain(), w = AC.createWaveShaper(), l = AC.createBiquadFilter(), g = AC.createGain(); w.curve = wtSh; o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.34, t + d * 0.6);
-  e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(1, t + 0.003); e.gain.exponentialRampToValueAtTime(0.02, t + d); e.gain.linearRampToValueAtTime(0, t + d + 0.03); l.type = 'lowpass'; l.frequency.setValueAtTime(1500, t); l.frequency.exponentialRampToValueAtTime(260, t + d * 0.7); g.gain.value = v * 0.55; o.connect(e).connect(w).connect(l).connect(g).connect(AC._sg); o.start(t); o.stop(t + d + 0.05);
-  const s = AC.createBufferSource(), b = AC.createBiquadFilter(), q = AC.createGain(); s.buffer = wtNz; b.type = 'bandpass'; b.frequency.setValueAtTime(1500, t); b.frequency.exponentialRampToValueAtTime(420, t + 0.12); b.Q.value = 0.7; q.gain.setValueAtTime(v * 0.7, t); q.gain.exponentialRampToValueAtTime(0.001, t + 0.13); s.connect(b).connect(q).connect(AC._sg); s.start(t, Math.random() * 0.3); s.stop(t + 0.15);
-  if (window.__SNDLOG) __SNDLOG.push(['knock', now, v, f]); }
+// the body of the blow for small speakers: a maul on old paving (long) or a fist in a padded body (short). v: how loud, f: how deep, d: how long
+function knock(v, f = 170, d = 0.3) { return d >= 0.2 ? snd('slam', v * 1.2, clamp(f / 185, 0.8, 1.15), 0.15, undefined, 0, 0) : snd('blow', v * 1.35, clamp(f / 210, 0.85, 1.15), 0.06, undefined, 0, 0); }   // (K152) taken sounds, no longer an oscillator
 function wtDuck(k) { if (!AC || !AC._dk) return; const g = AC._dk.gain, t = AC.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.68 * Math.min(1, k), t, 0.012); g.setTargetAtTime(1, t + 0.4, 0.4); }
 // the sound of the blow itself, in the frame the blade goes in
 function weighSnd(k) { if (!WT) return; snd('quake', 1.5 * Math.min(1.15, k), 1.04 - 0.1 * (k - 1), 0.25); knock(Math.min(1.35, 1.15 * k), 185, 0.32 + 0.08 * k); wtDuck(k); }

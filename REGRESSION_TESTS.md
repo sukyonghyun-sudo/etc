@@ -184,6 +184,7 @@
 | R152 | `node game/tools/qa/gthumb.js` (12-28 K149) | 가만히 댄 엄지는 아무도 움직이지 않음, 구석에서도 방향·속도 그대로, 이름표, 놓친 손 떼기 | 통과(`&thumbold`는 실패) |
 | R153 | `node game/tools/qa/gfilm.js`, `gfilm.js full` (12-28 K150) | 타이틀 무릎 자세·망자 수, 메뉴가 화면 안, 오프닝 버튼, 건너뛰기(버튼·Esc·탭), 갤러리, 새 게임, 이어하기, 타이틀로 돌아가기, 전체 재생과 음성 시각 | PC·폰 가로·세로 통과. 다른 시험은 `lib.js`의 `__nofilm`으로 오프닝을 건너뜀(`film: true`면 재생) |
 | R154 | `node _qa/k151/turn.js <이름>` + `sheet.py <이름>` (12-28 K151) | 타이틀 기사를 12방향에서 가까이: 뚫린 곳, 무기를 쥔 손, 몸에 박힌 무기 | 대검 12장, 다른 무기 6종 앞·옆 확인 |
+| R155 | `grep -c createOscillator game/src/*.js game/src/tpl.html`(old_index 제외) + `node game/tools/qa/gsnd.js` (12-28 K152) | 코드로 만든 소리 0, 소리 파일 83개가 모두 열림 | 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
 | - | R95에 도끼(v 20)와 창(v 23)의 심판·도약 추가(12-27 K118). R81도 `V=20,23`으로 돌림: PASS | | |
 | R109 바뀜 | `node game/tools/qa/gnumlap.js` (12-26) | 싸움 한 판 대신 정해진 주사위 네 판의 평균 | 1.7 % 아래(지금 1.2 %, `"&numlapold"` 2.3 %) |

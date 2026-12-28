@@ -1075,7 +1075,7 @@ function cullActors() { if (LEAN) { for (const e of enemies) if (e.root && !_bar
 // (user, 2026-12-11: no code-made sound, one consistent set). Buses: sfx and ambience -> master limiter; a light stone-hall reverb send per voice. Each effect has 1-4 takes,
 // picked at random and played at a slightly varied rate so repeats never match.
 let AC = null;
-const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, quake: 2, cast: 1, stbreak: 2, stchip: 2, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
+const SND_N = { whoosh: 3, whooshH: 2, hit: 3, hitH: 2, blow: 4, slam: 3, bowstr: 2, xbstr: 2, flesh: 2, clang: 2, step: 4, roll: 2, thud: 2, hurt: 2, groan: 2, die: 2, stomp: 2, boom: 2, roar: 1, crack: 1, quake: 2, cast: 1, stbreak: 2, stchip: 2, fire: 2, fbCast: 1, toll: 1, creak: 2, caw: 2, flock: 2,
   amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_clash: 2, amb_boss: 1, ui_open: 1, ui_close: 1, ui_click: 2, ui_equip: 2, ui_gold: 2, ui_pickup: 1, ui_legend: 1, ui_deny: 1, ui_potion: 1, ui_level: 1, ui_quest: 1, ui_page: 1 };
 const SND = {}; let sndAsked = false;
 const loadSnd = f => fetch(A + 'sfx/' + f).then(r => r.arrayBuffer());
@@ -1089,7 +1089,7 @@ function sndLoud(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(
 const sndEq = (L, i) => { if (!SNDFIT || L.length < 2 || L[i]._ld === undefined) return 1; let t = 0; for (const b of L) t += b._ld; return Math.pow(10, Math.max(-6, Math.min(6, t / L.length - L[i]._ld)) / 20); };
 function loopBuf(b) { const sr = b.sampleRate, a = Math.floor(sr * 0.06), X = Math.floor(sr * 1.5), n = b.length - 2 * a - X; if (n < X * 2) return b; const o = AC.createBuffer(b.numberOfChannels, n, sr);
   for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c), q = o.getChannelData(c); q.set(d.subarray(a, a + n)); for (let i = 0; i < X; i++) { const w = i / X * Math.PI / 2; q[i] = d[a + i] * Math.sin(w) + d[a + n + i] * Math.cos(w); } } o._loop = true; return o; }
-const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1 };
+const SND_LEAD = { whoosh: 1, whooshH: 1, flesh: 1, hit: 1, hitH: 1, thud: 1, blow: 1, slam: 1 };
 function sndPeak(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; let m = 0; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(a); m = Math.max(m, a); } return E.findIndex(a => a >= 0.49 * m) * 0.01; }   // when a take first reaches 70 % of its loudest 10 ms
 const sfxOn = () => { try { if (!AC) { try { AC = new AudioContext(IS_TOUCH && !Q.has('aclat') ? { latencyHint: 0.03 } : undefined); } catch (e) { AC = new AudioContext(); } const sr = AC.sampleRate; AC._mg = AC.createGain(); const lim = AC.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.2; AC._mg.connect(lim).connect(AC.destination);   // master limiter: stacked hits never clip
   AC._sg = AC.createGain(); AC._ag = AC.createGain(); AC._mug = AC.createGain();
@@ -1111,7 +1111,8 @@ const sfxOn = () => { try { if (!AC) { try { AC = new AudioContext(IS_TOUCH && !
    its strikes run 7 % quicker, the camera and the low thump answer harder, every cut of the Whirlwind and the pillars of Judgement are felt, and a phone that can buzzes (with the screen shake setting). ?punchold: as before */
 const PUNCH = !Q.has('punchold'), buzz = ms => { if (PUNCH && SETTINGS.shake > 0 && window.matchMedia('(pointer: coarse)').matches && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 const SND_LAST = {}, SND_T = {}, IMP_OLD = Q.has('impold'), BLOW = !IMP_OLD && !Q.has('blowold');
-function thump(v = 0.5, f = 120, d = 0.16) { if (!AC || !AC._sg) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.36, t + d * 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g).connect(AC._sg); o.start(t); o.stop(t + d + 0.02); if (window.__SNDLOG) __SNDLOG.push(['thump', now, 0, 0]); }
+// (12-28, K152, user 17:19) nothing is made by code any more: the body of a blow is a taken sound like all the others
+function thump(v = 0.5, f = 120, d = 0.16) { return d >= 0.28 ? snd('slam', v * 0.6, clamp(f / 88, 0.8, 1.2), 0.15, undefined, 0, 0) : snd('blow', v * 0.65, clamp(f / 115, 0.8, 1.2), 0.08, undefined, 0, 0); }
 function snd(k, vol = 1, rate = 1, wet = 0.12, bus, delay = 0, lead) { if (!AC) return null; const L = SND[k]; if (!L || !L.length) return null;
   const tn = AC.currentTime, ts = (SND_T[k] || []).filter(t => tn - t < 0.05); if (ts.length >= 3) return null; ts.push(tn); SND_T[k] = ts; if (ts.length > 1) vol *= 0.75;
   let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === SND_LAST[k]) i = (i + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length; SND_LAST[k] = i; vol *= sndEq(L, i);
