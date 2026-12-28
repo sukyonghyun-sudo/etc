@@ -1,0 +1,10 @@
+// R167 (12-29 K166): the names of things and elites must not be cut by the edge of the picture. The autopilot on an upright phone and a phone held sideways, the same dice each time
+//   node game/tools/qa/gedge.js [query]      FAIL when more than 1 % of the names seen are cut by more than 2 px, or errors. "&edgeold" = before.   OUT=<path> saves the worst moment
+const { open } = require('./lib.js');
+(async () => { let bad = 0; for (const [w, h] of [[390, 844], [844, 390]]) { const { b, p, errs, step } = await open({ query: '?fixed&auto&touch' + (process.argv[2] || ''), width: w, height: h, ctxOpts: { deviceScaleFactor: 1.5, isMobile: true, hasTouch: true } });
+  await p.evaluate(() => { let s = 777; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; __dbg.setWave(6); });
+  await step(90); let n = 0, cut = 0, worst = 0, el = 0; for (let i = 0; i < 320; i++) { await p.evaluate(() => { const P = __dbg.player; if (P.st !== 'dead') P.hp = P.maxHp; }); await step(6);
+    const r = await p.evaluate(() => { if (document.body.classList.contains('cine')) return [0, 0, 0]; const W = innerWidth, q = [...document.querySelectorAll('.loot, .eb.elite .nm')].filter(e => getComputedStyle(e).display !== 'none' && +getComputedStyle(e.closest('.eb') || e).opacity > 0.3).map(e => [e.getBoundingClientRect(), e.classList.contains('nm')]).filter(([a]) => a.width > 0 && a.right > 2 && a.left < W - 2); return [q.length, q.filter(([a]) => a.left < -2 || a.right > W + 2).length, q.filter(a => a[1]).length]; });
+    n += r[0]; cut += r[1]; el += r[2]; if (process.env.OUT && r[1] + r[0] / 100 > worst && r[0] > 2) { worst = r[1] + r[0] / 100; await p.screenshot({ path: `${process.env.OUT}_${w}.jpg`, type: 'jpeg', quality: 90 }); } }
+  const k = 100 * cut / (n || 1); console.log(`${w}x${h}: names ${n} (elites ${el}), cut ${cut} = ${k.toFixed(1)} %; errors ${errs.length}`, errs.slice(0, 2)); if (k > 1 || errs.length || n < 100) bad = 1; await b.close(); }
+  console.log(bad ? 'FAIL' : 'PASS'); process.exit(bad); })();
