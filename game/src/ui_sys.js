@@ -842,7 +842,7 @@ function updateLoot(dt) { for (let i = LOOT.length - 1; i >= 0; i--) { const L =
     const dP = L.pos.distanceTo(player.pos); if (L.noAuto && dP > 2.4) L.noAuto = false; if (!L.noAuto && player.st !== 'dead' && started && age > 0.45 && dP < (L.kind === 'item' ? 1.25 : 1.6)) pickLoot(L); }
   if (LOOT.length > 60) { const L = LOOT.find(o => o.kind === 'item' && o.item.rar === 0) || LOOT[0]; removeLoot(L); } }
 let walkTo = null;
-function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (!LOOT.includes(walkTo) || l < 0.4) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
+function walkSteer(mx, mz) { if (Math.hypot(mx, mz) > 0.15 || !walkTo) { walkTo = null; return [mx, mz]; } const d = walkTo.pos.clone().sub(player.pos); d.y = 0; const l = d.length(); if (l < (walkTo.wl ?? 1e9) - 0.05) { walkTo.wl = l; walkTo.wt = now; } if (!LOOT.includes(walkTo) || l < 0.4 || !THUMBOLD && now - walkTo.wt > 0.9) { walkTo = null; return [mx, mz]; } return [d.x / l, d.z / l]; }
 
 // ---------------- kill / spawn / wave hooks
 const XPK = { templar: 14, ghoul: 22, apostate: 24, knight: 60, boss: 650, bellringer: 34, warden: 48, eater: 26, bloat: 36, flagellant: 32, choir: 44, digger: 34, hanged: 32, waxsaint: 60, crowwidow: 60 };
