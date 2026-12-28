@@ -249,3 +249,5 @@
 - (12-28 K154) 십자군: Idle 3.00초, Walk 1.93초(걸음 속도 0.875 m/s), Attack1 내려치기, Attack2 비스듬히 베기(1에서 몸통을 기울여 만듦), Attack3 찌르기, Death 2.9초. 글→동작(Magnific) 뒤 `_qa/k154/bake.mjs`로 고침. Mixamo 자료 없음.
 
 - (12-28 K155) 십자군 Death: 몸이 매 프레임 바닥에 닿게 다시 구움. 촬영용 KneelA~D(게임에는 안 들어감).
+
+- (12-28 K157) 적 12종(boss, bellringer, bloat, choir, crowwidow, digger, eater, flagellant, hanged, knight, warden, waxsaint)의 동작을 우리 계산으로 고쳐 구움(밖에서 받은 데이터 없음). 보스는 Walk만. 걷기의 땅 속도는 `WALKV`(tpl.html).
