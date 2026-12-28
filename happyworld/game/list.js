@@ -1,7 +1,7 @@
 // written by tools/weigh.py: how heavy each file is, unpacked and as it travels; and which cloth lies on which shelf
 export const CLOTH = ["nap", "jersey_melange", "ribbed_corduroy", "denim_fabric_05", "wool_boucle", "polar_fleece", "knit_plain", "knit_rib", "knit_aran"];
 export const SIZE = {
-  '3d/band.json': [1889449, 1421345],
+  '3d/band.json': [1889451, 1421348],
   '3d/bang.json': [1956352, 1471032],
   '3d/betty.json': [11506, 8220],
   '3d/button.json': [704246, 527265],
@@ -72,9 +72,9 @@ export const SIZE = {
   '3d/look.json': [84196, 58787],
   '3d/lut.webp': [16060, 16060],
   '3d/nap.webp': [738940, 738940],
-  '3d/nubi.json': [2255737, 1696902],
+  '3d/nubi.json': [2255739, 1696901],
   '3d/nugu.json': [1987791, 1495191],
-  '3d/oks.json': [2859473, 2150554],
+  '3d/oks.json': [2859475, 2150556],
   '3d/polar_fleece.webp': [215616, 215616],
   '3d/props.json': [541596, 406502],
   '3d/ribbed_corduroy.webp': [474958, 474958],
@@ -97,7 +97,7 @@ export const SIZE = {
   '3d/workshop/set.json': [3514273, 2656295],
   '3d/workshop/soft.json': [57017, 43104],
   '3d/workshop/sun.webp': [136320, 136320],
-  '3d/yeong.json': [2246839, 1690801],
+  '3d/yeong.json': [2246841, 1690803],
   'ep1.json': [29139, 8056],
   'last.json': [18191, 5348],
   'lines.json': [4904, 2232],

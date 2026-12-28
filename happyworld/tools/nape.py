@@ -1,10 +1,30 @@
-"""python tools/nape.py game/3d : the neck lies in the shade of the chin, but it is the same fleece as the face. Where that shade had been baked too deep it looked like a wooden post; it is lifted to where the others have it. Once only."""
-import sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-D = sys.argv[1]; sys.argv = ['x', 'x', 'none']
-from drape import F, un
-from pack import tight
-for n, k, warm in (('oks', 62, (1.04, 1.02, 1.10)), ('nubi', 18, (1, 1, 1)), ('yeong', 18, (1, 1, 1)), ('band', 12, (1, 1, 1))):
-    f = f'{D}/{n}.json'; J = json.load(open(f))
-    if J.get('nape'): continue
-    a = np.frombuffer(un(J['v']), np.dtype(F)).copy(); P = a['p'] * (4 / 32767); b = a['b'][np.arange(len(a)), a['w'].argmax(1)]
-    q = ((a['m'] & 15) == 0) & np.isin(b, (1, 12)) & (P[:, 1] > 2.1); a['ao'][q] = np.minimum(a['ao'][q].astype(int) + k, 105); a['c'][q] = np.clip(a['c'][q] * np.array(warm), 0, 255); J['nape'] = 1; J['v'] = tight(a.tobytes(), 'v', 32); json.dump(J, open(f, 'w'), separators=(',', ':')); print(n, q.sum())
+"""The top of the neck goes up into the head.
+
+The neck was a tube cut off just under the chin.  With the mouth shut, or the head tipped back, the chin rises past
+the cut and the raw rim stood in front of the face like torn card.  The tube now runs on up and closes in as it goes,
+so what shows is only where cloth meets cloth.  Pearls are moulded plastic, not glass: they are a little less polished,
+and the room no longer cuts them into a light half and a dark half.
+
+  python tools/nape.py game/3d            all of them      (after rims.py, before hulls.mjs)
+"""
+import json, sys
+from pathlib import Path
+import numpy as np
+D = Path(sys.argv[1]); who = sys.argv[2:] or 'bang band nubi chuk yeong nugu oks dani'.split(); sys.argv = ['x', 'x', 'none']
+from carve import z_, un, pieces
+F = np.dtype([('p', '<i2', 3), ('st', '<i2'), ('r', '<i2', 3), ('fur', '<i2'), ('n', 'i1', 3), ('m', 'u1'), ('c', 'u1', 3), ('ao', 'u1'), ('b', 'u1', 4), ('w', 'u1', 4)])
+RISE, SHUT = .17, .30
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+for n in who:
+    J = json.load(open(D / f'{n}.json'))
+    if J.get('naped'): print(n, 'already done'); continue
+    a = np.frombuffer(un(J['v']), F).copy(); ix = np.frombuffer(un(J['i']), '<u2' if len(a) < 65536 else '<u4').reshape(-1, 3); L = pieces(a, ix); P = a['p'] / 32767 * 4
+    fl = (a['m'] == 0) & np.isin(a['b'][:, 0], (2, 3)); face = L == np.bincount(L[fl]).argmax(); k = (a['m'] == 0) & (a['b'] == 12).any(1) & ~face; v = L == np.bincount(L[k]).argmax()
+    q = np.nonzero(v)[0]; X = P[q]; top = X[:, 1].max(); t = ss(top - .30, top, X[:, 1]); hi = X[:, 1] > top - .30; ax = X[hi].mean(0)
+    X[:, 1] += RISE * t; X[:, [0, 2]] += (ax[[0, 2]] - X[:, [0, 2]]) * (SHUT * t ** 2)[:, None]; a['p'][q] = np.round(X / 4 * 32767)
+    f = a['fur'][q].astype(float); live = (X[:, 1] > top - .30) & (t < .97); a['fur'][q] = np.where(live, np.maximum(f, 32767 * .97), f).astype('<i2')
+    a['ao'][q] = np.round(a['ao'][q] * (1 - .72 * ss(top - .44, top - .12, P[q][:, 1])))      # and it lies in the shade of the chin
+    J['v'] = z_(a.tobytes()); J['naped'] = 1
+    for m in J['mats']:
+        if m['name'] == 'pearl': m['rough'], m['coat'], m['spec'] = .62, 0, .3
+    json.dump(J, open(D / f'{n}.json', 'w'), separators=(',', ':')); print(n, len(q), 'top', round(float(top), 3), 'to', round(float(X[:, 1].max()), 3))

@@ -236,6 +236,19 @@
 - `happyworld/js`, `happyworld/models`, `happyworld/dev.html`: 초기 실시간 3D 인형. 거절됨. 아직 지우지 않았다.
 - 사진을 오려 관절처럼 움직이던 방식(`tools/pack.py`, `game/img`의 인형 조각, `relief.json`): 평면적이라 거절됨. 게임에서 제거했다.
 
+## 더 진짜 인형처럼: 밤샘 손질 (2026-12-28)
+
+- **재킷 깃** (`collar.py`, `lapel.py`, `henley.py`, 조쉬·샘·대니·맥스): 따로 붙인 조각이 아니라 겉옷 천이 목에서 꺾여 넘어오는 깃. 뒤가 살짝 서 있다가 떨어진다. 안쪽 옷은 깃보다 낮다. 대니 머플러는 없앴다.
+- **겹옷이 따로 움직임** (JSON `coat`, `mats`의 `hang`, `puppets.js`): 겉옷은 늦게 흔들리고 안쪽 옷은 몸에 붙는다. 단추, 실, 단춧구멍은 천에 붙어 함께 간다. 소매는 굽혔던 자리를 기억해 약 10초에 걸쳐 풀린다.
+- **속의 손** (`puppets.js`의 `flesh`, `knuck`, `flop`): 손이 움직일 때만 주둥이와 이마가 아주 조금 눌린다. 손가락은 마디에서 저마다 늦게 휜다.
+- **늦게 따라오는 것** (`bob`, `d.drops`, `d.bell`): 베티 귀걸이, 개 방울(작은 딸랑 소리는 `game.js`의 `foley`).
+- **바느질**: 귀 뿌리 실땀(`lint.py`), 감친 단춧구멍(`holes.py`), 뒤통수 솔기(`shut.py`), 등판 이름표(`label.py`, 조쉬 1 … 대니 8), 모자챙 박음질(`brim.py`), 처진 천 모자(`cap.py`), 개 배·발·주둥이·등·꼬리 끝을 덧댄 천과 굵은 실땀으로(`belly.py` `paws.py` `muzzle.py` `spine.py` `tailtip.py`). 혀와 입 안감은 펠트(입 모양은 그대로).
+- **깨끗하게**: 뒤집힌 천 조각(`turn.py`), 겨드랑이(`armhole.py`, 맥스 제외), 소매 구멍(`scye.py`), 소매 그늘(`shade.py`), 맞닿은 자리의 바늘구멍(`darn.py`), 목 그늘과 깃 속 목(`throat.py`, `slip.py`).
+- **화면 계산** (`engine.js`): 털실 가장자리 검은 점, 눈알 그림자 얼룩, 주름 능선의 점선, 천 뒷면. 얼굴 위로 가끔 번쩍이던 갈색 세로 실선은 뒷벽 판자의 칼날 같은 옆면이었다(`razor`). 양갈래는 귀를 비켜 가고(`lobe`) 팔에 닿으면 통째로 넘어간다. 팽팽하게 늘어난 곱슬 토막은 그리지 않는다(`torn`).
+- **도구 순서**: hips → bare(dani) → collar(bang nugu dani chuk) → rows → tidy → henley(bang) → lapel(dani) → coats → lint → blind → sill → open → drops(oks) → belly·paws(button) → turn → shut(bang nugu button) → brim(chuk) → bell(button) → muzzle(button) → placket(dani) → side(chuk) → holes(bang nugu dani chuk oks) → scye(yeong) → armhole(bang nugu dani oks yeong) → label(여덟) → shade(여덟) → cap(chuk) → mellow(chuk) → longer(chuk oks dani) → far.mjs(여덟) → darn(여덟) → spine·tailtip(button) → throat(oks nubi yeong band) → slip(여덟) → weigh → onefile. nubi.json의 `lobe`는 손으로 넣은 값.
+- 주의: far.mjs와 darn은 button에 돌리지 말 것. armhole은 chuk에 돌리지 말 것. 무늬 좌표 `r.y`는 위아래가 뒤집혀 있다.
+- **속도**: 같은 장면 한 장 1187~1211 → 1232~1265 ms(이 컴퓨터, 그래픽칩 없음), 약 4~5% 무거워졌다. 휴대폰 실제 장수는 재지 못했다.
+
 ## 프레임 올리기와 남은 흠 4 (2026-12-27)
 
 - **한 장 그리는 값** (`engine.js`, 겉모습 그대로): 움직임 기록 때 세트를 다시 그리지 않고 이미 있는 깊이를 읽는다. 구석 그늘은 반 크기에서 한 번만 고른다. 같은 그래픽 명령은 다시 보내지 않는다(`thrift`, 한 장에 1189 → 729개). 다 쓴 화면은 읽어 오지 않는다(`blank`). 애플 칩에서는 세트 깊이를 먼저 그리는 단계를 건너뛴다(`tiled`).
