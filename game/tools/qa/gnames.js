@@ -1,0 +1,12 @@
+// R178 (K176): six elites in a knot: written names never lie on one another, and at least one is written. No neon ring on the floor by the Stone King.
+// usage: [SHOT=dir] node gnames.js [query]   (&namelap must FAIL)
+const { open } = require('./lib'); const q = process.argv[2] || '';
+(async () => { let bad = 0; for (const [nm, o] of [['pc', { width: 1280, height: 720 }], ['phone', { width: 844, height: 390, ctxOpts: { deviceScaleFactor: 2, isMobile: true, hasTouch: true }, t: '&touch' }]]) {
+  const { b, p, errs } = await open({ query: '?fixed&hq&nosave&nostart' + (o.t || '') + q, width: o.width, height: o.height, ...(o.ctxOpts ? { ctxOpts: o.ctxOpts } : {}) });
+  await p.evaluate(() => { const D = __dbg; if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); for (const e of D.enemies.splice(0)) e.remove(); const P = D.player; P.maxHp = P.hp = 1e7; P.pos.set(1, 0, 12); __step(20);
+    const N = ['묻히지 못한 일제 수녀', '무덤에 묶인 모드락', '아홉 번째 종의 헤스크', '묻히지 못한 이졸데', '창백한 브래녹', '뼈를 깎는 늙은 바로우'], K = ['templar', 'ghoul', 'knight', 'templar', 'warden', 'ghoul'];
+    N.forEach((n, i) => { D.spawnEnemy(K[i]); const e = D.enemies[D.enemies.length - 1]; e.elite = true; e.disp = n; e.maxHp = e.hp = 1e6; e.pos.set(1 + Math.sin(i * 1.05) * 2.2, 0, 9 + Math.cos(i * 1.05) * 1.6); }); __step(90); });
+  let pairs = 0, frames = 0, least = 99; for (let i = 0; i < 40; i++) { const r = await p.evaluate(() => { const P = __dbg.player; P.hp = 1e7; __step(6); const L = [...document.querySelectorAll('.eb.elite')].filter(e => +getComputedStyle(e).opacity * +getComputedStyle(e.querySelector('.nm')).opacity > 0.5).map(e => e.querySelector('.nm').getBoundingClientRect()).filter(r => r.width); let n = 0; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const x = Math.min(L[i].right, L[j].right) - Math.max(L[i].left, L[j].left), y = Math.min(L[i].bottom, L[j].bottom) - Math.max(L[i].top, L[j].top); if (x > 2 && y > 2) n++; } return [n, L.length]; }); pairs += r[0]; if (r[0]) frames++; least = Math.min(least, r[1]); }
+  if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${nm}${q.replace('&', '_')}.jpg`, type: 'jpeg', quality: 88 });
+  const ok = frames <= 3 && least > 0 && !errs.length; if (!ok) bad++; console.log(nm, 'frames with names on one another', frames, '/ 40 (<= 3)  pairs', pairs, ' fewest names written', least, ' errors', errs.length, ok ? 'ok' : 'BAD'); await b.close(); }
+  console.log(bad ? 'FAIL' : 'PASS'); })();
