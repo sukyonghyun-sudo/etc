@@ -1,0 +1,19 @@
+// R196: what is taken away before a fight goes as a whole and leaves a stump closed with broken stone; near trees leave no black ghosts (K193).
+//   node game/tools/qa/gstump.js [out dir]      PH=1 phone     Q=&stumpold must FAIL
+const { open } = require('./lib'), O = process.argv[2], PH = !!process.env.PH;
+(async () => { const { b, p, errs } = await open({ query: '?fixed&hq&nosave&nostart&nohint&sky=2' + (PH ? '&touch' : '') + (process.env.Q || ''), width: PH ? 844 : 1280, height: PH ? 390 : 720, ctxOpts: PH ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {} });
+  const bad = [];
+  await p.evaluate(() => { const D = __dbg, P = D.player; if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); P.maxHp = P.hp = 1e7;
+    window.AT = (x, z, foes) => { for (const e of D.enemies.splice(0)) e.remove(); const L = []; if (foes) for (const a of [0.5, 2.6, 4.6]) { D.spawnEnemy('templar'); const e = D.enemies[D.enemies.length - 1]; L.push([e, x + Math.sin(a) * 2.4, z + Math.cos(a) * 2.2]); }
+      for (let k = 0; k < 70; k++) { P.hp = 1e7; P.pos.set(x, 0, z); P.vel.set(0, 0, 0); for (const [e, a, b] of L) { e.pos.set(a, 0, b); e.vel.set(0, 0, 0); e.st = 'idle'; e.stT = -99; e.cd = 1e9; } __step(2); } D.composer.render(0); };
+    window.PX = () => { const s = D.renderer.domElement, c = document.createElement('canvas'); D.composer.render(0); c.width = 640; c.height = Math.round(640 * s.height / s.width); const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0, c.width, c.height); return x.getImageData(0, 0, c.width, c.height).data; }; });
+  for (const [nm, x, z, min] of [['abbey', 17.6, -12.6, 9000], ['pillar', 18.3, -6.3, 3000], ['column', -13, -9.2, 500]]) {
+    const r = await p.evaluate(([x, z]) => { AT(x, z, true); const c = __dbg.stumps; if (!c) return { none: 1 }; const on = PX(); c.visible = false; const off = PX(); c.visible = true; __dbg.composer.render(0); let n = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 18) n++; return { lid: n }; }, [x, z]);
+    if (O) await p.screenshot({ path: `${O}/${nm}${PH ? 'P' : ''}.jpg`, type: 'jpeg', quality: 90 }); console.log(nm, JSON.stringify(r)); if (!(r.lid > min * (PH ? 0.4 : 1))) bad.push(nm + ' open stump'); }
+  const g = await p.evaluate(() => { const D = __dbg, P = D.player; AT(-4.3, 18, false); const lid = !!(D.stumps && D.stumps.visible), calls = []; const T = D.scene.children.filter(o => o.isInstancedMesh && o.material.userData && o.material.userData.fade && o.boundingSphere && o.boundingSphere.center.distanceTo(D.cam.position) < o.boundingSphere.radius + 6);
+    const F = T.map(o => o.onBeforeRender); T.forEach((o, i) => { o.onBeforeRender = function (r, sc, cam, ge, mat) { F[i].apply(this, arguments); if (/Normal|Depth/.test(mat.type) && o.count > 0) calls.push(mat.type); }; }); D.composer.render(0); T.forEach((o, i) => { o.onBeforeRender = F[i]; });
+    const gl = D.renderer.getContext(); let tex = 0; for (const q of D.renderer.info.programs) { let n = 0; const m = gl.getProgramParameter(q.program, gl.ACTIVE_UNIFORMS); for (let i = 0; i < m; i++) { const u = gl.getActiveUniform(q.program, i); if ([gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D, gl.SAMPLER_CUBE_SHADOW, gl.SAMPLER_2D_ARRAY].includes(u.type)) n += u.size; } tex = Math.max(tex, n); }
+    return { trees: T.length, ghosts: calls.length, lidIdle: lid, tex }; });
+  if (O) await p.screenshot({ path: `${O}/gate${PH ? 'P' : ''}.jpg`, type: 'jpeg', quality: 90 });
+  console.log(JSON.stringify(g)); if (!g.trees) bad.push('no trees to test'); if (g.ghosts) bad.push('ghosts ' + g.ghosts); if (g.lidIdle) bad.push('lid drawn without a fight'); if (g.tex > 16) bad.push('textures ' + g.tex); if (errs.length) bad.push('errors ' + errs[0]);
+  console.log(bad.length ? 'FAIL ' + bad.join('; ') : 'PASS'); await b.close(); })();
