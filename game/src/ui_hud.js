@@ -63,6 +63,13 @@ function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; set
   H.toast.innerHTML = ''; H.toast.appendChild(d);
   setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
 
+// K189: a level gained in the middle of a fight does not write across it: the level in the corner flares and a small line stands under it; the skill button keeps its mark
+const lvQuiet = () => !Q.has('lvtoastold') && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15);
+let lvEl = null, lvTo = 0;
+function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clearTimeout(lvTo); L.classList.remove('up'); void L.offsetWidth; L.classList.add('up');
+  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', !IS_TOUCH && BUFFS.length > 0); void lvEl.offsetWidth; lvEl.classList.add('on');
+  lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
+
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }
 // quest tracker

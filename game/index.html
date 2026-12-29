@@ -892,6 +892,14 @@ body.vista #title{background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.4
   body.feedl.mui.touch #feed .fl.out{transform:translateX(-12px)}
   body.feedl.touch .ts p{text-wrap:balance}
 }
+/* K189: the level flares in its own corner during a fight */
+.lvup{position:absolute;left:56px;bottom:calc(100% + 9px);white-space:nowrap;pointer-events:none;font-family:var(--ft);font-size:15px;color:#cfc2a8;text-shadow:0 1px 2px #000,0 0 7px #000,0 0 3px #000;opacity:0;transform:translateY(5px);transition:opacity .6s,transform .6s}
+.lvup b{font-family:var(--fb);font-size:19px;color:#f0d9a4;margin-right:.5em}.lvup.on{opacity:1;transform:none;transition:opacity .25s,transform .3s}
+#vit .lvl.up{animation:lvup 4.2s cubic-bezier(.2,.8,.3,1)}#vit .lvl.up span{animation:lvupn 4.2s ease-out}
+@keyframes lvup{0%{transform:none;filter:none}5%{transform:scale(1.42);filter:brightness(1.9) drop-shadow(0 0 9px rgba(214,150,62,.95))}16%{transform:scale(1.12);filter:brightness(1.35) drop-shadow(0 0 7px rgba(200,132,48,.75))}70%{transform:scale(1.06);filter:brightness(1.18) drop-shadow(0 0 5px rgba(190,120,40,.5))}100%{transform:none;filter:none}}
+@keyframes lvupn{0%,30%{color:#fff0cc}100%{color:var(--bone)}}
+body.touch .lvup{bottom:auto;top:calc(100% + 25px);left:50px;font-size:13px}body.touch .lvup b{font-size:16px}
+.lvup.hi{bottom:calc(100% + 66px)}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -8681,7 +8689,7 @@ function levelUp(n) { recalc(); player.hp = player.maxHp; player.mana = ST.maxMa
   ringFX(p, new THREE.Color(1.3, 0.92, 0.34), 0.3, 4.4, 0.8, 0.025); shock(p, 3.6, 0.7, 0); discFX(p, new THREE.Color(0.42, 0.28, 0.09), 2.2, 0.7);
   burst(p.clone().add(V3(0, 0.3, 0)), 70, new THREE.Color(2.2, 1.5, 0.5), 2.0, 8, 1.5, -3); cinderAt(p.clone().add(V3(0, 0.4, 0)), 46, 2.2, 5, 1.6, 1.1); glowFX(p.clone().add(V3(0, 1.2, 0)), new THREE.Color(0.75, 0.52, 0.2), 3.4, 0.55);
   flash(p.clone().add(V3(0, 2, 0)), 0xffd080, 20, 0.7);
-  uiSnd.level(); toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — ${IS_TOUCH ? '스킬 버튼을' : PAD.on ? padKey('skill') + '를' : 'K를'} 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
+  uiSnd.level(); if (lvQuiet()) lvMark(n); else toast('레벨 ' + PS.level, `스킬 포인트 ${PS.pts} — ${IS_TOUCH ? '스킬 버튼을' : PAD.on ? padKey('skill') + '를' : 'K를'} 눌러 배우세요`, `체력 +70 · 마나 +4 · 피해 +3%`); uiDirty.skills = true; save(); }
 
 // ---------------- quests
 const QUESTS = [
@@ -9295,6 +9303,13 @@ function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; set
   if (!cp && !Q.has('slimold')) { const iv = setInterval(() => { if (!d.isConnected || d.classList.contains('out')) { clearInterval(iv); return; } if (slim()) { clearInterval(iv); d.classList.add('cp', 'sl'); H.toast.classList.add('cp'); } }, 200); }   // K74: a wave that comes while the big card is up makes it slim too   // in a fight: one slim line under the boss's bar, off the enemies
   H.toast.innerHTML = ''; H.toast.appendChild(d);
   setTimeout(() => { if (toastWait()) { toastQ.unshift(t); d.remove(); nextToast(); return; } d.classList.add('out'); setTimeout(() => { d.remove(); nextToast(); }, 600); }, 2900); }
+
+// K189: a level gained in the middle of a fight does not write across it: the level in the corner flares and a small line stands under it; the skill button keeps its mark
+const lvQuiet = () => !Q.has('lvtoastold') && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15);
+let lvEl = null, lvTo = 0;
+function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clearTimeout(lvTo); L.classList.remove('up'); void L.offsetWidth; L.classList.add('up');
+  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', !IS_TOUCH && BUFFS.length > 0); void lvEl.offsetWidth; lvEl.classList.add('on');
+  lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
 
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }
