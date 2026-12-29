@@ -296,19 +296,22 @@ function xbBlast(Pl) { if (XBN) return xbFire(Pl); const e = rgPick(Pl.aimYaw ??
    (a ray-marched volume with the game's one fire ramp), the paving is thrown up and split, burning pieces fly out in arcs and go on burning where they fall, powder that had not caught goes off a moment later, and those it reached burn.
    Damage, reach, times and cost are as they were; the light is no brighter than the Leap's. ?blastold: as before */
 const XBN = !Q.has('blastold') && BOW_ON, XBL = 1.3, XBS = HQ ? 26 : 14, xbVol = [], xbFrag = [], xbBurn = [], xbHot = new THREE.Color(1.1, 0.3, 0.06), _xA = V3(), _xB = V3(), _xM = new THREE.Matrix4();
+const XBE = !Q.has('netold');   // K180
 const xbVolMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { cam: { value: V3() }, e: { value: 0 }, L: { value: 1 }, fl: { value: -0.3 }, sd: { value: 0 } },
   vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 cam; uniform float e, L, fl, sd; varying vec3 vP; ${FIRE_GLSL}
     float h3(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
       return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-    float bil(vec3 p){ return abs(n3(p) * 2. - 1.) * .56 + abs(n3(p * 2.2 + 4.1) * 2. - 1.) * .29 + abs(n3(p * 4.7 + 9.3) * 2. - 1.) * .15; }
+    const mat3 XM = mat3(.36, .48, -.80, -.80, .60, 0., .48, .64, .60);   // K180: the noise sits on a grid along the axes and its lumps came out as boxes and crosses: every layer is turned its own way, and the large one is bent a little
+    vec3 xw(vec3 q){ q = XM * q; return q + .15 * sin(q.yzx * 2.1 + sd) + .05 * sin(q.zxy * 4.3 - sd * 1.7); }
+    float bil(vec3 p){ return abs(n3(p) * 2. - 1.) * .56 + abs(n3(${XBE ? 'XM * p' : 'p'} * 2.2 + 4.1) * 2. - 1.) * .29 + abs(n3(${XBE ? 'p * XM' : 'p'} * 4.7 + 9.3) * 2. - 1.) * .15; }
     void main(){ vec3 ro = cam, rd = normalize(vP - ro); float b = dot(ro, rd), c = dot(ro, ro) - 1., h = b * b - c; if (h < 0.) discard; h = sqrt(h);
       float t0 = max(-b - h, 0.), t1 = -b + h; if (rd.y < 0.) t1 = min(t1, (fl - ro.y) / rd.y); if (t1 <= t0) discard;
       float dt = (t1 - t0) / ${XBS}., t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), a = e / L, R = .2 + .52 * (1. - exp(-e * 17.)) + .13 * a, cool = exp(-e * 3.7), old = smoothstep(.22, 1., a), burst = exp(-e * 34.);
       vec3 col = vec3(0.); float tr = 1.;
       for (int i = 0; i < ${XBS}; i++) { vec3 p = ro + rd * t; t += dt; vec3 q = p / R; q.y *= mix(1.15, .92, a); float d = length(q); if (d > 1.45) continue;
-        float m = bil(q * 1.55 + vec3(sd, sd * .37 - e * 1.5, -sd)), den = clamp((1. - d + (m - .3) * (1.05 + burst) - old * (1.35 - m * 1.7)) * 4.2, 0., 1.);
+        float m = bil(${XBE ? 'xw(q) * 1.55' : 'q * 1.55'} + vec3(sd, sd * .37 - e * 1.5, -sd)), den = clamp((1. - d + (m - .3) * (1.05 + burst) - old * (1.35 - m * 1.7)${XBE ? ' - smoothstep(.76, 1., length(p)) * 1.6 - (1. - smoothstep(0., .16, p.y - fl)) * .45' : ''}) * 4.2, 0., 1.);   // K180: towards the rim of the ball it is drawn in, and towards the floor, the cloud thins out instead of being cut
         if (den > .003) { float T = clamp((1.16 - d * .66 + (.32 - m) * 1.9) * (cool * 1.02 + .02) + burst * (.42 - .5 * d), 0., 1.), T2 = T * T, k = den * dt * mix(7., 2.2, old);
           float up = clamp(.45 + q.y * .5 + (m - .3) * .9, .12, 1.2);
           col += tr * ((vec3(.125, .114, .108) * (.25 + .75 * up) * up + vec3(.10, .026, .006) * cool * (1. - d * .6)) * (1. - T) + fireRamp(T) * vec3(1.12, .70, .46) * (.05 + .85 * T + 1.25 * T2 * T2) * smoothstep(.04, .34, T) * .58) * k; tr *= exp(-k * 1.2); if (tr < .03) break; } }
