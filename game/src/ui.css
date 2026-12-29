@@ -888,3 +888,4 @@ body.vista #title{background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.4
 @keyframes lvupn{0%,30%{color:#fff0cc}100%{color:var(--bone)}}
 body.touch .lvup{bottom:auto;top:calc(100% + 25px);left:50px;font-size:13px}body.touch .lvup b{font-size:16px}
 .lvup.hi{bottom:calc(100% + 66px)}
+body.touch .lvup.hi{top:calc(100% + 64px)}

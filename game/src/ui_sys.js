@@ -859,7 +859,7 @@ function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n :
 // the kind of gear the hero is worst off in: an empty slot first, then the lowest item level
 function weakBase() { let b = null, lo = 1e9; for (const s of SLOTS) { const v = (EQ[s] ? EQ[s].ilvl + EQ[s].rar * 2 : -5) + RS() * 2; if (v < lo) { lo = v; b = s; } } return /^ring/.test(b) ? 'ring' : b; }
 let itemAt = 0;
-function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; questEvent('kills'); vowEvent('kills'); if (e.elite) vowEvent('elite'); ledKill(e);
+function onKill(e) { const w = Math.max(1, wave); gainXP((e.mb ? e.mb.xp : XPK[e.kind]) * (1 + w * (ECO_OLD ? 0.15 : 0.08)) * (e.elite ? 3 : 1)); PS.kills++; skyBlood(e); questEvent('kills'); vowEvent('kills'); if (e.elite) vowEvent('elite'); ledKill(e);
   if (e.kind === 'apostate') { PS.wraiths++; questEvent('wraith'); }
   if (e.boss) { PS.bosses++; questEvent('boss'); } else if (e.mb && e.mb.big) { PS.bosses++; if (BXON) questEvent('boss'); }   // 12-12: the rotating boss-wave bosses count as bosses too (the quest names the knight)
   if (ST.legs.has('warden')) for (const k of ['s1', 's2', 's3']) player.cds[k] = Math.max(0, player.cds[k] - 0.6);

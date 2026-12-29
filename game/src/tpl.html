@@ -118,10 +118,11 @@ const SKYON = !/[?&]skyold/.test(location.search), SKYK = { x: 0, y: 0, z: 0, w:
 // (WETBODY: the foes, the hero and his suits; skyK.z is the time). It is given as light of their own, so K185's shadow leaves it alone. ?dryold: as before
 const WETON = SKYON && !/[?&]dryold/.test(location.search), WETGL = !WETON ? '' : `
     #ifdef WETBODY
-    if (skyK.x > 0.02) { vec3 wV = normalize(vViewPosition); float wf = 1.0 - saturate(dot(normal, wV)), wx = vFogW.x - vFogW.z, wr = fogNoise(vec2(wx * 41.0, vFogW.y * 3.1 + skyK.z * 1.3)) * (0.45 + 0.55 * fogNoise(vec2(wx * 13.0 + 5.0, vFogW.y * 1.7 + skyK.z * 0.8)));
+    float wK = max(skyK.x, -skyK.y * 0.9), wB = step(skyK.y, -0.001);
+    if (wK > 0.02) { vec3 wV = normalize(vViewPosition); float wf = 1.0 - saturate(dot(normal, wV)), wx = vFogW.x - vFogW.z, wT = skyK.z * (1.0 - 1.6 * wB), wr = fogNoise(vec2(wx * 41.0, vFogW.y * 3.1 + wT * 1.3)) * (0.45 + 0.55 * fogNoise(vec2(wx * 13.0 + 5.0, vFogW.y * 1.7 + wT * 0.8)));
       float wt = smoothstep(0.8, 0.4, sUp), wa = wf * wf * smoothstep(-0.15, 0.65, sUp) * mix(1.1, 0.5 + 1.5 * smoothstep(0.3, 0.6, wr), wt), ws = wt * smoothstep(0.42, 0.72, wr) * smoothstep(-0.75, 0.1, sUp) * (0.35 + 0.65 * wf), wm = pow(saturate(dot(normal, normalize(normalize((viewMatrix * vec4(0.45, 0.75, -0.5, 0.0)).xyz) + wV))), 22.0);
       vec3 wc = vFogW * 38.0, wi = floor(wc); float wh = fract(sin(dot(wi, vec3(12.99, 78.23, 37.72)) + floor(skyK.z * 13.0 + wi.x * 0.37) * 4.71) * 43758.55), wd = step(0.975, wh) * smoothstep(0.35, 0.8, sUp);
-      wetL = vec3(0.50, 0.60, 0.74) * skyK.x * (wa * WETA + ws * WETS + wm * WETM + wd * WETD); }
+      wetL = mix(vec3(0.50, 0.60, 0.74), vec3(0.62, 0.075, 0.05), wB) * wK * (wa * WETA + ws * WETS * (1.0 + 1.4 * wB) + wm * WETM + wd * WETD * (1.0 - wB)); }
     #endif`.replace('WETA', '0.24').replace('WETS', '0.085').replace('WETM', '0.16').replace('WETD', '0.10');
 // K187: snow and ash lay on stones only; on bodies they were a faint tint that swam over them as they walked. On whoever is out in it they now settle in lumps on heads, shoulders and backs, held in his own space (vBd: from his
 // root, not turning with him in the world; 1 a foe, 2 what is held in a hand: none on it, 3 the hero: less, he is warm and never still), with a soft dark lip under each lump and the plates smoothed over; under falling ash a few flakes on him still glow. skyK.w: how much. ?bareold: as before
@@ -152,9 +153,15 @@ const SNOWB = WETON && !/[?&]bareold/.test(location.search), SNOWK = (location.s
     #endif`.replace('SNOWKK', (+SNOWK).toFixed(3));
 const SKYGL = gr => !SKYON ? '' : `
   #if defined( STANDARD ) && defined( USE_FOG )
-  if (skyK.x > 0.0 || skyK.y > 0.0) { float sUp = inverseTransformDirection(normal, viewMatrix).y;
+  if (skyK.x > 0.0 || skyK.y > 0.0 || skyK.y < 0.0) { float sUp = inverseTransformDirection(normal, viewMatrix).y;
     ${gr ? '' : 'roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.5 + 0.1, skyK.x * (0.35 + 0.65 * saturate(sUp))); diffuseColor.rgb *= 1.0 - 0.2 * skyK.x;' + WETGL}
     ${gr ? '' : SNOWGL}
+    #ifndef WETBODY
+    if (skyK.y < -0.01) { // K190: under the red moon blood stands in the gaps between the stones and in the hollows
+      float b1 = fogNoise(vFogW.xz * 0.29 + 9.3), b2 = fogNoise(vFogW.xz * 1.6 + 2.1), b3 = fogNoise(vFogW.xz * 7.0), bl = dot(diffuseColor.rgb, vec3(0.34)), bf = b1 * 0.62 + b2 * 0.30 + b3 * 0.08, bk = -skyK.y * smoothstep(0.55, 0.9, inverseTransformDirection(nonPerturbedNormal, viewMatrix).y) * smoothstep(1.2, 0.5, vFogW.y);
+      float bp = smoothstep(0.605, 0.632, bf - bl * 0.35), bg = smoothstep(0.44, 0.57, bf) * smoothstep(0.062, 0.028, bl), ba = bk * max(bp, bg * 0.7), be = bk * smoothstep(0.545, 0.62, bf - bl * 0.35);
+      diffuseColor.rgb = mix(diffuseColor.rgb * mix(vec3(1.0), vec3(0.62, 0.30, 0.28), be), mix(vec3(0.060, 0.0030, 0.0022), mix(vec3(0.115, 0.0030, 0.0012), vec3(0.085, 0.0016, 0.0006), smoothstep(0.64, 0.74, bf)), bp), ba); roughnessFactor = mix(roughnessFactor, 0.24, ba); metalnessFactor *= 1.0 - ba; vec2 bw = vFogW.xz * 5.5 + vec2(skyK.z * 0.21, -skyK.z * 0.16); float w0 = fogNoise(bw); vec3 bn = (viewMatrix * vec4(w0 - fogNoise(bw + vec2(0.35, 0.0)), 0.0, w0 - fogNoise(bw + vec2(0.0, 0.35)), 0.0)).xyz; normal = normalize(mix(normal, nonPerturbedNormal + bn * 0.2, ba * 0.86)); }
+    #endif
     if (skyK.y > 0.0) { float sn = fogNoise(vFogW.xz * 1.9) * 0.6 + fogNoise(vFogW.xz * 6.3 + vFogW.y * 3.0) * 0.4, big = fogNoise(vFogW.xz * 0.23 + 3.7), sc = smoothstep(0.5, 0.92, sUp + (sn - 0.5) * 0.45) * smoothstep(0.98 - skyK.y * 0.6, 1.34 - skyK.y * 0.6, sn * 0.55 + big * 0.6 + 0.12); diffuseColor.rgb = mix(diffuseColor.rgb, skyC * (0.7 + 0.6 * sn), sc * 0.86); roughnessFactor = mix(roughnessFactor, 0.93, sc); } }
   #endif`;
 if (SKYON) { for (const k of ['physical', 'standard']) Object.assign(THREE.ShaderLib[k].uniforms, { skyK: { value: SKYK }, skyC: { value: SKYC } }); THREE.ShaderChunk.roughnessmap_pars_fragment += '\nuniform vec4 skyK; uniform vec3 skyC;\n' + (WETON ? '#ifdef WETBODY\nvec3 wetL = vec3(0.0);\n#endif\n' : ''); THREE.ShaderChunk.normal_fragment_maps += SKYGL(false); if (WETON) THREE.ShaderChunk.emissivemap_fragment += '\n#if defined( WETBODY ) && defined( STANDARD ) && defined( USE_FOG )\n  totalEmissiveRadiance += wetL;   // after the glow map: the hero\'s pieces carry one, and it swallowed the water\n#endif\n'; }
@@ -1156,7 +1163,7 @@ function sndLoad() { if (sndAsked || !AC) return; sndAsked = true;
   for (const [k, n] of Object.entries(SND_N)) for (let i = 0; i < n; i++) loadSnd(k + '_' + i + '.mp3').then(b => AC.decodeAudioData(b)).then(buf => { if (SNDFIT) { if (AMB_LOOP[k]) buf = loopBuf(buf); else buf._ld = sndLoud(buf); } if (SND_LEAD[k]) buf._pk = sndPeak(buf); (SND[k] = SND[k] || []).push(buf); if (k.startsWith('amb_')) ambStart(); }).catch(() => { }); }
 // 12-25 (K65): the takes of one sound came out up to 7.6 dB apart (the blade's whoosh), so blows sounded strong or weak by chance: every take is played at the mean loudness of its set.
 // The ambience loops jumped by 1-14 dB where they start over: the last 1.5 s now fade into the first. ?sndold = before.
-const SNDFIT = !Q.has('sndold'), AMB_LOOP = { amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_boss: 1, amb_rain: 1 };
+const SNDFIT = !Q.has('sndold'), AMB_LOOP = { amb_wind: 1, amb_drone: 1, amb_fire: 1, amb_boss: 1, amb_rain: 1, amb_moon: 1 };
 function sndLoud(b) { const d = b.getChannelData(0), n = Math.max(1, Math.floor(b.sampleRate * 0.01)), E = []; for (let i = 0; i + n <= d.length; i += n) { let a = 0; for (let j = 0; j < n; j++) a += d[i + j] * d[i + j]; E.push(Math.sqrt(a / n)); }
   E.sort((x, y) => y - x); const m = Math.max(1, E.length >> 2); let t = 0; for (let i = 0; i < m; i++) t += E[i]; return 20 * Math.log10(t / m + 1e-6); }
 const sndEq = (L, i) => { if (!SNDFIT || L.length < 2 || L[i]._ld === undefined) return 1; let t = 0; for (const b of L) t += b._ld; return Math.pow(10, Math.max(-6, Math.min(6, t / L.length - L[i]._ld)) / 20); };

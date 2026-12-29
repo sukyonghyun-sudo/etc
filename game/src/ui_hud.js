@@ -67,7 +67,7 @@ function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; set
 const lvQuiet = () => !Q.has('lvtoastold') && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15);
 let lvEl = null, lvTo = 0;
 function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clearTimeout(lvTo); L.classList.remove('up'); void L.offsetWidth; L.classList.add('up');
-  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', !IS_TOUCH && BUFFS.length > 0); void lvEl.offsetWidth; lvEl.classList.add('on');
+  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', BUFFS.length > 0); void lvEl.offsetWidth; lvEl.classList.add('on');
   lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
 
 // buffs
