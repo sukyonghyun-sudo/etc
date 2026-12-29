@@ -1578,3 +1578,6 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 
 ### 12-29 18:16 무기별 공격 버튼 그림 (K184)
 - 공격 버튼과 스킬 창의 '기본 공격' 그림이 어떤 무기를 들어도 대검이었다. 여덟 무기의 그림을 같은 화풍으로 새로 그려 무기를 바꾸면 같이 바뀐다(`sk_<무기>_atk`, `gl_<무기>_atk`, `ui_sys.js` `SK.atk.icon`·`skIcons()`, `?atkicold`: 예전). 대검 그림은 그대로.
+
+### 12-29 18:53 무리 속 주인공 (K185)
+- 적에게 둘러싸이면 차례를 기다리는 적의 몸만 어둡게 가라앉히고(최대 45 %, 바닥 빛은 그대로) 주인공은 1.35배 더 밝힌다. 공격을 시작한 적, 막 맞은 적, 스스로 빛나는 부분은 밝은 채로 있고 보스는 조금만 가라앉는다(`tpl.html` `pressTick`, `formPatch`의 `setPress`, `PRESSH`). `?pressold`: 예전, `?pressk=`: 세기.
