@@ -1180,10 +1180,38 @@ const WETON = SKYON && !/[?&]dryold/.test(location.search), WETGL = !WETON ? '' 
       vec3 wc = vFogW * 38.0, wi = floor(wc); float wh = fract(sin(dot(wi, vec3(12.99, 78.23, 37.72)) + floor(skyK.z * 13.0 + wi.x * 0.37) * 4.71) * 43758.55), wd = step(0.975, wh) * smoothstep(0.35, 0.8, sUp);
       wetL = vec3(0.50, 0.60, 0.74) * skyK.x * (wa * WETA + ws * WETS + wm * WETM + wd * WETD); }
     #endif`.replace('WETA', '0.24').replace('WETS', '0.085').replace('WETM', '0.16').replace('WETD', '0.10');
+// K187: snow and ash lay on stones only; on bodies they were a faint tint that swam over them as they walked. On whoever is out in it they now settle in lumps on heads, shoulders and backs, held in his own space (vBd: from his
+// root, not turning with him in the world; 1 a foe, 2 what is held in a hand: none on it, 3 the hero: less, he is warm and never still), with a soft dark lip under each lump and the plates smoothed over; under falling ash a few flakes on him still glow. skyK.w: how much. ?bareold: as before
+const SNOWB = WETON && !/[?&]bareold/.test(location.search), SNOWK = (location.search.match(/[?&]snowk=([\d.]+)/) || [0, 1])[1], SNOWGL = !SNOWB ? '' : `
+    #if defined( SNOWON ) && !defined( WETBODY )
+    #define SNOWN smoothstep(0.1, 0.4, vFogW.y)
+    vec3 bp = vFogW * 0.62;
+    #endif
+    #ifdef WETBODY
+    #if WETBODY == 3
+    #define SNOWN 0.72
+    vec3 bp = vBd;
+    #elif WETBODY == 1
+    #define SNOWN 1.0
+    vec3 bp = vBd;
+    #endif
+    #endif
+    #ifdef SNOWN
+    if (skyK.w > 0.02 && fogFar < 1.0) { float sK = skyK.w * SNOWN; float sF = inverseTransformDirection(nonPerturbedNormal, viewMatrix).y, s3 = fogNoise(vec2(bp.x * 61.0 - bp.z * 47.0 + bp.y * 31.0, bp.x * 45.0 + bp.z * 63.0 - bp.y * 53.0)), s1 = fogNoise(vec2(bp.x * 9.0 + bp.y * 6.0, bp.z * 9.0 - bp.y * 7.0) + s3 * 0.45), s2 = 0.55 * fogNoise(vec2(bp.x * 21.0 + bp.z * 14.0 - bp.y * 17.0, bp.z * 22.0 - bp.x * 13.0 + bp.y * 19.0)) + 0.45 * s3, hot = step(0.004, skyC.x - skyC.z);
+      float s = sF * 0.65 + sUp * 0.35 + (s1 - 0.5) * (0.95 - 0.6 * saturate(sF)) + (s2 - 0.5) * 0.3 + (sK - 1.0) * 0.6, sc = smoothstep(0.56, 0.70, s), lip = smoothstep(0.36, 0.56, s) * (1.0 - sc), du = smoothstep(-0.1, 0.75, sUp) * smoothstep(0.35, 0.8, s2) * 0.38 * sK;
+      vec3 sC = skyC * (hot > 0.5 ? 2.3 : 2.1) * SNOWKK * (0.78 + 0.44 * s2); diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.38 * lip), sC, max(sc * 0.94, du)); roughnessFactor = mix(roughnessFactor, 0.95, max(sc, du)); metalnessFactor *= 1.0 - max(sc, du);
+      normal = normalize(mix(normal, nonPerturbedNormal, sc * 0.85) + 0.55 * sc * vec3(dFdx(s1) , dFdy(s1), 0.0) * -2.0);
+      #ifdef WETBODY
+      if (hot > 0.5) { vec3 ec = bp * 34.0, ei = floor(ec); float eh = fract(sin(dot(ei, vec3(12.99, 78.23, 37.72))) * 43758.55), er = length(fract(ec) - 0.5); wetL += vec3(1.0, 0.27, 0.05) * step(0.982, eh) * smoothstep(0.42, 0.1, er) * smoothstep(0.1, 0.6, sUp) * (0.55 + 0.45 * sin(skyK.z * (3.0 + eh * 5.0) + eh * 900.0)) * 0.9; }
+      #endif
+      }
+    else
+    #endif`.replace('SNOWKK', (+SNOWK).toFixed(3));
 const SKYGL = gr => !SKYON ? '' : `
   #if defined( STANDARD ) && defined( USE_FOG )
   if (skyK.x > 0.0 || skyK.y > 0.0) { float sUp = inverseTransformDirection(normal, viewMatrix).y;
     ${gr ? '' : 'roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.5 + 0.1, skyK.x * (0.35 + 0.65 * saturate(sUp))); diffuseColor.rgb *= 1.0 - 0.2 * skyK.x;' + WETGL}
+    ${gr ? '' : SNOWGL}
     if (skyK.y > 0.0) { float sn = fogNoise(vFogW.xz * 1.9) * 0.6 + fogNoise(vFogW.xz * 6.3 + vFogW.y * 3.0) * 0.4, big = fogNoise(vFogW.xz * 0.23 + 3.7), sc = smoothstep(0.5, 0.92, sUp + (sn - 0.5) * 0.45) * smoothstep(0.98 - skyK.y * 0.6, 1.34 - skyK.y * 0.6, sn * 0.55 + big * 0.6 + 0.12); diffuseColor.rgb = mix(diffuseColor.rgb, skyC * (0.7 + 0.6 * sn), sc * 0.86); roughnessFactor = mix(roughnessFactor, 0.93, sc); } }
   #endif`;
 if (SKYON) { for (const k of ['physical', 'standard']) Object.assign(THREE.ShaderLib[k].uniforms, { skyK: { value: SKYK }, skyC: { value: SKYC } }); THREE.ShaderChunk.roughnessmap_pars_fragment += '\nuniform vec4 skyK; uniform vec3 skyC;\n' + (WETON ? '#ifdef WETBODY\nvec3 wetL = vec3(0.0);\n#endif\n' : ''); THREE.ShaderChunk.normal_fragment_maps += SKYGL(false); if (WETON) THREE.ShaderChunk.emissivemap_fragment += '\n#if defined( WETBODY ) && defined( STANDARD ) && defined( USE_FOG )\n  totalEmissiveRadiance += wetL;   // after the glow map: the hero\'s pieces carry one, and it swallowed the water\n#endif\n'; }
@@ -1194,11 +1222,17 @@ const MISTFIX = !/[?&]mistold/.test(location.search);
 // 12-27 (K130): the mist takes its tint from the sky, but not in the bag or a portrait (fogFar above 1). Those are drawn straight to the canvas, where three hands fogColor over in sRGB, ten times as bright.
 // The fog's near/far uniforms carry the clock and the density, because a FogExp2 never sets them (isFog routes the uniform update there).
 Object.assign(scene.fog, { isFog: true, near: 0, far: 0.034 });
-THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogW;\n#endif';
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogW;\n#endif\n#ifdef WETBODY\n varying vec3 vBd;\n#endif';
 THREE.ShaderChunk.fog_vertex = `#ifdef USE_FOG
   vFogDepth = - mvPosition.z; vFogW = transpose(mat3(viewMatrix)) * mvPosition.xyz + cameraPosition;   // view matrix is rigid: works for skinned, instanced and sprites alike
+#endif
+#if defined( WETBODY ) && defined( USE_FOG )
+  { mat3 bM = mat3(modelMatrix); vec3 bq = vFogW - modelMatrix[3].xyz; vBd = vec3(dot(bM[0], bq) / length(bM[0]), dot(bM[1], bq) / length(bM[1]), dot(bM[2], bq) / length(bM[2])); }
 #endif`;
-THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
+THREE.ShaderChunk.fog_pars_fragment = `#ifdef WETBODY
+  varying vec3 vBd;
+#endif
+#ifdef USE_FOG
   uniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogW; uniform float fogNear; uniform float fogFar;
   float fogHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float fogNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -1697,7 +1731,7 @@ function skyTick(d) { if (!SKYON) return; if (!SKS.U) skyInit(); const S = SKS.s
   if (S.bolt > 0.6 && d > 0) { SKS.next -= d; if (SKS.next <= 0 && !cineE) { SKS.next = 9 + Math.random() * 13; SKS.ft = 0; SKS.amp = 0.45 + Math.random() * 0.55; const far = (1 - SKS.amp) * 2.6 + 0.25; setTimeoutGame(far, () => snd('thunder', 0.35 + SKS.amp * 0.5, 0.92 + Math.random() * 0.14, 0.3, 'a')); } }
   SKS.ft += d; { const x = SKS.ft; SKS.fl = x > 1.2 ? 0 : (x < 0.07 ? x / 0.07 : x < 0.17 ? 1 - (x - 0.07) / 0.1 * 0.8 : x < 0.23 ? 0.2 + (x - 0.17) / 0.06 * 0.7 : 0.9 * Math.exp(-(x - 0.23) * 5.5)) * SKS.amp * SKS.calm * S.bolt; }
   const f = SKS.fl; moon.color.setRGB(mixN(S.moon[0], 0.62, f), mixN(S.moon[1], 0.74, f), mixN(S.moon[2], 1, f)); moon.intensity = S.mi + f * 5.5; hemi.color.setRGB(...S.hemi); hemi.groundColor.setRGB(...S.hg); hemi.intensity = S.hi + f * 2.2; FOGC.setRGB(S.fog[0] + f * 0.012, S.fog[1] + f * 0.016, S.fog[2] + f * 0.024); scene.fog.far = S.fd; scene.environmentIntensity = S.env; FORMC.value.set(...S.rim);
-  SKYK.x = S.wet; SKYK.y = S.set; SKYK.z = SKS.t % 600; SKYC.x = S.sc[0]; SKYC.y = S.sc[1]; SKYC.z = S.sc[2];
+  SKYK.x = S.wet; SKYK.y = S.set; SKYK.w = SKS.to < 5 ? S.set : 0; SKYK.z = SKS.t % 600; SKYC.x = S.sc[0]; SKYC.y = S.sc[1]; SKYC.z = S.sc[2];
   const U = SKS.U, w = o => !o.userData.seen; SKS.warm++;   // each is drawn once, empty, behind the loading cover, so that no program is built when the weather turns
   SKS.t += d; U.t.value = SKS.t; U.c.value.copy(player.pos); U.k.value = S.rain; U.lt.value = S.fl; U.fc.value.set(...S.fc); U.fv.value = S.fv; U.fs.value = S.fs; U.em.value = S.em; U.col.value.set(0.36 + f * 0.8, 0.44 + f * 0.9, 0.56 + f); U.px.value = VH * DPR / (2 * Math.tan(camera.fov * Math.PI / 360));
   for (const [o, v] of [[SKS.drops, S.rain], [SKS.splash, S.rain], [SKS.flakes, S.fl]]) o.visible = v > 0.01 || w(o);
@@ -2860,8 +2894,8 @@ class Actor {
     if (name === 'apostate' && !T.skirt) { T.skirt = 1; if (!Q.has('skirtold')) softSkirt(T.g.scene); }
     if (name === 'digger') cutJoins(T.g.scene, /RightHand$/, /(Leg|Foot|Toe)/);
     this.model = SkeletonUtils.clone(T.g.scene); this.model.scale.multiplyScalar(T.k * scale); this.model.position.y = T.y * scale; this.lift = new THREE.Group(); this.lift.add(this.model); this.root.add(this.lift);
-    this.mats = []; if (WETON) this.mats.push = function (...L) { for (const m of L) if (m.isMeshStandardMaterial) m.defines = { ...(m.defines || {}), WETBODY: 1 }; return Array.prototype.push.apply(this, L); };   /* whatever is worn or held later is wet too */ this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const stf = STUFF && STUFFD[name] && stuffGeo(m.geometry, name), mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); if (name !== 'warrior') formPatch(c); if (name === 'flagellant') sackPatch(c); if (stf) stuffPatch(c, name); return LENS && name === 'hanged' ? lensPatch(c) : c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; if (LENS && name === 'hanged') m.userData.lens = 1; } });
-    scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); this.nm = name; this.fix = undefined; this.walkW = 0; this.thrK = 0; this.thrE = 0; this.stride = 0; this.my = T.y * scale; this.myD = 0; }
+    this.mats = []; if (WETON) this.mats.push = function (...L) { for (const m of L) if (m.isMeshStandardMaterial) m.defines = { ...(m.defines || {}), WETBODY: (this.held ? !m.userData.worn : name === 'warrior' && m.name === 'Material.001') ? 2 : name === 'warrior' ? 3 : 1 }; return Array.prototype.push.apply(this, L); };   /* whatever is worn or held later is wet too */ this.model.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; const stf = STUFF && STUFFD[name] && stuffGeo(m.geometry, name), mm = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.userData.c0 = c.color.clone(); c.envMapIntensity = 0.7; this.mats.push(c); if (name !== 'warrior') formPatch(c); if (name === 'flagellant') sackPatch(c); if (stf) stuffPatch(c, name); return LENS && name === 'hanged' ? lensPatch(c) : c; }); m.material = Array.isArray(m.material) ? mm : mm[0]; if (LENS && name === 'hanged') m.userData.lens = 1; } });
+    this.mats.held = 1; scene.add(this.root); this.mx = new THREE.AnimationMixer(this.model); this.cur = null; this.curName = ''; this.kb = V3(); this.flashT = -9; this.flashCol = new THREE.Color(); this.alive = true; this.st = 'idle'; this.stT = 0; this.flinch = 0; this.freeze = 0; this.rad = 0.45 * scale; this.fdir = V3(0, 0, -1); this.lean = V3(); this.leanT = V3(); this.vel = V3(); this.fl = { a: 0, v: 0, ax: V3(1, 0, 0), side: 1 }; this._px = []; this.rollK = 0; this.rollA = 0; this.cullT = 0; this.rig = findRig(this.model); this.nm = name; this.fix = undefined; this.walkW = 0; this.thrK = 0; this.thrE = 0; this.stride = 0; this.my = T.y * scale; this.myD = 0; }
   clip(n) { const A = this.tp.g.animations, i = A.findIndex(a => a.name.includes(n)); if (i < 0) return undefined; if (SEAM && this !== player && this.T && n === this.T.walk && !SEAMED.has(A[i])) A[i] = seamClip(A[i], LOOP_END[this.nm]); return A[i]; }
   play(n, loop = true, fade = 0.12, speed = 1, ease = false) { if (this.curName === n && loop) { this.cur.timeScale = speed; return; } const c = this.clip(n); if (!c) return; const a = this.mx.clipAction(c), Xo = this._xf, E = (ease || !!Xo) && !EPOP_OLD, back = loop && E && Xo && Xo.outs.some(x => x[0] === a);
     if (back) { a.stopFading(); a.enabled = true; } else a.reset(); a.setLoop(loop ? (this.T && this.T.ping === n && !EPOP_OLD ? THREE.LoopPingPong : THREE.LoopRepeat) : THREE.LoopOnce, Infinity);   /* ping: a loop whose last frame is far from its first (12-13 K9: hanged Hang, hand 8.5 m/s at the wrap) plays back and forth */
@@ -8739,7 +8773,7 @@ function suitMake(n, g) { const am = LOOK.arms.meshes.find(o => o.isSkinnedMesh)
   const inv = X.joints.map((_, i) => new THREE.Matrix4().fromArray(X.inv, i * 16)), hi = X.joints.findIndex(j => /^head_/.test(j)); if (hi >= 0) inv[hi].multiply(new THREE.Matrix4().makeTranslation(0, SUIT.HD[0], 0));   // the head joint rides higher than in the bind pose (NECK): the helm is brought down again by this much
   const sk = new THREE.Skeleton(X.joints.map(j => by[j]), inv), list = []; g.scene.traverse(o => { if (o.isMesh) list.push(o); }); const I = new THREE.Matrix4();
   for (const o of list) { const s = o.name, L = LOOK[SUIT.PART[s]], m = o.material.clone(); m.name = 'suit'; if (!Q.has('neckold')) m.side = THREE.DoubleSide;   /* K151: one looks into the collar when he bows: the far wall of a one-sided shell was not drawn and the sky stood in it */ m.defines = { ...(m.defines || {}), SUITGILD: 1 }; m.userData.c0 = m.color.clone(); m.userData.fk = 0.2; m.envMapIntensity = 0.9; m.emissiveMap = m.map; m.emissive.setRGB(0, 0, 0); if (m.map) m.map.anisotropy = 4;
-    const k = new THREE.SkinnedMesh(o.geometry, m); k.name = 'suit_' + n + '_' + s; k.bind(sk, I); k.castShadow = k.receiveShadow = true; k.frustumCulled = false; k.visible = false; k.userData.suit = 1; am.parent.add(k); L.mats.push(m); player.mats.push(m); out.slot[s] = k; out.mats[s] = m; }
+    const k = new THREE.SkinnedMesh(o.geometry, m); k.name = 'suit_' + n + '_' + s; k.bind(sk, I); k.castShadow = k.receiveShadow = true; k.frustumCulled = false; k.visible = false; k.userData.suit = 1; am.parent.add(k); L.mats.push(m); m.userData.worn = 1; player.mats.push(m); out.slot[s] = k; out.mats[s] = m; }
   return out; }
 SUIT.get = suitGet;
 // the knight's own triangles by slot: the slot whose joints hold most of the triangle's weight
@@ -8759,7 +8793,7 @@ function neckMake() { const r = player.rig, am = LOOK.arms.meshes.find(o => o.is
   const R = [[0, 0.1, 0.1, 1, 0, 0], [0, 0.55, 0.112, 1, 0, 0], [0, 0.85, 0.098, 0.75, 0.25, 0], [1, 0.1, 0.083, 0.3, 0.7, 0], [1, 0.32, 0.076, 0, 0.95, 0.05], [1, 0.55, 0.075, 0, 0.6, 0.4], [1, 0.8, 0.079, 0, 0.2, 0.8], [1, 1.08, 0.084, 0, 0, 1], [1, 1.2, 0.02, 0, 0, 1]], X = V3().setFromMatrixColumn(player.root.matrixWorld, 0).normalize(), P = V3(), D = V3(), F = V3();
   R.forEach(([a, u, rad, w0, w1, w2], j) => { P.copy(J[a]).lerp(J[a + 1], u); D.copy(J[a + 1]).sub(J[a]).normalize(); if (j > 1 && j < 5) D.add(F.copy(J[2]).sub(J[0]).normalize()).normalize(); F.crossVectors(X, D).normalize(); for (let i = 0; i <= N; i++) { const t = i / N * Math.PI * 2, q = rad * sc * (1 + 0.05 * Math.cos(t * 10) * (j > 1 && j < 7 ? 1 : 0)); pos.push(P.x + X.x * Math.cos(t) * q * 0.95 + F.x * Math.sin(t) * q, P.y + X.y * Math.cos(t) * q * 0.95 + F.y * Math.sin(t) * q, P.z + X.z * Math.cos(t) * q * 0.95 + F.z * Math.sin(t) * q); uv.push(i / N * 6, j / R.length * 3); si.push(0, 1, 2, 0); sw.push(w0, w1, w2, 0); if (j && i < N) { const k = j * (N + 1) + i; ix.push(k, k - N - 1, k - N, k, k - N, k + 1); } } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(ix); g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.030, 0.026, 0.024), roughness: 0.94, metalness: 0, side: THREE.DoubleSide }); m.name = 'neck'; m.userData.c0 = m.color.clone(); const k = new THREE.SkinnedMesh(g, m); k.name = 'neck_sleeve'; k.bind(new THREE.Skeleton(B, B.map(b => b.matrixWorld.clone().invert())), new THREE.Matrix4()); k.castShadow = false; k.receiveShadow = true; k.frustumCulled = false; k.userData.suit = 1; am.parent.add(k); player.mats.push(m); }
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.030, 0.026, 0.024), roughness: 0.94, metalness: 0, side: THREE.DoubleSide }); m.name = 'neck'; m.userData.c0 = m.color.clone(); const k = new THREE.SkinnedMesh(g, m); k.name = 'neck_sleeve'; k.bind(new THREE.Skeleton(B, B.map(b => b.matrixWorld.clone().invert())), new THREE.Matrix4()); k.castShadow = false; k.receiveShadow = true; k.frustumCulled = false; k.userData.suit = 1; am.parent.add(k); m.userData.worn = 1; player.mats.push(m); }
 neckMake();
 // what the saved hero wears is fetched before the title shows him (one look, no change of clothes before the player's eyes)
 if (Object.keys(SUIT.map).length) { applyGearLook(); const sv = readSave(), E = sv && sv.EQ && typeof sv.EQ === 'object' ? sv.EQ : { chest: { v: 0 } }; await Promise.all([...new Set(SUIT.REG.map(s => suitOf(s, E[s])).filter(Boolean))].map(suitGet)); } else SUIT = null;
@@ -10368,6 +10402,8 @@ async function lateAll() { const t0 = performance.now(); for (const n of LATE) a
   // 12-12: the flagellant's chain is an instanced mesh made on its first throw; its instanced program (and shadow / AO forms) compiled mid-fight, ~0.3 s
   const wch = new THREE.InstancedMesh(chainGeo, chainMat, 1); wch.castShadow = true; wch.position.set(0, 1, -3); scene.add(wch);
   updateCamera(0.016); const wx = [new THREE.Mesh(pillarGeo, pillarMat()), new THREE.Mesh(beamGeo, beamMat(new THREE.Color(1, 1, 1))), new THREE.Mesh(shellGeo, shellMat()), ...bxWarm(), ...bileWarm, ...waxWarm(), ...crowWarm()];   /* the shell's material is kept (never disposed): each choir shell disposes its own, and once the last was gone three.js dropped the program and the next scream compiled it again */ wx.forEach(m => { m.position.set(0, 0, -3); scene.add(m); });
+  // K187: the loaded stones, statues, trees and gear of the place take the snow in lumps as the bodies do (not the decals, the pools or what a blow breaks out of the ground)
+  if (SNOWB) scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial && m.name && !m.transparent && !(m.defines && m.defines.WETBODY)) m.defines = { ...(m.defines || {}), SNOWON: 1 }; });
   renderer.setRenderTarget(composer.renderTarget2); await renderer.compileAsync(scene, camera);
   if (wghost) { wghost.mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await renderer.compileAsync(scene, camera); wghost.mats.forEach(m => { m.transparent = false; m.needsUpdate = true; }); }   /* the floating apostate fades in and out: both forms of its material */
   renderer.setRenderTarget(null); wx.forEach(m => scene.remove(m));
