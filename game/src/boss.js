@@ -50,7 +50,7 @@ const bxMat2 = () => { const m = new THREE.MeshStandardMaterial({ roughness: 0.9
       if (k == 0) { vec4 t = b3(bS, q, ga, gb, w); bH = t.a; c = mix(t.rgb, vec3(dot(t.rgb, vec3(.3, .59, .11))) * vec3(.94, .98, 1.06), .55) * (.95 + 1.5 * c.r); }
       else if (k == 5) { vec4 t = b3(bE, q * 1.3, ga * 1.3, gb * 1.3, w); bH = t.a; c = mix(t.rgb, c, .35) * .95; }
       else if (k == 3) { vec4 t = b3(bB, q * 1.2, ga * 1.2, gb * 1.2, w); bH = t.a; c = t.rgb * .55; float r = 1. - abs(2. * bn(vO * 3.4 + n * .7) - 1.); r = smoothstep(.90, .99, r) * (1. - smoothstep(.15, .85, vUp)); bGl = vec3(2.6, .62, .10) * r; }
-      else if (k == 1) { float g = bn(vec3(vO.x * 22., vO.y * 2.2, vO.z * 22.)); bH = g * .7 + n * .3; c = mix(vec3(.12, .085, .05), vec3(.42, .36, .25), smoothstep(.05, .75, vUp + (n - .5) * .5)) * (.62 + .6 * g); }
+      else if (k == 1) { float g = bn(vec3(vO.x * 22., vO.y * 2.2, vO.z * 22.)); bH = g * .7 + n * .3; c = ${Q.has('bonerow') ? 'mix(vec3(.12, .085, .05), vec3(.42, .36, .25), smoothstep(.05, .75, vUp + (n - .5) * .5))' : 'mix(vec3(.15, .028, .018), mix(vec3(.30, .21, .15), vec3(.60, .53, .43), smoothstep(.35, .95, vUp + (n - .5) * .3)), smoothstep(.10, .50, vUp + (n - .5) * .55))'} * (.62 + .6 * g); }
       else { bH = n; float f = smoothstep(.30, .72, n); c = k == 2 ? mix(vec3(.05, .004, .003), vec3(.34, .014, .009), f) : mix(vec3(.07, .065, .018), vec3(.31, .36, .09), f); bWet = .35 + .65 * f; if (k == 2) bGl = vec3(.055, .002, .001) * (.3 + f); bH = n + .5 * bn(vO * 31.); }
       if (k == 0 || k == 5) c *= mix(.72, 1.75, smoothstep(.25, .95, vUp)); /* freshly broken stone is paler than the worn face of the paving */ diffuseColor.rgb = c * mix(.34, 1., smoothstep(-.02, .42, vUp)); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.95 - .15 * bH, .30, bWet);')
@@ -75,6 +75,12 @@ const bxHit = (e, k, from) => { if (player.st === 'dead' || now - (e.bxHt ?? -9)
 
 // ---- hazards that live on their own after the blow
 const BXH = [], bxFree = o => { scene.remove(o); };
+// 12-29 (K177): bone came up in close rows of five equal spurs all leaning one way: three furrows side by side read as plaited ropes laid across the snow. Now each furrow is torn open by itself: one tall rib out of the crack, splinters of other lengths splayed to its sides, turned clods at the foot, nothing in line (blood and bile in the same way). Same damage, reach and speed. ?bonerow: as before
+const BONEW = !Q.has('bonerow');
+function bxBones(h, dx, dz, hh) { const r = Math.random, n = h.bn = (h.bn || 0) + 1, sd = n & 1 ? 1 : -1, W = Math.min(0.5, h.w * 0.5), at = (al, ac) => [h.x + dx * al + dz * ac, h.z + dz * al - dx * ac], L = 0.9 + r() * 0.35, big = n % 3 !== 2;
+  { const [x, z] = at((r() - 0.5) * 0.4, sd * W * (0.1 + r() * 0.45)); bxSpike(x, z, hh * (h.st === 'bone' ? 1 : 0.8) * (big ? 1.25 + r() * 0.45 : 0.7), big ? 0.95 : 0.6, L, h.st, h.yaw + sd * (0.15 + r() * 0.5), 0.2 + r() * 0.3); }
+  for (let i = HQ ? 2 : 1; i > 0; i--) { const s1 = i === 2 ? -sd : sd; const [x, z] = at((r() - 0.5) * 0.66, s1 * W * (0.5 + r() * 0.6)); bxSpike(x, z, hh * (0.32 + r() * 0.4), 0.42 + r() * 0.3, L, h.st, h.yaw + s1 * (0.7 + r() * 0.9), 0.5 + r() * 0.45, r() * 0.05); }
+  if (h.st === 'bone') for (let i = HQ ? 2 : 1; i > 0; i--) { const s1 = i === 2 ? 1 : -1; const [x, z] = at((r() - 0.5) * 0.6, s1 * W * (0.55 + r() * 0.5)); bxSpike(x, z, 0.24 + r() * 0.2, 0.5 + r() * 0.35, L + 0.1, 'earth', h.yaw + s1 * (1.2 + r() * 0.7), 0.75 + r() * 0.3); } }
 // a crack that runs along the ground and throws up whatever lies under it. Pillars and tombs stop it.
 function bxFissure(e, from, yaw, len, sp, st, o = {}) { BXH.push({ k: 'fis', e, x: from.x, z: from.z, yaw, s: o.s0 ?? 0.8, n: 0, len, sp, st, w: o.w ?? 0.85, dmg: o.dmg ?? 0.9, h: o.h ?? 1.25, t: -(o.delay || 0), turn: o.turn || 0, hit: false }); }
 // the ground heaves outwards in a ring: roll through it as it comes
@@ -108,7 +114,7 @@ function bxUpd(dt) { const Pl = player, px = Pl.pos.x, pz = Pl.pos.z; bxSpikes()
     if (h.t < 0) continue;
     if (h.k === 'fis') { const s1 = Math.min(h.len, h.s + h.sp * dt); h.yaw += h.turn * dt; const dx = Math.sin(h.yaw), dz = Math.cos(h.yaw);
       h.x += dx * (s1 - h.s); h.z += dz * (s1 - h.s); h.s = s1; h.n += h.sp * dt;
-      if (h.n >= 0.62) { h.n = 0; const g = h.s / h.len, hh = h.h * (0.65 + 0.5 * Math.sin(g * Math.PI)); const nq = (HQ ? 3 : 2) + (h.st === 'bone' || SPKNEW && /blood|bile/.test(h.st) ? 2 : 0); for (let q = 0; q < nq; q++) { const o = (q - (nq - 1) / 2) * 0.36 * 3 / nq + (RS() - .5) * 0.25; bxSpike(h.x + dz * o, h.z - dx * o, hh * (Math.abs(q - (nq - 1) / 2) < 0.6 ? 1 : 0.6), 0.5, 0.9 + RS() * 0.35, h.st, h.yaw, 0.42); }
+      if (h.n >= 0.62) { h.n = 0; const g = h.s / h.len, hh = h.h * (0.65 + 0.5 * Math.sin(g * Math.PI)); const nq = (HQ ? 3 : 2) + (h.st === 'bone' || SPKNEW && /blood|bile/.test(h.st) ? 2 : 0); if (BONEW && /bone|blood|bile/.test(h.st)) bxBones(h, dx, dz, hh); else for (let q = 0; q < nq; q++) { const o = (q - (nq - 1) / 2) * 0.36 * 3 / nq + (RS() - .5) * 0.25; bxSpike(h.x + dz * o, h.z - dx * o, hh * (Math.abs(q - (nq - 1) / 2) < 0.6 ? 1 : 0.6), 0.5, 0.9 + RS() * 0.35, h.st, h.yaw, 0.42); }
         const p = V3(h.x, 0, h.z); bxDust(p, h.st); if ((h.c = (h.c || 0) + 1) % 2) { if (h.st === 'fire' && h.c % 4 === 1) cracks(p, 1.5, bxHot(h.st)); if (now > bxCk) { bxCk = now + 0.09; sfx.crack(); } } if (Math.hypot(px - h.x, pz - h.z) < 6) kick(0.06); }
       if (!h.hit && Math.hypot(px - h.x, pz - h.z) < h.w + 0.3) { h.hit = true; bxHit(h.e, h.dmg, V3(h.x - dx, 0, h.z - dz)); if (Pl.st !== 'dead' && Pl.iframe <= 0) Pl.kb.add(V3(dx * 3, 0, dz * 3)); }
       end = h.s >= h.len || Math.hypot(h.x, h.z) > ARENA + 0.5; if (!end && h.s > 1.6 && solids.some(s => s.r > 0.45 && Math.hypot(s.x - h.x, s.z - h.z) < s.r * 0.85)) { end = true; const p = V3(h.x, 0.3, h.z); debris(p, 10, 0.9); puff(p, 5, 1.4, 0.8); sfx.thud(); } }
