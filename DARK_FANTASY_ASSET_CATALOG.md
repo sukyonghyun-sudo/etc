@@ -300,3 +300,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-28 K155·K156) `assets/film/open_*.mp4`, `title_*.mp4`, `assets/sfx/film.mp3`: 우리 모델로 찍은 영상. 성당의 기둥·벽·창(`_qa/k155/cath/`, 게임에는 안 들어감), 목소리와 소리는 Magnific(유료 플랜 약관, 상용 출시 전 법무 확인). 크레딧 약 5,835.
 
 - (12-29 09:38) K169 참나무·꼰 밧줄·청동 무늬: `game/src/boss.js`가 코드로 만듦(외부 자료 없음).
+
+- (12-29 10:30) K170 삼베 결·핏자국: 그릴 때 셰이더로 만듦(외부 자료 없음).
