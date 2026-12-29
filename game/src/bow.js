@@ -297,6 +297,7 @@ function xbBlast(Pl) { if (XBN) return xbFire(Pl); const e = rgPick(Pl.aimYaw ??
    Damage, reach, times and cost are as they were; the light is no brighter than the Leap's. ?blastold: as before */
 const XBN = !Q.has('blastold') && BOW_ON, XBL = 1.3, XBS = HQ ? 26 : 14, xbVol = [], xbFrag = [], xbBurn = [], xbHot = new THREE.Color(1.1, 0.3, 0.06), _xA = V3(), _xB = V3(), _xM = new THREE.Matrix4();
 const XBE = !Q.has('netold');   // K180
+const XBC = !Q.has('coolold');   // K192: while it cooled the whole body went one even clear red, like a balloon; now it goes out from its crests inward: dark smoke, and the last fire in the creases
 const xbVolMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { cam: { value: V3() }, e: { value: 0 }, L: { value: 1 }, fl: { value: -0.3 }, sd: { value: 0 } },
   vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform vec3 cam; uniform float e, L, fl, sd; varying vec3 vP; ${FIRE_GLSL}
@@ -308,13 +309,13 @@ const xbVolMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite:
     float bil(vec3 p){ return abs(n3(p) * 2. - 1.) * .56 + abs(n3(${XBE ? 'XM * p' : 'p'} * 2.2 + 4.1) * 2. - 1.) * .29 + abs(n3(${XBE ? 'p * XM' : 'p'} * 4.7 + 9.3) * 2. - 1.) * .15; }
     void main(){ vec3 ro = cam, rd = normalize(vP - ro); float b = dot(ro, rd), c = dot(ro, ro) - 1., h = b * b - c; if (h < 0.) discard; h = sqrt(h);
       float t0 = max(-b - h, 0.), t1 = -b + h; if (rd.y < 0.) t1 = min(t1, (fl - ro.y) / rd.y); if (t1 <= t0) discard;
-      float dt = (t1 - t0) / ${XBS}., t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), a = e / L, R = .2 + .52 * (1. - exp(-e * 17.)) + .13 * a, cool = exp(-e * 3.7), old = smoothstep(.22, 1., a), burst = exp(-e * 34.);
+      float dt = (t1 - t0) / ${XBS}., t = t0 + dt * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), a = e / L, R = .2 + .52 * (1. - exp(-e * 17.)) + .13 * a, cool = exp(-e * 3.7), old = smoothstep(.22, 1., a), burst = exp(-e * 34.), wn = smoothstep(.09, .42, e);
       vec3 col = vec3(0.); float tr = 1.;
       for (int i = 0; i < ${XBS}; i++) { vec3 p = ro + rd * t; t += dt; vec3 q = p / R; q.y *= mix(1.15, .92, a); float d = length(q); if (d > 1.45) continue;
         float m = bil(${XBE ? 'xw(q) * 1.55' : 'q * 1.55'} + vec3(sd, sd * .37 - e * 1.5, -sd)), den = clamp((1. - d + (m - .3) * (1.05 + burst) - old * (1.35 - m * 1.7)${XBE ? ' - smoothstep(.76, 1., length(p)) * 1.6 - (1. - smoothstep(0., .16, p.y - fl)) * .45' : ''}) * 4.2, 0., 1.);   // K180: towards the rim of the ball it is drawn in, and towards the floor, the cloud thins out instead of being cut
-        if (den > .003) { float T = clamp((1.16 - d * .66 + (.32 - m) * 1.9) * (cool * 1.02 + .02) + burst * (.42 - .5 * d), 0., 1.), T2 = T * T, k = den * dt * mix(7., 2.2, old);
+        if (den > .003) { float T = clamp((1.16 - d * .66 + (.32 - m) * ${XBC ? '(1.9 + 2.3 * wn)' : '1.9'}${XBC ? ' - .34 * wn' : ''}) * (cool * 1.02 + .02) + burst * (.42 - .5 * d)${XBC ? ' + wn * smoothstep(.19, .05, m) * max(0., 1.05 - 1.5 * a) * smoothstep(1.25, .7, d)' : ''}, 0., 1.), T2 = T * T, k = den * dt * mix(7., 2.2, old);
           float up = clamp(.45 + q.y * .5 + (m - .3) * .9, .12, 1.2);
-          col += tr * ((vec3(.125, .114, .108) * (.25 + .75 * up) * up + vec3(.10, .026, .006) * cool * (1. - d * .6)) * (1. - T) + fireRamp(T) * vec3(1.12, .70, .46) * (.05 + .85 * T + 1.25 * T2 * T2) * smoothstep(.04, .34, T) * .58) * k; tr *= exp(-k * 1.2); if (tr < .03) break; } }
+          col += tr * ((vec3(.125, .114, .108) * (.25 + .75 * up) * up + vec3(.10, .026, .006) * cool * (1. - d * .6)) * (1. - T) + fireRamp(T) * vec3(1.12, .70, .46) * (.05 + .85 * T + 1.25 * T2 * T2) * smoothstep(${XBC ? '.04 + .10 * wn' : '.04'}, ${XBC ? '.34 + .08 * wn' : '.34'}, T) * .58) * k; tr *= exp(-k * 1.2); if (tr < .03) break; } }
       gl_FragColor = vec4(col, 1. - tr); }` });
 function xbVolGet() { let v = xbVol.find(x => !x.on); if (!v) { if (xbVol.length >= (HQ ? 6 : 4)) return null; const m = new THREE.Mesh(fbGeo, xbVolMat()); m.frustumCulled = false; m.renderOrder = 7; m.visible = false; m.onBeforeRender = (r, s, cam) => { m.material.uniforms.cam.value.copy(cam.position).applyMatrix4(_xM.copy(m.matrixWorld).invert()); m.material.uniformsNeedUpdate = true; }; v = { m, on: false }; xbVol.push(v); scene.add(m); } return v; }
 // a body of fire of the radius R that swells at p and rolls up into smoke
