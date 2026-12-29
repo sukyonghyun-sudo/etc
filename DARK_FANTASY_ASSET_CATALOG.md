@@ -304,3 +304,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-29 10:30) K170 삼베 결·핏자국: 그릴 때 셰이더로 만듦(외부 자료 없음).
 
 - (12-29 11:28) K171 올·녹·살결·나뭇결 무늬: 게임이 켜질 때 코드로 만듦(외부 자료 없음).
+
+- (12-29 18:16) `game/assets/ui/sk_{mace,scythe,dual,flail,axe,spear,bow,xbow}_atk.webp`, `gl_…_atk.webp`: Magnific 생성(Nano Banana 3, 65 크레딧, 직접 쓴 설명과 우리 기본 공격 그림·스킬 그림을 참고로 줌). 유료 플랜 약관, 상용 출시 전 법무 확인 필요.

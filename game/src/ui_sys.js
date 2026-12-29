@@ -704,8 +704,10 @@ const pcK = (k, x) => Math.round(x * rankMul(k)), SKW = {
     s3: { n: '반동 폭발', d: () => `발밑 앞쪽에 화약 볼트를 터뜨려 반경 <b>${(3.4 * ST.leapR).toFixed(1)}m</b> 안의 적에게 최대 <b>${pcK('s3', 455 * ST.leapMul)}%</b>의 무기 피해를 주고, 그 힘으로 뒤로 날아갑니다.` } } };
 for (const w in SKW) for (const k in SKW[w]) SKW[w][k].icon = w + '_' + k;   // each weapon's skills have their own painted pictures (sk_ on the buttons, gl_ in the skill window)
 for (const k of ['s1', 's2', 's3']) { const b = { ...SK[k] }, own = () => SKW[WPN.kind] && SKW[WPN.kind][k] || b; for (const p of ['n', 'icon', 'd']) Object.defineProperty(SK[k], p, { get: () => own()[p] || b[p], enumerable: true }); }
+// 12-29 (K184): the basic attack's picture shows the weapon worn; it was the greatsword's slash for all nine (?atkicold).
+if (!Q.has('atkicold')) Object.defineProperty(SK.atk, 'icon', { get: () => ATK_TXT[WPN.kind] && WPN.kind !== 'gs' ? WPN.kind + '_atk' : 'strike', enumerable: true });
 const skWord = (k, a, b) => { const n = SK[k].n, c = (n.charCodeAt(n.length - 1) - 0xAC00) % 28; return n + (c ? a : b); };   // the name with the particle that fits it
-let skIcK = 'gs'; function skIcons() { if (skIcK === WPN.kind) return; skIcK = WPN.kind; for (const k of ['s1', 's2', 's3']) for (const e of document.querySelectorAll('.sk.' + k + ' .ic')) { const own = SKW[WPN.kind] && SKW[WPN.kind][k] && SKW[WPN.kind][k].icon; if (own) e.style.setProperty('background-image', `url(${skillIcon(own)})`, 'important'); else { e.style.removeProperty('background-image'); e.style.backgroundImage = `url(${skillIcon(SK[k].icon)})`; } } }
+let skIcK = 'gs'; function skIcons() { if (skIcK === WPN.kind) return; skIcK = WPN.kind; for (const k of ['atk', 's1', 's2', 's3']) for (const e of document.querySelectorAll('.sk.' + k + ' .ic')) { const own = k === 'atk' ? SK.atk.icon !== 'strike' && SK.atk.icon : SKW[WPN.kind] && SKW[WPN.kind][k] && SKW[WPN.kind][k].icon; if (own) e.style.setProperty('background-image', `url(${skillIcon(own)})`, 'important'); else { e.style.removeProperty('background-image'); e.style.backgroundImage = `url(${skillIcon(SK[k].icon)})`; } } }
 const skillCost = k => Math.max(10, SK[k].cost - ((PS.skills[k] || 1) - 1) * 2);
 const skillCD = k => SK[k].cd * (1 - ST.cdr / 100);
 const canCast = k => player.cds[k] <= 0 && player.mana >= skillCost(k);
