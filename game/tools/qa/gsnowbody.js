@@ -1,0 +1,11 @@
+// R202 (K199): snow on bodies stays high on them and falls off a cracked one. node gsnowbody.js [phone] [query]   ("&whiteold" = as before: FAIL)
+const { open } = require('./lib'), ph = process.argv[2] === 'phone', extra = process.argv[3] || '';
+(async () => { const { b, p, errs } = await open({ query: '?fixed&nosave&hq&nostart&sky=4' + (ph ? '&touch' : '') + extra, width: ph ? 844 : 1280, height: ph ? 390 : 720, ctxOpts: ph ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {} });
+  const r = await p.evaluate(async () => { const D = __dbg, T = D.THREE, P = D.player, R = D.renderer; if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); for (const e of D.enemies.splice(0)) e.remove(); P.maxHp = P.hp = 1e7; P.pos.set(1, 0, 14); __step(60, 1 / 60);
+    const e = D.spawnEnemy('ghoul'); e.pos.set(1, 0, 6); for (let i = 0; i < 130; i++) { P.hp = 1e7; P.pos.set(1, 0, 14); __step(1, 1 / 60); } e.root.visible = true; P.root.visible = false; e.root.updateMatrixWorld(true);
+    const cam = new T.PerspectiveCamera(20, 1, 0.1, 100), rt = new T.WebGLRenderTarget(256, 256, { type: T.UnsignedByteType }), px = new Uint8Array(256 * 256 * 4), o = e.root.position; cam.position.set(o.x + 0.5, o.y + 9, o.z + 4); cam.lookAt(o.x, o.y + 0.9, o.z); cam.updateMatrixWorld();
+    const shot = () => { R.setRenderTarget(rt); R.render(D.scene, cam); R.readRenderTargetPixels(rt, 0, 0, 256, 256, px); R.setRenderTarget(null); return px.slice(); };
+    const w0 = D.SKYK.w, diff = () => { shot(); D.SKYK.w = w0; const a = shot(); D.SKYK.w = 0; const c = shot(); D.SKYK.w = w0; let n = 0, s = 0; for (let y = 64; y < 192; y++) for (let x = 64; x < 192; x++) { const i = (y * 256 + x) * 4, d = Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]); if (d > 24) { n++; s += d; } } return n; };
+    const whole = diff(); let ck = 0; for (const m of e.mats) if (m.setCrack) { m.setCrack(new T.Vector4(2, 0, 3, 0)); ck++; } const cracked = diff();
+    return { w0, whole, cracked, ck }; });
+  const ok = r.w0 > 0.5 && r.whole > 60 && r.cracked < r.whole * 0.35 && !errs.length; console.log(ok ? 'PASS' : 'FAIL', JSON.stringify(r), 'errors', errs.length, (errs[0] || '').slice(0, 300)); await b.close(); })();
