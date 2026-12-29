@@ -1,0 +1,13 @@
+// R176: no neon red over the fight. Each weapon's three skills into a pack of twelve; the share of the picture that is bright saturated red (the glow of an effect; blood is darker, fire has far less blue than green), HUD left out.
+// usage: node gneon.js [query]   env V=weapon ids, SHOT=folder keeps the reddest moment of each.   (&xcutold must FAIL on 12 s3)
+const { open } = require('./lib'); const fs = require('fs'); const q = process.argv[2] || '', V = (process.env.V || '2,7,10,12,17,21,24,27,30').split(',').map(Number), SH = process.env.SHOT; if (SH) fs.mkdirSync(SH, { recursive: true });
+(async () => { let bad = 0; const { b, p, errs } = await open({ query: '?fixed&hq&nosave&nostart' + q, width: 900, height: 700 });
+  await p.evaluate(() => { const D = __dbg; if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); });
+  for (const v of V) for (const k of ['s1', 's2', 's3']) {
+    await p.evaluate(([v, k]) => { const D = __dbg, P = D.player; for (const e of D.enemies.splice(0)) e.remove(); D.ui.EQ.weapon = { base: 'weapon', v, rar: 2, name: 'x', aff: [], ilvl: 5 }; D.ui.recalc(); P.maxHp = P.hp = 1e7; P.mp = 1e6; if (P.cds) for (const c in P.cds) P.cds[c] = 0; P.pos.set(1, 0, 14); __step(75);
+      ['ghoul', 'knight', 'templar', 'digger', 'ghoul', 'knight', 'bloat', 'flagellant', 'templar', 'ghoul', 'knight', 'choir'].forEach((n, i) => { const e = D.spawnEnemy(n), E = e && e.root ? e : D.enemies[D.enemies.length - 1], a = i * .56, r = 2 + (i % 3) * 1.1; E.maxHp = E.hp = 1e7; E.pos.set(P.pos.x + 2.4 + Math.sin(a) * r, 0, P.pos.z - 2.5 + Math.cos(a) * r); }); __step(2); P.mana = 1e3; D.press(k); __step(10); }, [v, k]);
+    let top = 0, at = 0, buf = null; for (let i = 0; i < 14; i++) { await p.evaluate(() => { __step(2); }); const s = await p.screenshot({ type: 'jpeg', quality: 90 });
+      const r = await p.evaluate(async d => { const im = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + d)).blob()), c = new OffscreenCanvas(450, 280), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 90, 900, 520, 0, 0, 450, 280); const a = x.getImageData(0, 0, 450, 280).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] > 150 && a[i + 1] < a[i] * .52 && a[i + 2] < a[i] * .52 && a[i + 2] > a[i + 1] * .7) n++; return n / (450 * 280) * 100; }, s.toString('base64'));
+      if (r > top) { top = r; at = i; buf = s; } }
+    if (SH && buf) fs.writeFileSync(`${SH}/v${v}_${k}.jpg`, buf); const ok = top < 0.8; if (!ok) bad++; console.log(ok ? 'ok ' : 'BAD', 'v' + v, k, 'red', top.toFixed(2) + ' %', 'at', at); }
+  console.log(bad || errs.length ? 'FAIL' : 'PASS', 'errors', errs.length); await b.close(); })();
