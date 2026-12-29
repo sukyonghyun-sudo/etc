@@ -1,6 +1,6 @@
 /* 12-29 (K171): nine foes came with one painting and one flat finish: iron, sackcloth, wood and skin all shone alike and they looked like clay beside the knight. STUFFD says what each vertex is made of; here every stuff gets its own finish:
    the painting itself is pressed into relief, iron reflects and rusts, cloth is matt with a weave, flesh is damp, wood, leather and wax lie between. One small tile (made here) holds the weave, the pits, the pores and the grain. ?stuffold: off, ?stuffmask: shows the parts */
-const STUFF = !Q.has('stuffold'), STUFFH = { warden: [.78, 1, 0], bellringer: [.7, 0, 0], digger: [.62, .5, 0], choir: [.7, 0, 0], bloat: [.85, 1, 0], hanged: [.9, 1, 0], waxsaint: [.40, 0, 1], crowwidow: [.7, 0, 0], eater: [.7, 0, 0] };   /* the hard parts of each: roughness, how much grain, wax */
+const STUFF = !Q.has('stuffold'), STUFFH = { warden: [.78, 1, 0], bellringer: [.7, 0, 0], digger: [.62, .5, 0], choir: [.7, 0, 0], bloat: [.85, 1, 0], hanged: [.9, 1, 0], waxsaint: [.40, 0, 0], crowwidow: [.7, 0, 0], eater: [.7, 0, 0], apostate: [.7, 0, 1] };   /* the hard parts of each: roughness, how much grain; the third: a painting whose cloth is patched light and dark is evened out (K172) */
 let stuffTx = null;
 function stuffTile() { if (stuffTx) return stuffTx; const S = 256, d = new Uint8Array(S * S * 4), H = new Float32Array(4096); let s = 71; for (let i = 0; i < 4096; i++) { s = s * 16807 % 2147483647; H[i] = s / 2147483647; }
   const h = (x, y, n, o) => H[((x % n + n) % n * 57 + (y % n + n) % n * 131 + o * 977) & 4095], sm3 = t => t * t * (3 - 2 * t), ns = (u, v, n, m, o) => { const x = u * n, y = v * m, i = Math.floor(x), j = Math.floor(y), f = sm3(x - i), g = sm3(y - j), q = (a, b) => H[(((a % n) + n) % n * 57 + ((b % m) + m) % m * 131 + o * 977) & 4095]; return (q(i, j) * (1 - f) + q(i + 1, j) * f) * (1 - g) + (q(i, j + 1) * (1 - f) + q(i + 1, j + 1) * f) * g; };
@@ -23,6 +23,7 @@ float stHh(vec4 d) { return d.r * stC * .0007 + d.g * stI * .0012 + d.b * stF * 
   vec2 u = abs(vStN.x) > abs(vStN.z) ? vStP.zy : vStP.xy; if (abs(vStN.y) > .75) u = vStP.xz; stD = texture2D(stT, u * vec2(10.5)); stB = texture2D(stT, u * 1.15 + .37);
   float rust = smoothstep(.70, .60, q.g / max(q.r, 1e-4)); stR = clamp(rust + smoothstep(.55, .85, stB.g) * .7, 0., 1.);
   vec3 c = diffuseColor.rgb; c = max(mix(vec3(dot(c, stY)), c, 1.32), 0.) * mix(1.30, 1., stI);
+  c = mix(c, (c * .26 + vec3(.0175, .0170, .0205) * (.40 + 1.2 * stB.g)) * (diffuse / max(max(diffuse.r, diffuse.g), max(diffuse.b, 1e-3))), stC * stH.z);
   c *= 1. + stC * ((stD.r - .5) * .34 + (stB.g - .5) * .5);
   c = mix(c, mix(vec3(dot(c, stY)) * vec3(2.5, 2.45, 2.4) + .012, c * vec3(1.35, 1.0, .75), stR), stI) * (1. + stI * (stD.g - .5) * .5);
   c *= 1. + stF * ((stB.g - .5) * .45 + (stD.b - .4) * .22); c = mix(c, c * vec3(1.12, .90, .86), stF * smoothstep(.62, .3, stB.g));
@@ -31,7 +32,7 @@ float stHh(vec4 d) { return d.r * stC * .0007 + d.g * stI * .0012 + d.b * stF * 
  roughnessFactor = stC * .95 + stI * mix(.30 + .28 * stD.g, .82, stR) + stF * (.40 + .30 * stB.g) + stW * (stH.x + (stD.g - .5) * .18); roughnessFactor = clamp(roughnessFactor, .22, 1.);`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = stI * mix(.92, .35, stR);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- { vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); float far = smoothstep(.016, .004, length(fwidth(vStP))), k = (stC * .014 + stI * .008 + stF * .010 + stW * .010) * STBUMP; float h0 = sqrt(stL), hx = (sqrt(dot(texture2D(map, vMapUv + ux).rgb, stY)) - h0) * k, hy = (sqrt(dot(texture2D(map, vMapUv + uy).rgb, stY)) - h0) * k;
+ { vec2 ux = dFdx(vMapUv), uy = dFdy(vMapUv); float far = smoothstep(.016, .004, length(fwidth(vStP))), k = (stC * .014 + stI * .008 + stF * .010 + stW * .010) * (1. - .85 * stC * stH.z) * STBUMP; float h0 = sqrt(stL), hx = (sqrt(dot(texture2D(map, vMapUv + ux).rgb, stY)) - h0) * k, hy = (sqrt(dot(texture2D(map, vMapUv + uy).rgb, stY)) - h0) * k;
   float d0 = stHh(stD); hx += dFdx(d0) * far; hy += dFdy(d0) * far; vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float d = dot(dx, r1); vec3 g = sign(d) * (hx * r1 + hy * r2); normal = normalize(max(abs(d), 1e-9) * normal - g); }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 1. - .7 * stC;')
       .replace('+ formU.z)', '+ formU.z * clamp(.60 + 9. * stL, .6, 1.8))').replace('STBUMP', (+(Q.get('stuffb') || 1)).toFixed(2)).replace('STDBG', Q.has('stuffmask') ? 'diffuseColor.rgb = stI * vec3(.8) + stF * vec3(.8, .2, .1) + stW * vec3(.6, .4, 0.) + stC * vec3(.05, .1, .5);' : ''); };

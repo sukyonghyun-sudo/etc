@@ -1,7 +1,7 @@
 // R173: nine foes are made of different stuffs (iron, cloth, flesh, wood), not of one clay. Counts what the vertices say and measures the painted relief in a close picture. args: extra query (?stuffold must FAIL)
 const { open } = require('./lib'); const q = process.argv[2] || '';
 const RELIEF = { warden: .41, bellringer: .51, digger: .41, choir: .72, bloat: .37, waxsaint: .55, crowwidow: .66, eater: .6 };          // half way between before and after (the hanged one swings out of the picture)
-const WANT = { warden: [.3, 0, .1], bellringer: [.2, .08, 0], digger: [.008, .05, .3], choir: [.03, .14, 0], bloat: [.01, .15, .01], hanged: [.04, .2, .12], waxsaint: [.04, .04, .25], crowwidow: [0, .06, 0], eater: [0, .5, 0] };
+const WANT = { warden: [.3, 0, .1], bellringer: [.2, .08, 0], digger: [.008, .05, .3], choir: [.03, .14, 0], bloat: [.01, .15, .01], hanged: [.04, .2, .12], waxsaint: [.04, .04, .25], crowwidow: [0, .06, 0], eater: [0, .5, 0], apostate: [0, .06, 0] };
 (async () => { const { b, p, errs } = await open({ query: '?fixed&nosave&hq&nostart' + q, width: 700, height: 700 }); let bad = 0;
  const R = await p.evaluate(async (W) => { const D = __dbg, T = D.THREE, P = D.player, out = {}; if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); const cam = new T.PerspectiveCamera(26, 1, .1, 200), S = 512, rt = new T.WebGLRenderTarget(S, S), px = new Uint8Array(S * S * 4);
   for (const k of Object.keys(W)) { for (const e of D.enemies.splice(0)) e.remove(); P.pos.x = 1; P.pos.z = 14; P.maxHp = P.hp = 1e7; D.spawnEnemy(k); const e = D.enemies[D.enemies.length - 1]; for (let i = 0; i < 60; i++) { e.pos.set(1, 0, 9); __step(3, 1 / 60); P.hp = 1e7; if (e.st !== 'spawn' && i > 40) break; }
