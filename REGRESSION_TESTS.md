@@ -233,7 +233,7 @@
 | R201 | `node game/tools/qa/gheaps.js` (12-30 K198, `PH=1` 휴대폰): 제단 양옆 해골 더미의 밝기와 둘레 땅의 밝기, 가장자리를 덮는 낱개 해골 | 가장자리 12칸 중 10칸 이상 덮임, 땅에 묻힘, 밝기 땅의 1.6배 미만 | 통과(12칸, 1.12~1.18배). `"&heapold"`는 실패(0칸, 1.66~1.71배) |
 | R202 | `node game/tools/qa/gsnowbody.js [phone] [query]` (12-30 K199): 눈 하늘의 구울 몸에서 눈이 덮인 넓이, 금이 간 뒤의 넓이 | 금 간 뒤 35 % 미만 | 통과. `"" "&whiteold"`는 실패(93 %) |
 | R203 | `node game/tools/qa/gwaxarch.js [phone] [query]` (12-30 K200): 아치와 밀랍 웅덩이의 잔무늬 세기 | 아치 0.19 초과, 웅덩이 0.043 초과 | 통과(0.227, 0.051~0.058). `"" "&waxold"`(0.037), `"" "&archold"`(0.153)는 실패 |
-| R204 | `node game/tools/qa/gveil.js [phone] [query] [out.png]` (12-30 K201): 석궁 폭발 때 불·연기가 뒤를 가린다고 기록된 화면 넓이 | 평소 5 % 미만, 폭발 때 3 % 초과 | 통과(2~3 %, 14~16 %). `x "&aoveil"`는 실패(0 %) |
+| R204 | `node game/tools/qa/gveil.js [phone] [query] [out.png]` (12-30 K201): 석궁 폭발 때 불·연기가 뒤를 가린다고 기록된 화면 넓이 | 평소 5 % 미만, 폭발 때 3 % 초과, 빠진 연기·먼지 재료 0개(K203에 추가, `x "&smokeveil"`는 실패) | 통과(2~3 %, 14~16 %). `x "&aoveil"`는 실패(0 %) |
 | R205 | `node game/tools/qa/gcrowdred.js [phone] [query]` (12-30 K202): 붉은 하늘에서 적 셋의 몸 밝기를 바로 뒤 땅 밝기로 나눈 값의 평균 | 0.88 초과 | 통과(0.935, 0.939). `x "&crowdold"`는 실패(0.797) |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
