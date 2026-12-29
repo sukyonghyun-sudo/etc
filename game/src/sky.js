@@ -13,8 +13,12 @@ const SKYS = [
 SKYS.push({ n: '', moon: 0xb4c0ce, mi: 2.7, hemi: 0x4c5762, hg: 0x100f0e, hi: 0.42, fog: 0x4a5359, fd: 0.068, env: 0.18, rim: [0.9, 0.97, 1.06], wet: 0, set: 0.6, sc: [0.14, 0.14, 0.145], rain: 0, fl: 1, fc: [0.27, 0.27, 0.28], fv: 0.5, fs: 0.062, em: 0.6, wind: 0.8, bolt: 0 },
   { ...SKYS[2], n: '', fog: 0x27303a, fd: 0.06, hi: 0.5, mi: 1.8 },
   { ...SKYS[1], n: '', fog: 0x54240c, fd: 0.07, moon: 0xffa060, mi: 1.6, em: 9, set: 0.4 });
-for (const s of SKYS) s.bl = s.bl || 0;
+/* K202: under the red moon the edge light and the fill on the foes were red too, the colour of the ground they stood on, and a crowd was one brown lump. There the sky opposite the moon is pale:
+   the light that draws their edges is cooler and stronger and brings out each one's own colour (fk: edge, fill, grey of the fill; fw: how dark a part must be to get it). ?crowdold: as before */
+if (!Q.has('crowdold')) Object.assign(SKYS[3], { rim: [0.92, 0.90, 0.94], fk: [2.6, 2.0, 0.45], fw: 1.6 });
+for (const s of SKYS) { s.bl = s.bl || 0; s.fk = s.fk || [1, 1, 1]; s.fw = s.fw || 1; }
 for (const s of SKYS) for (const k of ['moon', 'hemi', 'hg', 'fog']) { const c = new THREE.Color(s[k]); s[k] = [c.r, c.g, c.b]; }
+let FORM0 = null;
 const SKS = { to: 0, run: false, s: JSON.parse(JSON.stringify(SKYS[0])), fl: 0, ft: 9, amp: 1, next: 6, t: 0, snd: false, sT: 0, mat: null, flakes: null, splash: null, drops: null, warm: 0, calm: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1 };
 const skyOf = w => { const c = Math.floor((Math.max(1, w) - 1) / 3); return c < 1 ? 0 : (c - 1) % 4 + 1; };
 // drops, their splashes and the flakes: one draw each, moved by the graphics chip alone, in a box that goes with the hero. Drops and flakes that pass a fire take its light.
@@ -53,7 +57,7 @@ function skyTick(d) { if (!SKYON) return; if (!SKS.U) skyInit(); const S = SKS.s
   // lightning: two beats, the second longer; the thunder follows by the distance. Never more than one in nine seconds, and none while a lord makes his entrance
   if (S.bolt > 0.6 && d > 0) { SKS.next -= d; if (SKS.next <= 0 && !cineE) { SKS.next = 9 + Math.random() * 13; SKS.ft = 0; SKS.amp = 0.45 + Math.random() * 0.55; const far = (1 - SKS.amp) * 2.6 + 0.25; setTimeoutGame(far, () => snd('thunder', 0.35 + SKS.amp * 0.5, 0.92 + Math.random() * 0.14, 0.3, 'a')); } }
   SKS.ft += d; { const x = SKS.ft; SKS.fl = x > 1.2 ? 0 : (x < 0.07 ? x / 0.07 : x < 0.17 ? 1 - (x - 0.07) / 0.1 * 0.8 : x < 0.23 ? 0.2 + (x - 0.17) / 0.06 * 0.7 : 0.9 * Math.exp(-(x - 0.23) * 5.5)) * SKS.amp * SKS.calm * S.bolt; }
-  const f = SKS.fl; moon.color.setRGB(mixN(S.moon[0], 0.62, f), mixN(S.moon[1], 0.74, f), mixN(S.moon[2], 1, f)); moon.intensity = S.mi + f * 5.5; hemi.color.setRGB(...S.hemi); hemi.groundColor.setRGB(...S.hg); hemi.intensity = S.hi + f * 2.2; FOGC.setRGB(S.fog[0] + f * 0.012, S.fog[1] + f * 0.016, S.fog[2] + f * 0.024); scene.fog.far = S.fd; scene.environmentIntensity = S.env; FORMC.value.set(...S.rim);
+  const f = SKS.fl; moon.color.setRGB(mixN(S.moon[0], 0.62, f), mixN(S.moon[1], 0.74, f), mixN(S.moon[2], 1, f)); moon.intensity = S.mi + f * 5.5; hemi.color.setRGB(...S.hemi); hemi.groundColor.setRGB(...S.hg); hemi.intensity = S.hi + f * 2.2; FOGC.setRGB(S.fog[0] + f * 0.012, S.fog[1] + f * 0.016, S.fog[2] + f * 0.024); scene.fog.far = S.fd; scene.environmentIntensity = S.env; FORMC.value.set(...S.rim); FORM0 ||= FORMU.value.clone(); FORMU.value.set(FORM0.x * S.fk[0], FORM0.y * S.fk[1], FORM0.z * S.fk[2], FORM0.w * S.fw);
   SKYK.x = S.wet; SKYK.y = S.set - S.bl; SKYK.w = SKS.to < 5 ? S.set : 0; SKYK.z = SKS.t % 600; SKYC.x = S.sc[0]; SKYC.y = S.sc[1]; SKYC.z = S.sc[2];
   const U = SKS.U, w = o => !o.userData.seen; SKS.warm++;   // each is drawn once, empty, behind the loading cover, so that no program is built when the weather turns
   SKS.t += d; U.t.value = SKS.t; U.c.value.copy(player.pos); U.k.value = S.rain; U.lt.value = S.fl; U.fc.value.set(...S.fc); U.fv.value = S.fv; U.fs.value = S.fs; U.em.value = S.em; U.bl.value = S.bl; U.col.value.set(0.36 + f * 0.8, 0.44 + f * 0.9, 0.56 + f); U.px.value = VH * DPR / (2 * Math.tan(camera.fov * Math.PI / 360));
