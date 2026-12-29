@@ -5008,7 +5008,7 @@ void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy
   // both sides of a lock take the light of the hair around it: no black shards against the sky
 #endif
 #ifdef C_CLOTH
-  float iK=uPt[2].z>0.?ink(vU,A.rgb):0.;
+  float iK=uPt[2].z>0.&&in_<.5?ink(vU,A.rgb):0.;   // printed on the outside only: through the sleeve the number on the back stood inside the shirt
 #endif
   s.ng=N; vec3 alb=A.rgb*uTint; float ro=uRM.x,ao=1.,mt=uRM.y; if(uHasT.y>.5){ vec3 r=texture(tR,vU).rgb; ro=r.g; ao=r.r; mt=r.b*step(.5,uHasT.z); }
 #ifdef C_CLOTH
@@ -5023,9 +5023,13 @@ void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy
     float ir=1.-sc; alb*=1.+ir*smoothstep(.09,.13,er)*(1.5*smoothstep(-.02,.2,dot(eq,vec2(0.,uEyeV)))-.12); }   // light gathers in the lower half of the iris
   s.n=N; ro=.055; float nearE=smoothstep(.0042,.0011,length(fwidth(vP))); alb*=mix(.45,1.,nearE); float up=clamp(N.y*1.25+.15,0.,1.); alb*=mix(1.,.42,up*up); ao=mix(1.,.55,up); { float k=smoothstep(.15,.95,uLid); alb*=mix(1.,.16,k); ao*=mix(1.,.35,k); }   // the slit of a closing eye is dark, not a white thread
 #else
+#ifdef C_CLOTH
+  // how far the painted folds and threads may tilt the light: where the cloth is seen edge-on or is crumpled into the armpit, their slope came from two neighbouring pixels and ran wild (rows of teeth along the seams)
+  float gz; { vec3 q=normalize(cross(dFdx(vP),dFdy(vP))+1e-14); gz=smoothstep(.05,.30,abs(dot(q,s.v)))*smoothstep(.25,.65,abs(dot(q,N))); }
+#endif
   if(uHasT.x>.5){ vec2 m=texture(tN,vU).xy*2.-1.;
 #ifdef C_CLOTH
-    { vec2 b=textureLod(tN,vU,2.6).xy*2.-1.; m=(m-b)*.9+b*.22; }   // seams, pockets and buttons as they are; the hand-wide ripples only hinted at, in low sun they looked like spots on the cloth
+    { vec2 b=textureLod(tN,vU,2.6).xy*2.-1.; m=((m-b)*.9+b*.22)*gz; }   // seams, pockets and buttons as they are; the hand-wide ripples only hinted at, in low sun they looked like spots on the cloth
 #endif
     N=bumpN(N,vU,m,1.); }
 #ifdef C_HAIR
@@ -5052,12 +5056,12 @@ void main(){ if(uFadeN<.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy
 
       if(k2>.01){ vec3 b=pow(abs(normalize(vG)),vec3(6.)); b/=b.x+b.y+b.z; vec3 r=vec3(0.); bool sv=abs(vO.x)>uFa.x+.015&&vO.y>uFl.y+.12; if(b.x>.04) r+=b.x*cloth(vO.zy,k1,k2,k3); if(b.y>.04) r+=b.y*cloth(sv?vO.zx:vO.xz,k1,k2,k3); if(b.z>.04) r+=b.z*cloth(sv?vO.yx:vO.xy,k1,k2,k3); h=r.x; d2=r.y; }
       vec3 cq=vO+(n3(vO*14.)-.5)*.05; float cr=n3(cq*vec3(34.,46.,34.))*.72+n3(cq*vec3(84.,108.,84.)+9.)*.28; h+=(cr-.5)*1.15*(1.-smoothstep(3.,9.,w)); if(cp>-90.) h+=cp; h=h*(1.-.45*iK)+iK*.16; alb*=1.+(d2*.115*(1.-.6*iK)+(cr-.5)*.07)*ck; h*=.001*ck*uWv;
-      vec3 a=dFdx(vP),b=dFdy(vP),R1=cross(b,N),R2=cross(N,a); float d=dot(a,R1); vec3 g=sign(d)*(dFdx(h)*R1+dFdy(h)*R2); N=normalize(max(abs(d),1e-12)*N-g); } }
+      vec3 a=dFdx(vP),b=dFdy(vP),R1=cross(b,N),R2=cross(N,a); float d=dot(a,R1); vec3 g=sign(d)*gz*(dFdx(h)*R1+dFdy(h)*R2); d=max(abs(d),1e-12); N=normalize(d*N-g*min(1.,1.1*d/max(length(g),1e-14))); } }
   { float w=length(fwidth(vO)),k=uFold*(1.-smoothstep(.006,.016,w))*smoothstep(.70,.82,ro);   // (bare arms, belts and boots are smoother than cloth)
-     if(k>.01){ float dk,h=folds(vO,dk)*.0075*k; vec3 a=dFdx(vP),b=dFdy(vP),R1=cross(b,N),R2=cross(N,a); float d=dot(a,R1); vec3 g=sign(d)*(dFdx(h)*R1+dFdy(h)*R2); N=normalize(max(abs(d),1e-12)*N-g); ao*=1.-clamp(dk,0.,1.)*.75*k; } }
+     if(k>.01){ float dk,h=folds(vO,dk)*.0075*k; vec3 a=dFdx(vP),b=dFdy(vP),R1=cross(b,N),R2=cross(N,a); float d=dot(a,R1); vec3 g=sign(d)*gz*(dFdx(h)*R1+dFdy(h)*R2); d=max(abs(d),1e-12); N=normalize(d*N-g*min(1.,1.1*d/max(length(g),1e-14))); ao*=1.-clamp(dk,0.,1.)*.75*k; } }
 #endif
 #ifdef C_CLOTH
-  ao=.42+.58*ao;   // the shade under an arm was painted for hanging arms: with the arm away it stood on the shirt like ink. Real shadows do the rest
+  { float pale=smoothstep(.17,.38,min(alb.r,min(alb.g,alb.b))); ao=mix(.42+.58*ao,mix(ao*.6,.9,pale),in_); alb*=1.+.25*in_*pale; }   // looking into a sleeve it is dark; light comes through a white towel. the shade under an arm was painted for hanging arms: with the arm away it stood on the shirt like ink. Real shadows do the rest
 #endif
   s.n=N;
 #endif
