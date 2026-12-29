@@ -448,6 +448,45 @@ def loosen(a, I, main, took, names, Po, how=600, wide=.36):
         if len(q) and np.ptp(P[q], axis=0).max() < .13: W1[q] = W1[q].mean(0); one += 1; bent.append(np.linalg.norm(P[q] - P[q].mean(0) - Po[q] + Po[q].mean(0), axis=1).max()) if Po is not None else 0; a['p'][q] = np.round((Po[q] + P[q].mean(0) - Po[q].mean(0)) / 4 * 32767) if Po is not None else a['p'][q]
         else: long_ += 1
     print('     stitches in one piece', one, 'long ones', long_, 'had been bent', np.percentile(bent, [50, 95, 100]).round(3)); return np.flatnonzero(np.abs(W1 - W0).max(1) > .002), W1
+def blunt(a, I, took, main, who, weigh, wide=.30, turns=60):
+    """with the arm up the cloth under it hung down in a point, like the corner of a bag: it is smoothed there, as it lies with the arm up, till it is round"""
+    P, S, Z = up_(a, who); k = np.unique(a['p'], axis=0, return_inverse=True)[1].ravel(); m = k.max() + 1; g = (a['m'] & 15) == main; T = I[g[I].all(1)]; u = np.unique(np.sort(np.concatenate([k[T][:, [0, 1]], k[T][:, [1, 2]], k[T][:, [2, 0]]]), 1), axis=0); u = u[u[:, 0] != u[:, 1]]
+    A = coo_matrix((np.ones(len(u) * 2), (np.r_[u[:, 0], u[:, 1]], np.r_[u[:, 1], u[:, 0]])), (m, m)).tocsr(); dg = np.asarray(A.sum(1)).ravel(); used = np.zeros(len(a), bool); used[T] = 1; one = np.zeros(m, int); one[k[used]] = np.flatnonzero(used); tips = []; Y = Z[one].copy(); N = np.einsum('ni,nji->nj', a['n'][one] / 127., S[one, :3, :3]); f = np.zeros(m)
+    for sd in (-1, 1):
+        c = np.flatnonzero(used & took & (P[:, 0] * sd > 0) & (np.abs(P[:, 0]) < 1.1)); tip = Z[c[Z[c, 1].argmin()]]; tips.append(tip); d = np.linalg.norm(Y - tip, axis=1); f = np.maximum(f, (dg > 0) * took[one] * (1 - sm(wide * .45, wide, d))); print('     blunt', sd, 'tip', tip.round(2), 'corners', int((d < wide).sum()))
+    Y0 = Y.copy(); fr = np.flatnonzero(f > 0); L = diags(1 / np.maximum(dg, 1)) @ A; N1 = N.copy()
+    for _ in range(turns): Y[fr] += (.6 * f[fr])[:, None] * ((L @ Y)[fr] - Y[fr]); N1[fr] += (.6 * f[fr])[:, None] * ((L @ N1)[fr] - N1[fr])
+    # the edge of the body goes along with the sleeve it lies on, and draws the cloth behind it after it a little: it does not open there
+    e = u_e = np.unique(np.sort(np.concatenate([k[T][:, [0, 1]], k[T][:, [1, 2]], k[T][:, [2, 0]]]), 1), axis=0, return_counts=True); e = np.unique(u_e[0][(u_e[1] == 1) & (u_e[0][:, 0] != u_e[0][:, 1])]); e = e[~took[one[e]]]; sl = np.flatnonzero((dg > 0) & took[one]); d, j = cKDTree(Y0[sl]).query(Y0[e], k=4); near_ = d[:, 0] < .07; e, d, j = e[near_], d[near_], j[near_]; w = 1 / (d + .004) ** 2; De = ((Y - Y0)[sl][j] * w[..., None]).sum(1) / w.sum(1)[:, None]
+    ise = np.zeros(m, bool); ise[e] = 1; bd = (dg > 0) & ~took[one] & ~ise; cn = np.asarray(A[e] @ bd.astype(float)).ravel(); go_ = Y0[e] - (A[e] @ (Y0 * bd[:, None])) / np.maximum(cn, 1)[:, None]; go_ = nm(go_ - N[e] * (go_ * N[e]).sum(1)[:, None] + 1e-12) * (cn > 0)[:, None]; low = 1 - sm(.30, .42, np.min([np.linalg.norm(Y0[e] - t_, axis=1) for t_ in tips], 0)); lap = (go_ * .035 - N[e] * .010) * low[:, None]
+    b = np.flatnonzero((dg > 0) & ~took[one]); d, j = cKDTree(Y0[e]).query(Y0[b]); go = np.linalg.norm(De, axis=1); g_ = np.exp(-(d / .12) ** 2) * (d < .3); mv = De[j] * g_[:, None] + lap[j] * np.exp(-(d / .03) ** 2)[:, None]; Y[b] += mv; f[b[np.linalg.norm(mv, axis=1) > 2e-4]] = 1e-6; print('     the edge with it', len(e), go.max().round(3))
+    q = np.flatnonzero(used & (f[k] > 0)); M = np.linalg.inv(S[q, :3, :3]); D = Y[k[q]] - Y0[k[q]]; a['p'][q] = np.round((P[q] + np.einsum('nij,nj->ni', M, D)) / 4 * 32767); n_ = np.einsum('nij,nj->ni', M, nm(N1[k[q]] + 1e-12)); a['n'][q] = np.round(nm(n_ * f[k[q]][:, None] + a['n'][q] / 127. * (1 - f[k[q]][:, None])) * 127); print('     blunt moved', np.linalg.norm(D, axis=1).max().round(3))
+def wale(a, IX, took, was, main, plain, J, at=((-1, -.096), (1, -.234))):
+    """cut the two fronts along one wale each, u * side = at; what lies outward of it is knitted plain"""
+    X = a['p'] * (4 / 32767); sd = np.sign(X[:, 0]); lim = np.where(sd < 0, at[0][1], at[1][1]); f = a['r'][:, 0] * (4 / 32767) * sd - lim; ok = was & ~took; made, new = {}, []
+    def side(i, out):   # the same corner once for each side of the cut
+        if (f[i] > 0) == out: return i
+        k = (i, i, out)
+        if k not in made: made[k] = len(a) + len(new); new.append((i, i, 0., out))
+        return made[k]
+    def on(i, j, out):
+        i, j = min(i, j), max(i, j); k = (i, j, out)
+        if k not in made: made[k] = len(a) + len(new); new.append((i, j, f[i] / (f[i] - f[j]), out))
+        return made[k]
+    front = np.zeros(len(a), bool)
+    for x in IX:
+        T = IX[x]; g = ok[T].all(1) & (X[T][:, :, 2].mean(1) > .0) & (np.abs(X[T][:, :, 0]).min(1) > .05) & (np.ptp(sd[T], 1) == 0) & (np.ptp(a['r'][T][:, :, 0] * (4 / 32767), 1) < .5) & (f[T] > -.62).all(1) & (f[T] < .75).all(1); front[T[g]] = 1; out = f[T] > 0; cut = g & (np.ptp(out.astype(int), 1) > 0); add = []
+        for t in T[cut]:
+            o = f[t] > 0; one = int(np.flatnonzero(o == (o.sum() == 1))[0]); p, q, r = (int(v) for v in np.roll(t, -one)); w = bool(f[p] > 0); add += [(p, on(p, q, w), on(p, r, w)), (on(p, q, not w), q, r), (on(p, q, not w), r, on(p, r, not w))]
+        if add: IX[x] = np.r_[T[~cut], np.array(add)]
+    a['m'][front] = (a['m'][front] & 240) | np.where(f[front] > 0, plain, main)
+    if new:
+        i, j, h, o = (np.array(z) for z in zip(*new)); b = a[i].copy(); mix = lambda k: a[k][i].astype(float) * (1 - h.reshape(-1, *[1] * (a[k].ndim - 1))) + a[k][j].astype(float) * h.reshape(-1, *[1] * (a[k].ndim - 1))
+        for k in ('p', 'r', 'n', 'c', 'ao', 'fur', 'st'): b[k] = np.round(mix(k))
+        b['m'] = (b['m'] & 240) | np.where(o, plain, main); Z = weights_(a, i) * (1 - h[:, None]) + weights_(a, j) * h[:, None]; z = np.clip(Z - np.sort(Z, 1)[:, -5:-4], 0, None); bb = np.argsort(-z, 1)[:, :4]; z = np.take_along_axis(z, bb, 1); z /= z.sum(1, keepdims=True); u = np.floor(z * 255 + .5).astype(int); u[:, 0] += 255 - u.sum(1); b['b'] = np.where(u > 0, bb, bb[:, :1]); b['w'] = u
+        if J.get('coat'): ly = np.repeat(J['coat'][1::2], J['coat'][::2])[i]; e = np.flatnonzero(np.diff(np.r_[-1, ly, -1])); J['coat'] += np.c_[np.diff(e), ly[e[:-1]]].ravel().tolist()
+        a = np.concatenate([a, b]); took = np.r_[took, np.zeros(len(b), took.dtype)]; J['verts'] = len(a)
+    print('     cut along a wale', len(new), 'front', front.sum()); return a, took, a['p'] * (4 / 32767)
 def run(n, D):
     global STITCH
     f = f'{D}/{n}.json'; J = json.load(open(f))
@@ -518,6 +557,7 @@ def run(n, D):
     lend(a, IX['i'], took, gus_, mt, weigh)
     light = [fillet(a, IX, took, mt, n, g_, i_, r_, weigh) for g_, i_, r_ in zip(GUSSET, SLEEVE, RING)]; RING.clear()
     below(a, IX['i'], took, gus_, mt, n); armpit(a, IX['i'], took, mt, n); [f_() for f_ in light]
+    if n == 'chuk': was_ = (a['m'] & 15) == mt
     if n == 'chuk': q = np.concatenate(GUSSET); c_ = np.flatnonzero((a['m'] & 15) == mt); X_ = a['p'] * (4 / 32767); top_ = X_[q][:, 1].max(); q = np.concatenate([q, c_[cKDTree(X_[q]).query(X_[c_])[0] < .075 + .07 * sm(top_ - .22, top_ - .04, X_[c_][:, 1])]]); a['m'][q] = (a['m'][q] & 240) | [x['name'] for x in J['mats']].index('ribs')   # no cable runs through so small a piece: it is knitted plain
     if n == 'chuk':   # and the same down the underside of each sleeve, wale by wale, so that it ends along a rib and not across one
         for sd in (-1, 1):
@@ -525,6 +565,9 @@ def run(n, D):
             a['m'][v] = (a['m'][v] & 240) | np.where((x_ <= lo) | (x_ >= hi), a['m'][q[0]] & 15, mt)
     if n == 'chuk':   # the sides of a cardigan are knitted plain from the armhole to the hem, and the cables begin beside them: a cable cut off in the middle was a dark notch under the arm
         X_ = a['p'] * (4 / 32767); u_ = a['r'][:, 0] * (4 / 32767); b_ = (took == 0) & np.isin(a['m'] & 15, (mt, a['m'][q[0]] & 15)) & (np.abs(X_[:, 0]) > .3) & (X_[:, 1] < 2.2); sd = np.sign(X_[:, 0]); cut_ = [float(v) for v in os.environ.get('PLAIN', '.02,.80').split(',')]; side_ = b_ & np.where(np.abs(u_) < .62, u_ * sd > cut_[0], (np.abs(u_) > cut_[1]) & (u_ * sd < 0)); a['m'][b_] = (a['m'][b_] & 240) | np.where(side_[b_], a['m'][q[0]] & 15, mt); print('     plain down the sides', side_.sum(), 'of', b_.sum())
+    if n == 'chuk':   # in front the plain side begins right beside a cable, and the cloth is cut along that wale: the corners of the front lie far apart, and the ribs ended there in rags
+        a, took, X_ = wale(a, IX, took, was_, mt, int(a['m'][q[0]] & 15), J)
+    if n in ('yeong', 'bang'): blunt(a, IX['i'], took, mt, n, weigh, turns=60 if n == 'yeong' else 0)
     if n not in ('chuk', 'oks'):   # over the shoulder the sleeve goes on a finger under the body, and rides with it: where the two only met, a pinhole opened when the arm went up
         for g_ in SLEEVE:
             X_ = a['p'] * (4 / 32767); r0, r1 = g_[0], g_[1]; Y_ = X_[r1]; N_ = a['n'][r1] / 127.; N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-9; w_ = np.zeros_like(Y_); w_[:, 0] = -np.sign(Y_[:, 0]); w_ -= N_ * (w_ * N_).sum(1)[:, None]; w_ /= np.linalg.norm(w_, axis=1)[:, None] + 1e-9; f_ = sm(1.90, 2.05, Y_[:, 1])[:, None]; go = Y_ + w_ * .04 - N_ * .014; print('     hem over the shoulder', int((f_ > 0).sum()), np.linalg.norm(go - X_[r0], axis=1)[f_[:, 0] > .5].max().round(3)); a['p'][r0] = np.round((X_[r0] * (1 - f_) + go * f_) / 4 * 32767); W_ = weights_(a, r0) * (1 - f_) + weights_(a, r1) * f_; weigh(r0, W_)
