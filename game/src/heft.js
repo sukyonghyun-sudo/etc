@@ -41,7 +41,16 @@ function hfSlide(d) { if (WPN.kind === 'spear') spGrip(d); const h = WPN.m.spear
 const HF_L = [], hfGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); let hfN = 0;
 if (HFT) for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(hfGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { e: { value: 0 }, L: { value: 4 }, k: { value: 1 }, run: { value: 0 }, sd: { value: i * 7.3 } },
   vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float e, L, k, run, sd; varying vec2 vU; ${FIRE_GLSL}
+  fragmentShader: !Q.has('leafold') ? /* 12-29 (K179): that spear head had an outline on both sides and a filled body: from the game camera it was a glowing leaf. Now nothing but the lines a point tears through the air: a bundle of hair-thin streaks of different length, open behind and drawn together to the point, one hot line in the middle. ?leafold: as before */ `uniform float e, L, k, run, sd; varying vec2 vU; ${FIRE_GLSL}
+    float hh(float n){ return fract(sin(n * 12.9898 + sd * 3.1) * 43758.5453); }
+    float lane(float x, float y, float pr, float N, float o, float fw){ float X = x / pr * 0.5 + 0.5, c = floor(X * N), h = hh(c + o); if (X < 0.0 || X > 1.0 || h < 0.22) return 0.0; float d = abs(X * N - c - 0.3 - 0.4 * hh(c + o + 3.0)) / N * 2.0 * pr, w = 0.012 + 0.016 * hh(c + o + 5.0);
+      float a = run > 0.5 ? fract(hh(c + o + 7.0) - e * (3.0 + 2.5 * hh(c + o + 9.0))) : hh(c + o + 7.0) * 0.62, l = 0.16 + 0.40 * hh(c + o + 11.0), t = run > 0.5 ? fract(y - a) / l : (y - a) / l;
+      return exp(-pow(d / max(w, fw * 0.9), 2.0)) * min(1.0, w / max(fw * 0.8, 0.001)) * smoothstep(0.0, 0.7, t) * smoothstep(1.0, 0.86, t) * (0.35 + 0.65 * h); }
+    void main(){ float y = clamp(vU.y, 0.0, 1.0), x = (vU.x - 0.5) * 2.0, front = clamp(e / 0.055, 0.0, 1.0), fw = fwidth(x), old = run > 0.5 ? 0.0 : clamp(e / 0.24, 0.0, 1.0), pr = mix(0.46, 0.05, pow(y, 0.75)) * (1.0 + 0.35 * old);
+      float b = ffbm(vec2(x * 5.0 + sd, y * L * 0.8 - e * (run > 0.5 ? 26.0 : 9.0))), s = lane(x, y, pr, 11.0, 0.0, fw) + lane(x, y, pr * 1.25, 7.0, 40.0, fw) * 0.6;
+      s *= smoothstep(0.30 + 0.35 * old, 0.62 + 0.25 * old, b + 0.18); float cw = max(0.020 + 0.035 * y * (1.0 - y), fw * 0.7), core = exp(-x * x / (cw * cw)) * smoothstep(0.12 + 0.5 * old, 0.75, y) * smoothstep(1.0, 0.93, y) * (0.7 + 0.6 * b);
+      float haze = exp(-x * x / (pr * pr * 0.3)) * smoothstep(0.35, 0.9, y) * smoothstep(0.45, 0.85, b) * 0.10;
+      float a = (s * 1.9 + core * 1.6 + haze) * smoothstep(front + 0.02, front - 0.05, y) * smoothstep(0.0, 0.16, y) * (1.0 - old) * (1.0 - old) * k; gl_FragColor = vec4(mix(vec3(0.95, 0.5, 0.26), vec3(1.7, 1.32, 0.95), clamp(core + s * 0.35, 0.0, 1.0)) * a, 1.0); }` : `uniform float e, L, k, run, sd; varying vec2 vU; ${FIRE_GLSL}
     void main(){ float y = vU.y, x = (vU.x - 0.5) * 2.0, front = clamp(e / 0.055, 0.0, 1.0), pr = pow(max(y, 0.0), 0.8) * pow(max(1.0 - y, 0.0), 0.42) * 1.45, u = abs(x) / max(pr, 0.02);
       float n = ffbm(vec2(x * 3.2 / max(pr, 0.12) + sd, y * L * 0.55 - e * (run > 0.5 ? 26.0 : 9.0))), f = ffbm(vec2(x * 8.0 + sd, y * L * 0.9 - e * 21.0) + 4.0);
       float old = run > 0.5 ? 0.0 : clamp(e / 0.26, 0.0, 1.0), rim = exp(-pow((u - 0.78) * 4.2, 2.0)), core = exp(-u * u * 14.0) * smoothstep(0.1, 0.6, y);
