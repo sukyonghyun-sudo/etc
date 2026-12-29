@@ -653,7 +653,7 @@ function recalc() { const hpF = player.hp / (player.maxHp || 1); Object.assign(S
 const rankMul = k => 1 + ((PS.skills[k] || 1) - 1) * (k === 'strike' ? 0.12 : 0.15);
 const hasBuff = k => BUFFS.some(b => b.k === k);
 const aspdNow = () => ST.aspd * (hasBuff('lust') ? 1.15 : 1);
-const moveMul = () => player.rootT > 0 ? 0 : ST.move * (hasBuff('chill') || hasBuff('bile') || hasBuff('wax') ? 0.7 : 1);
+const moveMul = () => player.rootT > 0 ? 0 : ST.move * (hasBuff('chill') || hasBuff('bile') || hasBuff('wax') || hasBuff('rime') ? 0.7 : 1);
 const dmgNow = () => ST.dmgMul * (hasBuff('bless') ? 1.15 : 1);
 const avgStrike = (o = ST) => Math.round(119 * o.dmgMul * rankMul('strike') * (1 + o.crit / 100 * o.critDmg / 100));
 
@@ -731,7 +731,7 @@ function learn(id) { const N = TREE.find(n => n.id === id), s = nodeState(N); if
 function respec() { let n = 0; for (const N of TREE) { const base = N.act ? 1 : 0; n += Math.max(0, (PS.skills[N.id] || 0) - base); PS.skills[N.id] = base; } PS.pts += n; recalc(); uiDirty.skills = true; save(); }
 
 // ---------------- buffs
-const BUFFS = []; const BUFF_DEF = { chill: { n: '저주', d: '이단자의 저주가 몸을 짓누릅니다. 이동 속도 30% 감소.', debuff: true }, bile: { n: '담즙', d: '부푼 망자의 담즙을 뒤집어썼습니다. 이동 속도 30% 감소.', debuff: true }, wax: { n: '밀랍', d: '뜨거운 밀랍이 발에 엉겨 붙었습니다. 이동 속도 30% 감소, 그 위에 있는 동안 체력이 줄어듭니다.', debuff: true }, buried: { n: '매장', d: '무덤 파는 자가 던진 흙에 발이 묻혔습니다. 움직이지도 구르지도 못합니다. 구르기를 연타하면 빨리 빠져나옵니다.', debuff: true }, daze: { n: '귀울림', d: '합창하는 살덩이의 비명에 귀가 먹먹합니다. 잠시 움직이지도 구르지도 못합니다.', debuff: true }, lust: { n: '피의 갈망', d: '공격 속도 +15%.' }, regen: { n: '회복', d: '매초 최대 체력의 5%를 회복합니다.' }, bless: { n: '왕의 축복', d: '주는 피해 +15%.' } };
+const BUFFS = []; const BUFF_DEF = { chill: { n: '저주', d: '이단자의 저주가 몸을 짓누릅니다. 이동 속도 30% 감소.', debuff: true }, bile: { n: '담즙', d: '부푼 망자의 담즙을 뒤집어썼습니다. 이동 속도 30% 감소.', debuff: true }, wax: { n: '밀랍', d: '뜨거운 밀랍이 발에 엉겨 붙었습니다. 이동 속도 30% 감소, 그 위에 있는 동안 체력이 줄어듭니다.', debuff: true }, rime: { n: '서리', d: '얼어 죽은 자의 냉기가 다리를 붙듭니다. 이동 속도 30% 감소.', debuff: true }, buried: { n: '매장', d: '무덤 파는 자가 던진 흙에 발이 묻혔습니다. 움직이지도 구르지도 못합니다. 구르기를 연타하면 빨리 빠져나옵니다.', debuff: true }, daze: { n: '귀울림', d: '합창하는 살덩이의 비명에 귀가 먹먹합니다. 잠시 움직이지도 구르지도 못합니다.', debuff: true }, lust: { n: '피의 갈망', d: '공격 속도 +15%.' }, regen: { n: '회복', d: '매초 최대 체력의 5%를 회복합니다.' }, bless: { n: '왕의 축복', d: '주는 피해 +15%.' } };
 function addBuff(k, dur) { const b = BUFFS.find(o => o.k === k); if (b) { b.t = Math.max(b.t, dur); b.dur = Math.max(b.dur, dur); } else { BUFFS.push({ k, t: dur, dur }); uiDirty.buffs = true; } }
 function tickBuffs(dt) { for (let i = BUFFS.length - 1; i >= 0; i--) { const b = BUFFS[i]; b.t -= dt; if (b.k === 'regen') player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.05 * dt); if (b.t <= 0) { BUFFS.splice(i, 1); uiDirty.buffs = true; } } }
 
@@ -745,8 +745,8 @@ function uiRegen(dt) { player.hp = Math.min(player.maxHp, player.hp + ST.regen *
   if (potCd > 0) potCd -= dt; }
 let potCd = 0;
 function drinkPotion() { if (!started || player.st === 'dead' || uiPaused()) return; if (potCd > 0 || vowDeny('dry')) return; if (PS.potions <= 0) { uiSnd.deny(); feed('물약이 없습니다 — 돌의 왕에게서 살 수 있습니다', '#ff8a6a'); return; }
-  if (player.hp >= player.maxHp - 1 && !hasBuff('chill') && !hasBuff('bile') && !hasBuff('wax')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
-  PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); for (const k of ['chill', 'bile', 'wax']) { const ci = BUFFS.findIndex(b => b.k === k); if (ci >= 0) BUFFS.splice(ci, 1); } uiDirty.buffs = true;
+  if (player.hp >= player.maxHp - 1 && !hasBuff('chill') && !hasBuff('bile') && !hasBuff('wax') && !hasBuff('rime')) { feed('체력이 이미 가득 찼습니다', '#d3ccbd'); return; }
+  PS.potions--; potCd = 1.2; player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.3); addBuff('regen', 5); for (const k of ['chill', 'bile', 'wax', 'rime']) { const ci = BUFFS.findIndex(b => b.k === k); if (ci >= 0) BUFFS.splice(ci, 1); } uiDirty.buffs = true;
   uiSnd.potion(); burst(player.pos.clone().add(V3(0, 1, 0)), 24, new THREE.Color(2.4, 0.3, 0.2), 1.5, 3, 0.9, -2); ringFX(player.pos, new THREE.Color(1.6, 0.25, 0.15), 0.4, 2.2, 0.5, 0.12); const s = $('#pot'); s.classList.add('press'); setTimeout(() => s.classList.remove('press'), 120); }
 
 // ---------------- xp / level
@@ -786,7 +786,7 @@ const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: f
       gl_FragColor = vec4(col * a * ${FXOLD ? '0.5' : '0.38'}, 1.0); }` });
 // a soft glow lying on the floor (loot, elite aura). These were upright cards at floor height: the ground cut them through the middle into hard-edged half ellipses (user 12-11)
 const AURAOLD = Q.has('auraold');
-function elEmber(e, dt) { if (AURAOLD || !e.elite || !e.alive || e.under || e.vis === false || e.st === 'spawn') return; e.emT = (e.emT ?? Math.random() * 0.2) - dt; if (e.emT > 0) return; e.emT = (HQ ? 0.09 : 0.18) * (0.6 + Math.random() * 0.8); const a = Math.random() * 6.283, r = e.rad * (0.5 + Math.random() * 0.7);
+function elEmber(e, dt) { if (AURAOLD || !e.elite || !e.alive || e.under || e.vis === false || e.st === 'spawn') return; e.emT = (e.emT ?? Math.random() * 0.2) - dt; if (e.emT > 0) return; e.emT = (HQ ? 0.09 : 0.18) * (0.6 + Math.random() * 0.8); if (e.elk) { elShed(e); return; } const a = Math.random() * 6.283, r = e.rad * (0.5 + Math.random() * 0.7);
   emit(cinders, e.pos.x + Math.cos(a) * r, 0.2 + Math.random() * (e.hgt || 1.8) * 0.8, e.pos.z + Math.sin(a) * r, 0, 0.7 + Math.random() * 0.9, 0, 0.9 + Math.random() * 0.9, 0.1 + Math.random() * 0.06, 0.03, 1, 0.5, 0.6); }
 const floorGlowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const floorGlow = (col, s) => { const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s); m.position.y = 0.035; m.renderOrder = 2; return m; };
@@ -853,7 +853,7 @@ const ELITE_T = ['묻히지 못한', '무덤에 묶인', '뼈를 깎는', '아�
 const ENAME = { templar: '타락한 성전기사', ghoul: '무덤 구울', apostate: '두건 쓴 배교자', knight: '맹세를 버린 성기사', boss: '잊혀진 기사', bellringer: '종지기', warden: '묘지 파수병', eater: '시체 포식자', bloat: '부푼 망자', flagellant: '사슬 고행자', choir: '합창하는 살덩이', digger: '무덤 파는 자', hanged: '목매단 것', waxsaint: '밀랍의 성자', crowwidow: '새장의 과부' };
 function uiOnSpawn(e) { e.uid = itemSeq++; vowSpawn(e); e.disp = e.mb ? e.mb.n : ENAME[e.kind];
   if (e.mb) { $('#bn').textContent = e.mbLv ? `${e.mb.n} · ${['', '부활', '불멸', '영원'][Math.min(3, e.mbLv)]}` : e.mb.n; $('#boss .t').textContent = e.mb.t; }
-  if (!e.boss && !e.mb && !e.minion && wave >= 2 && RS() < vowElite()) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14;
+  if (!e.boss && !e.mb && !e.minion && !elMute && (ELTR[ELTQ] || wave >= 2 && RS() < vowElite())) { e.elite = true; e.disp = ((n, t) => t + ' ' + n)(pick(ELITE_N), pick(ELITE_T));   /* Korean order: epithet before the name */ e.hp = e.maxHp = e.maxHp * 2.4; e.spd *= 1.12; e.model.scale.multiplyScalar(1.14); e.rad *= 1.14; elBegin(e);
     if (AURAOLD) { const au = floorGlow(new THREE.Color(0.75, 0.45, 0.09), 2.2); e.root.add(au); e.aura = au; } }   // 12-26 (K87): no yellow disc on the floor under the named ones: embers rise from them instead (elEmber)
   if (e.boss) { const k = Math.max(0, Math.floor((wave - 1) / 3)); e.hp = e.maxHp = e.maxHp * 1.8 * (1 + k * 0.5);   /* balance 12-11: the first knight fell in about 15 s */ $('#bn').textContent = k ? `잊혀진 기사 · ${['', '부활', '불멸', '영원'][Math.min(3, k)]}` : '잊혀진 기사'; $('#boss .t').textContent = '십자군의 맹세를 깬 자'; } }
 // the kind of gear the hero is worst off in: an empty slot first, then the lowest item level
