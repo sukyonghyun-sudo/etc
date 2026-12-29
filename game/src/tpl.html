@@ -811,7 +811,8 @@ const smearGeo = {}; const smearShader = { vertexShader: 'varying vec2 vP; void 
       float edge = smoothstep(0.88, 0.985, t) * (1. - smoothstep(0.985, 1.0, t)) * tail * tail;
       gl_FragColor = vec4(vec3(0.012, 0.013, 0.016) * body + edgeCol * edge * 1.25 + edgeCol * body * 0.025, body * 0.3); }` };   /* in this dim HDR scene anything brighter than about 0.02 reads as pale fog, so the blur body is kept near black */
 let _pierceGeo = null;
-function pierceFX(p, f, len, life = 0.17) { const g = new THREE.Group(); g.position.copy(p).addScaledVector(f, len * 0.5); g.rotation.y = Math.atan2(f.x, f.z); _pierceGeo = _pierceGeo || new THREE.PlaneGeometry(1, 1);   // a thrust: a hot line along the blade's path, two crossed strips so it reads from above and from the side
+const _Z1 = V3(0, 0, 1);
+function pierceFX(p, f, len, life = 0.17) { const g = new THREE.Group(); g.position.copy(p).addScaledVector(f, len * 0.5); if (Math.abs(f.y) > 0.5) g.quaternion.setFromUnitVectors(_Z1, f); else g.rotation.y = Math.atan2(f.x, f.z); _pierceGeo = _pierceGeo || new THREE.PlaneGeometry(1, 1);   // a thrust: a hot line along the blade's path, two crossed strips so it reads from above and from the side
   const a = new THREE.Mesh(_pierceGeo, addMat(new THREE.Color(1.5, 0.9, 0.48), { map: glowTex })), b = new THREE.Mesh(_pierceGeo, a.material); a.rotation.x = -Math.PI / 2; b.rotation.y = Math.PI / 2; g.add(a, b);
   transient(g, life, (o, k) => { const w = 0.34 * (1 - 0.7 * k), l = len * (0.55 + 0.45 * sm(0, 0.3, k)); a.scale.set(w, l, 1); b.scale.set(l, w, 1); a.material.opacity = (1 - k) * (1 - k); }); }
 function smearFX(p, yaw, r, len, tilt, dir = 1, life = 0.2, hot = 0, o = {}) { const key = r.toFixed(2) + len.toFixed(2); const geo = smearGeo[key] || (smearGeo[key] = new THREE.RingGeometry(r * 0.35, r, 48, 1, 0, len));
@@ -2423,7 +2424,7 @@ const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => {
     load(_pt[0], hist[n - 1]); emit(_pt[0], _pt[0][6], hist[n - 1], hist[n - 1], 0); return w; }
   const o = { on: 0, target: 0, clock: 0, wide: RIBBON && SLASH2 ? 1 : 0, tip: V3(), base: V3(), col: mat.uniforms.col.value, mat, mesh,
     src: null, tipWorld() { if (this.src) { this.src(this.tip, this.base); return this.tip; } refresh(); if (!hist.length) pickTip(); return vw(tipI, this.tip); },
-    update(dt) { const held = player.st === 'atk' && player.hold > 0; this.clock += this.down ? Math.max(dt, DTR) : dt * (held ? 0.08 : 1); const T = this.clock, wide = this.wide > 0 && (WPN.kind === 'dual' || SLASH2), LIFE = wide ? (WPN.kind === 'dual' ? (this.down ? 0.26 : 0.32) : 0.36) : LIFE0; mat.uniforms.wd.value = wide ? 1 : 0; this.on += (this.target - this.on) * Math.min(1, dt * (this.target > this.on ? (SLASH2 ? 45 : 22) : SLASH2 ? 60 : 14));
+    update(dt) { const held = player.st === 'atk' && player.hold > 0; this.clock += this.down ? Math.max(dt, DTR) : dt * (held ? 0.08 : 1); const T = this.clock, wide = this.wide > 0 && (WPN.kind === 'dual' || SLASH2), LIFE = wide ? (WPN.kind === 'dual' ? (this.down ? 0.26 : 0.32) : this.down ? 0.3 : 0.36) : LIFE0; mat.uniforms.wd.value = wide ? 1 : 0; this.on += (this.target - this.on) * Math.min(1, dt * (this.target > this.on ? (SLASH2 ? 45 : 22) : SLASH2 ? 60 : 14));
       while (hist.length && T - hist[hist.length - 1][3] > LIFE) hist.pop();
       if (this.target <= 0 && this.on <= 0.02 && !hist.some(h => h[2] > 0.01)) { mesh.visible = false; hist.length = 0; this.on = 0; return; }
       if (dt < 1e-6) return; let tw, bw; if (this.src) { tw = V3(); bw = V3(); this.src(tw, bw); } else { refresh(); if (!hist.length) pickTip(); tw = vw(tipI, V3()); bw = vw(wide ? baseW[tipI] : baseI, V3()); } this.tip.copy(tw); this.base.copy(bw); if (TRAIL_K && WPN.kind === 'scythe') bladePts(tw, bw);
@@ -3733,10 +3734,12 @@ function dualSweep(Pl) { const a = curAtk(Pl), at = Pl.atkT, R = a.hand === 'L' 
 // 12-23: with the dual blades the skills (judgment, whirl, leap) lit only the right blade's ribbon (the left one was off outside the chain), so the whirl looked thin
 // next to the greatsword's. In a skill the left blade now leaves the same ribbon as the right. ?dualsktr=0 = as before
 const DUAL_SKTR = Q.get('dualsktr') !== '0';
-// K173: in the judgment and the leap the ribbon also drew the blade's way up from behind the back, which joined the cut into a hollow lasso that hung in the air. With the dual blades it now records
+// K173: in the judgment and the leap the ribbon also drew the blade's way up from behind the back, which joined the cut into a hollow lasso that hung in the air. It now records
 // only the blade turning downwards (measured against its own hilt, so the fall of the body does not count), starts in a point, and burns out sooner, also while the blow holds time still. ?dutrold = as before
+// K175: the same for every melee weapon (the greatsword, mace, scythe and axe drew an M, the spear a hollow loop); the flail's judgment stays: its ball circling is the blow.
 const DUTR = !Q.has('dutrold');
-function dualSkTrail() { const P = player, dn = DUTR && WPN.kind === 'dual' && (P.st === 's1' || P.st === 's3') ? 1 : 0; const dk = P.st !== 'atk' && P.st !== 's2'; for (const q of [trail, trailL]) if (q) q.down = dn || (dk && q.down && q.mesh.visible ? 1 : 0); if (trail && dn && trail.target < 1) trail.target = 0; if (!DUAL_SKTR || WPN.kind !== 'dual' || !trail || P.st === 'atk') return; if (P.st === 's1' || P.st === 's2' || P.st === 's3') { trailL.target = trail.target; trailL.col.copy(trail.col); trailL.mat.uniforms.heavy.value = trail.mat.uniforms.heavy.value; } else trailL.target = 0; }
+function skTrailCut() { const P = player; if (!trail) return; const dn = DUTR && !isRng() && (P.st === 's1' && WPN.kind !== 'flail' || P.st === 's3') ? 1 : 0, dk = P.st !== 'atk' && P.st !== 's2'; for (const q of [trail, trailL]) if (q) q.down = dn || (dk && q.down && q.mesh.visible ? 1 : 0); if (dn && trail.target < 1) trail.target = 0; }
+function dualSkTrail() { const P = player; if (!DUAL_SKTR || WPN.kind !== 'dual' || !trail || P.st === 'atk') return; if (P.st === 's1' || P.st === 's2' || P.st === 's3') { trailL.target = trail.target; trailL.col.copy(trail.col); trailL.mat.uniforms.heavy.value = trail.mat.uniforms.heavy.value; } else trailL.target = 0; }
 function swingSweep() { const Pl = player; if (isRng()) { SWP.on = false; return; } if (Pl.st === 'atk' && Pl.swOn && trail && trailL && Pl.swHit && Pl.swHitL && Pl.rig?.tk?.palmL && curAtk(Pl).sw2) { if (curAtk(Pl).flow) flowSweep(Pl); else dualSweep(Pl); return; } if (Pl.st !== 'atk' || !Pl.swOn || !trail || !Pl.swHit || !Pl.rig?.tk?.palmR) { SWP.on = false; return; }
   const a = curAtk(Pl), at = Pl.atkT, live = at >= a.hit - a.sw.tB * SWEEP_IN && at <= a.hit + a.sw.tC * SWEEP_OUT;
   if (!live) { SWP.on = false; return; }
@@ -4358,7 +4361,7 @@ function frame(dtReal) {
     if (player && FL_ON) flailTick(d);   // the ball and its chain, after the haft is posed
     if (player && player.post) { const f = player.post; player.post = null; f(); }   // a blow on the floor: once the blade is posed in it
     if (started && !PAUSED) { swingSweep(); brkSweep(); }   // the blade as posed this step against the bodies (P2) and the stones (K133)
-    pressed.clear(); if (trailL) dualSkTrail(); if (trail) trail.update(d); if (trailL) trailL.update(d); dt += d; }
+    pressed.clear(); skTrailCut(); if (trailL) dualSkTrail(); if (trail) trail.update(d); if (trailL) trailL.update(d); dt += d; }
   updTransients(); updSparks(); updDust(); updBlood(); silTick(DTR); updStreaks(); updDark(dt); slamTick(); brkTick(dt); waxTick(dt); crowTick(dt); FXT.value = now; stepPool(flames, dt, 0); stepPool(cinders, dt, 2.4); const fl = updFlashes();
   // fires
   for (const f of fires) { const fl2 = 0.75 + 0.25 * Math.sin(now * 13 + f.ph) * Math.sin(now * 7.3 + f.ph * 2) + 0.1 * Math.sin(now * 31 + f.ph); if (f.L) f.L.intensity = (f.I ?? (HQ ? 26 : 22)) * fl2 * (stageOn() ? 0.5 : 1);
