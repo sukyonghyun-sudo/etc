@@ -319,3 +319,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-31 00:39 `assets/chr3/ghoulking.glb`(+ `m/`, `k/` KTX2): 중간 보스 '구울 군주'의 몸. 출처: Magnific 그림 1장(135 크레딧, 우리 글과 구울의 자세만 본뜬 회색 밑그림) → 네 면 그림에서 3D(Meshy, 1,160). 뼈대와 동작은 구울 것(`chr3/ghoul.glb`, Mr.Prizz, CC BY 4.0)을 그대로 쓴다 → **이 파일에도 그 뼈대가 들어 있으므로 같은 출처 표시가 필요**. 살갗 묶기와 색·굴곡 그림은 우리 스크립트(`_qa/k218/king`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
 
 - 12-31 01:17 `assets/chr3/geater.glb`(+ `m/`, `k/` KTX2): 중간 보스 '땅속의 걸신'의 몸. 출처: Magnific 그림 1장(135 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작은 `chr3/eater.glb`의 것을 우리 스크립트(`_qa/k219/bake.mjs`)로 이 몸에 맞게 다시 계산 → 출처는 eater.glb 항목과 같음. 색·굴곡 그림은 `_qa/k219/maps3.py`. 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
+
+- 12-31 01:46 `assets/chr3/ghang.glb`(+ `m/`, `k/` KTX2): 큰 보스 '교수대의 주인'의 몸. 출처: Magnific 그림 3장(225 크레딧, 우리 글과 hanged의 자세만 본뜬 회색 밑그림) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작은 `chr3/hanged.glb`의 것을 우리 스크립트(`_qa/k219/bake.mjs`)로 다시 계산 → 출처는 hanged.glb 항목과 같음. 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.

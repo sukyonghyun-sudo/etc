@@ -262,3 +262,5 @@
 - 12-31 00:39 구울 군주(K218): 새 동작 없음. 구울의 `eating`, `state_to_crawl`, `crawl_to_state`, `roar`, `hit_1`, `jump`를 '먹기'에 처음으로 씀.
 
 - 12-31 01:17 땅속의 걸신(K219): eater의 Idle, Crawl, Leap, Attack, Feed, Death를 새 몸의 팔다리 길이에 맞게 다시 계산해 `geater.glb`에 넣음(손은 땅 위, 얼굴 들기; Feed·Death는 얼굴 그대로).
+
+- 12-31 01:46 교수대의 주인(K220): hanged의 Hang, Walk, Attack, Land, Death를 새 몸의 팔다리 길이에 맞게 다시 계산해 `ghang.glb`에 넣음.
