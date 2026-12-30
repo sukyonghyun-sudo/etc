@@ -310,3 +310,8 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-30 `assets/sfx/amb_moon_0.mp3`: Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 60, 900 Hz 위를 깎고 크기를 낮춤. 피 웅덩이와 핏방울은 코드로 그림.
 
 - (12-30 K207) `assets/film/open_*.mp4`, `assets/sfx/film.mp3` 다시 만듦. 새 목소리(ElevenLabs v4, Jaewon Yoon, 60 크레딧)에서 '우리는… 군대였다', '모두가… 산이 되었다' 두 줄, 토하는 소리 2개(60). Magnific 유료 플랜 약관, 상용 출시 전 법무 확인. 진흙 `brown_mud_rocks_01`(CC0, 이미 있던 것). `assets/chr3/crusader.glb` 세 판: 걸음만 다시 구움.
+
+## 파묻힌 신 (K216, 12-30)
+- 모델 `assets/{,m/,k/}chr3/buriedgod.glb`: Magnific 이미지(135) → 3D(1,160). 우리 글로 만든 것. 뼈대·무게·부위 나누기(쇠고랑, 상처)는 우리 스크립트.
+- 소리 `assets/sfx/gRoar_0~1, gMoan_0~1, gBreath_0, gEarth_0, gChain_0~1.mp3`: Magnific 효과음(130).
+- 라이선스: Magnific 유료 플랜 약관, 상용 출시 전 법무 확인.
