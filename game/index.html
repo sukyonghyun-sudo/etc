@@ -7887,6 +7887,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float chroma, hurt, time, pause, dead, sharp, punch, aspect, dim, fl; uniform vec2 px, hdir; uniform vec4 heat[4]; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
     void main(){ vec2 uv = vUv;
       float hz = 0.0;
       for (int i = 0; i < 4; i++) { vec4 H = heat[i]; if (H.w > 0.0) { vec2 q = vUv - H.xy; q.x *= aspect; q.y -= H.z * 0.5;   // heat haze: the air shimmers over anything that burns
@@ -7909,7 +7910,10 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);  // filmic S-curve
       c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - 0.5) * (1.0 + punch * 0.3) + 0.5; c *= (1.0 - dim * (0.1 + 0.42 * smoothstep(0.08, 0.55, length(d * vec2(aspect * 0.62, 1.0))))) * (1.0 + 0.22 * min(fl, 1.0));   // impact frame: one beat of hard contrast when a blow lands
       c *= mix(0.25, 1.0, smoothstep(0.9, 0.2, length(d * vec2(1.2, 1.0))));
-      ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : `if (hurt > 0.0) { float el = length(max(abs(d) - vec2(0.16, 0.10), 0.0) * vec2(1.0, 1.05)), sd = dot(hdir, normalize(d * vec2(aspect, 1.0) + 1e-5)), rw = hurt * smoothstep(0.12, 0.44, el) * (0.22 + 0.78 * smoothstep(0.1, 0.95, sd));
+      ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : !Q.has('hazered') ? `if (hurt > 0.004) { vec2 ap = vec2(aspect, 1.0), e2 = (0.5 - abs(d)) * ap, bp = (d + 0.5) * ap + hdir * 3.7;   // K205: the blow's side was a smooth red fog over two fifths of the picture; now blood creeps in from that edge only, dark and uneven, with a wet brighter rim
+        float ed = e2.x + e2.y - length(e2) * 0.55 - 0.45 * abs(e2.x - e2.y), sd = smoothstep(0.0, 0.9, dot(hdir, normalize(d * ap + 1e-5))), am = hurt * mix(0.14, 1.0, length(hdir) > 0.1 ? sd : 0.75);
+        float bn = vn(bp * 4.2) * 0.5 + vn(bp * 10.5 + 7.3) * 0.31 + vn(bp * 27.0 - 3.1) * 0.19, reach = am * (0.035 + 0.30 * bn * bn * 1.5), k = smoothstep(reach, reach * 0.55, ed), rim = smoothstep(reach * 1.5, reach, ed) * (1.0 - k);
+        c = mix(c, c * mix(vec3(0.66, 0.15, 0.13), vec3(0.30, 0.06, 0.055), smoothstep(reach * 0.6, 0.0, ed)) + vec3(0.040, 0.002, 0.002) * (0.4 + bn), k * min(1.0, am * 1.5) * 0.92); c = mix(c, c * vec3(1.05, 0.42, 0.38) + vec3(0.045, 0.002, 0.002), rim * min(1.0, am * 1.4) * 0.7); }` : `if (hurt > 0.0) { float el = length(max(abs(d) - vec2(0.16, 0.10), 0.0) * vec2(1.0, 1.05)), sd = dot(hdir, normalize(d * vec2(aspect, 1.0) + 1e-5)), rw = hurt * smoothstep(0.12, 0.44, el) * (0.22 + 0.78 * smoothstep(0.1, 0.95, sd));
         c = mix(c, c * vec3(1.25, .38, .34) + vec3(0.17, 0.006, 0.004), rw * 0.85); }`}
       if (dead > 0.0) { float g = dot(c, vec3(.299,.587,.114)), mr = c.r - max(c.g, c.b), rd = max(smoothstep(0.1, 0.4, c.r - max(c.g, c.b) * 0.8), smoothstep(0.55, 0.85, mr / max(c.r, 0.02)) * smoothstep(0.02, 0.09, c.r) * 1.6);   // he lies dead: the colour goes out of the world but for blood and fire, and the dark closes round him
         c = mix(c, mix(vec3(g) * vec3(.95, .98, 1.05), c, rd * 0.55), dead * 0.86); c *= 1.0 - dead * 0.8 * smoothstep(0.14, 0.62, length((d - vec2(0.0, 0.11)) * vec2(1.0, 1.05))); }

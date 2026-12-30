@@ -1,0 +1,10 @@
+// R207 (K205): a blow stains the side it came from, and only the rim of the picture. node gbloodrim.js [phone] [query]   ("&hazered" = as before: FAIL)
+const { open } = require('./lib'), ph = process.argv[2] === 'phone', extra = process.argv[3] || '';
+(async () => { const { b, p, errs } = await open({ query: '?fixed&nosave&hq&nostart&sky=0' + (ph ? '&touch' : '') + extra, width: ph ? 844 : 1280, height: ph ? 390 : 720, ctxOpts: ph ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {} });
+  const r = await p.evaluate(async () => { const D = __dbg, c = D.renderer.domElement, W = 192, H = 108, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', { willReadFrequently: true });
+    if (D.ui.title) D.ui.begin(false); D.holdWaves(1e9); for (const e of D.enemies.splice(0)) e.remove(); __step(120, 1 / 60); const g = D.composer.passes.find(q => q.uniforms && q.uniforms.hurt), out = [];
+    const pic = (h, a, b2) => { g.uniforms.hurt.value = h; g.uniforms.hdir.value.set(a, b2); D.composer.render(); x.drawImage(c, 0, 0, W, H); return x.getImageData(0, 0, W, H).data; };
+    for (const [a, b2] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { const d0 = pic(0, 0, 0), d1 = pic(1, a, b2); let n = 0, on = 0, off = 0, mid = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4, u = i / W - 0.5, v = 0.5 - j / H, q = Math.abs(d1[k] - d0[k]) + Math.abs(d1[k + 1] - d0[k + 1]) + Math.abs(d1[k + 2] - d0[k + 2]) > 26; if (!q) continue; n++; if (u * a + v * b2 > 0) on++; else off++; if (Math.abs(u) < 0.3 && Math.abs(v) < 0.3) mid++; }
+      out.push({ cover: +(n / W / H).toFixed(3), side: +(on / Math.max(1, n)).toFixed(2), mid: +(mid / (W * H * 0.36)).toFixed(3) }); }
+    return out; });
+  const m = k => r.reduce((a, q) => a + q[k], 0) / r.length, ok = m('cover') > 0.05 && m('cover') < 0.19 && m('side') > 0.7 && m('mid') < 0.04 && !errs.length; console.log(ok ? 'PASS' : 'FAIL', 'cover ' + m('cover').toFixed(3), 'on the blow side ' + m('side').toFixed(2), 'middle ' + m('mid').toFixed(3), JSON.stringify(r), 'errors', errs.length, (errs[0] || '').slice(0, 300)); await b.close(); })();
