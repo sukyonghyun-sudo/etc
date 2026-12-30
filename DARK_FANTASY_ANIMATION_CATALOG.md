@@ -253,3 +253,5 @@
 - (12-28 K157) 적 12종(boss, bellringer, bloat, choir, crowwidow, digger, eater, flagellant, hanged, knight, warden, waxsaint)의 동작을 우리 계산으로 고쳐 구움(밖에서 받은 데이터 없음). 보스는 Walk만. 걷기의 땅 속도는 `WALKV`(tpl.html).
 
 - (12-30 K207) 십자군 Walk: 몸을 돌릴 때 이동 거리까지 돌던 것을 고치고 발 돌림·높이를 앞뒤 3장으로 부드럽게(`_qa/k207/bake.mjs`). 다른 클립은 그대로.
+
+- (12-30 K209) 타이틀 무릎 자세를 무기 여덟 종류별로 다시 짬(`film.js` `VIG_P`, `vigA`), 일어나는 동작은 전용 트랙 1.42초 + 무기 뽑기 + 0.24초 대기 자세로 잇기(`vigCarry`). 직접 만든 자세 값, 외부 동작 자료 없음.

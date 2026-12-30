@@ -374,7 +374,8 @@ H.pot.addEventListener('pointerdown', e => { e.preventDefault(); H.pot.classList
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) H.pot.addEventListener(ev, () => H.pot.classList.remove('down'));
 
 // ---------------- title + boot
-function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `· 레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
+if (Q.has('menuold')) document.body.classList.add('mold');
+function refreshTitle() { const d = readSave(); $('#tcont').disabled = !d; $('#tcinfo').textContent = d ? `레벨 ${d.PS.level} · 웨이브 ${d.wave}` : ''; }
 // ?try=flail (sword, mace, scythe, dual): a game of its own, saved apart, that starts with every weapon of that kind in the bag; in his hands is the plain greatsword, as in every game (user DM 12-27 06:52)
 function tryWeapons() { const n = BASES.weapon.names.length, end = [5, 9, 12, 16, 20, 23, 26, 29, n].find(k => k > TRY_W) || n; let r = 0; for (let v = TRY_W; v < end; v++, r++) { const it = makeItem('weapon', Math.min(2, r), 5); it.v = v; it.name = BASES.weapon.names[v]; const i = INV.indexOf(null); if (i >= 0) INV[i] = it; } PS.gs1 = 1; recalc(); player.hp = player.maxHp; }
 // a trial game saved before that: the greatsword goes into his hands once, what he held into the bag
