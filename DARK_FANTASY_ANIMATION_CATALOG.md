@@ -260,3 +260,5 @@
 - 클립 없음. 손 위치에서 팔을 푸는 계산과 용수철로 모든 동작을 만든다(`game/src/giant.js` GMV): 대기, 등장, 내리치기(한 손·두 손), 쓸기, 비석 던지기, 비명, 땅 뒤집기, 땅속 이동, 쓰러짐, 죽음.
 
 - 12-31 00:39 구울 군주(K218): 새 동작 없음. 구울의 `eating`, `state_to_crawl`, `crawl_to_state`, `roar`, `hit_1`, `jump`를 '먹기'에 처음으로 씀.
+
+- 12-31 01:17 땅속의 걸신(K219): eater의 Idle, Crawl, Leap, Attack, Feed, Death를 새 몸의 팔다리 길이에 맞게 다시 계산해 `geater.glb`에 넣음(손은 땅 위, 얼굴 들기; Feed·Death는 얼굴 그대로).
