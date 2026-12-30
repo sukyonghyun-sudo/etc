@@ -65,13 +65,18 @@ function nextToast() { if (toastQ.length && toastWait()) { toastBusy = true; set
 
 // K189: a level gained in the middle of a fight does not write across it: the level in the corner flares and a small line stands under it; the skill button keeps its mark
 const lvQuiet = () => !Q.has('lvtoastold') && started && player.st !== 'dead' && enemies.some(e => e.alive && e.pos.distanceTo(player.pos) < 15);
-let lvEl = null, lvTo = 0;
+let lvEl = null, lvTo = 0, lvDirty = false, lvY = null, lvN = 0;
+// K211: its place was chosen once, when the level came: buffs that arrived later, and on a phone held sideways their seconds, lay on it. While it stands it keeps clear of what is really there: above it all on a PC, below it all on a phone. ?lvlapold: as before
+function lvPlace() { lvDirty = false; if (!lvEl || !lvEl.classList.contains('on') || Q.has('lvlapold')) return; const v = H.vit.getBoundingClientRect(), k = v.width / (H.vit.offsetWidth || 1) || 1, l = lvEl.getBoundingClientRect(), h = lvEl.offsetHeight * k, down = IS_TOUCH; let y = down ? Math.max(v.bottom + 4, lvY ?? 0) : Math.min(v.top - 6, lvY ?? 1e9);   /* once moved it does not come back: it would hop */
+  const R = [...document.querySelectorAll('#buffs > *, #buffs b, #ghp, #gmp, #xp, #zw, #hint.on')].map(e => e.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0 && q.right > l.left - 4 && q.left < l.right + 4).sort((a, b) => down ? a.top - b.top : b.bottom - a.bottom);
+  for (const q of R) if (down ? q.top < y + h && q.bottom + 4 > y : q.bottom > y - h && q.top - 6 < y) y = down ? q.bottom + 4 : q.top - 6; lvY = y;
+  if (down) { lvEl.style.top = ((y - v.top) / k).toFixed(1) + 'px'; lvEl.style.bottom = 'auto'; } else { lvEl.style.bottom = ((v.bottom - y) / k).toFixed(1) + 'px'; lvEl.style.top = 'auto'; } }
 function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clearTimeout(lvTo); L.classList.remove('up'); void L.offsetWidth; L.classList.add('up');
-  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', BUFFS.length > 0); void lvEl.offsetWidth; lvEl.classList.add('on');
+  if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', BUFFS.length > 0); lvEl.style.top = lvEl.style.bottom = ''; lvY = null; lvDirty = true; void lvEl.offsetWidth; lvEl.classList.add('on');
   lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
 
 // buffs
-function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } vowMark(); }
+function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } lvDirty = true; vowMark(); }
 // quest tracker
 // In place of the quest tracker the screen carries the CC BY credit (the user's request, for gameplay video); the quests are still in the quest log (L).
 const CRED_LINE = 'sanyaork, Fikso, everlasting17th, DJMaesen, dark_igorek, Mr.Prizz, Purple.Point, Muru, Calviking073, Kigha, Sousinho, That\'s Cool Jack, Magicmix, halkiridze, Tiia Tuulia, wolfgar74, denj666, looksfeels, Abimael Gonzalez, TheoClarke, Pigcraft, Aparicio Silva 3D, dabori, thegraphicsgeek, James Curtis, DivyeSh PanchAl';
@@ -217,7 +222,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
     dashCd.style.setProperty('--p', (r <= 0 ? (1 - f) * 100 : 0).toFixed(1) + '%'); dashEl.classList.toggle('cool', r <= 0); if (dashEl._r === 0 && r > 0) { dashEl.classList.remove('ready'); void dashEl.offsetWidth; dashEl.classList.add('ready'); } dashEl._r = r; }
   H.potc.textContent = PS.potions; H.pot.classList.toggle('nomana', PS.potions <= 0); if (UI2) H.pot.classList.toggle('urge', hf < 0.35 && PS.potions > 0 && potCd <= 0 && Pl.st !== 'dead'); potCdEl.style.setProperty('--p', (potCd > 0 ? potCd / 1.2 * 100 : 0).toFixed(1) + '%');
   H.spd.textContent = PS.pts; $('.mb.skl').classList.toggle('on', PS.pts > 0); for (const e of $$('.htabs .hpt')) e.textContent = PS.pts > 0 ? PS.pts : ''; 
-  if (uiDirty.buffs) { uiDirty.buffs = false; renderBuffs(); } for (const b of BUFFS) if (b.el) { b.el.querySelector('i').style.setProperty('--p', ((1 - b.t / b.dur) * 100).toFixed(1) + '%'); b.el.querySelector('b').textContent = b.t >= 10 ? Math.ceil(b.t) + 's' : b.t.toFixed(1); }
+  if (uiDirty.buffs) { uiDirty.buffs = false; renderBuffs(); } for (const b of BUFFS) if (b.el) { b.el.querySelector('i').style.setProperty('--p', ((1 - b.t / b.dur) * 100).toFixed(1) + '%'); b.el.querySelector('b').textContent = b.t >= 10 ? Math.ceil(b.t) + 's' : b.t.toFixed(1); } if (lvDirty || lvEl && lvEl.classList.contains('on') && ++lvN % 12 === 0) lvPlace();
   if (uiDirty.quests) { uiDirty.quests = false; renderTracker(); if (openP.has('quest')) renderQuestLog(); }
   if (uiDirty.stats && openP.has('char')) renderChar(); uiDirty.stats = false;
   if (uiDirty.skills && openP.has('skill')) renderSkills(); uiDirty.skills = false;
