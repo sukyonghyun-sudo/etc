@@ -1,0 +1,11 @@
+// R215 (K213): nothing may be made ready for the first time in the middle of a fight, and the matrices must stay plain numbers.
+//   node game/tools/qa/gnofirst.js [waves]
+// FAIL when: a shader program is linked while waves are fought with every kind of weapon (the bow's bending limbs, linked as it is taken up, are let through), or V8 keeps any matrix of the scene as a list of boxed
+// numbers (one place that reads matrices and mixed lists alike is enough to turn them all; then every write makes garbage: see setFromMatrixColumn, clone in lib/build/three.core.js and setValueM4 in three.module.js).
+process.env.JSFLAGS = '--allow-natives-syntax'; const { open } = require('./lib'); const N = +(process.argv[2] || 18);
+(async () => { const { b, p, errs } = await open({ query: '?fixed&auto&nosave&touch&latewarm', width: 844, height: 390, ctxOpts: { deviceScaleFactor: 3, isMobile: true, hasTouch: true } }); let bad = 0; const fail = m => { bad++; console.log('  FAIL ' + m); };
+  const r = await p.evaluate(N => { const D = __dbg, R = D.renderer; let s = 5; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; const K = new Set(R.info.programs.map(q => q.cacheKey)), out = [], vs = [0, 5, 9, 12, 16, 20, 23, 26, 29];
+    for (let w = 1; w <= N; w++) { const v = vs[w % 9]; D.ui.EQ.weapon = { base: 'weapon', v, rar: 2, name: 'x', aff: [], ilvl: 5 }; D.ui.recalc(); D.setWave(w - 1); for (let k = 0; k < 420; k++) { D.player.hp = D.player.maxHp; __step(1, 1 / 30); for (const q of R.info.programs) if (!K.has(q.cacheKey)) { K.add(q.cacheKey); out.push({ w, v, k, name: q.name }); } } }
+    const boxed = new Function('a', 'return %HasObjectElements(a)'); let n = 0, box = 0; D.scene.traverse(o => { for (const m of [o.matrix, o.matrixWorld, o.modelViewMatrix]) if (m) { n++; if (boxed(m.elements)) box++; } }); return { out, n, box, waves: N }; }, N);
+  for (const o of r.out) if (o.v >= 26 && o.v <= 28 && o.k < 3) console.log('  (as the bow is taken up: ' + JSON.stringify(o) + ')'); else fail('made in the fight: ' + JSON.stringify(o)); console.log(`matrices ${r.n}, boxed ${r.box}`); if (r.box) fail('boxed matrices'); if (errs.length) fail('page errors ' + errs[0]);
+  console.log(bad ? bad + ' FAIL' : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0); })();

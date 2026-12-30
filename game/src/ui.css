@@ -135,7 +135,8 @@
   #ab .sk.atk .ic{background-image:url(assets/ui/sk_strike.webp)!important}#ab .sk.dash .ic{background-image:url(assets/ui/sk_dash.webp)!important}
   #ab .sk.s1 .ic{background-image:url(assets/ui/sk_judge.webp)!important}#ab .sk.s2 .ic{background-image:url(assets/ui/sk_whirl.webp)!important}
   #ab .sk.s3 .ic{background-image:url(assets/ui/sk_leap.webp)!important}#ab .pslot .ic{background-image:url(assets/ui/sk_potion.webp)!important}
-  #ab .sk .cd,#ab .pslot .cd{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%)}
+  #uiwarm{position:fixed;left:8px;top:8px;width:150px;height:130px;opacity:.01;pointer-events:none;z-index:9999;overflow:hidden}#uiwarm .sk{position:absolute;left:0;top:0;width:56px;height:56px}
+  #ab .sk .cd,#ab .pslot .cd,#uiwarm .sk .cd{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%)}
   #ab .sk.ready::after{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%);opacity:.6}
   #ab .sk:hover .ic,#ab .pslot:hover .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) brightness(1.12)}
   #ab .sk.nomana .ic,#ab .pslot.nomana .ic{filter:grayscale(1) brightness(.45)}
@@ -148,8 +149,8 @@
   #ab .sk.act:not(.down) .ic{animation:skact .5s ease-in-out infinite alternate}
   @keyframes skact{from{filter:drop-shadow(0 0 3px rgba(255,170,80,.7)) brightness(1.08)}to{filter:drop-shadow(0 0 9px rgba(255,150,60,.95)) brightness(1.2)}}
   #ab .sk.cool .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) saturate(.3) brightness(.8)}
-  #ab .sk .cd,#ab .pslot .cd{background:conic-gradient(transparent 0 calc(var(--p,0%) - .8%),rgba(255,214,150,.85) calc(var(--p,0%) - .8%) var(--p,0%),transparent var(--p,0%)),conic-gradient(rgba(4,4,5,.72) 0 var(--p,0%),transparent var(--p,0%))}
-  #ab .sk .ct{font-size:26px;-webkit-text-stroke:1px #000;paint-order:stroke}
+  #ab .sk .cd,#ab .pslot .cd,#uiwarm .sk .cd{background:conic-gradient(transparent 0 calc(var(--p,0%) - .8%),rgba(255,214,150,.85) calc(var(--p,0%) - .8%) var(--p,0%),transparent var(--p,0%)),conic-gradient(rgba(4,4,5,.72) 0 var(--p,0%),transparent var(--p,0%))}
+  #ab .sk .ct,#uiwarm .sk .ct{font-size:26px;-webkit-text-stroke:1px #000;paint-order:stroke}
   #ab .sk.ready::after{animation:ready .6s ease-out forwards;background:radial-gradient(circle,rgba(255,236,200,.95),rgba(255,190,110,.5) 60%,transparent 75%)}
   .sk.press,.pslot.press{transform:none}
   .sk:hover .ic,.pslot:hover .ic{filter:saturate(1) brightness(1.15)}

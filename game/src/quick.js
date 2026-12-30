@@ -1,0 +1,28 @@
+// K213: the same numbers for less work. three.js composes every matrix of every object anew whenever anybody asks for one, and the pose code asks some hundred times a frame: on a phone this was half of the frame.
+// Here an object remembers what its matrix was made of and which state of its parent its world matrix came from; only what has changed is computed again. The results are the same to the last bit (tools/qa/gsamemat.js). ?qmatold: as before
+const QMAT = !Q.has('qmatold');
+if (QMAT) { const O = THREE.Object3D.prototype, SK = THREE.Skeleton.prototype; let ver = 0;
+  // true if the local matrix had to be composed again
+  const local = o => { const p = o.position, q = o.quaternion, s = o.scale; let c = o._mc; if (c === undefined) c = o._mc = new Float64Array(16); else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.pivot === null && !o._md) { const e = o.matrix.elements; if (e[12] === p.x && e[13] === p.y && e[14] === p.z) return false; }
+    c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o._md = false; compose.call(o); return true; };
+  const compose = O.updateMatrix; O.updateMatrix = function () { this._md = true; compose.call(this); };   // called from outside: whoever did it may go on to change the matrix, so the next look composes it again
+  // a product of two placings: their last rows are 0 0 0 1, so half of the general product is multiplying by nothing (the sums keep three.js's order: the same bits)
+  const mul = (a, b, t, k) => { if (a[3] !== 0 || a[7] !== 0 || a[11] !== 0 || a[15] !== 1 || b[3] !== 0 || b[7] !== 0 || b[11] !== 0 || b[15] !== 1) { MA.elements = a; MB.elements = b; MC.multiplyMatrices(MA, MB); for (let i = 0; i < 16; i++) t[k + i] = MC.elements[i]; return; }
+    const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10], b0 = b[0], b1 = b[1], b2 = b[2], b4 = b[4], b5 = b[5], b6 = b[6], b8 = b[8], b9 = b[9], b10 = b[10], x = b[12], y = b[13], z = b[14];
+    t[k] = a0 * b0 + a4 * b1 + a8 * b2; t[k + 1] = a1 * b0 + a5 * b1 + a9 * b2; t[k + 2] = a2 * b0 + a6 * b1 + a10 * b2; t[k + 3] = 0; t[k + 4] = a0 * b4 + a4 * b5 + a8 * b6; t[k + 5] = a1 * b4 + a5 * b5 + a9 * b6; t[k + 6] = a2 * b4 + a6 * b5 + a10 * b6; t[k + 7] = 0;
+    t[k + 8] = a0 * b8 + a4 * b9 + a8 * b10; t[k + 9] = a1 * b8 + a5 * b9 + a9 * b10; t[k + 10] = a2 * b8 + a6 * b9 + a10 * b10; t[k + 11] = 0; t[k + 12] = a0 * x + a4 * y + a8 * z + a[12]; t[k + 13] = a1 * x + a5 * y + a9 * z + a[13]; t[k + 14] = a2 * x + a6 * y + a10 * z + a[14]; t[k + 15] = 1; };
+  const MA = new THREE.Matrix4(), MB = new THREE.Matrix4(), MC = new THREE.Matrix4(), ONE = new THREE.Matrix4();
+  // the own part of an update; returns whether the original would have worked here (its children are told the same)
+  const own = (o, force) => { const auto = o.matrixAutoUpdate; if (auto) { if (local(o)) o.matrixWorldNeedsUpdate = true; } else if (!o.matrixWorldNeedsUpdate && !force) return false;
+    if (o.matrixWorldAutoUpdate === true) { const p = o.parent, pv = p === null ? 0 : p._wv === undefined ? (p._wv = ++ver) : p._wv;
+      const e = o.matrixWorld.elements, c = o._mc;   /* c 10-15: what the world matrix was left with; somebody else may have written into it since */
+      if (!auto || o.matrixWorldNeedsUpdate || o._pv !== pv || o._wv === undefined || c[10] !== e[12] || c[11] !== e[13] || c[12] !== e[14] || c[13] !== e[0] || c[14] !== e[5] || c[15] !== e[10]) { if (p === null) o.matrixWorld.copy(o.matrix); else mul(p.matrixWorld.elements, o.matrix.elements, e, 0); o._pv = pv; o._wv = ++ver; if (auto) { c[10] = e[12]; c[11] = e[13]; c[12] = e[14]; c[13] = e[0]; c[14] = e[5]; c[15] = e[10]; } } } else o._wv = ++ver;
+    o.matrixWorldNeedsUpdate = false; return true; };
+  O.updateMatrixWorld = function (force) { if (own(this, force)) force = true; const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateMatrixWorld(force); };
+  O.updateWorldMatrix = function (up, down, force = false) { const p = this.parent; if (up === true && p !== null) p.updateWorldMatrix(true, false); if (own(this, force)) force = true; if (down === true) { const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateWorldMatrix(false, true, force); } };
+  const forget = o => { o._md = true; o._wv = undefined; };
+  const copy = O.copy; O.copy = function (...a) { const r = copy.apply(this, a); forget(this); return r; };
+  const pose = SK.pose; SK.pose = function () { pose.call(this); for (const b of this.bones) if (b) forget(b); };
+  // a body whose bones have not moved keeps its bone texture (corpses, the bodies far off that move every other frame)
+  const upd = SK.update; SK.update = function () { const B = this.bones, n = B.length; if (!this.boneMatrices || !this.boneInverses) return upd.call(this); let v = this._bv, same = v !== undefined && v.length === n && this._bi === this.boneInverses && this._bt === this.boneTexture; if (!same) { v = this._bv = new Float64Array(n); this._bi = this.boneInverses; this._bt = this.boneTexture; }
+    for (let i = 0; i < n; i++) { const b = B[i], w = b ? b._wv === undefined ? -1 : b._wv : 0; if (w === -1 || v[i] !== w) { same = false; v[i] = w; } } if (same) return; const I = this.boneInverses, F = this.boneMatrices; for (let i = 0; i < n; i++) mul(B[i] ? B[i].matrixWorld.elements : ONE.elements, I[i].elements, F, i * 16); if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }

@@ -5051,13 +5051,16 @@ function setValueM3( gl, v ) {
 
 	} else {
 
-		if ( arraysEqual( cache, elements ) ) return;
+		// Ashen Vale (K213): matrices are compared and kept apart from the other lists (they stay plain doubles in V8)
+		const kept = this.kept || ( this.kept = new Float64Array( 9 ).fill( NaN ) ); let same = true;
 
-		mat3array.set( elements );
+		for ( let i = 0; i < 9; i ++ ) { const x = elements[ i ]; if ( kept[ i ] !== x ) { kept[ i ] = x; same = false; } }
+
+		if ( same ) return;
+
+		mat3array.set( kept );
 
 		gl.uniformMatrix3fv( this.addr, false, mat3array );
-
-		copyArray( cache, elements );
 
 	}
 
@@ -5078,13 +5081,16 @@ function setValueM4( gl, v ) {
 
 	} else {
 
-		if ( arraysEqual( cache, elements ) ) return;
+		// Ashen Vale (K213): matrices are compared and kept apart from the other lists (they stay plain doubles in V8)
+		const kept = this.kept || ( this.kept = new Float64Array( 16 ).fill( NaN ) ); let same = true;
 
-		mat4array.set( elements );
+		for ( let i = 0; i < 16; i ++ ) { const x = elements[ i ]; if ( kept[ i ] !== x ) { kept[ i ] = x; same = false; } }
+
+		if ( same ) return;
+
+		mat4array.set( kept );
 
 		gl.uniformMatrix4fv( this.addr, false, mat4array );
-
-		copyArray( cache, elements );
 
 	}
 

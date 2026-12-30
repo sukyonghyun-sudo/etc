@@ -5867,7 +5867,8 @@ class Vector3 {
 	 */
 	setFromMatrixColumn( m, index ) {
 
-		return this.fromArray( m.elements, index * 4 );
+		// Ashen Vale (K213): a place of its own to read matrices. One place that reads matrices and mixed lists alike makes V8 turn every matrix into a list of boxed numbers, and each write makes a new box
+		const e = m.elements, k = index * 4; this.x = e[ k ]; this.y = e[ k + 1 ]; this.z = e[ k + 2 ]; return this;
 
 	}
 
@@ -5880,7 +5881,7 @@ class Vector3 {
 	 */
 	setFromMatrix3Column( m, index ) {
 
-		return this.fromArray( m.elements, index * 3 );
+		const e = m.elements, k = index * 3; this.x = e[ k ]; this.y = e[ k + 1 ]; this.z = e[ k + 2 ]; return this; // Ashen Vale (K213): as above
 
 	}
 
@@ -10164,7 +10165,7 @@ class Matrix4 {
 	 */
 	clone() {
 
-		return new Matrix4().fromArray( this.elements );
+		return new Matrix4().copy( this ); // Ashen Vale (K213): as in setFromMatrixColumn
 
 	}
 

@@ -147,7 +147,8 @@
   #ab .sk.atk .ic{background-image:url(assets/ui/sk_strike.webp)!important}#ab .sk.dash .ic{background-image:url(assets/ui/sk_dash.webp)!important}
   #ab .sk.s1 .ic{background-image:url(assets/ui/sk_judge.webp)!important}#ab .sk.s2 .ic{background-image:url(assets/ui/sk_whirl.webp)!important}
   #ab .sk.s3 .ic{background-image:url(assets/ui/sk_leap.webp)!important}#ab .pslot .ic{background-image:url(assets/ui/sk_potion.webp)!important}
-  #ab .sk .cd,#ab .pslot .cd{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%)}
+  #uiwarm{position:fixed;left:8px;top:8px;width:150px;height:130px;opacity:.01;pointer-events:none;z-index:9999;overflow:hidden}#uiwarm .sk{position:absolute;left:0;top:0;width:56px;height:56px}
+  #ab .sk .cd,#ab .pslot .cd,#uiwarm .sk .cd{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%)}
   #ab .sk.ready::after{inset:9%;clip-path:polygon(19% 0,81% 0,100% 19%,100% 81%,81% 100%,19% 100%,0 81%,0 19%);opacity:.6}
   #ab .sk:hover .ic,#ab .pslot:hover .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) brightness(1.12)}
   #ab .sk.nomana .ic,#ab .pslot.nomana .ic{filter:grayscale(1) brightness(.45)}
@@ -160,8 +161,8 @@
   #ab .sk.act:not(.down) .ic{animation:skact .5s ease-in-out infinite alternate}
   @keyframes skact{from{filter:drop-shadow(0 0 3px rgba(255,170,80,.7)) brightness(1.08)}to{filter:drop-shadow(0 0 9px rgba(255,150,60,.95)) brightness(1.2)}}
   #ab .sk.cool .ic{filter:drop-shadow(0 2px 3px rgba(0,0,0,.7)) saturate(.3) brightness(.8)}
-  #ab .sk .cd,#ab .pslot .cd{background:conic-gradient(transparent 0 calc(var(--p,0%) - .8%),rgba(255,214,150,.85) calc(var(--p,0%) - .8%) var(--p,0%),transparent var(--p,0%)),conic-gradient(rgba(4,4,5,.72) 0 var(--p,0%),transparent var(--p,0%))}
-  #ab .sk .ct{font-size:26px;-webkit-text-stroke:1px #000;paint-order:stroke}
+  #ab .sk .cd,#ab .pslot .cd,#uiwarm .sk .cd{background:conic-gradient(transparent 0 calc(var(--p,0%) - .8%),rgba(255,214,150,.85) calc(var(--p,0%) - .8%) var(--p,0%),transparent var(--p,0%)),conic-gradient(rgba(4,4,5,.72) 0 var(--p,0%),transparent var(--p,0%))}
+  #ab .sk .ct,#uiwarm .sk .ct{font-size:26px;-webkit-text-stroke:1px #000;paint-order:stroke}
   #ab .sk.ready::after{animation:ready .6s ease-out forwards;background:radial-gradient(circle,rgba(255,236,200,.95),rgba(255,190,110,.5) 60%,transparent 75%)}
   .sk.press,.pslot.press{transform:none}
   .sk:hover .ic,.pslot:hover .ic{filter:saturate(1) brightness(1.15)}
@@ -1160,6 +1161,35 @@ const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch
 const BOOTFAIL = (() => { try { const b = localStorage.getItem('av_boot'); localStorage.setItem('av_boot', '1'); return b === '1'; } catch (e) { return false; } })();
 const QDOWN = BOOTFAIL && IS_TOUCH && QPREF === 'high' && !Q.has('hq'); if (QDOWN) try { localStorage.setItem('ashenvale.q', 'low'); } catch (e) { }
 const PERF = !Q.has('perfold');   // 12-23: same picture for less work (static shadow map kept, normal pass from a list, ready spheres and soles, icons on a software canvas); ?perfold: before
+// K213: the same numbers for less work. three.js composes every matrix of every object anew whenever anybody asks for one, and the pose code asks some hundred times a frame: on a phone this was half of the frame.
+// Here an object remembers what its matrix was made of and which state of its parent its world matrix came from; only what has changed is computed again. The results are the same to the last bit (tools/qa/gsamemat.js). ?qmatold: as before
+const QMAT = !Q.has('qmatold');
+if (QMAT) { const O = THREE.Object3D.prototype, SK = THREE.Skeleton.prototype; let ver = 0;
+  // true if the local matrix had to be composed again
+  const local = o => { const p = o.position, q = o.quaternion, s = o.scale; let c = o._mc; if (c === undefined) c = o._mc = new Float64Array(16); else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.pivot === null && !o._md) { const e = o.matrix.elements; if (e[12] === p.x && e[13] === p.y && e[14] === p.z) return false; }
+    c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o._md = false; compose.call(o); return true; };
+  const compose = O.updateMatrix; O.updateMatrix = function () { this._md = true; compose.call(this); };   // called from outside: whoever did it may go on to change the matrix, so the next look composes it again
+  // a product of two placings: their last rows are 0 0 0 1, so half of the general product is multiplying by nothing (the sums keep three.js's order: the same bits)
+  const mul = (a, b, t, k) => { if (a[3] !== 0 || a[7] !== 0 || a[11] !== 0 || a[15] !== 1 || b[3] !== 0 || b[7] !== 0 || b[11] !== 0 || b[15] !== 1) { MA.elements = a; MB.elements = b; MC.multiplyMatrices(MA, MB); for (let i = 0; i < 16; i++) t[k + i] = MC.elements[i]; return; }
+    const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10], b0 = b[0], b1 = b[1], b2 = b[2], b4 = b[4], b5 = b[5], b6 = b[6], b8 = b[8], b9 = b[9], b10 = b[10], x = b[12], y = b[13], z = b[14];
+    t[k] = a0 * b0 + a4 * b1 + a8 * b2; t[k + 1] = a1 * b0 + a5 * b1 + a9 * b2; t[k + 2] = a2 * b0 + a6 * b1 + a10 * b2; t[k + 3] = 0; t[k + 4] = a0 * b4 + a4 * b5 + a8 * b6; t[k + 5] = a1 * b4 + a5 * b5 + a9 * b6; t[k + 6] = a2 * b4 + a6 * b5 + a10 * b6; t[k + 7] = 0;
+    t[k + 8] = a0 * b8 + a4 * b9 + a8 * b10; t[k + 9] = a1 * b8 + a5 * b9 + a9 * b10; t[k + 10] = a2 * b8 + a6 * b9 + a10 * b10; t[k + 11] = 0; t[k + 12] = a0 * x + a4 * y + a8 * z + a[12]; t[k + 13] = a1 * x + a5 * y + a9 * z + a[13]; t[k + 14] = a2 * x + a6 * y + a10 * z + a[14]; t[k + 15] = 1; };
+  const MA = new THREE.Matrix4(), MB = new THREE.Matrix4(), MC = new THREE.Matrix4(), ONE = new THREE.Matrix4();
+  // the own part of an update; returns whether the original would have worked here (its children are told the same)
+  const own = (o, force) => { const auto = o.matrixAutoUpdate; if (auto) { if (local(o)) o.matrixWorldNeedsUpdate = true; } else if (!o.matrixWorldNeedsUpdate && !force) return false;
+    if (o.matrixWorldAutoUpdate === true) { const p = o.parent, pv = p === null ? 0 : p._wv === undefined ? (p._wv = ++ver) : p._wv;
+      const e = o.matrixWorld.elements, c = o._mc;   /* c 10-15: what the world matrix was left with; somebody else may have written into it since */
+      if (!auto || o.matrixWorldNeedsUpdate || o._pv !== pv || o._wv === undefined || c[10] !== e[12] || c[11] !== e[13] || c[12] !== e[14] || c[13] !== e[0] || c[14] !== e[5] || c[15] !== e[10]) { if (p === null) o.matrixWorld.copy(o.matrix); else mul(p.matrixWorld.elements, o.matrix.elements, e, 0); o._pv = pv; o._wv = ++ver; if (auto) { c[10] = e[12]; c[11] = e[13]; c[12] = e[14]; c[13] = e[0]; c[14] = e[5]; c[15] = e[10]; } } } else o._wv = ++ver;
+    o.matrixWorldNeedsUpdate = false; return true; };
+  O.updateMatrixWorld = function (force) { if (own(this, force)) force = true; const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateMatrixWorld(force); };
+  O.updateWorldMatrix = function (up, down, force = false) { const p = this.parent; if (up === true && p !== null) p.updateWorldMatrix(true, false); if (own(this, force)) force = true; if (down === true) { const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateWorldMatrix(false, true, force); } };
+  const forget = o => { o._md = true; o._wv = undefined; };
+  const copy = O.copy; O.copy = function (...a) { const r = copy.apply(this, a); forget(this); return r; };
+  const pose = SK.pose; SK.pose = function () { pose.call(this); for (const b of this.bones) if (b) forget(b); };
+  // a body whose bones have not moved keeps its bone texture (corpses, the bodies far off that move every other frame)
+  const upd = SK.update; SK.update = function () { const B = this.bones, n = B.length; if (!this.boneMatrices || !this.boneInverses) return upd.call(this); let v = this._bv, same = v !== undefined && v.length === n && this._bi === this.boneInverses && this._bt === this.boneTexture; if (!same) { v = this._bv = new Float64Array(n); this._bi = this.boneInverses; this._bt = this.boneTexture; }
+    for (let i = 0; i < n; i++) { const b = B[i], w = b ? b._wv === undefined ? -1 : b._wv : 0; if (w === -1 || v[i] !== w) { same = false; v[i] = w; } } if (same) return; const I = this.boneInverses, F = this.boneMatrices; for (let i = 0; i < n; i++) mul(B[i] ? B[i].matrixWorld.elements : ONE.elements, I[i].elements, F, i * 16); if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }
+
 const HQ = Q.has('hq') || (!Q.has('low') && (QPREF && !QDOWN ? QPREF === 'high' : !IS_TOUCH));
 // 12-12: shadow-map depth materials. three.js draws every shadow caster with one shared depth material whose program follows whichever mesh last forced a
 // change (skinned / instanced / plain, single- or double-sided, textured): a combination not met before compiled in the middle of play. Here each fixed
@@ -2565,6 +2595,8 @@ function seeTick() { const on = SEE && started && !GAL.on && !document.body.clas
 let CULL_IM = null; const _nbs = new THREE.Sphere(); const _cfr = new THREE.Frustum(), _cray = V3(), _cfw = V3(), cullCam = new THREE.PerspectiveCamera();
 function cullScatter() {
   if (!CULL_IM) { CULL_IM = []; scene.traverse(o => { if (o.isInstancedMesh && o.parent === scene && o.boundingSphere && o !== slbMesh && !o.userData.nocull && (!o.userData.live || Q.has('liveold'))) CULL_IM.push(o); });   /* 12-26 (K106): what moves about (boss spikes, chains, crows, feathers, wax) had been filed here as one still thing in the middle of the field: away from the middle it was not drawn at all, and after the first pass of a picture its number fell back to what it was at the start. ?liveold: before */
+    /* K213: a handful of shrubs, boulders or pines scattered over the vale is one draw with one great sphere round it, that nearly always touched the picture: half of all triangles a phone drew were out of sight. Each has a sphere of its own now (0.7 m wider: the wind) and the draw is left out when none of them is in the picture. ?cullold */
+    if (!Q.has('cullold')) for (const o of CULL_IM) if (!o.userData.sph && o.count <= 160) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const M = new THREE.Matrix4(); o.updateWorldMatrix(true, false); o.userData.sph = Array.from({ length: o.count }, (_, i) => { o.getMatrixAt(i, M); const s = g.boundingSphere.clone().applyMatrix4(M.premultiply(o.matrixWorld)); s.radius += 0.7; return s; }); }
     for (const o of CULL_IM) if (o.castShadow) { const n = o.count, so = !!o.userData.shadowOnly; o.onBeforeRender = () => { if (so || o.userData.cv === false) o.count = 0; }; o.onAfterRender = () => { o.count = n; }; }
     else if (NEARFIX && o.material.userData && o.material.userData.fade) { const n = o.count, m0 = o.material; o.onBeforeRender = (r, sc, cam, g, mat) => { if (mat !== (Q.has('stumpold') ? o.material : m0) /* K193: the pass for the shading puts its own material on the tree first, so this never held and the ghosts were back */ && _nbs.copy(o.boundingSphere).center.distanceTo(camera.position) < o.boundingSphere.radius + NEARU.value + 3) o.count = 0; }; o.onAfterRender = () => { o.count = n; }; } }
   camera.updateMatrixWorld(); seeTick(); camera.getWorldDirection(_cfw); let far = 0;
@@ -2882,7 +2914,7 @@ function sealGaps() { solids.sealed = true; const S = solids.slice(); for (let i
     if (g > 0 && g < SEAL_GAP && d > 1e-3) { const m = a.r + g / 2; solids.push({ x: a.x + dx / d * m, z: a.z + dz / d * m, r: g / 2 + 0.12, bridge: true }); } } }
 const inSolid = (x, z, r) => { if (Math.hypot(x, z) > ARENA) return true; for (const s of solids) if (Math.hypot(x - s.x, z - s.z) < s.r + r - 0.01) return true; return false; };
 function collide(p, r) { if (!solids.sealed) sealGaps(); let hit = false;
-  for (let it = 0; it < 4; it++) { hit = false; for (const s of solids) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m - 0.005 && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; hit = true; } } if (!hit) break; }
+  for (let it = 0; it < 4; it++) { hit = false; for (let i = 0, n = solids.length; i < n; i++) { const s = solids[i], dx = p.x - s.x, dz = p.z - s.z, m = s.r + r; if (dx > m || dx < -m || dz > m || dz < -m) continue;   /* K213: most stones are nowhere near */ const d = Math.hypot(dx, dz); if (d < m - 0.005 && d > 1e-4) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; hit = true; } } if (!hit) break; }
   const d = Math.hypot(p.x, p.z); if (d > ARENA) { p.x *= ARENA / d; p.z *= ARENA / d; }
   if (hit && inSolid(p.x, p.z, r)) for (let k = 1; k <= 30; k++) { const rr = k * 0.15; let done = false; for (let a = 0; a < 16 && !done; a++) { const x = p.x + Math.cos(a * 0.3927) * rr, z = p.z + Math.sin(a * 0.3927) * rr; if (!inSolid(x, z, r)) { p.x = x; p.z = z; done = true; } } if (done) break; } }
 // Hands and the templar's shield arm. The enemies' motion was made for a two-handed greatsword: the templar held his shield like a tray and every hand stood open.
@@ -10042,8 +10074,11 @@ function layThing(o, yaw) { const it = o.kind === 'item' ? o.item : { base: o.ki
       else { g.rotation.set(Math.PI / 2 - (kd === 'mace' ? 0.1 : 0.03), yaw, kd === 'bow' ? Math.PI / 2 : 0); g.updateMatrixWorld(true); TH_BOX.setFromObject(g); g.position.y = -TH_BOX.min.y + 0.015 - (kd === 'mace' ? 0.07 : 0); } }
   else { g.scale.setScalar(L[3]); g.rotation.set(L[0], yaw, L[2]); g.updateMatrixWorld(true); TH_BOX.setFromObject(g); g.position.y = -TH_BOX.min.y + (it.base === 'ring' ? -0.05 : 0.01); }
   g.userData.y = g.position.y; g.userData.ry = g.rotation.clone(); return g; }
+// K213: the browser, too, makes its programs the first time it paints something: the sweep over a skill that has just been used, the arrow to a foe out of the picture, the bar of an elite cost a tenth of a second each. Shown once on the title at a hundredth of their strength (the signs of the buffs scaled as they are on a phone: edges between two pixels are painted by another program).
+function uiWarm() { const d = mkEl('div', '', `<div class="sk cool"><i class="cd" style="--p:40%"></i><b class="ct">3</b></div><div class="emk on big" style="transform:translate(70px,40px) rotate(20deg)"><svg viewBox="0 0 28 28"><path d="M25 14 L7 4.5 L12 14 L7 23.5 Z"/></svg></div><div class="emk on big hot" style="transform:translate(110px,40px) rotate(50deg)"><svg viewBox="0 0 28 28"><path d="M25 14 L7 4.5 L12 14 L7 23.5 Z"/></svg></div><div class="eb elite thin" style="transform:translate(60px,90px)"><div class="nm">&middot;</div><div class="br"><div class="g" style="width:70%"></div><div class="f" style="width:50%"></div></div></div><div style="position:absolute;left:100px;top:80px;transform:scale(.86)"><div class="bf debuff" style="background-image:url(${skillIcon('chill')})"><i style="--p:40%"></i><b>3</b></div></div>`);
+  d.id = 'uiwarm'; d.setAttribute('aria-hidden', 'true'); document.body.appendChild(d); let k = 0; const c = d.querySelector('.cd'), t = setInterval(() => { c.style.setProperty('--p', 20 + 15 * k + '%'); if (++k > 5) { clearInterval(t); d.remove(); } }, 120); }
 // the pieces are made ready one at a time while the title or a panel is up, so that a drop in a fight costs nothing (fitting a chest takes up to 0.2 s)
-function thingWarm() { if (!LOOT3D || TH.done) return; if (!TH.warm) { TH.warm = [['gold', 0], ['gold', 1], ['potion', 0]]; for (const b in ICN_N) for (let v = 0; v < ICN_N[b]; v++) TH.warm.push([b, v]); } if (started && !openP.size && !titleOn) return; const w = TH.warm.shift(); if (!w) { TH.done = true; return; } try { const g = thing({ base: w[0], v: w[1], rar: 0 }); if (w[1] === 0 || w[0] === 'chest' || w[0] === 'weapon') renderer.compile(g, camera, scene); } catch (e) { console.warn('thing', w, e); } }
+function thingWarm() { if (!LOOT3D || TH.done) return; if (!TH.warm) { TH.warm = [['gold', 0], ['gold', 1], ['potion', 0]]; for (const b in ICN_N) for (let v = 0; v < ICN_N[b]; v++) TH.warm.push([b, v]); } if (started && !openP.size && !titleOn) return; const w = TH.warm.shift(); if (!w) { if (!Q.has('warmold')) { TH.bf = TH.bf || Object.keys(BUFF_DEF); const k = TH.bf.shift(); if (k) { skillIcon(k); return; } uiWarm(); }   /* K213: the sign of a blessing or a curse is painted before it is needed (0.1 s in the middle of a fight) */ TH.done = true; return; } try { const g = thing({ base: w[0], v: w[1], rar: 0 }); if (w[1] === 0 || w[0] === 'chest' || w[0] === 'weapon') { if (!Q.has('warmold')) renderer.setRenderTarget(composer.renderTarget2);   /* K213: for the target the world is drawn into: made for the bare screen, every kind was made again when it first fell */ renderer.compile(g, camera, scene); renderer.setRenderTarget(null); } } catch (e) { console.warn('thing', w, e); } }
 if (LOOT3D) setInterval(thingWarm, 160);
 
 // ================================================================ PANELS & MENUS
@@ -10762,11 +10797,11 @@ function frame(dtReal) {
     if (dt > 0 && Math.abs(f.x - player.pos.x) < 26 && Math.abs(f.z - player.pos.z) < 24) { const fs = f.fs ?? 1; f.em = (f.em || 0) + dt * (HQ ? 22 : 11);   // real flames on every brazier and torch near the hero
       while (f.em >= 1) { f.em--; emit(flames, f.x + (Math.random() - .5) * 0.24 * fs, (f.y ?? 1.4) - 0.1 + Math.random() * 0.12, f.z + (Math.random() - .5) * 0.24 * fs, (Math.random() - .5) * 0.3, (0.9 + Math.random() * 0.9) * fs, (Math.random() - .5) * 0.3, 0.45 + Math.random() * 0.4, 0.36 * fs, 0.78 * fs, 0.92, 1.6, 0.8); }
       if (Math.random() < dt * 3) cinderAt(V3(f.x, (f.y ?? 1.4) + 0.3, f.z), 1, 0.5, 1.8, 2.0, 0.2); } }
-  for (let i = 0; i < EMB; i++) { const [fi, ph, a, sp] = embSeed[i]; const f = fires[fi]; const t = (now * 0.35 * sp + ph) % 1; embPos.set([f.x + Math.sin(a + now) * 0.3 * t + Math.sin(now * 2 + a) * 0.15, (f.y ?? 1.4) + 0.1 + t * 4.5, f.z + Math.cos(a + now) * 0.3 * t], i * 3); }
+  for (let i = 0; i < EMB; i++) { const [fi, ph, a, sp] = embSeed[i]; const f = fires[fi]; const t = (now * 0.35 * sp + ph) % 1; const k = i * 3; embPos[k] = f.x + Math.sin(a + now) * 0.3 * t + Math.sin(now * 2 + a) * 0.15; embPos[k + 1] = (f.y ?? 1.4) + 0.1 + t * 4.5; embPos[k + 2] = f.z + Math.cos(a + now) * 0.3 * t; }
   embG.attributes.position.needsUpdate = true;
   { const px = player.pos.x, pz = player.pos.z; for (let i = 0; i < ASH; i++) { const [x, y, z, p] = wispSeed[i]; const f = (now * (0.26 + (i % 7) * 0.03) + p * 3 + y) % 6.5;
       const wx = x + now * 0.35 + Math.sin(now * 0.5 + p) * 0.6, wz = z + now * 0.12 + Math.cos(now * 0.4 + p) * 0.6;
-      wispPos.set([px + ((wx - px) % 26 + 39) % 26 - 13, i % 9 === 0 ? 0.2 + f * 0.8 : 6.2 - f, pz + ((wz - pz) % 26 + 39) % 26 - 13], i * 3); } wispG.attributes.position.needsUpdate = true; }
+      const k = i * 3; wispPos[k] = px + ((wx - px) % 26 + 39) % 26 - 13; wispPos[k + 1] = i % 9 === 0 ? 0.2 + f * 0.8 : 6.2 - f; wispPos[k + 2] = pz + ((wz - pz) % 26 + 39) % 26 - 13; } wispG.attributes.position.needsUpdate = true; }
   for (const c of candles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph)));
   for (const c of extraCandles) c.f.scale.setScalar(c.s * (0.85 + 0.15 * Math.sin(now * 17 + c.ph) * Math.sin(now * 9 + c.ph))); skyTick(dt); windU.value = now; NEARU.value = document.body.classList.contains('cine') ? 4 : clamp(camera.position.distanceTo(player.pos), 4, 18); scene.fog.near = now; smkMat.uniforms.time.value = now;
   rays.children.forEach(r => r.material.opacity = r.userData.o0 * (0.7 + 0.3 * Math.sin(now * 0.35 + r.userData.ph)));
@@ -10777,7 +10812,7 @@ function frame(dtReal) {
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); if (stageOn()) { if (FILM.on) filmCam(); else if (titleOn) titleCamera(); } if (FILMON) moonTick(); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
   if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0; }
-  portWarm(); MANT.follow?.(); uiPreRender(); const tvOn = titleVid(); if (!FILM.vid && !tvOn) vistaTick(); if (!uiCover && !FILM.vid && !tvOn) composer.render();
+  portWarm(); MANT.follow?.(); uiPreRender(); const tvOn = titleVid(); if (!FILM.vid && !tvOn) vistaTick(); if (!uiCover && !FILM.vid && !tvOn) { DRAWN++; composer.render(); }
 }
 // ---------------- resolution scaling and frame pacing
 // The render resolution moves between PR_FLOOR and DPR in steps of 1/8: down when the frame time shows the GPU cannot hold it, back up when there
@@ -10848,15 +10883,26 @@ function ballsOf(w) { const A = [], B = []; w.model.traverse(o => { if (o.isSkin
 const nextFrame = () => new Promise(ok => { const t = setTimeout(ok, 250); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });   // a page in the background gets no frames: it goes on all the same
 const lateGet = async f => { for (let k = 0; ; k++) try { return await f(); } catch (e) { console.warn('later file', e && e.message || e); await new Promise(ok => setTimeout(ok, Math.min(20000, 2000 * (k + 1)))); } };
 const compileHdr = async o => { renderer.setRenderTarget(composer.renderTarget2); const p = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(null); await p; };
+// K213: 'drawn once' was not so while the title's film covers the picture: nothing is drawn under it then, and the first shadow of a new kind of body was compiled in the fight after all. If no frame was drawn, one is drawn here (the film hides it).
+let DRAWN = 0; const drawnOnce = async () => { const n = DRAWN; await nextFrame(); await nextFrame(); if (DRAWN - n < 2 && !Q.has('warmold')) { renderer.shadowMap.needsUpdate = true; composer.render(); await nextFrame(); } };
 async function lateFoe(n) { const g = await lateGet(() => loadG(GM + CHRDIR(n) + CHRF(n) + '.glb')); await nextFrame(); G[n] = g; template(n, TPL_H[n]); texSlim([g.scene]); await nextFrame();
   const a = new Actor(n, player.pos.x, player.pos.z - 6); a.root.position.y = -30; a.root.visible = false; await compileHdr(a.root);
   const ghost = n === 'apostate'; if (ghost) { a.mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await compileHdr(a.root); }
   const T = new Set(); a.root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); }); for (const t of T) { await nextFrame(); renderer.initTexture(t); }
-  a.root.traverse(o => { o.frustumCulled = false; }); a.root.visible = true; await nextFrame(); await nextFrame();
-  if (ghost) { a.mats.forEach(m => { m.transparent = false; m.needsUpdate = true; }); await nextFrame(); await nextFrame(); } ballsOf(a); a.remove(); LATEQ.delete(n); if (GAL.on) lateSeen(); }
+  a.root.traverse(o => { o.frustumCulled = false; }); a.root.visible = true; await drawnOnce();
+  if (ghost) { a.mats.forEach(m => { m.transparent = false; m.needsUpdate = true; }); await drawnOnce(); } ballsOf(a); a.remove(); LATEQ.delete(n); if (GAL.on) lateSeen(); }
 async function lateAll() { const t0 = performance.now(); for (const n of LATE) await lateFoe(n);
   if (GSOFT) for (const [t, f] of [[L0c, 'burned_ground_01_ch'], [L0n, 'burned_ground_01_nra'], [L1c, 'brown_mud_rocks_01_ch'], [L1n, 'brown_mud_rocks_01_nra'], [L2c, 'monastery_stone_floor_ch'], [L2n, 'monastery_stone_floor_nra']]) { const im = await lateGet(async () => { const r = await fetch(A + 'tex/' + f + '.webp'); if (!r.ok) throw new Error(f + ' ' + r.status); return createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }); await nextFrame(); t.dispose(); t.image = im; t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { im.close(); t.onUpdate = null; }; await nextFrame(); await nextFrame(); }
   window.__late = (performance.now() - t0) / 1000; }
+// K213: what comes into the picture for the first time in the middle of a fight had its programs made in that very frame (a phone stands still for a third of a second): the rain, snow and ash, the light on the hidden hero,
+// the hanged one's rope, the thrown earth. They are made in the background after the bodies, and drawn once under the ground. ?warmold: as before
+async function lateWarm() { if (Q.has('warmold')) return; const g = new THREE.Group(), put = (o, m) => { const c = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m); if (o.isSkinnedMesh) c.bind(o.skeleton, o.bindMatrix); if (o.morphTargetInfluences) c.morphTargetInfluences = o.morphTargetInfluences; c.frustumCulled = false; c.castShadow = true; g.add(c); return c; };
+  if (SKYON && !SKS.U) skyInit(); const air = [SKS.drops, SKS.splash, SKS.flakes].filter(Boolean); for (const o of scene.children) if (o.renderOrder === 7 && o.userData.noPort && (o.isPoints || o.isLineSegments) && !air.includes(o)) air.push(o);
+  for (const o of air) { await compileHdr(o); await nextFrame(); const m = o.material.clone(); m.uniforms = o.material.uniforms; m.colorWrite = false; const c = o.isPoints ? new THREE.Points(o.geometry, m) : new THREE.LineSegments(o.geometry, m); c.frustumCulled = false; g.add(c); }
+  if (SIL) { const M = CROWD ? SILX ? [SIL.m2] : [SIL.m, SIL.m2] : [SIL.m], kinds = [null, null, null]; for (const r of [player.root, ...Object.values(WPN.m)]) if (r && r.traverse) r.traverse(o => { if (!o.isMesh || !o.geometry) return; const k = o.isSkinnedMesh ? 0 : o.morphTargetInfluences && o.morphTargetInfluences.length ? 2 : 1; if (!kinds[k]) kinds[k] = o; }); for (const m of M) for (const o of kinds) if (o) put(o, m); }
+  if (LENS && !ropeMat.lens) { ropeMat.lens = 1; lensPatch(ropeMat); ropeMat.needsUpdate = true; }
+  put(new THREE.Mesh(ropeGeo), ropeMat); put(new THREE.Mesh(clodGeo), clodMat);
+  g.position.y = -30; await compileHdr(g); await nextFrame(); scene.add(g); await drawnOnce(); scene.remove(g); g.traverse(o => { if (o.isPoints || o.isLineSegments) o.material = null; }); }
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged', 'waxsaint', 'crowwidow'].filter(here).map((n, i) => new Actor(n, -3 + i * 2, -2)), wghost = warm.find(w => w.nm === 'apostate'); slamWarm(); brkWarm(); prcWarm(); xbWarm(); heftWarm(); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
@@ -10905,7 +10951,10 @@ window.__dbg = { get stumps() { return stumpCap; }, SEET, clods: () => CLODS, bu
   perf() { const I = renderer.info; I.autoReset = false; I.reset(); composer.render(); const r = { calls: I.render.calls, tris: I.render.triangles, geos: I.memory.geometries, texs: I.memory.textures, progs: I.programs.length, pr: renderer.getPixelRatio() };
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)
+if (Q.has('latewarm')) { await lateWarm(); if (LOOT3D) { const st = started; started = false; while (!TH.done) thingWarm(); started = st; } }
+// K213: a draw of no copies (what stands outside the picture and only throws its shadow, spikes, crows, wax that are not there now) draws nothing, but its program, pictures and lamps were set up for it all the same: every fifth call to the graphics driver. From here on it is left out (while loading it must go through: that readies the program). ?emptyold
+if (!Q.has('emptyold')) { const rb = renderer.renderBufferDirect; renderer.renderBufferDirect = function (c, s, g, m, o, gr) { if (o.count === 0 && o.isInstancedMesh) return; rb.call(renderer, c, s, g, m, o, gr); }; }
 window.__ready = true;
-uiBoot(); if (LATER) setTimeout(lateAll, 300);
+uiBoot(); if (LATER) setTimeout(() => lateAll().then(lateWarm), 300);
 if (!FIXED) requestAnimationFrame(t => { last = t; loop(t); });
 </script></body></html>
