@@ -315,3 +315,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 모델 `assets/{,m/,k/}chr3/buriedgod.glb`: Magnific 이미지(135) → 3D(1,160). 우리 글로 만든 것. 뼈대·무게·부위 나누기(쇠고랑, 상처)는 우리 스크립트.
 - 소리 `assets/sfx/gRoar_0~1, gMoan_0~1, gBreath_0, gEarth_0, gChain_0~1.mp3`: Magnific 효과음(130).
 - 라이선스: Magnific 유료 플랜 약관, 상용 출시 전 법무 확인.
+
+- 12-31 00:39 `assets/chr3/ghoulking.glb`(+ `m/`, `k/` KTX2): 중간 보스 '구울 군주'의 몸. 출처: Magnific 그림 1장(135 크레딧, 우리 글과 구울의 자세만 본뜬 회색 밑그림) → 네 면 그림에서 3D(Meshy, 1,160). 뼈대와 동작은 구울 것(`chr3/ghoul.glb`, Mr.Prizz, CC BY 4.0)을 그대로 쓴다 → **이 파일에도 그 뼈대가 들어 있으므로 같은 출처 표시가 필요**. 살갗 묶기와 색·굴곡 그림은 우리 스크립트(`_qa/k218/king`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
