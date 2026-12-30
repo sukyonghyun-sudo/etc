@@ -5,7 +5,7 @@
 // or a rope coming down is the warning. ?bossold = the four bosses in a row, without the moves; ?boss=<id> = always that one.
 const BXON = !Q.has('bossold'), BXONE = Q.get('boss');
 MB.gbell = { big: true, n: '종탑의 심판관', t: '산 자의 죄를 종으로 세는 자', kind: 'bellringer', s: 1.62, hpK: 1.6, dmgK: 1.35, spd: 1.35, tint: SKINS.gbell ? [2.35, 2.2, 2.0] : [0.86, 0.8, 0.72], rage: '심판관이 마지막 종을 친다', xp: 420 };
-MB.gbloat = { big: true, n: '역병의 어미', t: '썩은 배 속에 망자를 품은 것', kind: 'bloat', s: 1.62, hpK: 1.7, dmgK: 1.3, spd: 1.25, tint: [0.86, 0.9, 0.66], rage: '역병의 어미가 배를 가른다', xp: 420 };
+MB.gbloat = { big: true, n: '역병의 어미', t: '썩은 배 속에 망자를 품은 것', kind: 'bloat', s: 1.62, hpK: 1.7, dmgK: 1.3, spd: 1.25, tint: SKINS.gbloat ? [2.0, 1.95, 1.8] : [0.86, 0.9, 0.66], rage: '역병의 어미가 배를 가른다', xp: 420 };
 MB.ghang = { big: true, n: '교수대의 주인', t: '매달린 자들의 밧줄을 쥔 자', kind: 'hanged', s: 1.55, hpK: 1.5, dmgK: 1.3, spd: 1.25, tint: SKINS.ghang ? [1.75, 1.62, 1.45] : [0.82, 0.76, 0.76], rage: '교수대의 주인이 밧줄을 내린다', xp: 420 };
 MB.geater = { n: '땅속의 걸신', t: '무덤 밑을 파먹고 다니는 것', kind: 'eater', s: 1.75, hpK: 0.65, dmgK: 1.3, spd: 0.95, tint: SKINS.geater ? [1.84, 1.77, 1.7] : [0.95, 0.78, 0.7], rage: '걸신이 피 냄새를 맡았다', xp: 260 };
 MB.gdig = { n: '무덤을 파는 왕', t: '제 백성을 모두 묻은 자', kind: 'digger', s: 1.5, hpK: 0.75, dmgK: 1.3, spd: 1.1, tint: SKINS.gdig ? [2.15, 1.98, 1.82] : [0.9, 0.82, 0.7], rage: '왕이 묻은 자들을 부른다', xp: 280 };
