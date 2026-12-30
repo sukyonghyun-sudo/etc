@@ -325,3 +325,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-31 02:21 `assets/chr3/abbot.glb`(+ `m/`, `k/` KTX2): 중간 보스 '피의 수도원장'의 몸. 출처: Magnific 그림 2장(150 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 뼈 이름과 구조는 `chr3/apostate.glb`의 것 → 그 항목의 출처 표시도 따른다. 자세 동작은 우리 스크립트(`_qa/k221/pose.mjs`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
 
 - 12-31 02:57 `assets/chr3/gflag.glb`(+ `m/`, `k/` KTX2): 큰 보스 '피의 고행 주교'의 몸. 출처: Magnific 그림 3장(225 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 채찍·뼈 이름·동작은 `chr3/flagellant.glb`의 것 → 그 항목의 출처 표시도 따른다. 살의 때와 상처는 우리 스크립트(`_qa/k222/skin.py`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
+
+- 12-31 03:42 `assets/chr3/exec.glb`(+ `m/`, `k/` KTX2): 중간 보스 '고대 처형인'의 몸과 처형검. 출처: Magnific 그림 1장(75 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 뼈대·칼자루·칼 그림·동작은 `chr3/knight.glb`의 것 → 그 항목의 출처 표시도 따른다. 넓은 칼날 모양과 살·쇠·나무 결은 우리 스크립트(`_qa/k223/`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
