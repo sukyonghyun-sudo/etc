@@ -876,6 +876,8 @@ body.touch #p-pause .tile .ti{width:70px;height:70px}body.touch #p-pause .btn.ti
 #film #fskip.lit,#film #fskip:hover,#film #fskip:focus-visible,#film #fskip.padh{opacity:1;color:#fff0d6;outline:0;background:none}
 #film.out .f-b,#film.out #fskip,#film.out .f-s{opacity:0;transition:opacity .3s}#film:hover{cursor:default}
 body.film #title,body.film #banner{visibility:hidden}
+/* K207: while the camera rises over him at the start the readings wait, then come up */
+#hud{transition:opacity .9s}body.intro #hud{opacity:0;transition:none}
 @media (max-aspect-ratio:9/10){#film{--fb:13vh}#film .f-s{font-size:clamp(18px,2.7vh,26px);bottom:calc(var(--fb) + 5vh)}#film .f-l{width:86vw}#film #fskip{font-size:15px}}
 /* the title comes out of the dark */
 body.tnew.again #title.on .logo img{animation:tlogo 2.6s ease-out both}@keyframes tlogo{from{opacity:0;filter:brightness(.25) blur(4px)}55%{opacity:1;filter:brightness(1.18) blur(0)}to{filter:none}}

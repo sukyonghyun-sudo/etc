@@ -382,7 +382,7 @@ function trySword() { if (TRY_W === undefined || PS.gs1) return; PS.gs1 = 1; if 
 function beginPlay(cont) { const d = cont && readSave(); if (d) { loadSave(d); trySword(); } else { newGame(); wave = 0; waveLeft = 0; waveTimer = 1.5; firstHold = Q.has('firstold') ? 0 : 25; if (TRY_W !== undefined) tryWeapons(); }
   sfxOn(); ambience(); musicOn(); applyAudio(); titleOn = false; document.body.classList.remove('title'); $('#title').classList.add('out'); setTimeout(() => $('#title').classList.remove('on'), 800);
   try { sessionStorage.setItem('av_play', '1'); } catch (er) { }
-  camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; if (FILMON) { kneelRise(); dirgeOff(); } started = true; banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
+  camPos.copy(camera.position); camLook.copy(titleLook); camInit = true; if (FILMON) { kneelRise(); dirgeOff(); } started = true; introOn(); banner(d ? '파수가 다시 시작된다' : '망자들이 일어선다', 1.8); uiDirty.all = true; if (!d) setTimeout(() => feed('제단 서쪽의 돌의 왕과 대화하세요', '#f0cf86'), 2500); save(); }
 $('#tcont').onclick = () => beginPlay(true);
 const newVigil = () => filmPlay(() => beginPlay(false));   // 12-28 (K150): a new game opens with the film; it can be skipped
 $('#tnew').onclick = () => { if (readSave()) confirmBox('새 게임', '새 게임을 시작할까요? 저장된 진행 상황을 덮어씁니다.', newVigil, '시작'); else newVigil(); };

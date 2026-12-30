@@ -308,3 +308,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - (12-29 18:16) `game/assets/ui/sk_{mace,scythe,dual,flail,axe,spear,bow,xbow}_atk.webp`, `gl_…_atk.webp`: Magnific 생성(Nano Banana 3, 65 크레딧, 직접 쓴 설명과 우리 기본 공격 그림·스킬 그림을 참고로 줌). 유료 플랜 약관, 상용 출시 전 법무 확인 필요.
 
 - 12-30 `assets/sfx/amb_moon_0.mp3`: Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 60, 900 Hz 위를 깎고 크기를 낮춤. 피 웅덩이와 핏방울은 코드로 그림.
+
+- (12-30 K207) `assets/film/open_*.mp4`, `assets/sfx/film.mp3` 다시 만듦. 새 목소리(ElevenLabs v4, Jaewon Yoon, 60 크레딧)에서 '우리는… 군대였다', '모두가… 산이 되었다' 두 줄, 토하는 소리 2개(60). Magnific 유료 플랜 약관, 상용 출시 전 법무 확인. 진흙 `brown_mud_rocks_01`(CC0, 이미 있던 것). `assets/chr3/crusader.glb` 세 판: 걸음만 다시 구움.

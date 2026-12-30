@@ -251,3 +251,5 @@
 - (12-28 K155) 십자군 Death: 몸이 매 프레임 바닥에 닿게 다시 구움. 촬영용 KneelA~D(게임에는 안 들어감).
 
 - (12-28 K157) 적 12종(boss, bellringer, bloat, choir, crowwidow, digger, eater, flagellant, hanged, knight, warden, waxsaint)의 동작을 우리 계산으로 고쳐 구움(밖에서 받은 데이터 없음). 보스는 Walk만. 걷기의 땅 속도는 `WALKV`(tpl.html).
+
+- (12-30 K207) 십자군 Walk: 몸을 돌릴 때 이동 거리까지 돌던 것을 고치고 발 돌림·높이를 앞뒤 3장으로 부드럽게(`_qa/k207/bake.mjs`). 다른 클립은 그대로.
