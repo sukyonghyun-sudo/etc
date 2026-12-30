@@ -335,3 +335,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-31 06:13 `assets/chr3/gbloat.glb`(+ `m/`, `k/` KTX2): 큰 보스 '역병의 어미'의 몸. 출처: Magnific 그림 1장(75 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작 5개는 `chr3/bloat.glb`의 것을 새 몸에 맞춤 → 그 항목의 출처 표시도 따른다. 색 보정과 붕대 결은 우리 스크립트(`_qa/k226/`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
 
 - 12-31 06:58 `assets/chr3/gwarden.glb`(+ `m/`, `k/` KTX2): 큰 보스 '무덤 문지기'의 몸(관 뚜껑·식칼·철문 포함). 출처: Magnific 그림 1장(75 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작 5개는 `chr3/warden.glb`의 것을 새 몸에 맞춤 → 그 항목의 출처 표시도 따른다. 색 보정, 널빤지와 나뭇결은 우리 스크립트(`_qa/k227/`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
+
+- 12-31 07:37 `assets/chr3/gchoir.glb`(+ `m/`, `k/` KTX2): 큰 보스 '울부짖는 성가대'의 몸. 출처: Magnific 그림 1장(75 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작 5개는 `chr3/choir.glb`의 것을 새 몸에 맞춤 → 그 항목의 출처 표시도 따른다. 색 보정은 우리 스크립트(`_qa/k228/`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
