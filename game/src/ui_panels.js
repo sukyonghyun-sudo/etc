@@ -394,7 +394,7 @@ $('#tfilm').onclick = () => filmPlay(() => { }); if (!FILMON) $('#tfilm').remove
 const GALS = { tab: 'hero', g: { helm: 0, chest: 0, gloves: 0, boots: 0, weapon: 0, rar: 1 }, mv: 'idle', mk: null, mc: -1 };
 const GAL_ROWS = [...[['helm', '투구', 0], ['chest', '갑옷', -1], ['gloves', '장갑', -1], ['boots', '장화', -1]].map(r => [...r, SETS ? BASES[r[0]].names.length - 1 : BASES[r[0]].n0 - 1]), ['weapon', '무기', 0, BASES.weapon.names.length - 1], ['rar', '등급', 0, 3]];
 const GAL_KINDS = Object.keys(ET).filter(k => TPL_H[ET[k].tpl || k] && !ET[k].only).concat(Object.keys(MB).filter(k => ET[MB[k].kind] && TPL_H[ET[MB[k].kind].tpl || MB[k].kind])), galKN = k => ENAME[k] || (MB[k] && MB[k].n) || k;   // 12-22 (audit D-004): the mid-bosses after the enemies
-const galHere = k => { const n = MB[k] && !ET[k] ? MB[k].kind : k; return here(ET[n].tpl || n); }, lateSeen = () => { if (GALS.tab === 'mon') galRender(); };   // a foe whose file is still on its way cannot be chosen yet
+const galHere = k => { if (MB[k] && MB[k].god) return GODB.ok; const n = MB[k] && !ET[k] ? MB[k].kind : k; return here(ET[n].tpl || n); }, lateSeen = () => { if (GALS.tab === 'mon') galRender(); };   // a foe whose file is still on its way cannot be chosen yet
 const galName = (k, v) => k === 'rar' ? RAR[v].n : v < 0 ? '없음' : BASES[k].names[v];
 const galEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function galGear() { const g = GALS.g, it = (base, v) => v < 0 ? null : { base, v, rar: g.rar }; applyGearLook({ helm: it('helm', g.helm), chest: it('chest', g.chest), gloves: it('gloves', g.gloves), boots: it('boots', g.boots), weapon: it('weapon', g.weapon) }); }
@@ -411,7 +411,7 @@ function galEnter() { if (GAL.on) return; sfxOn(); uiSnd.open(); $('#title').cla
 function galExit() { if (!GAL.on) return; uiSnd.close(); galClose(); applyGearLook(); document.body.classList.remove('gal'); $('#title').classList.add('on'); }
 $('#tgal').onclick = galEnter; $('#gx').onclick = galExit;
 $('#grot').onclick = () => { GAL.auto = !GAL.auto; };
-$('#gcam').onclick = () => { GAL.yaw = GAL.ry + 0.45; GAL.pitch = 0.16; GAL.dist = galDist0(); };
+$('#gcam').onclick = () => { GAL.yaw = GAL.ry + 0.45; GAL.pitch = galPit0(); GAL.dist = galDist0(); };
 $('#gal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !GAL.on) return; const d = b.dataset; uiSnd.click();
   if (d.gt) { GALS.tab = d.gt; if (d.gt === 'hero') { galMon(null); Object.assign(GALS, { mk: null, mc: -1 }); galGear(); galHero(GALS.mv = 'idle'); } else if (!GALS.mk) { GALS.mk = GAL_KINDS[0]; GALS.mc = 0; galMon(GALS.mk); } }
   else if (d.gs) { const R = GAL_ROWS.find(r => r[0] === d.gs); let v = GALS.g[d.gs] + +d.d; if (v > R[3]) v = R[2]; if (v < R[2]) v = R[3]; GALS.g[d.gs] = v; galGear(); if (d.gs === 'weapon') galHero(GALS.mv = 'idle'); }
@@ -426,9 +426,9 @@ addEventListener('resize', () => { if (GAL.on) galFrame(); });
   addEventListener('pointerdown', e => { if (!GAL.on || e.target !== renderer.domElement) return; pts.set(e.pointerId, [e.clientX, e.clientY]); GAL.drag = true; if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } }, true);
   addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!GAL.on || !p) return;
     if (pts.size === 1) { GAL.yaw -= (e.clientX - p[0]) * 0.008; GAL.pitch = clamp(GAL.pitch + (e.clientY - p[1]) * 0.006, -0.12, 1.2); }
-    p[0] = e.clientX; p[1] = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd0 && dd) GAL.dist = clamp(GAL.dist * pd0 / dd, 1.6, 14); pd0 = dd; } }, true);
+    p[0] = e.clientX; p[1] = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd0 && dd) GAL.dist = clamp(GAL.dist * pd0 / dd, 1.6, GAL.mon && GAL.mon.god ? 21 : 14); pd0 = dd; } }, true);
   const up = e => { pts.delete(e.pointerId); if (!pts.size) GAL.drag = false; pd0 = 0; }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
-  addEventListener('wheel', e => { if (!GAL.on || e.target !== renderer.domElement) return; e.preventDefault(); e.stopImmediatePropagation(); GAL.dist = clamp(GAL.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 1.6, 14); }, { capture: true, passive: false }); }
+  addEventListener('wheel', e => { if (!GAL.on || e.target !== renderer.domElement) return; e.preventDefault(); e.stopImmediatePropagation(); GAL.dist = clamp(GAL.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 1.6, GAL.mon && GAL.mon.god ? 21 : 14); }, { capture: true, passive: false }); }
 $('#tset').onclick = () => { sfxOn(); applyAudio(); openPanel('set'); }; $('#tcred').onclick = () => openPanel('cred');
 const soundLater = () => { const un = () => { sfxOn(); ambience(); musicOn(); applyAudio(); removeEventListener('pointerdown', un, true); removeEventListener('keydown', un, true); }; addEventListener('pointerdown', un, true); addEventListener('keydown', un, true); };
 function uiBoot() { bootPos = player.pos.clone(); bootRy = player.root.rotation.y; newGame(); if (AUTO) { PS.potions = 9; } if (!started) document.body.classList.add('title');

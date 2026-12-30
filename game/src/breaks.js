@@ -78,7 +78,7 @@ function brkFall(B, dx, dz, pw, all) { if (B.st === 0) brkCrack(B, dx, dz); B.st
 // a blow on a stone. Two that belong to one strike (the blade, then the floor) count as the harder of them
 function brkHit(B, dx, dz, pw, all) { if (B.st === 2) return false; if (now - B.cd < 0.3 && now >= B.cd) { const more = pw - B.lp; if (more <= 0) return false; B.lp = pw; pw = more; } else { B.cd = now; B.lp = pw; } const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; B.hp -= pw; if (B.hp <= 0.01 || all) brkFall(B, dx, dz, pw, all); else if (B.st === 0 && B.hp <= B.hp0 * 0.5 + 0.01) brkCrack(B, dx, dz); return true; }
 // whatever splits the ground (cracks()): s is the size of the crack
-function brkGround(p, s) { if (!BRKON || !BRK.length || s < 1.45 || p.y < -1) return; const R = 0.45 + s * 0.42, pw = s >= 4 ? 4 : s >= 2.8 ? 2 : 1; for (const B of BRK) if (B.st < 2) { const dx = B.x - p.x, dz = B.z - p.z, d = Math.hypot(dx, dz); if (d < R + 0.3) brkHit(B, d < 0.05 ? 0 : dx, d < 0.05 ? 1 : dz, pw * (d > R * 0.8 ? 0.75 : 1)); } }
+function brkGround(p, s) { if (GAL.on || !BRKON || !BRK.length || s < 1.45 || p.y < -1) return; const R = 0.45 + s * 0.42, pw = s >= 4 ? 4 : s >= 2.8 ? 2 : 1; for (const B of BRK) if (B.st < 2) { const dx = B.x - p.x, dz = B.z - p.z, d = Math.hypot(dx, dz); if (d < R + 0.3) brkHit(B, d < 0.05 ? 0 : dx, d < 0.05 ? 1 : dz, pw * (d > R * 0.8 ? 0.75 : 1)); } }
 // a knight at the charge goes through them
 function brkRam(e, f) { if (!BRKON) return; for (const B of BRK) if (B.st < 2 && Math.hypot(B.x - e.pos.x, B.z - e.pos.z) < e.rad + B.r0 + 0.3) brkHit(B, f.x, f.z, 3, true); }
 // the blades, as posed this step, against the stones: sparks and chips from every touch, and the stone wears

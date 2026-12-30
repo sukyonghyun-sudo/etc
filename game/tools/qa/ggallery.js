@@ -5,7 +5,7 @@ const { open } = require('./lib'); const O = process.argv[2] || 'D:/claude-work/
 require('fs').mkdirSync(O, { recursive: true });
 (async () => { const { b, p, errs, step } = await open({ query: '?fixed&hq', width: W, height: H, ctxOpts: W < H ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {} });
   const tag = W + 'x' + H, shot = async n => p.screenshot({ path: O + tag + '_' + n + '.png' });
-  await step(10); const before = await p.evaluate(() => ({ eq: JSON.stringify(Object.fromEntries(Object.entries(__dbg.ui.EQ).map(([k, v]) => [k, v && v.v]))), save: localStorage.getItem('av_save'), pos: __dbg.player.pos.toArray(), ry: __dbg.player.root.rotation.y, wpn: __dbg.WPN.kind }));
+  await p.waitForFunction(() => !__dbg.god || __dbg.godReady, null, { timeout: 90000 }); await step(10); const before = await p.evaluate(() => ({ eq: JSON.stringify(Object.fromEntries(Object.entries(__dbg.ui.EQ).map(([k, v]) => [k, v && v.v]))), save: localStorage.getItem('av_save'), pos: __dbg.player.pos.toArray(), ry: __dbg.player.root.rotation.y, wpn: __dbg.WPN.kind }));
   const click = async sel => { await p.click(sel); await step(2); };
   await click('#tgal'); await step(40); await shot('hero_open');
   // gear: step every row through all its values with the › button, then set a mixed set
@@ -30,7 +30,7 @@ require('fs').mkdirSync(O, { recursive: true });
   // monsters: every kind, every clip
   await click('[data-gt="mon"]'); await step(20); const kinds = await p.$$eval('[data-gk]', bs => bs.map(b => [b.dataset.gk, b.textContent])); const ml = [];
   for (const [k, n] of kinds) { await click(`[data-gk="${k}"]`); await step(12); const clips = await p.$$eval('[data-gc]', bs => bs.map(b => b.textContent)); let ok = 0;
-    for (let i = 0; i < clips.length; i++) { await click(`[data-gc="${i}"]`); await step(18); const c = await p.evaluate(() => __dbg.gal.mon && __dbg.gal.mon.curName); if (c) ok++; if (i === 1 && ['ghoul', 'boss', 'warden', 'choir', 'gwarden', 'gflag', 'exec'].includes(k)) await shot('mon_' + k); }
+    for (let i = 0; i < clips.length; i++) { await click(`[data-gc="${i}"]`); await step(18); const c = await p.evaluate(() => { const m = __dbg.gal.mon; return m && (m.god ? __dbg.god.grp.visible && !m.lift.visible && m.god.m : m.curName); }); if (c) ok++; if (i === 1 && ['ghoul', 'boss', 'warden', 'choir', 'gwarden', 'gflag', 'exec'].includes(k)) await shot('mon_' + k); }
     ml.push(`${n} ${ok}/${clips.length}`); }
   console.log('monsters', ml.join(' | '));
   console.log('hero hidden on the monster tab', await p.evaluate(() => !__dbg.player.root.visible));
