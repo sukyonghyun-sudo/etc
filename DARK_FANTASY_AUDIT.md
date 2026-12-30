@@ -401,3 +401,5 @@
 - (12-31 06:58) K227 끝: 무덤 문지기(gwarden)의 몸 = 고침-확인. 남은 큰 보스 가운데 보통 적의 몸을 쓰는 것은 울부짖는 성가대(gchoir)뿐 → 다음.
 
 - (12-31 07:37) K228 끝: 울부짖는 성가대(gchoir)의 몸 = 고침-확인. K218부터 이어 온 '보통 적을 키운 보스' 목록(ghoulking, geater, ghang, abbot, gflag, exec, gdig, gbell, gbloat, gwarden, gchoir)이 모두 끝남.
+
+- (12-31 08:25) K229 끝: 평소 전투에서 주인공이 어둡던 것 = 고침-확인.
