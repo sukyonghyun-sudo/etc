@@ -824,6 +824,11 @@ body.top2.touch #boss .bar{height:7px}body.top2.touch #boss .bar::before,body.to
 /* K145 the foes' own bars: ordinary foes carry none (Diablo IV shows them only under the pointer, Path of Exile 2 only after a blow); elites a hairline under the name once wounded. A setting brings all of them back */
 .eb.thin .br{height:3px!important;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.75);background:rgba(11,7,7,.7)}.eb.thin .f{background:linear-gradient(180deg,#b8362a,#86190f)}.eb.thin.full .br{opacity:0}
 .eb.mk .br{background:none;border:0;box-shadow:none}.eb.mk .f,.eb.mk .g{display:none}.eb.mk .ck{left:50%;margin:0;transform:translate(-50%,-50%)}
+/* K215: the elite's name can be read in the fight */
+body.eltag.ui2 .eb.elite{width:calc(72px * var(--big,1));margin-left:calc(-36px * var(--big,1))}
+body.eltag.ui2 .eb.elite .nm{font-size:calc(14.5px * var(--big,1));line-height:1.15;letter-spacing:.02em;margin-bottom:calc(3px * var(--big,1));padding:1px 12px 2px;background:radial-gradient(closest-side,rgba(5,4,4,.62),rgba(5,4,4,.38) 55%,transparent);text-shadow:0 0 1px #000,0 0 2px #000,0 0 3px #000,0 1px 3px #000,0 0 8px rgba(0,0,0,.9);filter:brightness(1.18)}
+body.eltag.ui2 .eb.elite.thin .br{height:calc(4px * var(--big,1))!important;box-shadow:0 0 0 1px #070505,0 0 0 2px rgba(150,124,84,.62),0 1px 5px 2px rgba(0,0,0,.55)}
+body.eltag.touch.ui2 .eb.elite .nm{font-size:calc(13px * var(--big,1));padding:1px 9px 2px}
 /* K145 the shop: with a heap to sell, the amount on the button pushed the whole window wider than itself and it could be dragged sideways */
 .shop,body.touch .shop{min-width:0}.shop>div{min-width:0}.shop .foot{flex-wrap:wrap}@media (orientation:portrait){body.touch .shop{grid-template-columns:minmax(0,1fr)}}
 /* ...and what was sold lay in one row that never broke: 74 px wider than the window after a heap sale. On the narrow phones (360) the bag's ten columns were wider too: eight there */
