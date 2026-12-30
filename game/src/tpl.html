@@ -2637,8 +2637,12 @@ const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => {
   // and fades by its own age. So the trail eases in with the swing, is never cut off when the swing's window ends (what is already drawn simply burns out over LIFE seconds), and has no straight end.
   // Its clock all but stops while the blade is held in a target, so the ribbon stays with the blow. A fast swing turns the blade a long way between two frames: the samples in between are
   // filled in along the arc (the blade turns about the hand), then a Catmull-Rom curve is drawn through all of them, so the ribbon is round and not a row of flat panels.
-  const fT = new Float32Array(M * 3), fB = new Float32Array(M * 3), fA = new Float32Array(M), fW = new Float32Array(M), fG = new Float32Array(M), fH = new Float32Array(M), _k = [0, 0, 0], _m1 = [0, 0, 0, 0, 0, 0], _m2 = [0, 0, 0, 0, 0, 0], _pt = [[], [], [], []];
+  const fT = new Float32Array(M * 3), fB = new Float32Array(M * 3), fA = new Float32Array(M), fW = new Float32Array(M), fG = new Float32Array(M), fS = new Float32Array(M), fH = new Float32Array(M), _k = [0, 0, 0], _m1 = [0, 0, 0, 0, 0, 0], _m2 = [0, 0, 0, 0, 0, 0], _pt = [[], [], [], []];
   // the ribbon's fine points through the real frames (hist: 0 = newest; [base, tip, strength, time, where the tip came from, filled-in count, cut off from the older one]); returns how many
+  // K208: in a whirl the blade meets its own track, and the bright line on the edge closed into a golden hoop round him (the scythe's looked like a bowl with a rim). What lies more than half a turn behind the blade now burns out
+  // however young it is, so that a whirl shows a crescent chasing round, never a ring. A cut of less than some 210 degrees is as it was. ?hoopold: as before
+  const HOOP = !Q.has('hoopold'); function hoopAge(n) { const px = player.pos.x, pz = player.pos.z; let S = 0, a0 = null; for (let i = 0; i < n; i++) { const x = fT[i * 3] - px, z = fT[i * 3 + 2] - pz; if (fW[i] > 0.04 && x * x + z * z > 0.36) { const a = Math.atan2(x, z); if (a0 !== null) { let d = a - a0; d -= Math.round(d / 6.28318) * 6.28318; S += Math.abs(d); } a0 = a; } fS[i] = S; }
+    const k = sm2(3.6, 5.0, S); if (k > 0) for (let i = 0; i < n; i++) fA[i] += Math.max(0, Math.min(1, fS[i] / 3.0) - fA[i]) * k; return k; }
   function ribCurve(T, LIFE) { const n = hist.length, sub = clamp(Math.floor((M - 1) / (n - 1)), 2, 16); let w = 0;
     const load = (q, h) => { const b = h[0], t = h[1], x = t.x - b.x, y = t.y - b.y, z = t.z - b.z, L = Math.hypot(x, y, z) || 1; q[0] = b.x; q[1] = b.y; q[2] = b.z; q[3] = x / L; q[4] = y / L; q[5] = z / L; q[6] = L; };
     const emit = (q, L, h, h1, t) => { const l = Math.hypot(q[3], q[4], q[5]) || 1, j = w * 3; for (let c = 0; c < 3; c++) { fB[j + c] = q[c]; fT[j + c] = q[c] + q[3 + c] / l * L; } fA[w] = clamp((T - (h[3] * (1 - t) + h1[3] * t)) / LIFE, 0, 1); fW[w] = h[2] * (1 - t) + h1[2] * t; w++; };
@@ -2669,7 +2673,7 @@ const sm2 = sm; function mkTrail() { let sm = null; player.model.traverse(m => {
       let sa = 0; if (op) for (let i = 0; i < n - 1; i++) { const q = P(i, 1); sd(i, q); const g0 = sg; sg += _d0.dot(_d1.copy(P(i, 0)).sub(q)) * 2 + _d0.x * (player.pos.x - q.x) + _d0.y * (player.pos.y + 1 - q.y) + _d0.z * (player.pos.z - q.z); sa += Math.abs(sg - g0); }
       if (RIBBON && this.sg && n > 3 && Math.abs(sg) < sa * 0.6) sg = this.sg;   // seen almost along its plane the ribbon has no clear inner side: the one it was given stays (in the Leap the brushed side jumped from left to right)
       sg = this.sg = sg < 0 ? -1 : 1;
-      if (RIBBON) { const n1 = ribCurve(T, LIFE), m = WPN.kind === 'dual' ? 0.42 : 0.62, tq = (j, out) => out.set(fT[j * 3], fT[j * 3 + 1], fT[j * 3 + 2]);
+      if (RIBBON) { const n1 = ribCurve(T, LIFE), hk = HOOP && !mat.uniforms.bl.value ? hoopAge(n1) : 0, m = WPN.kind === 'dual' ? 0.42 : 0.62, tq = (j, out) => out.set(fT[j * 3], fT[j * 3 + 1], fT[j * 3 + 2]);
         // K183: where the side changes the inner edge jumped across the path of the tip and left a notch like the top of a heart. The side is first noted for every point, then softened: the ribbon turns over in a twist
         if (op && TWIST && FOLD_FIX) { for (let i = 0; i < n1; i++) { tq(i, tmp); tq(Math.max(i - 1, 0), _d0).sub(tq(Math.min(i + 1, n1 - 1), _d1)); _d1.copy(camera.position).sub(tmp).normalize(); _d0.cross(_d1); const L = _d0.length(), c0 = L > 1e-5 ? _d0.multiplyScalar(1 / L).dot(_d1.set(fB[i * 3], fB[i * 3 + 1], fB[i * 3 + 2]).sub(tmp)) : 0; fG[i] = Math.abs(c0) > 0.12 ? Math.sign(c0) : 0; }
           let last = 0; for (let i = 0; i < n1; i++) { if (fG[i]) last = fG[i]; else fG[i] = last; } last = sg; for (let i = n1 - 1; i >= 0; i--) { if (fG[i]) last = fG[i]; else fG[i] = last; }
@@ -4572,6 +4576,11 @@ function introCam(dt, look, pos) { const P = player, I = INTRO, busy = P.st !== 
   if (u > 0.62) document.body.classList.remove('intro'); if (u >= 1 || cineE || deadKT > 0) { I.t = -1; document.body.classList.remove('intro'); camFree = 1.2; return; }
   _inD.subVectors(pos, look); const d1 = _inD.length(), e1 = Math.asin(_inD.y / d1), y1 = Math.atan2(_inD.x, _inD.z), up = camera.aspect < 1, d0 = (up ? 3.3 : 3.7) - 0.25 * Math.min(1, I.t / I.H), d = Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * k), el = 0.13 + (e1 - 0.13) * k, a = I.yaw + (y1 - I.yaw) * k;
   _inD.set(P.pos.x, up ? 1.0 : 0.8 + 0.32 * sm(0.9, 2.1, I.t), P.pos.z); look.lerpVectors(_inD, look, k); pos.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(look); }
+// K208: from a boss's entrance the camera was back over the hero in four tenths of a second, a jerk across the whole field. It leaves before the picture is over (the name goes first) and comes down over him in one movement, slow at
+// both ends; when the fight goes on he is in the picture already. The entrance takes as long as it did. ?cineback: as before
+const CBACK = Q.has('cineback') ? 0 : 1.05, CBT = 1.5, CB = { t: -1, p: V3(), l: V3(), gp: V3(), gl: V3() };
+function cineBack(dt, look, pos) { if (CB.t < 0) { if (!cineE || cineT > CBACK) return false; CB.t = 0; CB.p.copy(camPos); CB.l.copy(camLook); } CB.t += dt; if (CB.t >= CBT || GAL.on || deadKT > 0 || INTRO.t >= 0) { CB.t = -1; return false; }
+  const u = CB.t / CBT, k = u * u * u * (u * (u * 6 - 15) + 10); look.lerpVectors(CB.l, CB.gl, k); pos.lerpVectors(CB.p, CB.gp, k); return true; }
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss
   const near = enemies.filter(e => e.alive && e.pos.distanceTo(Pp) < 10); const ctr = V3(); near.forEach(e => ctr.add(e.pos)); if (near.length) ctr.multiplyScalar(1 / near.length).sub(Pp).clampLength(0, 2.2).multiplyScalar(0.35);
@@ -4581,11 +4590,12 @@ function updateCamera(dt) { const Pp = player.pos;
   camYaw += (clamp(-player.vel.x / RUN_SPD * 0.09, -0.1, 0.1) - camYaw) * (1 - Math.exp(-dt * 1.5));   // the camera swings a few degrees to show where the hero is heading
   nearK += ((nearOn() ? 1 : 0) - nearK) * (1 - Math.exp(-dt * 3.2)); const nk = Q.has('closeup') ? 0 : sm(0, 1, nearK);   // the close view (V, or Settings): the same camera brought down behind the hero's shoulder
   lead.add(bxLean(dt)); const lz = LANDZ && camera.aspect > 1.3 ? Math.sqrt(1.3 / camera.aspect) : 1, hz = CAMZ * lz * camZoom * (1 - 0.4 * nk), hx = CAMX * camZoom * (1 - 0.4 * nk); const hd = CAMTALL && lz < 1 ? Math.min(hz, CAMDN * camZoom) : hz; if (CAMHOLD) { const hq = lead.z > 0 ? hd : hz; lead.z = hq * Math.tanh(lead.z / hq); lead.x = hx * Math.tanh(lead.x / hx); }
-  let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5;
+  let tgtLook = Pp.clone().add(lead).add(V3(0, (Q.has('closeup') ? 1.2 : 0.9 + 0.45 * nk) + (player.airY || 0) * 0.55, 0)); let tgtPos = tgtLook.clone().addScaledVector(Q.has('closeup') ? CAM_OFF : CAM_OFF.clone().lerp(CAM_NEAR, nk).applyAxisAngle(UPV, camYaw), camZoom); let rate = 4.5; CB.gp.copy(tgtPos); CB.gl.copy(tgtLook);
   if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize().applyAxisAngle(UPV, cineYaw); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     const up = cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0; tgtLook = B.clone().add(V3(0, 2.3 + up * 0.75, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6 + up * 0.35, 0)); rate = 2.2; cineFrame(tgtLook, tgtPos, B, k); }
   if (deadOn()) { deadCam(dt, tgtLook, tgtPos); rate = 3.2; } else if (deadKT) { deadKT = 0; dPool.position.y = -9; dPool.material.uniforms.r.value = 0; }
+  if (CBACK && cineBack(dt, tgtLook, tgtPos)) { camPos.copy(tgtPos); camLook.copy(tgtLook); camFree = 1.2; }
   if (INTRO.t >= 0) { introCam(dt, tgtLook, tgtPos); if (INTRO.t >= 0) { camPos.copy(tgtPos); camLook.copy(tgtLook); camFree = 1.2; } }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * rate)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * (rate + 2)));
@@ -4667,7 +4677,7 @@ function frame(dtReal) {
     if (slowmoT > 0 && !PAUSED) { slowmoT -= dR; d *= 0.3; } if (deadG > 0 && openP.has('dead')) d *= 1 - 0.5 * deadG;
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
-    if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT < 0.6 && !CINELATE) cineEl.style.opacity = 0; if (cineT <= 0) endCine(); }   // 12-26 (K91): the name is gone by the time the camera leaves for the hero (it hung over him for half a second). ?cinelate: as before
+    if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT < (CBACK ? 1.25 : 0.6) && !CINELATE) cineEl.style.opacity = 0; if (cineT <= 0) endCine(); }   // 12-26 (K91): the name is gone by the time the camera leaves for the hero (it hung over him for half a second). ?cinelate: as before
     if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { const h0 = player.hp; updateEnemy(e, d); if (e.elite) { elTick(e, d, h0); elEmber(e, d); } } crowdApart(d); if (!(DEADSC && openP.has('dead'))) updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); }
     else if (!started) { if (GAL.on) { if (FILM.dead.length && FILM.set !== 'none') { deadPut('none'); FILM.kneel = false; } galTick(d); } else if (stageOn()) stageTick(d); else player.tickBase(d); }
     if (player && AX_ON) axeTick(d);
