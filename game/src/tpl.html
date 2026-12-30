@@ -3873,7 +3873,7 @@ function updatePlayer(dt) {
       if (t > 0.14 && v < -cut && Math.random() < dt * 34) { const q = trail.tipWorld(); cinderAt(q, 1, 0.7, 1.0, 0.55, 0.12); } }   // the raised blade gathers embers
     if (!Pl.s1Done && t >= hitR) { Pl.s1Done = true; { const go = artS1(); if (TIPG) Pl.post = go; else go(); } } if (t > endR || moving && v > 0.3) { Pl.set(moving ? 'run' : 'idle'); if (moving) Pl.play(RUN_CLIP, true, 0.14, 1.1); } }
   else if (Pl.st === 's2') { const t = Pl.stT, D = 2.3 * Pl.wk, tl = 0.1 + 0.25 * Math.floor((D - 0.1) / 0.25), T0 = 0.16, c = Pl.cur;   // tl: the last cut. Cuts come every quarter second (as many as before; they used to drift with the frame rate).
-    Pl.vel.lerp(moveDir.clone().multiplyScalar(3.0 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) { trail.target = t < tl + 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1; }
+    Pl.vel.lerp(moveDir.clone().multiplyScalar(3.0 * ml), 1 - Math.exp(-dt * 5)); Pl.pos.addScaledVector(Pl.vel, dt); Pl.spinTick -= dt; if (trail) { trail.target = t > WHCUT && t < tl + 0.1 ? 1 : 0; trail.col.setRGB(1.0, 0.62, 0.34); trail.mat.uniforms.heavy.value = 1; }
     // The clip turns five times a second at its own speed, far too fast to follow: every frame showed another random pose. It is driven by hand instead: a quick wind-up, a steady spin of a little over two turns
     // a second (the turns in the clip repeat every 0.2 s, so a longer whirl loops them), the clip's own gathering before the last cut, the cut on the last tick, and a settle.
     // two-handed text-to-motion clip (2026-12-11): it holds the blade out level but turns only half a turn and back, so its arms-out pose is held (with a small sway) and the
@@ -3957,6 +3957,9 @@ function swBegin(Pl) { const r = Pl.rig; (Pl._sgH || (Pl._sgH = new THREE.Matrix
 // the feet stepping round under him (a foot steps whenever the turn has carried it 0.28 m off its place, never both at once), and at the end the body brakes while the
 // blade carries on round to the right (the last cut). t: time in the skill, tl: the last cut.
 const WHGND = !Q.has('whirlold');   // 12-25: the whirl kept each foot at the height it had when the skill was pressed. Pressed at a run, one boot hung up to 66 cm in the air for the whole spin with the knee folded to 10 degrees; it comes down to the ground at once now
+// K230: the whirl's ribbon was lit from the press of the key, so the wind-up (the weapon drawn 130 to 160 degrees round the other way) was painted too, and the cut that follows folded back over it: a hook, or a closed hoop round him.
+// It is lit when the weapon starts to come round, as in every other strike. ?whupold: from the start
+const WHCUT = Q.has('whupold') ? -1 : 0.15;
 const WH = { T0: 0.18, ramp: 0.2, w: 13.8, coil: [125, 0, 0.36, 0.7, 0.8, 0.6, -0.06], spin: [-58, -8, 0.62, -0.72, 0.997, 0.92, 0.045], fin: [-150, -14, 0.5, -0.95, 0.99, 0.75, -0.02], pv: [-0.04, 1.26, 0.06], drop: 0.15, feet: { L: [0.21, 0.12], R: [-0.21, -0.1] } };
 function whirlPose(Pl, t, dt, tl) { if (Pl.swS) Pl.swS.flow = null; const D = Math.PI / 180, F = Pl.swFrom, C = WH; let L, wA = 1, om;
   const mix = (A, B, u) => A.map((v, i) => v + (B[i] - v) * u);
