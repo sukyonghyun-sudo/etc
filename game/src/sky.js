@@ -16,6 +16,8 @@ SKYS.push({ n: '', moon: 0xb4c0ce, mi: 2.7, hemi: 0x4c5762, hg: 0x100f0e, hi: 0.
 /* K202: under the red moon the edge light and the fill on the foes were red too, the colour of the ground they stood on, and a crowd was one brown lump. There the sky opposite the moon is pale:
    the light that draws their edges is cooler and stronger and brings out each one's own colour (fk: edge, fill, grey of the fill; fw: how dark a part must be to get it). ?crowdold: as before */
 if (!Q.has('crowdold')) Object.assign(SKYS[3], { rim: [0.92, 0.90, 0.94], fk: [2.6, 2.0, 0.45], fw: 1.6 });
+/* K206: the same under falling ash (brown foes on brown ground, 0.78 of its light): a paler, cooler edge against the warm ground, and each one's own colour in the dark parts. ?ashold: as before */
+if (!Q.has('ashold')) Object.assign(SKYS[1], { rim: [0.80, 0.82, 0.88], fk: [2.0, 1.65, 0.45], fw: 1.6 });
 for (const s of SKYS) { s.bl = s.bl || 0; s.fk = s.fk || [1, 1, 1]; s.fw = s.fw || 1; }
 for (const s of SKYS) for (const k of ['moon', 'hemi', 'hg', 'fog']) { const c = new THREE.Color(s[k]); s[k] = [c.r, c.g, c.b]; }
 let FORM0 = null;
