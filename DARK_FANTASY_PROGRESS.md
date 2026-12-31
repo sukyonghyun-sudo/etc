@@ -1815,3 +1815,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 15:42 때린 순간의 불꽃 (K248)
 - 때린 순간 노란 전구처럼 둥글게 뭉치던 불꽃을, 첫 프레임부터 사방으로 튀는 쇳조각으로 바꿨다(`tpl.html` `updStreaks`, `SPBULB`). 불꽃의 수·수명·소리·피해·멈춤 시간은 그대로. `?sparkbulb` = 예전
 - 확인: gsparkburst PC·폰 통과(&sparkbulb 실패), gredhit, gnofirst 통과, gimpact의 소리·멈춤 값 그대로(윤곽선 항목은 이전 판도 실패), 여섯 무기 프레임별 사진
+
+### 12-31 16:09 묘지 문과 깃대 (K249)
+- 주인공 앞을 비울 때 묘지 문·간판과 깃대가 토막 나던 것을 고쳤다(`tpl.html` `GATEW`: `stumpInit` 순서, `seePatch`, `crusadeBanner`). 문 자리는 문이 갖고, 가는 기둥은 주인공 둘레의 구멍에 잘리지 않고, 천이 치워진 깃대에는 찢긴 끝이 남는다. `?gatecut` = 예전
+- 확인: ggatewhole PC·폰 PASS(예전 방식은 FAIL), gstonelid·gstump·gstumptop(PC·폰)·gsee·gring·gnofirst PASS, 전후 사진(맑은 하늘·눈)
