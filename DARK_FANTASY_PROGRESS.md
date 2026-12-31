@@ -1915,3 +1915,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 05:05 떨어진 장비 이름과 정예 이름 (K273)
 - 정예가 떨어진 장비 위에 서면 장비 이름이 정예의 이름·막대 위(막히면 아래)로 부드럽게 비켜 서고, 가까이에 자리가 없으면 옅어진다. 서로 겹쳐 안 쓰인 정예 이름은 피하지 않는다(`ui_hud.js` `LABDOD labOver _nmB`, 스위치 `?lootnameold`)
 - 확인: gloottag PC·폰 가로·세로 통과(겹침 0 %, 예전 3~24 %), gnames·glabels·gnofirst 통과(gnames 폰은 세 번 중 한 번 실패 — 전부터 있던 흔들림)
+
+### 01-01 05:59 앞을 막은 적과 주인공 (K274)
+- 카메라와 주인공 사이에 선 적은 주인공 상체 둘레만 부드럽게 그늘지고(적의 나머지와 빛나는 부분은 그대로), 주인공은 그 위에 0.75 대신 0.9 진하기로 그린다(`tpl.html` `VEIL VEILU`, formPatch 셰이더, 스위치 `?veilold`). 빛·그리는 횟수·프로그램 수는 늘지 않음
+- 확인: gherofront PC·폰 통과(예전 방식은 다섯 하늘 모두 실패), gnofirst·gherolift·ggodlow 통과, 난수를 고정한 무리 싸움의 같은 순간 전후 비교
