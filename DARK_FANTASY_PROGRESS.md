@@ -1911,3 +1911,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 04:02 재가 되는 시체 (K272)
 - 쓰러진 적이 3.6초 뒤 바닥 속으로 미끄러져 내려가지 않고, 바람 부는 쪽부터 재로 식어 바스라져 날린다(`tpl.html` `ASHD ashPatch ashTick`, `boss.js`·`crow.js` 부속 재질, 스위치 `?sinkold`). 누워 있는 시간·전리품·점수는 그대로이고, 시체가 치워지는 때는 5.3초
 - 확인: gcorpse PC·폰 모두 통과(sinkold는 실패 15), gnofirst·gpalblink·ghitcalm 통과, 갤러리 열고 닫기 오류 0, 하늘 3가지(맑음·붉은 달·눈)와 비 오는 무리 사진 확인
+
+### 01-01 05:05 떨어진 장비 이름과 정예 이름 (K273)
+- 정예가 떨어진 장비 위에 서면 장비 이름이 정예의 이름·막대 위(막히면 아래)로 부드럽게 비켜 서고, 가까이에 자리가 없으면 옅어진다. 서로 겹쳐 안 쓰인 정예 이름은 피하지 않는다(`ui_hud.js` `LABDOD labOver _nmB`, 스위치 `?lootnameold`)
+- 확인: gloottag PC·폰 가로·세로 통과(겹침 0 %, 예전 3~24 %), gnames·glabels·gnofirst 통과(gnames 폰은 세 번 중 한 번 실패 — 전부터 있던 흔들림)
