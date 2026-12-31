@@ -4710,6 +4710,8 @@ if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: fals
   if (!numScene.children.length || ENTRY_ON && cineT > 0) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
 const TONEF = !Q.has('toneold');   // 12-31 (K258, the user: "give the game a cinema tone too"): the same print as the opening film. The glow round fire turns redder the wider it spreads, as it does on film
 if (TONEF) [[1, 1, 1], [1, .93, .88], [1, .82, .70], [1, .62, .44], [1, .50, .32]].forEach((t, k) => bloom.compositeMaterial.uniforms.bloomTintColors.value[k].set(...t));
+// 01-01 (K271): the beat of hard contrast when a blow lands was pulled about middle grey, and nearly everything in this vale is darker than that: the foes under the blow became black holes. Pulled about the vale's own middle now. ?punchblack = before
+const PUNPIV = Q.has('punchblack') ? '0.5' : '0.2';
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { value: 0 }, hurt: { value: 0 }, time: { value: 0 }, pause: { value: 0 }, dead: { value: 0 }, sharp: { value: Q.has('nosharp') ? 0 : IS_TOUCH ? 0.35 : 0.5 }, punch: { value: 0 }, dim: { value: 0 }, fl: { value: 0 }, aspect: { value: VW / VH },
     px: { value: new THREE.Vector2(1 / (VW * DPR), 1 / (VH * DPR)) }, hdir: { value: new THREE.Vector2() }, heat: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -4743,7 +4745,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c *= mix(vec3(0.86, 1.0, 1.12), vec3(1.07, 0.99, 0.89), smoothstep(0.04, 0.5, l)); // split tone: steel shadows, warm lights
       c += vec3(0.0, 0.006, 0.016) * (1.0 - smoothstep(0.0, 0.25, l));  // blue-black floor instead of crushed black
       c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.32);  // filmic S-curve`}
-      c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - 0.5) * (1.0 + punch * 0.3) + 0.5; c *= (1.0 - dim * (0.1 + 0.42 * smoothstep(0.08, 0.55, length(d * vec2(aspect * 0.62, 1.0))))) * (1.0 + 0.22 * min(fl, 1.0));   // impact frame: one beat of hard contrast when a blow lands
+      c = mix(c, vec3(dot(c, vec3(.299,.587,.114))), punch * 0.22); c = (c - ${PUNPIV}) * (1.0 + punch * 0.3) + ${PUNPIV}; c *= (1.0 - dim * (0.1 + 0.42 * smoothstep(0.08, 0.55, length(d * vec2(aspect * 0.62, 1.0))))) * (1.0 + 0.22 * min(fl, 1.0));   // impact frame: one beat of hard contrast when a blow lands
       c *= mix(0.25, 1.0, smoothstep(0.9, 0.2, length(d * vec2(1.2, 1.0))));
       ${Q.has('redold') ? 'c = mix(c, c * vec3(1.4, .45, .4), hurt * 0.7 * smoothstep(.26, .72, length(d)));' : !Q.has('hazered') ? `if (hurt > 0.004) { vec2 ap = vec2(aspect, 1.0), e2 = (0.5 - abs(d)) * ap, bp = (d + 0.5) * ap + hdir * 3.7;   // K205: the blow's side was a smooth red fog over two fifths of the picture; now blood creeps in from that edge only, dark and uneven, with a wet brighter rim
         float ed = e2.x + e2.y - length(e2) * 0.55 - 0.45 * abs(e2.x - e2.y), sd = smoothstep(0.0, 0.9, dot(hdir, normalize(d * ap + 1e-5))), am = hurt * mix(0.14, 1.0, length(hdir) > 0.1 ? sd : 0.75);
