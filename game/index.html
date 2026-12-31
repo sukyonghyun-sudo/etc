@@ -1670,18 +1670,42 @@ for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], ..
 const CAPS = !Q.has('capold');   // the abbey's cut faces: broken stone instead of a smooth, shining sheet (12-24, K41)
 // 12-31 (K238): the relief of the cut stone was read finer than the screen can show, so every pixel of the abbey's steps was lit its own way and they looked like a mosaic. Read from a coarser step of the picture now. ?capnoisy = before
 const CAPSM = !Q.has('capnoisy');
+// 12-31 (K251): the scan of the abbey was cut out of a longer wall, and its cut sides had no stone at all: they were filled with black gravel, so by a fire or under the red moon one side of every pier was a black hole. The cut shows the inside of a wall now:
+// rough courses of squared stone, each a little askew and of its own shade, open joints, here and there one fallen out. It is worked out before the snow asks how the surface lies. ?cutblack = before
+const CUTMAS = CAPS && !Q.has('cutblack'), cutGL = `
+float ctH(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float ctV(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ctH(i), ctH(i + vec2(1, 0)), f.x), mix(ctH(i + vec2(0, 1)), ctH(i + vec2(1, 1)), f.x), f.y); }
+vec3 ctN = vec3(0.); float ctR = 0.;
+vec3 cutStone(vec3 P, vec3 N) { bool top = abs(N.y) > .72; vec3 T = top ? vec3(1., 0., 0.) : normalize(vec3(N.z, 0., -N.x) + vec3(1e-5, 0., 0.)), B = top ? vec3(0., 0., 1.) : vec3(0., 1., 0.); vec2 q = vec2(dot(P, T), dot(P, B)), q0 = q; float px = max(length(dFdx(q)), length(dFdy(q)));
+  q += (vec2(ctV(q * 2.1 + 7.), ctV(q * 2.1 + 51.)) - .5) * .07 + (vec2(ctV(q * 8. + 3.), ctV(q * 8. + 27.)) - .5) * .028;
+  float H = .34, r = floor(q.y / H), W = .36 + .4 * ctH(vec2(r, 3.)), x = q.x / W + ctH(vec2(r, 9.)) * 7., c = floor(x); vec2 id = vec2(c, r + 40.), f = vec2(x - c, q.y / H - r); float a = ctH(id), b = ctH(id + 17.), g = ctH(id + 31.);
+  vec2 e = vec2(min(f.x, 1. - f.x) * W, min(f.y, 1. - f.y) * H); float d = min(e.x, e.y) - .012 * max(0., 1. - max(e.x, e.y) / .05), jw = .001 + .013 * ctV(q0 * 7.) * ctV(q0 * 2.3 + 5.), on = mix(smoothstep(jw, jw + max(px, .009), d), 1., .22), be = on * (1. - smoothstep(jw + .01, jw + .055, d));
+  vec2 dr = e.x < e.y ? vec2(f.x < .5 ? -1. : 1., 0.) : vec2(0., f.y < .5 ? -1. : 1.);
+  float w = ctV(q0 * 6.5), w2 = ctV(q0 * 17. + 5.), gr = mix(ctV(q0 * 46.), .5, smoothstep(.007, .024, px)), gone = step(.86, g), st = ctV(vec2(q0.x * 2.6, q0.y * .5) + 13.);
+  vec3 s = mix(vec3(.168, .156, .139), vec3(.128, .130, .131), b) * (.62 + .66 * a) * (.55 + .5 * w + .42 * w2) * (.76 + .48 * gr) * (.72 + .5 * st);
+  s *= 1. + .22 * be; vec3 mo = vec3(.056, .050, .044) * (.6 + .8 * w2); s = mix(mo, s, on);
+  if (gone > .5) s = mix(s * .9, vec3(.062, .056, .049) * (.35 + 1.3 * w2 * w2 + .5 * gr), smoothstep(jw, jw + .05, d));   // a stone fallen out: rubble deep in the wall
+  s *= .55 + .45 * smoothstep(-.1, 1.1, P.y);
+  vec2 k = (vec2(b, g) - .5) * .5 + dr * be * .5 + (vec2(w, ctV(q0 * 6.5 + 19.)) - .5) * .7 + (vec2(w2, ctV(q0 * 17. + 33.)) - .5) * .7; if (gone > .5) k *= 1.5;
+  ctN = normalize(N + T * k.x + B * k.y); ctR = 1.; return s; }
+`;
 function gradeProp(o, sat = 0.6, mul = 0.75, warm = 0, killRed = 0) {   // killRed: repaint flat red cap faces (cut sections) as dark stone
   o.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material];
   m.material = ms.map(q => { q = q.clone(); q.color.multiplyScalar(mul); if (warm) q.color.multiply(new THREE.Color(1 + warm, 1, 1 - warm));
     q.onBeforeCompile = sh => { const cap = killRed > 0 && CAPS;
       if (cap) { sh.uniforms.capT = { value: L1c }; sh.vertexShader = 'varying vec3 vCap, vCapN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vCap = (modelMatrix * vec4(transformed, 1.0)).xyz; vCapN = mat3(modelMatrix) * objectNormal;');
-        sh.fragmentShader = 'uniform sampler2D capT; varying vec3 vCap, vCapN; vec4 capS; float gRed, capH;\n' + sh.fragmentShader
+        sh.fragmentShader = 'uniform sampler2D capT; varying vec3 vCap, vCapN; vec4 capS; float gRed, capH;\n' + (CUTMAS ? cutGL : '') + sh.fragmentShader
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 1.0, gRed);')
-          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          .replace('#include <normal_fragment_maps>', CUTMAS ? `if (gRed > 0.3 && ctR > .5) { normal = normalize((viewMatrix * vec4(ctN, 0.)).xyz); nonPerturbedNormal = normal;
+#ifdef USE_NORMALMAP_TANGENTSPACE
+ tbn = mat3(normal, normal, normal);
+#endif
+ }
+#include <normal_fragment_maps>` : `#include <normal_fragment_maps>
  if (gRed > 0.01) { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), n0 = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), r1 = cross(dpy, n0), r2 = cross(n0, dpx); float dt = dot(dpx, r1), hh = ${CAPSM ? 'capH * 0.2' : 'capS.a * 0.16'}; vec3 g = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(mix(normal, normalize(abs(dt) * n0 - g), gRed)); }`); }
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { float gR = smoothstep(0.08, 0.22, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * ${killRed.toFixed(2)}; vec3 gC = vec3(0.1, 0.095, 0.09);
- ${cap ? 'gRed = gR; { vec3 w = pow(abs(normalize(vCapN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 u = vCap * 0.42; capS = texture2D(capT, u.zy) * w.x + texture2D(capT, u.xz) * w.y + texture2D(capT, u.xy) * w.z;' + (CAPSM ? ' capH = texture2D(capT, u.zy, 2.4).a * w.x + texture2D(capT, u.xz, 2.4).a * w.y + texture2D(capT, u.xy, 2.4).a * w.z;' : '') + ' float m = dot(texture2D(capT, u.xy * 0.23 + u.zy * 0.11).rgb, vec3(.333)); gC = vec3(0.30, 0.29, 0.275) * dot(capS.rgb, vec3(.333)) * 4.0 * (0.55 + m * 2.2) * (0.6 + 0.4 * smoothstep(0.0, 2.4, vCap.y)); }' : ''}
+ ${cap && CUTMAS ? 'gRed = gR; if (gR > .01) gC = cutStone(vCap, normalize(vCapN) * (gl_FrontFacing ? 1. : -1.));' : cap ? 'gRed = gR; { vec3 w = pow(abs(normalize(vCapN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 u = vCap * 0.42; capS = texture2D(capT, u.zy) * w.x + texture2D(capT, u.xz) * w.y + texture2D(capT, u.xy) * w.z;' + (CAPSM ? ' capH = texture2D(capT, u.zy, 2.4).a * w.x + texture2D(capT, u.xz, 2.4).a * w.y + texture2D(capT, u.xy, 2.4).a * w.z;' : '') + ' float m = dot(texture2D(capT, u.xy * 0.23 + u.zy * 0.11).rgb, vec3(.333)); gC = vec3(0.30, 0.29, 0.275) * dot(capS.rgb, vec3(.333)) * 4.0 * (0.55 + m * 2.2) * (0.6 + 0.4 * smoothstep(0.0, 2.4, vCap.y)); }' : ''}
  diffuseColor.rgb = mix(diffuseColor.rgb, gC, gR);
  float gLum = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = mix(vec3(gLum), diffuseColor.rgb, ${sat.toFixed(2)}); }`); };
     q.customProgramCacheKey = () => 'grade' + sat.toFixed(2) + killRed.toFixed(2); return q; }); if (m.material.length === 1) m.material = m.material[0]; }); return o; }

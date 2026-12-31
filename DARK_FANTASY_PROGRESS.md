@@ -1823,3 +1823,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 16:30 낫과 대검 궤적의 끝 (K250)
 - 낫과 대검의 넓은 베기가 끝난 뒤 주인공 둘레에 철사 고리처럼 남던 궤적을, 먼 끝부터 칼 쪽으로 타 들어가게 바꿨다(`tpl.html` `mkTrail`의 `tailIn`, `TAILIN`). 동작·속도·피해·베는 동안의 궤적은 그대로. `?wirehoop` = 예전
 - 확인: gwirehoop PC(대검 2종·낫 3종)·폰 PASS(예전 방식은 FAIL), ghoopring·gribbon·gnofirst PASS, 대검 3타의 초승달은 예전과 같음(사진 비교)
+
+### 12-31 16:48 수도원 벽의 잘린 면 (K251)
+- 무너진 수도원 벽 네 채의 잘린 옆면이 새까만 구멍처럼 보이던 것을, 줄 맞춰 쌓은 거친 돌벽으로 바꿨다(`tpl.html` `CUTMAS`, `cutStone`). 놓인 자리와 모양은 그대로. `?cutblack` = 예전
+- 확인: gcutwall PC·폰 PASS(예전 방식은 FAIL), gstonelid·gnofirst PASS, 하늘 다섯 가지 사진
