@@ -498,18 +498,20 @@ for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], ..
 // ---------------------------------------------------------------- battlefield set-dressing (crusade aftermath): chapel ruin, gate ruin, cliffs, dead wood,
 // crusader banners, torches, swords in the earth, fallen shields, broken coffins, chains, candles. Every prop is graded into the palette.
 const CAPS = !Q.has('capold');   // the abbey's cut faces: broken stone instead of a smooth, shining sheet (12-24, K41)
+// 12-31 (K238): the relief of the cut stone was read finer than the screen can show, so every pixel of the abbey's steps was lit its own way and they looked like a mosaic. Read from a coarser step of the picture now. ?capnoisy = before
+const CAPSM = !Q.has('capnoisy');
 function gradeProp(o, sat = 0.6, mul = 0.75, warm = 0, killRed = 0) {   // killRed: repaint flat red cap faces (cut sections) as dark stone
   o.traverse(m => { if (!m.isMesh) return; const ms = Array.isArray(m.material) ? m.material : [m.material];
   m.material = ms.map(q => { q = q.clone(); q.color.multiplyScalar(mul); if (warm) q.color.multiply(new THREE.Color(1 + warm, 1, 1 - warm));
     q.onBeforeCompile = sh => { const cap = killRed > 0 && CAPS;
       if (cap) { sh.uniforms.capT = { value: L1c }; sh.vertexShader = 'varying vec3 vCap, vCapN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vCap = (modelMatrix * vec4(transformed, 1.0)).xyz; vCapN = mat3(modelMatrix) * objectNormal;');
-        sh.fragmentShader = 'uniform sampler2D capT; varying vec3 vCap, vCapN; vec4 capS; float gRed;\n' + sh.fragmentShader
+        sh.fragmentShader = 'uniform sampler2D capT; varying vec3 vCap, vCapN; vec4 capS; float gRed, capH;\n' + sh.fragmentShader
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 1.0, gRed);')
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- if (gRed > 0.01) { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), n0 = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), r1 = cross(dpy, n0), r2 = cross(n0, dpx); float dt = dot(dpx, r1), hh = capS.a * 0.16; vec3 g = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(mix(normal, normalize(abs(dt) * n0 - g), gRed)); }`); }
+ if (gRed > 0.01) { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), n0 = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), r1 = cross(dpy, n0), r2 = cross(n0, dpx); float dt = dot(dpx, r1), hh = ${CAPSM ? 'capH * 0.2' : 'capS.a * 0.16'}; vec3 g = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(mix(normal, normalize(abs(dt) * n0 - g), gRed)); }`); }
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
  { float gR = smoothstep(0.08, 0.22, diffuseColor.r - max(diffuseColor.g, diffuseColor.b)) * ${killRed.toFixed(2)}; vec3 gC = vec3(0.1, 0.095, 0.09);
- ${cap ? 'gRed = gR; { vec3 w = pow(abs(normalize(vCapN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 u = vCap * 0.42; capS = texture2D(capT, u.zy) * w.x + texture2D(capT, u.xz) * w.y + texture2D(capT, u.xy) * w.z; float m = dot(texture2D(capT, u.xy * 0.23 + u.zy * 0.11).rgb, vec3(.333)); gC = vec3(0.30, 0.29, 0.275) * dot(capS.rgb, vec3(.333)) * 4.0 * (0.55 + m * 2.2) * (0.6 + 0.4 * smoothstep(0.0, 2.4, vCap.y)); }' : ''}
+ ${cap ? 'gRed = gR; { vec3 w = pow(abs(normalize(vCapN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 u = vCap * 0.42; capS = texture2D(capT, u.zy) * w.x + texture2D(capT, u.xz) * w.y + texture2D(capT, u.xy) * w.z;' + (CAPSM ? ' capH = texture2D(capT, u.zy, 2.4).a * w.x + texture2D(capT, u.xz, 2.4).a * w.y + texture2D(capT, u.xy, 2.4).a * w.z;' : '') + ' float m = dot(texture2D(capT, u.xy * 0.23 + u.zy * 0.11).rgb, vec3(.333)); gC = vec3(0.30, 0.29, 0.275) * dot(capS.rgb, vec3(.333)) * 4.0 * (0.55 + m * 2.2) * (0.6 + 0.4 * smoothstep(0.0, 2.4, vCap.y)); }' : ''}
  diffuseColor.rgb = mix(diffuseColor.rgb, gC, gR);
  float gLum = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = mix(vec3(gLum), diffuseColor.rgb, ${sat.toFixed(2)}); }`); };
     q.customProgramCacheKey = () => 'grade' + sat.toFixed(2) + killRed.toFixed(2); return q; }); if (m.material.length === 1) m.material = m.material[0]; }); return o; }
