@@ -270,6 +270,7 @@
 | R238 | 수도원 잘린 단면의 점 무늬(K238) | `node game/tools/qa/gcapstone.js [phone] [query] [사진]` | 눈 하늘, 계단 윗면: 이웃 점 밝기 튐 9 % 이하(지금 PC 6.0 / 폰 4.1, 예전 12.1 / 10.2), 오류 0. `pc "&capnoisy"`는 실패 |
 | R239 | 날아가는 불덩이의 모양과 밝기(K239) | `node game/tools/qa/gcomet.js [phone] [query]` | 불덩이만 떼어 네 번 날림: 길을 가로지르는 밝기 변화가 길 방향의 1.3배 이상(지금 1.5~1.9, 예전 1.0~1.2), 밝기 예전 이하, 넓이 예전의 75 % 이상, 오류 0. `pc "&fbsmooth"`는 실패. R236의 큰 폭발 밝기 한도는 0.56에서 0.6으로 올림(같은 코드가 0.56~0.57로 나와서) |
 | R240 | 붉은 달 밤의 핏방울 색(K240) | `node game/tools/qa/gblooddrop.js [phone] [query]` | 핏방울만 떼어 봄: 살구색 점 6 % 이하(지금 3, 예전 23~27), 화면의 0.02 % 이상은 보임, 오류 0. `pc "&bloodbean"`은 실패. 이웃 검사 `gbloodmoon.js` |
+| R241 | 날아오는 해골의 꼬리(K241) | `node game/tools/qa/gskulls.js [phone] [query]` | 성가대·수도원장: 해골의 70 % 이상이 온 쪽으로 꼬리를 끌고(지금 78~90 %) 앞쪽에는 없음, 해골 수와 꼬리 수가 같음, 크기가 제각각, 끝나면 남지 않음, 오류 0. `pc "&skullbare"`는 실패. 이웃 검사 `gchoir.js`, `gabbot.js`, `gnofirst.js` |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
