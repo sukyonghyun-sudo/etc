@@ -1811,3 +1811,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 15:18 큰 불덩이의 머리 (K247)
 - 큰 불덩이의 머리가 포크처럼 세 갈래로 갈라져 보이던 것을, 둥글게 뭉친 불머리로 바꿨다. 꼬리의 결은 더 길게 흐르고 큰 공은 불길이 더 잘다(`tpl.html` `fbMat`, `FBBOW`, 유니폼 `fs`). 피해·속도·범위·판정은 그대로. `?fbfork` = 예전
 - 확인: gballbow PC·폰 통과(&fbfork 실패), gcomet PC·폰, gflame, gballdepth, gnofirst 통과, 세 크기 근접 사진과 세 발 연속 사진
+
+### 12-31 15:42 때린 순간의 불꽃 (K248)
+- 때린 순간 노란 전구처럼 둥글게 뭉치던 불꽃을, 첫 프레임부터 사방으로 튀는 쇳조각으로 바꿨다(`tpl.html` `updStreaks`, `SPBULB`). 불꽃의 수·수명·소리·피해·멈춤 시간은 그대로. `?sparkbulb` = 예전
+- 확인: gsparkburst PC·폰 통과(&sparkbulb 실패), gredhit, gnofirst 통과, gimpact의 소리·멈춤 값 그대로(윤곽선 항목은 이전 판도 실패), 여섯 무기 프레임별 사진
