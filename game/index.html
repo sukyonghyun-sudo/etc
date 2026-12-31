@@ -2012,20 +2012,27 @@ smkGeo.setAttribute('sp', new THREE.InstancedBufferAttribute(smkA.p, 3)); smkGeo
 smkGeo.setAttribute('st', new THREE.InstancedBufferAttribute(smkA.t, 4)); smkGeo.setAttribute('sc', new THREE.InstancedBufferAttribute(smkA.c, 4));
 smkGeo.instanceCount = SMK; for (let i = 0; i < SMK; i++) smkA.t[i * 4] = -99;
 const smkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, lightCol: { value: new THREE.Color(1.0, 0.72, 0.5) } },
-  vertexShader: `attribute vec3 sp, sv; attribute vec4 st, sc; uniform float time; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS;
+  vertexShader: `attribute vec3 sp, sv; attribute vec4 st, sc; uniform float time; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS, vA;
     void main(){ float age = time - st.x, k = age / st.y; vUv = position.xy; vC = sc; vK = k; vSeed = fract(sp.x * 3.17 + sp.z * 1.91 + st.x * 7.3);
       if (k < 0. || k > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
       float dr = 1. - exp(-age * 1.8);                                   // velocity eases out (air drag)
       vec3 c = sp + sv * dr * 0.95; float s = mix(st.z, st.w, 1. - pow(max(1. - k, 0.), 2.2));
       c.y = max(c.y, s * viewMatrix[1][1] * 0.35);
-      float a = vSeed * 6.283 + age * (vSeed - 0.5) * 0.8; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy * s;   // slow roll per puff
+      float a = vSeed * 6.283 + age * (vSeed - 0.5) * 0.8; vA = a; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy * s;   // slow roll per puff
       vY = c.y + viewMatrix[1][1] * q.y + viewMatrix[0][1] * q.x; vS = s;   // height of this point of the quad above the ground
       vec4 mv = viewMatrix * vec4(c, 1.); mv.xy += q; gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform vec3 lightCol; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS;
+  fragmentShader: `uniform vec3 lightCol; varying vec2 vUv; varying vec4 vC; varying float vK, vSeed, vY, vS, vA;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     float fbm(vec2 p){ float s = 0., a = 0.55; for (int i = 0; i < 3; i++) { s += n(p) * a; p = p * 2.07 + 17.1; a *= 0.45; } return s / 0.95; }
-    void main(){ vec2 p = vUv * 1.05 + vSeed * 31.0 + vec2(0., vK * 0.45); float r = length(vUv);
+    // K235: the plague's gas was the grey dust tinted green, one flat olive stain over the bodies behind it. Its own cloud (alpha above 1 marks it): the noise is folded into itself so that it curls, the side towards
+    // the light is a sick yellow and the folds are almost black, and it tears open into holes. ?gasflat: as before
+    void gas(){ float r = length(vUv), ca = cos(vA), sa = sin(vA); vec2 q = vUv * 2.1 + vSeed * 31.0, L = vec2(-0.45 * ca + 0.9 * sa, 0.45 * sa + 0.9 * ca) * 0.16;
+      vec2 w = vec2(fbm(q + vec2(0., vK * 0.9)), fbm(q + vec2(5.2, 1.3 - vK * 0.8))) - 0.5; vec2 u = q + w * 1.25; float t = n(u * 5.7 + 3.) - 0.5, f = fbm(u) + t * 0.14, g = fbm(u + L);
+      float body = 1. - smoothstep(0.05, 1.0, r + (0.5 - f) * 0.7), d = smoothstep(0.0, 0.62, body * (0.05 + 1.5 * f) - vK * 0.62 - 0.15);
+      float lit = clamp(0.40 + (f - g) * 2.3 + t * 0.22, 0., 1.); vec3 c = mix(vC.rgb * 0.12, vC.rgb * 0.52, smoothstep(0.05, 0.6, lit)); c = mix(c, vC.rgb * 0.8 + vec3(0.065, 0.045, 0.012), smoothstep(0.55, 1., lit) * 0.75);
+      float a = d * (vC.a - 1.) * 1.15 * smoothstep(0., 0.08, vK) * smoothstep(0.0, 0.12 + 0.3 * vS, vY); if (a < 0.003) discard; gl_FragColor = vec4(c, min(a, 0.8)); }
+    void main(){ if (vC.a > 1.) { gas(); return; } vec2 p = vUv * 1.05 + vSeed * 31.0 + vec2(0., vK * 0.45); float r = length(vUv);
       float f = fbm(p), fu = fbm(p + vec2(0., 0.12));
       float body = (1. - smoothstep(0.1, 1.0, r)) * (0.3 + 1.15 * f);            // billowy round mass, thin wispy rim
       float d = clamp(body - vK * 0.6 - 0.22, 0., 1.);                           // erodes from the thin edges as it ages
@@ -2035,14 +2042,14 @@ const smkMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, 
       float a = d * vC.a * smoothstep(0., 0.08, vK) * smoothstep(0.0, 0.12 + 0.3 * vS, vY);   // thins out towards the ground: seen from above, the floor used to cut every puff along a hard straight line
       if (a < 0.003) discard; gl_FragColor = vec4(col, a); }` });
 { const m = new THREE.Mesh(smkGeo, smkMat); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); }
-let smkHead = 0;
+let smkHead = 0; const GASFX = !Q.has('gasflat');
 // smoke(pos, n, {spread, rise, size, grow, life, col, alpha}): one burst of puffs
-function smoke(pos, n, o = {}) { const { spread = 1.4, rise = 0.6, size = 0.5, grow = 1.6, life = 1.2, col = [0.27, 0.26, 0.255], alpha = 0.42, y = 0.25 } = o;   // night dust: grey, never the pale beige that read as fog blobs
+function smoke(pos, n, o = {}) { const { spread = 1.4, rise = 0.6, size = 0.5, grow = 1.6, life = 1.2, col = [0.27, 0.26, 0.255], alpha = 0.42, y = 0.25, gas = 0 } = o, ga = gas && GASFX ? 1 : 0;   // night dust: grey, never the pale beige that read as fog blobs
   for (let i = 0; i < n; i++) { const k = smkHead; smkHead = (smkHead + 1) % SMK; const a = RS() * 6.283, v = spread * (0.35 + RS() * 0.65);
     smkA.p.set([pos.x + (RS() - .5) * 0.3, (o.yAbs ?? pos.y + y) + RS() * 0.2, pos.z + (RS() - .5) * 0.3], k * 3);
     smkA.v.set([Math.cos(a) * v, rise * (0.5 + RS()), Math.sin(a) * v], k * 3);
     const sz = size * (0.7 + RS() * 0.6); smkA.t.set([now + RS() * 0.04, life * (0.7 + RS() * 0.6), sz, sz * grow * (0.8 + RS() * 0.4)], k * 4);
-    const t = 0.85 + RS() * 0.3; smkA.c.set([col[0] * t, col[1] * t, col[2] * t, alpha * (0.7 + RS() * 0.3)], k * 4); }
+    const t = 0.85 + RS() * 0.3; smkA.c.set([col[0] * t, col[1] * t, col[2] * t, alpha * (0.7 + RS() * 0.3) + ga], k * 4); }
   for (const key of ['sp', 'sv', 'st', 'sc']) smkGeo.attributes[key].needsUpdate = true; }
 // dust kicked up by feet and blows: the old flat puff now feeds the volumetric smoke
 function puff(pos, n, spread = 1.5, life = 0.9) { smoke(pos, Math.max(1, Math.round(n * 0.6)), { spread: spread * 0.9, rise: 0.4, size: 0.4 + spread * 0.14, grow: 2.3, life: life * 1.35, alpha: 0.4, y: 0.15 }); }
@@ -6263,7 +6270,7 @@ function bileDrip(e, n) { const p = e.pos.clone().add(V3((RS() - .5) * 0.5, 1.0 
 function bloatPop(e) { const p = e.pos.clone().setY(0), R = 3.0, T = e.T; e.popped = true; e.bs = 0.4;
   const bc = new THREE.Color(0.42, 0.47, 0.12);
   burst(p.clone().setY(1.1), HQ ? 46 : 26, bc, 5.5, 4.5, 1.0, 9); burst(p.clone().setY(1.0), HQ ? 26 : 14, new THREE.Color(0.32, 0.03, 0.02), 4, 3.5, 0.9, 9);
-  blood(p.clone().setY(1.0), 30, V3(0, 1, 0), 5); smoke(p, HQ ? 12 : 7, { col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.7, grow: 3.2, life: 2.6, y: 0.7, spread: 1.6 });
+  blood(p.clone().setY(1.0), 30, V3(0, 1, 0), 5); smoke(p, HQ ? 12 : 7, { gas: 1, col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.7, grow: 3.2, life: 2.6, y: 0.7, spread: 1.6 });
   dustWave(p, 2.4, 14, 0.1); debris(p, 10); flash(p.clone().setY(1.2), 0x8a9a30, 10, 0.22); kick(0.45, 0.05); punch = Math.max(punch, 0.45); sfx.boom(); sfx.flesh?.(); sfx.thud();
   const dh = player.pos.distanceTo(p); if (dh < R && player.st !== 'dead') { const ifr = player.iframe > 0; hurtPlayer(Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK * 1.4 * (1 - 0.45 * dh / R)), p);
     if (!ifr && player.st !== 'dead') { player.kb.addScaledVector(player.pos.clone().sub(p).setY(0).normalize(), 5); addBuff('bile', 2.5); } }
@@ -6677,7 +6684,7 @@ const BXM = {
     { id: 'vomit', n: 'Attack', cd: 7, min: 0.8, max: 11, dur: 2.5, keys: [[0, 0], [0.75, 0.6], [1.0, 0.94], [1.7, 1.15], [2.5, 2.1]], act(e, t, dt) { e.faceTo(player.pos, dt, t < 0.9 ? 5 : 1); if (t < 0.9 && Math.random() < dt * 20) bileDrip(e, 2); if (once(e, 'v', t, 0.1)) sfx.groan(); const n = e.enraged ? 9 : 6; for (let i = 0; i < n; i++) if (once(e, 'g' + i, t, 0.92 + i * 0.07)) { const h = e.pos.clone().addScaledVector(e.fwd(), 0.8).setY(2.2), y = bxYaw(e) + (i / (n - 1) - 0.5) * 1.5, d = clamp(player.pos.distanceTo(e.pos) + (i % 2 ? 1.4 : -0.6), 2, 10); if (i % 3 === 0) sfx.flesh?.(); bxGlob(e, h, V3(e.pos.x + Math.sin(y) * d, 0, e.pos.z + Math.cos(y) * d), 0.75 + d * 0.04); } } },
     // she swells, and what is in her comes out all round; enraged, some of it is alive
     { id: 'burst', n: 'Swell', cd: 13, min: 0, max: 7, dur: 3.2, keys: BXKEY ? [[0, 0], [1.7, 1.9], [2.05, 0.6], [3.2, 0]] : [[0, 0], [1.7, 1.9], [1.9, 0.6], [3.2, 0]], act(e, t, dt) { e.faceTo(player.pos, dt, 1.5); const k = t < 1.7 ? sm(0, 1.7, t) : 1 - sm(1.7, BXKEY ? 2.0 : 1.9, t); e.bs = k * 1.35; bloatScale(e); if (t < 1.7 && (e.gt = (e.gt || 0) - dt) <= 0) { e.gt = 0.3 - 0.2 * k; e.flashT = now; e.flashCol.setRGB(0.5, 0.56, 0.2); bileDrip(e, 5); if (RS() < 0.6) sfx.flesh?.(); }
-      if (once(e, 'h', t, 1.72)) { const p = e.pos.clone().setY(0), n = 7; burst(p.clone().setY(1.6), HQ ? 60 : 30, new THREE.Color(0.42, 0.47, 0.12), 6, 5, 1, 9); smoke(p, HQ ? 14 : 8, { col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.8, grow: 3.4, life: 2.4, y: 0.7, spread: 2 }); kick(0.6, 0.05); sfx.boom(); sfx.flesh?.(); bxRing(e, p, 7.5, 9, 'bile', { dmg: 0.95, r0: 1.3, h: 0.8, kb: 7 }); const a0 = RS() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, r = 4 + RS() * 3; bxGlob(e, p.clone().setY(2.2), V3(p.x + Math.sin(a) * r, 0, p.z + Math.cos(a) * r), 0.9, { spawn: e.enraged && i % 3 === 0 && enemies.filter(o => o.alive && o.minion).length < 4 }); } } } }],
+      if (once(e, 'h', t, 1.72)) { const p = e.pos.clone().setY(0), n = 7; burst(p.clone().setY(1.6), HQ ? 60 : 30, new THREE.Color(0.42, 0.47, 0.12), 6, 5, 1, 9); smoke(p, HQ ? 14 : 8, { gas: 1, col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.8, grow: 3.4, life: 2.4, y: 0.7, spread: 2 }); kick(0.6, 0.05); sfx.boom(); sfx.flesh?.(); bxRing(e, p, 7.5, 9, 'bile', { dmg: 0.95, r0: 1.3, h: 0.8, kb: 7 }); const a0 = RS() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, r = 4 + RS() * 3; bxGlob(e, p.clone().setY(2.2), V3(p.x + Math.sin(a) * r, 0, p.z + Math.cos(a) * r), 0.9, { spawn: e.enraged && i % 3 === 0 && enemies.filter(o => o.alive && o.minion).length < 4 }); } } } }],
   ghang: [
     // ropes come down round the hero; the ones that close on nothing go back up
     { id: 'nooses', n: 'Attack', cd: 9, min: 0, max: 16, dur: 2.7, keys: [[0, 0], [0.8, 0.85], [2.0, 1.0], [2.7, 2.2]], act(e, t, dt) { e.faceTo(player.pos, dt, 3); if (once(e, 'v', t, 0.1)) { sfx.creak(1); sfx.groan(); } const n = e.enraged ? 9 : 6; for (let i = 0; i < n; i++) if (once(e, 'n' + i, t, 0.5 + i * (1.6 / n))) { const c = bxAhead(i % 2 ? 0.6 : 0.2), a = RS() * 6.283, r = i % 3 === 0 ? 0 : 0.9 + RS() * 1.6; bxNoose(e, V3(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r), 0); } } },

@@ -3432,7 +3432,7 @@ function bileDrip(e, n) { const p = e.pos.clone().add(V3((RS() - .5) * 0.5, 1.0 
 function bloatPop(e) { const p = e.pos.clone().setY(0), R = 3.0, T = e.T; e.popped = true; e.bs = 0.4;
   const bc = new THREE.Color(0.42, 0.47, 0.12);
   burst(p.clone().setY(1.1), HQ ? 46 : 26, bc, 5.5, 4.5, 1.0, 9); burst(p.clone().setY(1.0), HQ ? 26 : 14, new THREE.Color(0.32, 0.03, 0.02), 4, 3.5, 0.9, 9);
-  blood(p.clone().setY(1.0), 30, V3(0, 1, 0), 5); smoke(p, HQ ? 12 : 7, { col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.7, grow: 3.2, life: 2.6, y: 0.7, spread: 1.6 });
+  blood(p.clone().setY(1.0), 30, V3(0, 1, 0), 5); smoke(p, HQ ? 12 : 7, { gas: 1, col: [0.2, 0.22, 0.08], alpha: 0.5, rise: 0.5, size: 0.7, grow: 3.2, life: 2.6, y: 0.7, spread: 1.6 });
   dustWave(p, 2.4, 14, 0.1); debris(p, 10); flash(p.clone().setY(1.2), 0x8a9a30, 10, 0.22); kick(0.45, 0.05); punch = Math.max(punch, 0.45); sfx.boom(); sfx.flesh?.(); sfx.thud();
   const dh = player.pos.distanceTo(p); if (dh < R && player.st !== 'dead') { const ifr = player.iframe > 0; hurtPlayer(Math.floor((T.dmg[0] + RS() * (T.dmg[1] - T.dmg[0])) * e.dmgK * 1.4 * (1 - 0.45 * dh / R)), p);
     if (!ifr && player.st !== 'dead') { player.kb.addScaledVector(player.pos.clone().sub(p).setY(0).normalize(), 5); addBuff('bile', 2.5); } }
