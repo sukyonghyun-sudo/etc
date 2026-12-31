@@ -32,9 +32,10 @@ function elRaise(e) { e.elN++; tipOnce('elgrave', '무덤을 부르는 자가 �
 // the pale one: drawn thin into a wisp where he stands, let out of it behind the hero. Out of reach for that half second, and slow to strike after it
 const ELB_O = 0.2, ELB_I = 0.3, elMist = p => smoke(p, 5, { col: [0.36, 0.38, 0.42], alpha: 0.42, rise: 0.5, size: 0.5, grow: 2.4, life: 0.9, y: 0.7, spread: 0.6 });
 function elStep(e) { const a = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z) + (Math.random() - 0.5) * 1.1, p = V3(player.pos.x + Math.sin(a) * 2.5, 0, player.pos.z + Math.cos(a) * 2.5); if (Math.hypot(p.x, p.z) > ARENA - 1) return false; collide(p, e.rad); if (p.distanceTo(player.pos) < 1.7) return false;
-  elMist(e.pos); sfx.cast(); e.blk = { t: 0, p, y: e.lift.position.y, el: 1 }; e.under = true; e.cd = Math.max(e.cd, 1.15); tipOnce('elpale', '창백한 자는 사라졌다가 등 뒤에서 나타납니다', '#d9dce0'); return true; }
+  if (PALB && e.abU) palSmoke(e.pos, 4, { spread: 1.3 }); else elMist(e.pos); sfx.cast(); e.blk = { t: 0, p, y: e.lift.position.y, el: 1 }; if (PALB && e.abU) palGo(e); e.under = true; e.cd = Math.max(e.cd, 1.15); tipOnce('elpale', '창백한 자는 사라졌다가 등 뒤에서 나타납니다', '#d9dce0'); return true; }
 function elBlink(e, dt) { const b = e.blk, a = b.t; b.t += dt; const out = b.t < ELB_O, k = out ? 1 - sm(0, ELB_O, b.t) : sm(ELB_O, ELB_O + ELB_I, b.t); e.vel.set(0, 0, 0);
-  if (a < ELB_O && !out) { e.pos.copy(b.p); e.root.rotation.y = Math.atan2(player.pos.x - b.p.x, player.pos.z - b.p.z); e.under = false; elMist(b.p); snd('whoosh', 0.4, 0.8, 0.12); }
+  if (a < ELB_O && !out) { e.pos.copy(b.p); e.root.rotation.y = Math.atan2(player.pos.x - b.p.x, player.pos.z - b.p.z); e.under = false; if (b.pal) palSmoke(b.p, 4, { spread: 1.3 }); else elMist(b.p); snd('whoosh', 0.4, 0.8, 0.12); }
+  if (b.pal) { palTick(e, a, b.t); if (b.t >= ELB_O + ELB_I) { blinkEnd(e); return false; } return true; }
   const w = Math.max(0.03, k); e.lift.scale.set(w, 1 + 0.35 * (1 - w), w); if (Math.random() < dt * 40) smoke(e.pos, 1, { col: [0.36, 0.38, 0.42], alpha: 0.3, rise: 0.8, size: 0.35, grow: 2, life: 0.7, y: 0.3 + Math.random() * 1.4, spread: 0.3 });
   if (b.t >= ELB_O + ELB_I) { e.blk = null; e.under = false; e.lift.scale.set(1, 1, 1); return false; } return true; }
 // the fire in him gets out
