@@ -1799,3 +1799,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 14:06 벽과 적 뒤로 지나가는 불덩이 (K244)
 - 불덩이가 돌기둥이나 다른 적의 뒤로 지나가도 그 앞에 그려지던 것을 고쳤다. 이제 앞에 선 것에 가려지고, 옅은 불빛만 둘레로 새어 보인다(`tpl.html` `fbMat`, `FBDEEP`: 화소마다 불덩이 축의 깊이로 잰다). `?fbover` = 예전
 - 확인: gballdepth PC·폰 통과(&fbover 실패), gcomet PC·폰, gflame, gabbot, gnofirst 통과, 돌기둥·적 앞뒤 사진
+
+### 12-31 14:27 걷어 낸 벽의 잘린 윗면 (K245)
+- 싸울 때 앞을 가려 걷어 낸 폐허의 잘린 윗면을 둥근 덩어리밭에서 부서진 돌벽으로 바꿨다. 판은 거의 평평하고, 네모난 돌·좁은 줄눈·깨진 모서리·안쪽의 잔돌과 흙을 화소마다 그린다(`tpl.html` `capStone`, `CAPCUT`). 눈과 재는 기운 돌과 모서리에 덜 앉는다. `?caplump` = 예전
+- 확인: gstonelid PC·폰 통과(&caplump 실패), gstumptop PC·폰, gstump, gring, gsee, gnofirst 통과, 다섯 하늘 사진, 그리는 시간 예전과 같음(폰 크기 0.1~0.3 ms)
