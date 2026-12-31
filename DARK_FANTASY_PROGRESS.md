@@ -1895,3 +1895,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 01:36 묘지의 철 울타리 (K268)
 - 묘지 남쪽 철 울타리에 녹슨 쇠 표면을 줬다(`tpl.html` 울타리 놓는 곳 위, 재질 이름 iron): 어두운 쇠 바탕, 젖은 땅과 이음새 쪽에 더 많은 녹, 달빛과 불빛을 받음. 모양과 자리는 그대로. 스위치 `?fenceold`
 - 확인: gfence PASS / &fenceold FAIL, 다섯 하늘과 가까운 사진, 폰 가로 화면, gnofirst·gcutwall PASS
+
+### 01-01 02:04 십자군 군기 (K269)
+- 묘지 십자군 군기 넷을 낡은 모직 천으로 다시 만들었다(`tpl.html` bnrTex·bannerMat): 천의 올, 꿰매 붙인 십자가, 그을음·진흙·핏자국, 올이 풀린 밑단, 가로대에 끈으로 묶여 지는 주름. 달빛과 불빛이 천을 비쳐 나온다. 깃대는 나뭇결, 끝에 쇠촉. 자리·크기·무늬·바람은 그대로. 스위치 `?bannerold`
+- 확인: gbanner PASS / &bannerold 15곳 FAIL, 게임 카메라와 가까운 앞뒤 사진, 폰 가로 화면, gnofirst·ggatewhole·gstumptop PASS
