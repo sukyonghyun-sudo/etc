@@ -283,6 +283,7 @@
 | R251 | 괴물 공격에 몸이 따라감, 기는 괴물의 손이 바닥을 짚음(K253) | `node game/tools/qa/gfoeweight.js [query]` | 9종 골반 이동 평균 0.42 m 이상, 걸신·시체 먹는 자의 손이 몸 가운데에서 0.12 이상 바깥. `"&limbold"`는 실패(0.30 m, 0.02) |
 | R253 | 파묻힌 신의 팔이 사람 관절 범위(K255) | `node game/tools/qa/ggodarm.js [query]` | 모든 동작에서 손목 82도 이하, 대기 때 팔꿈치 110도 이상, 내리치기 전에 손이 머리보다 1.2 m 이상 위. `"&godarmold"`는 실패(손목 149도) |
 | R254 | 수도원장의 순간이동(K256) | `node game/tools/qa/gblink.js [query]` | 0.6~0.95초, 찢김이 한 프레임에 0.12 넘게 뛰지 않음, 안 보이는 시간 0.15초 이하, 새 프로그램 0, 끝나거나 도중에 죽어도 몸·그림자가 온전. `"&abblinkold"`는 실패 |
+| R255 | 묶어 그리기와 늦은 프레임(K257) | `node game/tools/qa/gbatch.js [query]` | 거인전에서 나무·덤불 26번 미만, 작은 불꽃 카드 14번 미만, 0.1초짜리 프레임에서 적의 관절 풀이 1번. `"&gatherold&cardsold&substepold&readold"`는 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |

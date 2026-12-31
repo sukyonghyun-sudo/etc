@@ -44,6 +44,7 @@ const setT = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 
 // feed + toast
 const hudBoxes = { t: 0, r: [] };
+function hudBoxRead() { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick, #boss')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
 // 12-29 (K163): names of elites and damage numbers ran on under his own bars, the marks of what ails him, the wave line and the buttons, and neither could be read (worst on a phone held sideways). Near such a box they go out. ?hudlap: as before
 document.body.classList.toggle('feedl', !Q.has('feedmid'));   // K164
 const HUDCLR = !Q.has('hudlap'), hudQ = { t: -1e9, r: [] };
@@ -115,8 +116,13 @@ function numCalm(dt, F) { _ncL.length = 0; let A = 0; const mv = camera.matrixWo
   const B = 0.02 * VW * VH, w = NUMCALM ? clamp(Math.sqrt(B / Math.max(A, 1)), 0.62, 1) : 1; ncS.k += (w - ncS.k) * (1 - Math.exp(-dt * (w < ncS.k ? 16 : 3))); let c = 0; ncS.n = ncS.a = 0; if (NUMCALM) _ncL.sort((a, b) => b.userData.dn[1] - a.userData.dn[1] || b.userData.dn[0] - a.userData.dn[0]);
   for (const s of _ncL) { const D = s.userData, k = D.k = Math.max(ncS.k, Math.min(1, (IS_TOUCH ? 17 : 19) / D.hp)); if (NUMCALM) { if (!D.out && (c += D.ar * k * k * s.material.opacity) > B * 1.1 && c > D.ar) D.out = true; if (D.out) D.nf = Math.max(0, (D.nf ?? (D.nf0 ? 1 : 0)) - dt * 7); D.nf0 = true; if (s.scale.y !== D.ls) D.s0 = s.scale.y; s.scale.set(D.s0 * 2 * k, D.s0 * k, 1); D.ls = s.scale.y; if (D.out) s.material.opacity *= D.nf; }
     if (s.material.opacity > 0.3) { ncS.n++; ncS.a += D.ar * k * k / (VW * VH); } } }
-function numClear(dt) { _ncR.length = 0; if (HUDCLR) hudRead(); if (!NUMBAR) return; const tn = performance.now(); if (tn - bossBoxT > 400) { bossBoxT = tn; const q = $('#boss').getBoundingClientRect(), v = $('#boss .hpv')?.getBoundingClientRect(); bossBox = q.width > 0 ? { l: q.left - 6, r: q.right + 6, t: q.top, b: Math.max(q.bottom, v && v.width ? v.bottom : 0) + 4 } : null; }
-  if (!document.body.classList.contains('toasting')) tstBox = null; else if (tn - tstT > 150) { tstT = tn; const q = Q.has('labelold') ? null : document.querySelector('#toast .ts.cp:not(.out)')?.getBoundingClientRect(); tstBox = q && q.width > 0 ? { l: q.left, r: q.right, t: q.top - 2, b: q.bottom + 2 } : null; }
+/* 12-31 (K257): where the bars and buttons stand was asked in five places in the middle of a picture, after the bars had been written to: each time the browser had to lay the whole page out again on the spot (several times a second a picture
+   came late for it on a phone). All of it is asked at the very beginning of a picture now, when the page still lies as it was drawn. ?readold */
+const READ1 = !Q.has('readold'); function hudReads() { if (!READ1 || titleOn) return; if (HUDCLR) hudRead(); hudBoxRead(); if (NUMBAR) barRead(); glassRead(); }
+function numClear(dt) { _ncR.length = 0; if (HUDCLR && (!READ1 || hudQ.t < 0)) hudRead(); if (!NUMBAR) return; if (!READ1) barRead(); numClear2(dt); }
+function barRead() { const tn = performance.now(); if (tn - bossBoxT > 400) { bossBoxT = tn; const q = $('#boss').getBoundingClientRect(), v = $('#boss .hpv')?.getBoundingClientRect(); bossBox = q.width > 0 ? { l: q.left - 6, r: q.right + 6, t: q.top, b: Math.max(q.bottom, v && v.width ? v.bottom : 0) + 4 } : null; }
+  if (!document.body.classList.contains('toasting')) tstBox = null; else if (tn - tstT > 150) { tstT = tn; const q = Q.has('labelold') ? null : document.querySelector('#toast .ts.cp:not(.out)')?.getBoundingClientRect(); tstBox = q && q.width > 0 ? { l: q.left, r: q.right, t: q.top - 2, b: q.bottom + 2 } : null; } }
+function numClear2(dt) {
   const cine = document.body.classList.contains('cine'), F = VH / (2 * Math.tan(camera.fov * Math.PI / 360)); let hb = null; if (NUMHERO && DNL.length && !cine) { const a = toScreen(player.pos, 1.85), b = toScreen(player.pos, 0.05), q = (b[1] - a[1]) * 0.24; hb = [b[0] - q, a[1], b[0] + q, b[1]]; } if (!cine) numCalm(dt || 0.016, F);   // K142: he walked into it: it steps back
   for (let i = DNL.length - 1; i >= 0; i--) { const s = DNL[i]; if (!s.parent) { DNL.splice(i, 1); continue; } if (!s.visible || s.material.opacity < 0.3) continue;
     tmpV.copy(s.position).applyMatrix4(camera.matrixWorldInverse); const m = F / -tmpV.z; if (!(m > 0)) continue; const x = VW / 2 + tmpV.x * m; let y = VH / 2 - tmpV.y * m, pu = 0; const dk = NUMCALM && s.userData.k || 1, w = s.userData.dn[0] * m / 2 * dk, h = s.userData.dn[1] * m / 2 * dk;
@@ -145,7 +151,7 @@ function updateWorldLabels(dt) { numClear(dt); _nmR.length = 0; _nmL.length = 0;
   if (NMLAP) nmPick(dt);
   for (const [e, b] of ebPool) if (!seen.has(e)) { b.el.remove(); ebPool.delete(e); }
   // the HUD's own boxes (bars, skill buttons, menu buttons, quest tracker, minimap, stick): a label that would land on one is not drawn there (labels sat over the menu buttons)
-  { const tn = performance.now(); if (tn - hudBoxes.t > 500) { hudBoxes.t = tn; hudBoxes.r = [...document.querySelectorAll('#vit, #ab .sk, #ab .pslot, #mic, #qt, #mm, #feed, #stick, #boss')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0); } }
+  if (!READ1) hudBoxRead();
   const onHud = (x, y) => hudBoxes.r.some(r => x > r.left - 50 && x < r.right + 50 && y > r.top - 6 && y < r.bottom + 22);
   const labs = []; for (const L of LOOT) { if (!L.lab) { L.lab = mkEl('div', 'loot' + (L.kind === 'item' ? ' r' + L.item.rar : ''), L.kind === 'gold' ? `<span class="coin"></span>${fmt(L.amt)} 골드` : L.kind === 'potion' ? '치유 물약' : L.item.name);
       L.lab.style.setProperty('--lc', L.kind === 'item' ? RAR[L.item.rar].c : L.kind === 'gold' ? '#f0d38b' : '#ff8a6a'); L.lab.onpointerdown = ev => { ev.stopPropagation(); ev.preventDefault(); if (L.pos.distanceTo(player.pos) < 1.6) pickLoot(L); else { walkTo = L; L.wl = 1e9; } uiSnd.click(); }; H.wl.appendChild(L.lab); if (EDGE) L.w = L.lab.offsetWidth; }

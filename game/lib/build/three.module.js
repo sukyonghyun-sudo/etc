@@ -17194,7 +17194,7 @@ class WebGLRenderer {
 
 			if ( _clippingEnabled === true ) clipping.setState( material, camera, false );
 
-			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false && ! ( material.blending === AdditiveBlending && material.depthWrite === false ) /* Ashen Vale (K257): light added to light comes out the same in one pass */ ) {
 
 				material.side = BackSide;
 				material.needsUpdate = true;
@@ -18004,7 +18004,7 @@ class WebGLRenderer {
 
 			material.onBeforeRender( _this, scene, camera, geometry, object, group );
 
-			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false ) {
+			if ( material.transparent === true && material.side === DoubleSide && material.forceSinglePass === false && ! ( material.blending === AdditiveBlending && material.depthWrite === false ) /* Ashen Vale (K257): light added to light comes out the same in one pass */ ) {
 
 				material.side = BackSide;
 				material.needsUpdate = true;
