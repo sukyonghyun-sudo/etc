@@ -1919,3 +1919,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 05:59 앞을 막은 적과 주인공 (K274)
 - 카메라와 주인공 사이에 선 적은 주인공 상체 둘레만 부드럽게 그늘지고(적의 나머지와 빛나는 부분은 그대로), 주인공은 그 위에 0.75 대신 0.9 진하기로 그린다(`tpl.html` `VEIL VEILU`, formPatch 셰이더, 스위치 `?veilold`). 빛·그리는 횟수·프로그램 수는 늘지 않음
 - 확인: gherofront PC·폰 통과(예전 방식은 다섯 하늘 모두 실패), gnofirst·gherolift·ggodlow 통과, 난수를 고정한 무리 싸움의 같은 순간 전후 비교
+
+### 01-01 06:40 PC 거신전의 주인공 자리 (K275)
+- PC에서 파묻힌 신과 7~10 m 넘게 떨어지면 화면을 아래로 내려 주인공 발이 기술 칸 위에 오게 하고(화면 높이의 93~95 % → 85~87 %), 9~13 m에서는 카메라를 최대 6 % 물린다. 거신이 쓰러졌을 때는 8 % 물리고 얼굴 쪽으로 올려 머리가 체력 막대 밑으로 나온다(`giant.js` `GODLWP godPcFar`, 스위치 `?godlowpc`). 폰은 그대로
+- 확인: ggodlow PC 네 화면 통과(예전 방식은 실패 14), 폰 가로 통과, ggodway·gnofirst 통과
