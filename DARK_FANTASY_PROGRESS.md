@@ -1827,3 +1827,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 16:48 수도원 벽의 잘린 면 (K251)
 - 무너진 수도원 벽 네 채의 잘린 옆면이 새까만 구멍처럼 보이던 것을, 줄 맞춰 쌓은 거친 돌벽으로 바꿨다(`tpl.html` `CUTMAS`, `cutStone`). 놓인 자리와 모양은 그대로. `?cutblack` = 예전
 - 확인: gcutwall PC·폰 PASS(예전 방식은 FAIL), gstonelid·gnofirst PASS, 하늘 다섯 가지 사진
+
+### 12-31 17:38 처형인·기사들의 왼팔, 붉은 달 핏방울 제거 (K252)
+- 고대 처형인·맹세를 버린 성기사·잊혀진 기사가 서 있을 때와 달릴 때 왼팔이 가슴 속을 가로질러 파묻히던 것을, 걸을 때처럼 두 손으로 칼을 쥐게 했다. 배가 나온 처형인은 두 손을 몸 앞으로 더 내밀고 팔꿈치를 벌린다(`tpl.html` `TWOH`, `TWOG`, `TWOB`, `guardArms`). `?armold` = 예전
+- 확인: R250 통과(armold 실패), genemypop 팝 0·0·1(예전 1·1·1), 붉은 달 PC·폰, gnofirst, 갤러리 앞·옆·뒤와 공격 1~3
