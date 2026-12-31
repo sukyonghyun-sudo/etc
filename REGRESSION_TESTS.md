@@ -297,6 +297,8 @@
 | R265 | 폰 가로 거신전에서 주인공의 자리(K267) | `node game/tools/qa/ggodlow.js [query] [사진]` | 844x390·800x450, 여덟 자리(쓰러진 단계 포함): 발이 화면 높이의 92.5 % 안, 거신 얼굴이 화면 안. `"&godhigh"`는 9곳 실패 |
 | R266 | 철 울타리의 표면(K268) | `node game/tools/qa/gfence.js [query] [사진]` | 다섯 하늘, 두 자리: 새까만 부분 35 % 미만(지금 18~32), 뒤 땅 대비 밝기 0.3~0.95. `"&fenceold"`는 10곳 모두 실패(44~60 %) |
 | R267 | 군기의 천(K269) | `node game/tools/qa/gbanner.js [query] [사진]` | 다섯 하늘, 세 자리: 새까만 부분 60 % 미만(지금 13~52), 하얗게 탄 곳 1 % 미만, 새 프로그램 0. `"&bannerold"`는 15곳 모두 실패(74~87 %) |
+| R268 | 달을 등진 물체가 새까맣지 않음(K270) | `node game/tools/qa/gscanfill.js [query] [사진]` | 다섯 하늘에서 폐허(가까이·게임 화면)·간판·비석·기둥의 검은 비율과 밝기. `"&scanhole&leeold"`는 17곳 실패 |
+| R269 | 문 간판이 반쪽만 뜨지 않음(K270) | `node game/tools/qa/gboardwhole.js [pc|phone] [query] [사진]` | 11자리에서 간판과 사슬이 다 보이거나 다 사라짐. `"&boardcut"`는 4곳 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |

@@ -1899,3 +1899,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 02:04 십자군 군기 (K269)
 - 묘지 십자군 군기 넷을 낡은 모직 천으로 다시 만들었다(`tpl.html` bnrTex·bannerMat): 천의 올, 꿰매 붙인 십자가, 그을음·진흙·핏자국, 올이 풀린 밑단, 가로대에 끈으로 묶여 지는 주름. 달빛과 불빛이 천을 비쳐 나온다. 깃대는 나뭇결, 끝에 쇠촉. 자리·크기·무늬·바람은 그대로. 스위치 `?bannerold`
 - 확인: gbanner PASS / &bannerold 15곳 FAIL, 게임 카메라와 가까운 앞뒤 사진, 폰 가로 화면, gnofirst·ggatewhole·gstumptop PASS
+
+### 01-01 02:57 맵 가장자리의 검은 물체 (K270)
+- 맵 가장자리의 검은 물체를 고쳤다(`tpl.html`): 예배당 폐허에서 스캔이 못 본 자리는 부서진 벽 속 돌로 채움(`?scanhole`), 비석·횃불 기둥·군기 깃대·문 간판의 달을 등진 면을 밝힘(`leeFill`, `?leeold`), 횃불 기둥은 나뭇결. 문 간판과 사슬은 주인공을 가릴 때 함께 사라짐(`?boardcut`)
+- 확인: gscanfill·gboardwhole(PC·폰)·gnofirst·gbanner·gcutwall·ggatewhole 통과, 다섯 하늘·폰 가로 사진
