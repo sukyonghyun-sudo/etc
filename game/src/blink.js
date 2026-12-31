@@ -35,3 +35,12 @@ function abBlink(e, dt) { const b = e.blk, a = b.t, U = e.abU, T1 = AB_O, T2 = A
     const k = Math.min(1, (t - T2) / AB_I), r = 1 - k; U.abK.value = Math.max(1e-4, Math.pow(r, 1.35)); e.leanT.set(0.3 * r, 0, 0); abShade(e, k > 0.4);
     const h = T2 + AB_I * 0.42; if (a < h && t >= h) { dustWave(b.p, 2.6, 14, 0.12); abSmoke(b.p, 6, { spread: 1.5, y: 0.3 }); ash(_abA.copy(b.p).setY(b.H * 0.5), 18); snd('thud', 0.5, 0.8, 0.1); snd('whoosh', 0.5, 0.75, 0.08); flash(_abA.copy(b.p).setY(1.5), 0xff3020, 6, 0.28); if (b.p.distanceTo(player.pos) < 12) kick(0.16); } }
   if (t >= T3) { blinkEnd(e); return false; } return true; }
+// K260 (12-31): the ancient executioner's bare arm and flank are painted nearly white, and the whole of him is lifted 1.6 times so that his leather can be read: near a light the arm shone like a lamp. Only the pale skin is taken down,
+// to a dead, bruised grey; leather, iron and the sword are as they were. ?execlamp: before
+const EXSK = !new URLSearchParams(location.search).has('execlamp');
+function exSkin(m) { if (!EXSK || !m.isMeshStandardMaterial) return; const b0 = m.onBeforeCompile, k0 = m.customProgramCacheKey(); m.onBeforeCompile = function (s, r) { b0.call(this, s, r); if (!s.fragmentShader.includes('#include <alphatest_fragment>')) return;
+    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `
+    #ifdef USE_MAP
+    { float xl = dot(sampledDiffuseColor.rgb, vec3(0.3333)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.36, 0.325, 0.31), smoothstep(0.20, 0.62, xl)); }
+    #endif
+    #include <alphatest_fragment>`); }; m.customProgramCacheKey = () => k0 + 'xs'; }
