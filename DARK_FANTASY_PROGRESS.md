@@ -1819,3 +1819,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 16:09 묘지 문과 깃대 (K249)
 - 주인공 앞을 비울 때 묘지 문·간판과 깃대가 토막 나던 것을 고쳤다(`tpl.html` `GATEW`: `stumpInit` 순서, `seePatch`, `crusadeBanner`). 문 자리는 문이 갖고, 가는 기둥은 주인공 둘레의 구멍에 잘리지 않고, 천이 치워진 깃대에는 찢긴 끝이 남는다. `?gatecut` = 예전
 - 확인: ggatewhole PC·폰 PASS(예전 방식은 FAIL), gstonelid·gstump·gstumptop(PC·폰)·gsee·gring·gnofirst PASS, 전후 사진(맑은 하늘·눈)
+
+### 12-31 16:30 낫과 대검 궤적의 끝 (K250)
+- 낫과 대검의 넓은 베기가 끝난 뒤 주인공 둘레에 철사 고리처럼 남던 궤적을, 먼 끝부터 칼 쪽으로 타 들어가게 바꿨다(`tpl.html` `mkTrail`의 `tailIn`, `TAILIN`). 동작·속도·피해·베는 동안의 궤적은 그대로. `?wirehoop` = 예전
+- 확인: gwirehoop PC(대검 2종·낫 3종)·폰 PASS(예전 방식은 FAIL), ghoopring·gribbon·gnofirst PASS, 대검 3타의 초승달은 예전과 같음(사진 비교)
