@@ -1807,3 +1807,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 12-31 14:45 걷어 낸 바위의 잘린 면 (K246)
 - 걷어 낸 바위와 석상·돌기둥의 잘린 면에는 벽돌 줄눈 대신 통돌이 깨진 면을 그린다. 바위는 갈색, 다듬은 돌은 회색이고 지은 벽(수도원·큰 무덤)만 돌쌓기 무늬다(`tpl.html` `CAPROCK`, `BUILT`, 꼭짓점 값 `oneD`). `?rockjoint` = K245
 - 확인: gstonelid PC·폰 통과(&rockjoint 실패), gstumptop, gnofirst 통과, 맑은 하늘·눈 하늘에서 바위와 돌기둥 확대 사진
+
+### 12-31 15:18 큰 불덩이의 머리 (K247)
+- 큰 불덩이의 머리가 포크처럼 세 갈래로 갈라져 보이던 것을, 둥글게 뭉친 불머리로 바꿨다. 꼬리의 결은 더 길게 흐르고 큰 공은 불길이 더 잘다(`tpl.html` `fbMat`, `FBBOW`, 유니폼 `fs`). 피해·속도·범위·판정은 그대로. `?fbfork` = 예전
+- 확인: gballbow PC·폰 통과(&fbfork 실패), gcomet PC·폰, gflame, gballdepth, gnofirst 통과, 세 크기 근접 사진과 세 발 연속 사진

@@ -1069,10 +1069,12 @@ const FB_STEPS = HQ ? 28 : 18, FB_TAIL = 1.6;
 const FBSM = Q.has('fbsmooth') || Q.has('fbold');
 // 12-31 (K244): a ball was painted over everything, over the wall it flew behind and over the man who stood before it. Every point of it now has the depth of the ball's own axis there, so what is nearer hides it and the ground under it does not cut it. Its glow still shows round the edge of what hides it. ?fbover = before
 const FBDEEP = !Q.has('fbover') && !Q.has('fbold'), _pm4 = new THREE.Matrix4();
+// 12-31 (K247): the streaks along the path ran right through the front of the head as well: a big ball came on like a fork with three prongs. The head now meets the air as one round bow (the streaks are cut short and shallow there), and a big ball has finer flames, not larger ones. ?fbfork = before
+const FBBOW = !FBSM && !Q.has('fbfork');
 const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: FBDEEP, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  uniforms: { cam: { value: V3() }, time: FXT, heat: { value: 1 }, mp: { value: new THREE.Matrix4() } },
+  uniforms: { cam: { value: V3() }, time: FXT, heat: { value: 1 }, fs: { value: 1 }, mp: { value: new THREE.Matrix4() } },
   vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform vec3 cam; uniform float time, heat; uniform mat4 mp; varying vec3 vP; ${FIRE_GLSL}
+  fragmentShader: `uniform vec3 cam; uniform float time, heat, fs; uniform mat4 mp; varying vec3 vP; ${FIRE_GLSL}
     float h3(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
       return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
@@ -1083,8 +1085,8 @@ const fbMat = () => new THREE.ShaderMaterial({ side: THREE.BackSide, transparent
       for (int i = 0; i < ${FB_STEPS}; i++) { vec3 p = ro + rd * t; t += dt; float z = p.z - .42, back = clamp(-z / 1.3, 0., 1.);
         float rad = mix(.3, .04, back) * (1. + 1.1 * back * (1. - back));     // head radius narrowing to the tip of the tail, with a slight belly
         float dA = z > 0. ? length(vec3(p.xy, z)) : length(p.xy);              // distance to the comet's axis
-        float n = fbm3(${FBSM ? 'p * vec3(3.2, 3.2, 3.2 * 1.6) + vec3(0., 0., time * 6.2)' : 'p * vec3(5.8, 5.8, 2.6) + vec3(0., 0., time * 5.6)'});                    // the noise scrolls backwards: flames stream off the head
-        ${FBSM ? '' : 'n = .47 + (n - .47) * 1.9;'} float dens = clamp((rad${FBSM ? '' : ' * (1.02 - .2 * back) - max(0., dA - .3) * .9'} - dA + (n - .47) * ${FBSM ? '(.21 + .48 * back)) * 7.' : '(.15 + .48 * back)) * 9.'}, 0., 1.)${FBSM ? '' : ' * (1. - smoothstep(.45, .9, back))'};
+        ${FBBOW ? 'float bow = smoothstep(-.16, .12, z);' : ''} float n = fbm3(${FBBOW ? 'vec3(p.xy * 5.8, z * 1.6 + 5. * max(0., z + .07)) * fs + vec3(0., 0., time * 5.6)' : FBSM ? 'p * vec3(3.2, 3.2, 3.2 * 1.6) + vec3(0., 0., time * 6.2)' : 'p * vec3(5.8, 5.8, 2.6) + vec3(0., 0., time * 5.6)'});                    // the noise scrolls backwards: flames stream off the head
+        ${FBSM ? '' : 'n = .47 + (n - .47) * 1.9;'} float dens = clamp((rad${FBSM ? '' : ' * (1.02 - .2 * back) - max(0., dA - .3) * .9'} - dA + (n - .47) * ${FBSM ? '(.21 + .48 * back)) * 7.' : '(.15 + .48 * back)' + (FBBOW ? ' * (1. - .62 * bow)' : '') + ') * 9.'}, 0., 1.)${FBSM ? '' : ' * (1. - smoothstep(.45, .9, back))'};
         if (dens > .002) { float T = clamp(heat - dA / .3 * ${Q.has('fbold') ? '.5 - back * .55 + (n - .47) * .9' : (FBSM ? '.62 - back * .95 + (n - .47) * 1.7' : '.5 - back * .8 + (n - .47) * 1.15 - (1. - dens) * .3')}, 0., 1.)${FBSM ? '' : ' * (.5 + .42 * clamp(n, 0., 1.)) * mix(1.2, .64, smoothstep(.0, .38, back)) * (1.08 - .95 * dA)'}, T2 = T * T;
           float a = dens * dt * 5.; col += tr * fireRamp(T) * (.3 + 1.2 * T + 1.5 * T2 * T2) * a * .42; tr *= exp(-a * (1. + 2.5 * back)); if (tr < .03) break; } }
       ${Q.has('fbold') ? '' : (FBSM ? 'col *= vec3(1.12, .80, .62);' : 'col *= vec3(1.04, .71, .53);') + ' tr = mix(tr, 1., .25);'} ${FBDEEP ? 'vec3 ax = ro + rd * clamp(-dot(ro.xy, rd.xy) / max(1e-4, dot(rd.xy, rd.xy)) - .12, max(-b - h, 0.), -b + h); vec4 q = mp * vec4(ax, 1.); gl_FragDepth = clamp(q.z / q.w * .5 + .5, 0., 1.);' : ''} gl_FragColor = vec4(col, 1. - tr); }` });
@@ -1102,7 +1104,7 @@ function spawnFireball(from, to, o = {}) {
       d = Math.hypot(from.x - to.x, from.z - to.z), a = ca + (da < 0 ? -1 : 1) * (1.05 + Math.abs(da) * 0.35); from = V3(to.x + Math.cos(a) * d, from.y, to.z + Math.sin(a) * d); }
   const f = { p: from.clone(), a: from.clone(), b: to.clone(), t: 0, T: o.t ?? 1.3, s: o.s ?? 1, dmg: o.dmg ?? [70, 105], r: o.r ?? 2.5, arc: o.arc ?? 1.6, chill: !!o.chill, m: fbMesh(), v: V3(0, -1, 0), lt: 0 };
   const ms = f.ms = 1.5 * f.s * (FBSM || f.s > 0.7 ? 1 : 1.12);   /* the torn flames of a small ball leave less of it to see: drawn a little larger, its hit is unchanged */
-  f.m.scale.set(ms, ms, ms * FB_TAIL); f.m.position.copy(f.p); fireballs.push(f);
+  f.m.material.uniforms.fs.value = clamp(Math.pow(ms / 0.95, 0.65), 1, 1.5); f.m.scale.set(ms, ms, ms * FB_TAIL); f.m.position.copy(f.p); fireballs.push(f);
   const tg = new THREE.Group(), rim = new THREE.Mesh(new THREE.RingGeometry(0.966, 1, 72).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.6, 0.04, 0.012))), core = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), addMat(new THREE.Color(0.3, 0.028, 0.01), { map: glowTex }));
   core.position.y = 0.005; tg.add(rim, core); tg.position.set(to.x, 0.05, to.z); tg.scale.setScalar(f.r);
   if (false) transient(tg, f.T, (q, k) => { rim.material.opacity = 0.3 + 0.55 * k; core.scale.setScalar(0.2 + 0.8 * k); core.material.opacity = (0.3 + 0.5 * k) * (0.8 + 0.2 * Math.sin(k * k * 50)); });
