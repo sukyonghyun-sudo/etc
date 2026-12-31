@@ -1907,3 +1907,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 03:25 강타 순간의 검은 적 (K271)
 - 강타 순간 화면 대비를 올리는 효과의 기준점을 0.5에서 이 게임의 실제 밝기 0.2로 옮겼다(`tpl.html` `PUNPIV`, 스위치 `?punchblack`). 세기·길이·횟수는 그대로
 - 확인: gpunchdark·ghitcalm·gtone·gnofirst 통과, 다섯 하늘 사진
+
+### 01-01 04:02 재가 되는 시체 (K272)
+- 쓰러진 적이 3.6초 뒤 바닥 속으로 미끄러져 내려가지 않고, 바람 부는 쪽부터 재로 식어 바스라져 날린다(`tpl.html` `ASHD ashPatch ashTick`, `boss.js`·`crow.js` 부속 재질, 스위치 `?sinkold`). 누워 있는 시간·전리품·점수는 그대로이고, 시체가 치워지는 때는 5.3초
+- 확인: gcorpse PC·폰 모두 통과(sinkold는 실패 15), gnofirst·gpalblink·ghitcalm 통과, 갤러리 열고 닫기 오류 0, 하늘 3가지(맑음·붉은 달·눈)와 비 오는 무리 사진 확인
