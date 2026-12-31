@@ -1923,3 +1923,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-01 06:40 PC 거신전의 주인공 자리 (K275)
 - PC에서 파묻힌 신과 7~10 m 넘게 떨어지면 화면을 아래로 내려 주인공 발이 기술 칸 위에 오게 하고(화면 높이의 93~95 % → 85~87 %), 9~13 m에서는 카메라를 최대 6 % 물린다. 거신이 쓰러졌을 때는 8 % 물리고 얼굴 쪽으로 올려 머리가 체력 막대 밑으로 나온다(`giant.js` `GODLWP godPcFar`, 스위치 `?godlowpc`). 폰은 그대로
 - 확인: ggodlow PC 네 화면 통과(예전 방식은 실패 14), 폰 가로 통과, ggodway·gnofirst 통과
+
+### 01-01 07:39 떨어진 종 뒤의 주인공 (K276)
+- 종탑의 심판관이 떨어뜨린 종 뒤(또는 속)에 주인공이 있으면, 적에게 가려졌을 때처럼 종 위로 비쳐 보인다(`tpl.html` `silTick`의 종 검사, `BELLSEE`, 스위치 `?bellhide`; `?bellold`는 예전 종지기 몸이라 다른 것)
+- 확인: R274 PC·폰 가로·폰 세로 통과(하늘 셋; 끄면 실패 3), gnofirst(새 셰이더 없음)·gherofront 통과, 실제 종 떨어뜨리기 전후 사진. 실제 폰은 미검증
