@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); _a = sys.argv; sys.argv = ['x', 'x', 'none']
 from stud import Puppet, unit, tree, V, ss
 sys.argv = _a
-WHO = {'bang': dict(proud=.0045, pucker=.0011, hollow=.27, near=.13), 'yeong': dict(proud=.0020, pucker=.0013, hollow=.20, near=.13), 'oks': dict(proud=.0030, pucker=.0012, hollow=.20, near=.13), 'chuk': dict(proud=.0030, pucker=.0012, hollow=.20, near=.13, cloth=('cardi', 'ribs'))}   # hollow: how far down under the arm the cloth of the body is laid anew; near: and how far from the line all the way round, where it lay crumpled in the corners
+WHO = {'bang': dict(proud=.0045, pucker=.0011, hollow=.27, near=.13), 'nugu': dict(proud=.0045, pucker=.0011, hollow=.27, near=.13), 'dani': dict(proud=.0040, pucker=.0011, hollow=.24, near=.13), 'band': dict(proud=.0030, pucker=.0012, hollow=.20, near=.13, hoops=True), 'nubi': dict(proud=.0020, pucker=.0013, hollow=.20, near=.13, hoops=True), 'yeong': dict(proud=.0020, pucker=.0013, hollow=.20, near=.13), 'oks': dict(proud=.0030, pucker=.0012, hollow=.20, near=.13), 'chuk': dict(proud=.0030, pucker=.0012, hollow=.20, near=.13, cloth=('cardi', 'ribs'))}   # hoops: `st` counts the stripes of this cloth, not the stitches of its seams. hollow: how far down under the arm the cloth of the body is laid anew; near: and how far from the line all the way round, where it lay crumpled in the corners
 WIDE, STITCH, Q = .080, .046, 32767 / 4   # the first two as in engine.js
 BODY, SLEEVE, STEP, NB = .055, .045, .020, 240   # how much of each cloth is cut away, how far apart the new columns stand, steps of the line
 RB, RS, UNDER = (.046, .036, .026, .017, .009, .003, 0.), (.036, .026, .016, .008, .0025, 0.), (.010, .022, .036)
@@ -66,26 +66,35 @@ def ring(s, e, o, L, K):
     for j, k in enumerate(new):
         q = [(k + x) % n for x in range(((new[(j + 1) % len(new)] - k - 1) % n) + 1)]; z = np.maximum.accumulate(at[q[0], 0] + np.r_[0, np.cumsum(d[q])]); out.append((np.r_[E_[q[0], 0], E_[q, 1]], z, O_[q]))
     return out, lost, gap
+def across(s, v, t, hoops):
+    """how fast the stripes run, along either thread of the cloth, at these corners of its edge"""
+    D = s.D; R, S = D['r'][:, :2] / Q, D['st'] / 32767 * 8; u = np.unique(t); k = cKDTree(D['p'][u]); out = np.zeros((len(v), 2)); last = None
+    for i, (x, r0, s0) in enumerate(zip(D['p'][v], R[v], S[v])):
+        q = u[k.query_ball_point(x, .11)]; q = q[(np.linalg.norm(R[q] - r0, axis=1) < .16) & (np.abs(S[q] - s0) < .9)]
+        if len(q) > 5:
+            X = np.c_[np.ones(len(q)), R[q] - r0]; w = np.exp(-((R[q] - r0) ** 2).sum(1) / .07 ** 2); A = X.T @ (X * w[:, None]) + np.diag([0, 1e-4, 1e-4]); last = np.linalg.solve(A, X.T @ (w * (S[q] - s0)))[1:]
+        out[i] = last if last is not None else 0
+    return gaussian_filter1d(out, 3, axis=0, mode='nearest')
 def strip(s, run, L, body, lie, rz, K_):
-    """new cloth on from the fresh edge: lie(u, k) says where row k lies"""
+    """new cloth on from the fresh edge: lie(u, k) says where row k lies. K_: for a striped cloth, the cloth it goes on from"""
     D = s.D; R = D['r'][:, :2] / Q; T_ = []; n_rows = len(lie.rows); n_st = round(L / STITCH) * STITCH / L
     for v, z, side in run:
         if z[-1] - z[0] < 1e-4: continue
         k0, k1 = np.ceil(z[0] / L - 1e-9), np.floor(z[-1] / L + 1e-9); br = [z[0]] + [k * L for k in np.arange(k0, k1 + 1) if z[0] + .004 < k * L < z[-1] - .004] + [z[-1]]; cols = [np.linspace(a, b, max(int(round((b - a) / STEP)), 1) + 1) for a, b in zip(br[:-1], br[1:])]
         fine = np.linspace(z[0], z[-1], max(int((z[-1] - z[0]) / .004), 2) + 1); zz = np.maximum.accumulate(z + np.arange(len(z)) * 1e-9); rc = np.stack([np.interp(fine, zz, R[v, j]) for j in (0, 1)], 1); sg = .022 / (fine[1] - fine[0]); pad = min(len(fine) - 1, int(3 * sg) + 1); ext = np.r_[2 * rc[:1] - rc[pad:0:-1], rc, 2 * rc[-1:] - rc[-2:-pad - 2:-1]]; rs = gaussian_filter1d(ext, sg, axis=0)[pad:pad + len(fine)]; tg = gaussian_filter1d(np.gradient(ext, axis=0), sg * 1.6, axis=0)[pad:pad + len(fine)]; pr = unit(np.c_[-tg[:, 1], tg[:, 0]])
         mid = (zz[:-1] + zz[1:]) / 2; old = R[side] - (R[v[:-1]] + R[v[1:]]) / 2; pm = np.stack([np.interp(mid, fine, pr[:, j]) for j in (0, 1)], 1); w = np.diff(zz); pr = pr * -np.sign(((old * pm).sum(1) * w).sum())   # the new cloth lies on the other side of the edge than the old
-        top, tops, turns, twin = [], [], [], {}; get = lambda x, u: np.stack([np.interp(u, zz, x[v, j]) for j in range(x.shape[1])], 1) if x.ndim == 2 else np.interp(u, zz, x[v]); w_ = np.zeros((len(v), 32)); [np.add.at(w_, (np.arange(len(v)), D['b'][v, k]), D['w'][v, k]) for k in range(4)]
+        gs = across(s, v, K_, True) if K_ is not None else None; top, tops, turns, twin = [], [], [], {}; get = lambda x, u: np.stack([np.interp(u, zz, x[v, j]) for j in range(x.shape[1])], 1) if x.ndim == 2 else np.interp(u, zz, x[v]); w_ = np.zeros((len(v), 32)); [np.add.at(w_, (np.arange(len(v)), D['b'][v, k]), D['w'][v, k]) for k in range(4)]
         for c in cols:
             m = len(c); g = np.stack([np.interp(c, fine, pr[:, j]) for j in (0, 1)], 1); r0 = np.stack([np.interp(c, fine, rs[:, j]) for j in (0, 1)], 1); W = np.stack([np.interp(c, zz, w_[:, j]) for j in range(32)], 1); o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); mine = v[np.abs(zz[:, None] - c[None]).argmin(0)]; turn = np.round((c[0] + c[-1]) / 2 / L - .5); N = {k: [] for k in D}
             for k in range(n_rows):
-                p, n, arc, phi, dark = lie(c, k); N['p'].append(p); N['n'].append(n); N['r'].append(np.c_[(r0 + g * arc[:, None]) * Q, np.full(m, rz * np.clip(WIDE - abs(phi), 0, WIDE) * Q)]); N['st'].append(((c - turn * L) * n_st + 1.) * 32767 / 8); N['ao'].append(get(D['ao'], c) * dark); N['c'].append(get(D['c'], c)); N['fur'].append(get(D['fur'], c) if not body else np.zeros(m)); N['b'].append(np.where(w > 1e-4, o, 0)); N['w'].append(w)
+                p, n, arc, phi, dark = lie(c, k); N['p'].append(p); N['n'].append(n); N['r'].append(np.c_[(r0 + g * arc[:, None]) * Q, np.full(m, rz * np.clip(WIDE - abs(phi), 0, WIDE) * Q)]); N['st'].append(((c - turn * L) * n_st + 1.) * 32767 / 8 if gs is None else get(D['st'], c) + (np.stack([np.interp(c, zz, gs[:, j]) for j in (0, 1)], 1) * (r0 + g * arc[:, None] - np.stack([np.interp(c, zz, R[v, j]) for j in (0, 1)], 1))).sum(1) * 32767 / 8); N['ao'].append(get(D['ao'], c) * dark); N['c'].append(get(D['c'], c)); N['fur'].append(get(D['fur'], c) if not body else np.zeros(m)); N['b'].append(np.where(w > 1e-4, o, 0)); N['w'].append(w)
                 for q in ('m', 'coat', *s.lay): N[q].append(D[q][mine])
             n0 = s.add({k: np.concatenate(x) for k, x in N.items()}); D = s.D; i, j = np.mgrid[:n_rows - 1, :m - 1]; q = (i * m + j).ravel() + n0; f = ((i + j) % 2 == 1).ravel()[:, None]; T_ += [np.where(f, np.c_[q, q + 1, q + m], np.c_[q, q + 1, q + m + 1]), np.where(f, np.c_[q + 1, q + m + 1, q + m], np.c_[q, q + m + 1, q + m])]; top += list(range(n0, n0 + m)); tops += list(c); turns += [turn] * m
         i = j = 0; zp = []
         while i < len(v) - 1 or j < len(top) - 1:
             if j == len(top) - 1 or (i < len(v) - 1 and zz[i + 1] <= tops[j + 1]): zp.append((twin.setdefault((i, turns[j]), len(twin)), twin.setdefault((i + 1, turns[j]), len(twin)), top[j] - 10 ** 7)); i += 1
             else: zp.append((twin.setdefault((i, turns[j + 1]), len(twin)), top[j + 1] - 10 ** 7, top[j] - 10 ** 7)); j += 1
-        q, tn = np.array(list(twin)).T; N = {k: x[v[q.astype(int)]].copy() for k, x in D.items()}; N['r'][:, 2] = rz * np.clip(WIDE - lie.wide, 0, WIDE) * Q; N['st'] = ((z[q.astype(int)] - tn * L) * n_st + 1.) * 32767 / 8; n0 = s.add(N); D = s.D; zp = np.array(zp); T_.append(np.where(zp < 0, zp + 10 ** 7, zp + n0));   # the edge of the old cloth once more, for the picture of this seam: a seam that runs into it used to end in a tangle of thread
+        q, tn = np.array(list(twin)).T; N = {k: x[v[q.astype(int)]].copy() for k, x in D.items()}; N['r'][:, 2] = rz * np.clip(WIDE - lie.wide, 0, WIDE) * Q; N['st'] = ((z[q.astype(int)] - tn * L) * n_st + 1.) * 32767 / 8 if gs is None else N['st']; n0 = s.add(N); D = s.D; zp = np.array(zp); T_.append(np.where(zp < 0, zp + 10 ** 7, zp + n0));   # the edge of the old cloth once more, for the picture of this seam: a seam that runs into it used to end in a tangle of thread
         R = D['r'][:, :2] / Q
     t = np.concatenate(T_); P = D['p']; fc = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); ok = np.linalg.norm(fc, axis=1) > 1e-9; fl = (fc * D['n'][t].sum(1)).sum(1) < 0; return np.where(fl[:, None], t[:, ::-1], t)[ok]
 class Lie:   # where a place of the new cloth lies: u along the line, row k
@@ -143,14 +152,22 @@ def calm(s, t, K, weld, C, deep, a=.11, b=.24, anew=False):
     for _ in range(160 if anew else 40):
         C = np.zeros((len(q), 2, 2)); np.add.at(C, tid, Wd[:, None, None] * (R[I] - R[Jd])[:, :, None] * dx[:, None, :]); U, _, Vt = np.linalg.svd(C); fix = np.linalg.det(U @ Vt) < 0; U[fix, :, 1] *= -1; rot = U @ Vt; y = (rot[tid] @ dx[:, :, None])[:, :, 0] * Wd[:, None]; rhs = np.zeros((m, 2)); np.add.at(rhs, I, y); np.add.at(rhs, Jd, -y); rhs += R0 * stick[:, None]; rhs = rhs[f] - M_[f][:, hold] @ R[hold]; R[f] = np.stack([lu.solve(rhs[:, j]) for j in (0, 1)], 1)
     D['r'][vs, :2] = R[node] * size * Q; return moved, np.linalg.norm(R - R0, axis=1).max()
+def straight(s, v, vb, g, weld):
+    """the stripes of a sleeve go straight across its pattern, as broad as those of the body, and meet those of the body at the front of the armhole"""
+    D = s.D; P, R = D['p'], D['r'][:, :2] / Q; o = v[np.argsort(weld[v], kind='stable')]; i = np.flatnonzero(np.diff(weld[o]) == 0); d = R[o[i + 1]] - R[o[i]]; d = d[np.linalg.norm(d, axis=1) > .4]; d = d * np.sign(d[:, :1]); d = unit(np.median(unit(d), 0)[None])[0]   # both edges of the seam under the arm are as far down the sleeve
+    c = np.array([-d[1], d[0]]); c *= np.sign(c @ g) * np.linalg.norm(g); S = D['st'] / 32767 * 8; dd, ii = cKDTree(P[vb]).query(P[v]); k = (dd < .06) & (P[v, 2] > .08) & (P[v, 1] > 1.80) & (P[v, 1] < 2.06); c0 = np.median(S[vb[ii[k]]] - R[v[k]] @ c); new = c0 + R[v] @ c; off = np.abs(new - S[v]).max(); D['st'][v] = new * 32767 / 8; return off
 def side(s, sd, K, say):
     D = s.D; P = D['p']; run = D['run']; main = np.bincount(D['m'][run]).argmax(); A = run[s.T].all(1); B = (~run[s.T]).all(1) & np.isin(D['m'][s.T[:, 0]], [s.names.index(c) for c in K['cloth']] if 'cloth' in K else main); x = P[s.T][:, :, 0] * sd; tS, tB = np.flatnonzero(A & (x > .2).all(1)), np.flatnonzero(B & (x > .2).all(1) & (x < .97).all(1)); weld = np.unique(np.round(P * Q).astype(int), axis=0, return_inverse=True)[1].ravel()
     e, _ = rows(s.T[tB], weld); q = np.unique(e); q = q[(P[q, 0] * sd > .4) & (P[q, 1] > 1.36)]; q = q[cKDTree(P[np.unique(s.T[tS])]).query(P[q])[0] < .06]; C, L = line(P[q]); f = np.arange(NB * 10) / 10; dense = np.stack([np.interp(f, np.arange(NB + 1), np.r_[C[:, j], C[0, j]]) for j in range(3)], 1); KC = cKDTree(dense); was = KC.query(P[q])[0]
     k = np.isin(e, q).all(1); w = np.linspace(0, 1, 9)[:, None]; along = lambda x: np.concatenate([x[e[k, 0]] * (1 - f) + x[e[k, 1]] * f for f in w[:, 0]]); rim0, rst = along(P), along(D['st']) / 32767 * 8; over = -1. if np.median(D['r'][q, 2]) < 0 else 1.; oz = -over   # only the cloth that lies on top shows the stitches
     # the picture of the old seam is taken off the cloth first. Where another seam comes near, its thread is counted on a little way: a jump there would be a tangle
-    v = np.unique(s.T[tB]); dr, kr = cKDTree(rim0).query(P[v], 8); z = D['r'][v, 2] * over / Q; old = (z > 0) & (dr[:, 0] < .14) & (np.abs(rst[kr] - (D['st'][v] / 32767 * 8)[:, None]).min(1) < .05) & (np.abs(WIDE - z - dr[:, 0]) < .03 + .4 * dr[:, 0]); more = v[(np.abs(z) > .002) & ~old]; old = v[old]; D['r'][old, 2] = 0
-    if len(more): dm, im = cKDTree(P[more]).query(P[old]); g = dm < .15; D['st'][old[g]] = D['st'][more[im[g]]]
+    v = np.unique(s.T[tB]); dr, kr = cKDTree(rim0).query(P[v], 8); z = D['r'][v, 2] * over / Q; hoops = K.get('hoops'); old = (z > 0) & (dr[:, 0] < .14) & ((np.abs(rst[kr] - (D['st'][v] / 32767 * 8)[:, None]).min(1) < .05) | bool(hoops)) & (np.abs(WIDE - z - dr[:, 0]) < .03 + .4 * dr[:, 0]); more = v[(np.abs(z) > .002) & ~old]; old = v[old]; D['r'][old, 2] = 0
+    if len(more) and not hoops: dm, im = cKDTree(P[more]).query(P[old]); g = dm < .15; D['st'][old[g]] = D['st'][more[im[g]]]
+    if hoops: vb = np.unique(s.T[tB]); rb0 = D['r'][vb, :2] / Q; X_ = np.c_[np.ones(len(vb)), rb0]; sb = D['st'][vb] / 32767 * 8; ok_ = np.ones(len(vb), bool); [None for _ in range(4) for c_ in [np.linalg.lstsq(X_[ok_], sb[ok_], rcond=None)[0]] for ok_[:] in [np.abs(sb - X_ @ c_) < .15]]; g_ = np.linalg.lstsq(X_[ok_], sb[ok_], rcond=None)[0]
+    if hoops: bent = straight(s, np.unique(s.T[tS]), vb, g_[1:], weld)
     laid = hollow(s, tB, KC, weld, C, K['hollow'], K['near']) if K['hollow'] else 0.; weld = np.unique(np.round(D['p'] * Q).astype(int), axis=0, return_inverse=True)[1].ravel(); soft, slid = calm(s, tB, KC, weld, C, K['hollow'], anew=K['near'] > 0)
+    if hoops:   # the stripes go with the threads they are knitted in
+        D['st'][vb] = (sb + (D['r'][vb, :2] / Q - rb0) @ g_[1:]) * 32767 / 8
     aB, eB, oB, l1 = bare(s, tB, KC, BODY, lambda n, far: (n > 60) | (far > .16)); TS_ = tree(P, s.T[tS]); CS = smooth(np.array([np.array(TS_.find_nearest(V(x))[0]) for x in C]), .030 / (L / NB)); KS = cKDTree(np.stack([np.interp(f, np.arange(NB + 1), np.r_[CS[:, j], CS[0, j]]) for j in range(3)], 1)); aS, eS, oS, l2 = bare(s, tS, KS, SLEEVE, lambda n, far: n == n.max()); D = s.D; P = D['p']; rB, h1, g1 = ring(s, eB, oB, L, KC); rS, h2, g2 = ring(s, eS, oS, L, KS)
     def round_(r, x, sig):   # something the corners of an edge have, at every step of the line
         u = np.concatenate([a[1] for a in r]) % L; v = np.concatenate([a[0] for a in r]); i = np.argsort(u); u, v = u[i], v[i]; g = np.arange(NB) / NB * L; y = np.stack([np.interp(g, np.r_[u[-1] - L, u, u[0] + L], np.r_[x[v[-1]][j], x[v, j], x[v[0]][j]]) for j in range(x.shape[1])], 1); return smooth(y, sig / (L / NB)) if sig else y
@@ -165,8 +182,15 @@ def side(s, sd, K, say):
     lift = K['proud'] * ss(.050, .036, FB) * (1 - .30 * (np.exp(-((FB - .013) / .005) ** 2) + np.exp(-((FB - .039) / .005) ** 2))) + K['pucker'] * wave[None] * np.exp(-FB / .020) * ss(0, .004, FB); dip = -.0026 * np.exp(-FS / .012) + K['pucker'] * 1.3 * np.roll(wave, 9)[None] * np.exp(-FS / .022) * ss(0, .004, FS); YB2, YS2 = YB + NB0 * lift[..., None], YS + NS0 * dip[..., None]; NB1, NS1 = normals(YB2, nB), normals(YS2, nS)
     YU, aU = bend(cB, TB, TE, UNDER, BODY); NU = normals(np.concatenate([YS2, YU]), nS)[len(RS):]; UN = np.array(UNDER)[:, None]; YU = YU - NU * (.0030 + .28 * UN)[..., None]
     end = aS_[-1]; arcS = np.concatenate([aS_, end[None] + UN]); lieB = Lie(L, RB, YB2, NB1, aB_, RB, [1 - .22 * np.exp(-f / .008) for f in RB], BODY); lieS = Lie(L, RS + UNDER, np.concatenate([YS2, YU]), np.concatenate([NS1, NU]), arcS, RS + tuple(-f for f in UNDER), [1 - .30 * np.exp(-f / .010) for f in RS] + [.5] * len(UNDER), SLEEVE)
-    old = np.r_[tB, tS]; keep = np.ones(len(s.T), bool); keep[old] = False; T1 = strip(s, rB, L, True, lieB, over, None); T2 = strip(s, rS, L, False, lieS, oz, None); s.T = np.r_[s.T[keep], aB, aS, T1, T2]
-    say.append(f'{"left" if sd < 0 else "right"}: the edge strayed up to {was.max():.3f} from the line, {L:.2f} round, {round(L / STITCH)} stitches; {len(rB)} + {len(rS)} pieces of cloth, edges left out {h1} + {h2}, gaps {g1:.3f} {g2:.3f}, {l1} + {l2} scraps thrown away, the hollow of the arm laid anew by up to {laid:.3f}, dents up to {soft:.3f} smoothed, the pattern slid up to {slid:.3f}')
+    old = np.r_[tB, tS]; keep = np.ones(len(s.T), bool); keep[old] = False; T1 = strip(s, rB, L, True, lieB, over, aB if hoops else None); T2 = strip(s, rS, L, False, lieS, oz, aS if hoops else None); s.T = np.r_[s.T[keep], aB, aS, T1, T2]; loose = 0; P = s.D['p']; cloth_ = np.array([bool(x.get('uv')) for x in s.J['mats']])[s.D['m'][s.T[:, 0]]]; tc = s.T[cloth_]; TC_ = tree(P, tc); mine = np.isin(s.D['m'][tc[:, 0]], [main] + [s.names.index(c) for c in K.get('cloth', ())]); gone = np.zeros(len(P), bool)
+    for q in s.parts(('thread',)):   # stitches of the old seam, left where it used to be
+        if len(q) > 16 or np.ptp(P[q], 0).max() > .06: continue
+        c = P[q].mean(0)
+        if KC.query(c)[0] > .15: continue
+        h = TC_.find_nearest(V(c))
+        if h[0] is not None and mine[h[2]]: gone[q] = True; loose += 1
+    s.T = s.T[~gone[s.T].any(1)]
+    say.append(f'{"left" if sd < 0 else "right"}: the edge strayed up to {was.max():.3f} from the line, {L:.2f} round, {round(L / STITCH)} stitches; {len(rB)} + {len(rS)} pieces of cloth, edges left out {h1} + {h2}, gaps {g1:.3f} {g2:.3f}, {l1} + {l2} scraps thrown away, the hollow of the arm laid anew by up to {laid:.3f}, dents up to {soft:.3f} smoothed, the pattern slid up to {slid:.3f}, {loose} stitches of the old seam picked out' + (f', stripes of the sleeve straightened by up to {bent:.2f}' if hoops else ''))
 def run(f, n):
     s = Puppet(f); J = s.J; assert not J.get('setin'), n + ' has it'; n0 = len(s.D['p']); say = []
     for sd in (-1, 1): side(s, sd, WHO[n], say)
