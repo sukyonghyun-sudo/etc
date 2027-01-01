@@ -15,7 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); _a 
 from drape import F, un, BVHTree, Vector
 from pack import tight
 sys.argv = _a
-HARD, SMALL = ('metal', 'brass', 'horn', 'pearl', 'pb', 'vb'), ('thread', 'floss', 'mouth'); REACH, FINE, SOFT = .056, .0110, .0150
+HARD, SMALL = ('metal', 'brass', 'horn', 'pearl', 'pb', 'vb'), ('thread', 'floss', 'mouth'); HOLE = {'nugu': ('denim', 8, None), 'bang': ('cord', 9, None), 'dani': ('melton', 9, None), 'chuk': ('ribs', 'floss', (.105, .0085, .0150)), 'oks': ('ribs', 'floss', (.23, .125, .38))};   # the cloth, and the thread: one that is on it already, or yarn and its colour
+REACH, FINE, SOFT = .056, .0110, .0150
 AZ, EL, LAMP = np.radians([-76, -38, 0, 38, 76]), np.radians(26), (.27, .18)   # where the big lamp can stand, seen from the chest, and half its size seen from there
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
@@ -102,9 +103,11 @@ def under(s, TC, tri, x, n, up=.035, down=.045, own=False):   # the cloth right 
     t = tri[h[2]]; q = np.array(h[0]); return q, np.array(h[1]), t[np.linalg.norm(s.D['p'][t] - q, axis=1).argmin()]
 def sew(s, pins, say):
     """every stitch lies on the cloth it was made in, and goes where that cloth goes: one in six had sunk in, or hung over it, since the clothes were shaped anew"""
-    D = s.D; P, N = D['p'], D['n']; uv = np.array([bool(x.get('uv')) for x in s.J['mats']]); tri = s.T[uv[D['m'][s.T[:, 0]]]]; TC = tree(P, tri); n_, far = 0, 0.
+    D = s.D; P, N = D['p'], D['n']; uv = np.array([bool(x.get('uv')) for x in s.J['mats']]); tri = s.T[uv[D['m'][s.T[:, 0]]]]; TC = tree(P, tri); n_, far = 0, 0.; held = set()
+    for c, ax, r, _, _ in pins:   # the thread in the holes of a button lies on the button
+        for k in s.parts(('thread',)): d = P[k].mean(0) - c; h = d @ ax; held |= {int(k[0])} if -.003 < h < .06 and np.linalg.norm(d - h * ax) < r * .8 and np.ptp(P[k], 0).max() < 2.2 * r else set()
     for q in s.parts(('thread',)):
-        if len(q) % 3 or not 3 <= len(q) // 3 <= 6: continue
+        if len(q) % 3 or not 3 <= len(q) // 3 <= 6 or int(q[0]) in held: continue
         X = P[q].reshape(-1, 3, 3); K = X.mean(1); w = np.linalg.norm(X[:, 0] - X[:, 2], axis=1).max(); nn = unit(N[q].reshape(-1, 3, 3)[:, 1].mean(0)); t = K[-1] - K[0]; L = np.linalg.norm(t)
         if L < 1e-4 or w > .02 or L > .08: continue
         H = [under(s, TC, tri, k, nn, own=True) for k in K]
@@ -121,6 +124,20 @@ def sew(s, pins, say):
         o = P[q].mean(0); near = [k for k in s.parts(SMALL) if np.linalg.norm(P[k].mean(0) - o) < r * 1.1 and np.ptp(P[k], 0).max() < 2.6 * r and (P[k].mean(0) - c) @ ax > .001]
         for k in ('b', 'w', 'coat'): D[k][np.concatenate([q] + near)] = D[k][h[2]]
     say.append(f'{n_} stitches laid on the cloth, moved up to {far:.3f}')
+def laced(s, pins, say):
+    """a button with four holes and no thread in them is sewn on, crosswise"""
+    D = s.D; P = D['p']; th = [i for i, n in enumerate(s.names) if n == 'thread']; n_ = 0
+    if not th: return
+    pale = max(th, key=lambda i: sum(s.J['mats'][i]['base'])); little = s.parts(SMALL); mid = np.array([P[k].mean(0) for k in little]).reshape(-1, 3); T = [s.T]
+    for c, ax, r, q, _ in pins:
+        d = mid - c; h = d @ ax; near = [k for k, a, z in zip(little, np.linalg.norm(d - np.outer(h, ax), axis=1), h) if a < r * .8 and -.003 < z < .06]; H = [k for k in near if s.names[D['m'][k[0]]] == 'mouth' and len(k) == 8]
+        if len(H) != 4 or len(near) != 4: continue
+        H = np.array([P[k].mean(0) for k in H]); o = H.mean(0); u, v = (x[0] for x in frame(ax[None])); H = H[np.argsort(np.arctan2((H - o) @ v, (H - o) @ u))]; n_ += 1
+        for i in (0, 1):
+            a, b = H[i], H[i + 2]; t = unit(b - a); w = np.cross(ax, t); X = np.array([a + (b - a) * f + ax * (z + .0017 * i * (1 if z > 0 else 0) - (.0013 if j else 0)) + w * j * .0029 for f, z in ((-.06, -.0030), (.16, .0021), (.84, .0021), (1.06, -.0030)) for j in (-1, 0, 1)]); N = {k: np.repeat(D[k][q[:1]], 12, 0) for k in D}; N['p'] = X; N['n'] = np.array([unit(ax + w * j * .9) for _ in range(4) for j in (-1, 0, 1)]); N['m'][:] = pale; N['fur'][:] = 0; N['ao'] = np.full(12, np.median(D['ao'][q]))
+            t_ = np.array([x for y in range(3) for j in range(2) for v_ in [y * 3 + j] for x in ((v_, v_ + 1, v_ + 4), (v_, v_ + 4, v_ + 3))]); g = np.cross(X[t_[:, 1]] - X[t_[:, 0]], X[t_[:, 2]] - X[t_[:, 0]]) @ ax < 0; t_[g] = t_[g][:, ::-1]; T.append(t_ + s.add(N))
+    s.T = np.concatenate(T)
+    if n_: say.append(f'{n_} buttons sewn on')
 def ball(f):   # a round thing with as few corners as it takes: twenty faces, each cut f times along its edges
     g = (1 + 5 ** .5) / 2; A = np.array([(-1, g, 0), (1, g, 0), (-1, -g, 0), (1, -g, 0), (0, -1, g), (0, 1, g), (0, -1, -g), (0, 1, -g), (g, 0, -1), (g, 0, 1), (-g, 0, -1), (-g, 0, 1)]); B = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]; X, T, at = [], [], {}
     def v(x): x = x / np.linalg.norm(x); return at.setdefault(tuple(np.round(x, 5)), len(at)) if tuple(np.round(x, 5)) in at else (X.append(x), at.setdefault(tuple(np.round(x, 5)), len(at)))[1]
@@ -200,6 +217,54 @@ def wind(s, say):
     was = len(D['p']); T = [s.T]
     for N_, f in fresh: T.append(s.add(N_) + f)
     s.T = np.concatenate(T); s.drop(np.r_[gone, np.zeros(len(s.D['p']) - was, bool)]); say.append(f'{n_} wires and yarns wound again, {st_} stitches')
+def worked(s, n, say):
+    """buttonholes: they were a black leaf with a few hairs round it. Now a narrow slit, a hole for the shank at the end by the edge, both lips wound close with thread, thread by thread, and a bar across the other end"""
+    if n not in HOLE: return []
+    D = s.D; P = D['p']; cl, tm, tone = HOLE[n]; c_ = s.names.index(cl)
+    if tone and tm not in s.names: s.J['mats'].append({'base': [1, 1, 1], 'coat': 0, 'dyed': 1, 'linked': False, 'metal': 0, 'name': tm, 'rough': .82, 'sheen': .15, 'spec': .25, 'sss': 0}); s.names.append(tm)
+    tm = s.names.index(tm) if tone else tm; tone = tone or (1, 1, 1); own = s.T[D['m'][s.T[:, 0]] == c_]; rng = np.random.default_rng(len(P)); gone = np.zeros(len(P), bool); H = []
+    for q in s.parts(('mouth',)):
+        o = P[q].mean(0); e, U = np.linalg.eigh((P[q] - o).T @ (P[q] - o)); d = U[:, 2]; L = np.ptp((P[q] - o) @ d)
+        if len(q) in (12, 21) and .5 < o[1] < 2.4 and o[2] > .2 and o[0] < -.04 and .05 < L < .09 and np.ptp((P[q] - o) @ U[:, 1]) < .03: H.append((q, o, d * np.sign(d[0] - .2 * d[2]), L)); gone[q] = True
+    for q in s.parts(('thread', 'ribs')) + s.parts(('floss',)):
+        if len(q) in (9, 12) and any(np.linalg.norm((x := P[q].mean(0) - o) - d * np.clip(x @ d, -L / 2, L / 2)) < .023 for _, o, d, L in H): gone[q] = True
+    TC = tree(P, own); new, tr, kind, count = {k: [] for k in D}, [], [], 0; n0 = len(P)
+    def put(X, N, i, st, ao, mat, col): a = sum(len(x) for x in new['p']); k = len(X); new['p'].append(X); new['n'].append(N); new['r'].append(X * 32767 / 4); new['st'].append(np.c_[st, np.zeros(k)][:, :D['st'].shape[1]] if D['st'].ndim > 1 else st); new['m'].append(np.full(k, mat)); new['c'].append(np.repeat(np.array(col, float)[None], k, 0)); new['ao'].append(D['ao'][i] * ao); new['fur'].append(np.zeros(k)); [new[j].append(D[j][i]) for j in new if j not in ('p', 'n', 'r', 'st', 'm', 'c', 'ao', 'fur')]; return a
+    for q, o, d, L in H:
+        h = under(s, TC, own, o, unit(D['n'][q].mean(0)))
+        if h is None: gone[q] = False; continue
+        m = unit(h[1] * np.sign(h[1] @ D['n'][q].mean(0))); d = unit(d - m * (d @ m)); u = np.cross(m, d); A = o + d * (L / 2 - .004); L = L - .006; memo = {}
+        def lie(x, y):   # the cloth there
+            k = (round(x, 4), round(y, 4))
+            if k not in memo: g = under(s, TC, own, A - d * x + u * y, m, up=.022); memo[k] = g if g is not None else (A - d * x + u * y, m, h[2])
+            return memo[k]
+        a = lambda x: .0011 + .0010 * np.sin(np.pi * np.clip(x / L, 0, 1)); wide, eye, pitch, R = .0102, .0044, .0040, .0023; S = []
+        for sd in (1, -1):
+            x = .0062
+            while x < L - .001: j = rng.uniform(-.0007, .0007); S.append(((x, sd * a(x)), (x + j, sd * (a(x) + wide * rng.uniform(.88, 1.10))), 0.)); x += pitch * rng.uniform(.9, 1.1)
+        g = np.arange(-2.05, 2.06, pitch / (eye + wide * .45)); S += [((-eye * np.cos(t), eye * np.sin(t)), (-(eye + wide * k) * np.cos(t + j), (eye + wide * k) * np.sin(t + j)), .0004) for t, k, j in zip(g, rng.uniform(.88, 1.06, len(g)), rng.uniform(-.05, .05, len(g)))]
+        b = wide + .0042; S += [((L - .0006 + .0026 * i, -b * rng.uniform(.9, 1.05)), (L - .0006 + .0026 * i + rng.uniform(-.0008, .0008), b * rng.uniform(.9, 1.05)), .0021) for i in range(5)]   # the bar
+        T_ = np.linspace(-1, 1, 5) * np.pi / 2; lips = []
+        for (x0, y0), (x1, y1), lift in S:
+            bar = lift > .001; f = np.array([0, .14, .5, .86, 1]) if bar else np.array([-.10, .08, .40, .76, 1.]); z = np.array([-.0016, .0012, .0019, .0012, -.0016] if bar else [-.0026, .0012, .0024, .0012, -.0018]) + lift; X, N, I = [], [], []; t2 = unit(np.array([x1 - x0, y1 - y0])); w2 = np.array([-t2[1], t2[0]])
+            for k, z_ in zip(f, z):
+                x, y = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k; c = lie(x, y); cm = unit(c[1] * np.sign(c[1] @ m)); w3 = unit(-d * w2[0] + u * w2[1]); w3 = unit(w3 - cm * (w3 @ cm)); r = R * (1. if .05 < k < .95 else .72)
+                for t in T_: X.append(c[0] + cm * (z_ + r * np.cos(t)) + w3 * r * np.sin(t)); N.append(unit(cm * (np.cos(t) + .05) + w3 * np.sin(t))); I.append(c[2])
+            X, N = np.array(X), np.array(N); l = np.linalg.norm(np.array([x1 - x0, y1 - y0])); ph = (f[:, None] * l / (2 * max(R, .003)) + .55 * np.sin(T_)[None]); ph = (ph - np.round(ph.mean())) * 32767 / 8; fade = np.array([.45, .80, 1., .92, .60] if not bar else [.6, .9, 1, .9, .6])
+            k = put(X, N, np.array(I), ph.ravel(), (fade[:, None] * (.50 + .50 * np.cos(T_) ** .7)[None]).ravel(), tm, np.sqrt(np.clip(np.array(tone) * rng.uniform(.84, 1.06), 0, 1)) * 255); lips.append((k, len(X)))
+            for i in range(4):
+                for j in range(4): v = k + i * 5 + j; tr += [(v, v + 1, v + 6), (v, v + 6, v + 5)]
+        # the slit, and the round end of it: one sees into the dark of the coat
+        xs = np.linspace(-eye * .8, L, 12); X, N, I = [], [], []
+        for x in xs:
+            hw = eye * np.sqrt(max(0., 1 - (min(x, .8 * eye) / eye) ** 2)) * 1.15 if x < eye * .8 else a(x) * 1.25
+            for y in (-hw, 0, hw): c = lie(x, y); cm = unit(c[1] * np.sign(c[1] @ m)); X.append(c[0] + cm * .0011); N.append(cm); I.append(c[2])
+        k = put(np.array(X), np.array(N), np.array(I), np.zeros(len(X)), np.full(len(X), .35), s.names.index('mouth'), np.sqrt(np.clip(np.array(s.J['mats'][c_]['tint']) * .16 + .002, 0, 1)) * 255)
+        for i in range(len(xs) - 1):
+            for j in range(2): v = k + i * 3 + j; tr += [(v, v + 1, v + 4), (v, v + 4, v + 3)]
+        kind += lips + [(k, len(X))]; count += 1
+    if not count: return []
+    o = s.add({k: np.concatenate(v) for k, v in new.items()}); t = np.array(tr) + o; X = s.D['p'][t]; bad = (np.cross(X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]) * s.D['n'][t].sum(1)).sum(1) < 0; t[bad] = t[bad][:, ::-1]; s.T = np.r_[s.T, t]; gone = np.r_[gone, np.zeros(len(s.D['p']) - n0, bool)]; at = np.cumsum(~gone) - 1; s.drop(gone); say.append(f'{count} buttonholes worked, {len(t)} triangles'); return [at[np.arange(o + k, o + k + c)] for k, c in kind]
 def cut(s, drive, soft_, pins, say):
     """the cloth is cut finer and finer towards what is fixed on it; an edge is cut the same way for both of its sides, so nothing comes apart"""
     D = s.D; J = s.J; P0 = D['p']; m = D['m']; n0 = len(P0); uv = np.array([bool(x.get('uv')) for x in J['mats']]); tm = m[s.T[:, 0]]; head = (D['w'] * np.isin(D['b'], (2, 3, 10, 11))).sum(1) > .5; tc = np.flatnonzero(uv[tm] & ~head[s.T].any(1)); TC = tree(P0, s.T[tc]); hv = np.unique(np.r_[drive.ravel(), soft_.ravel()]); KH = cKDTree(P0[hv]); T1 = tree(P0, drive) if len(drive) else None; T2 = tree(P0, soft_) if len(soft_) else None
@@ -287,7 +352,7 @@ def bake(s, fine, drive, soft_, say):
     on &= code > 0; D['fur'][on] = code[on]; say.append(f'shade beside them {np.percentile(1 - np.array(oc_), 10):.2f}, lamp kept off {np.percentile(dark[fv][:, 1], 90):.2f}')
 def run(f, n):
     s = Puppet(f); assert not s.J.get('stud'), n + ': done already'; say = []; n0 = len(s.D['p']); g = np.random.default_rng(sum(map(ord, n)))
-    lab = lambda: {k: v for k, v in s.D.items()}; pins = sit(s, say); mark = [s.D['p'][p[3]].mean(0) for p in pins]; sew(s, pins, say); pearls(s, say); rejoin(s, say); wind(s, say); P = s.D['p']; H = s.parts(HARD); S = [q for q in s.parts(('floss',)) if len(q) > 60 and np.ptp(P[q], 0).max() > .03 and np.ptp(P[q], 0).max() < .4 and P[q].mean(0)[1] < 2.34]
+    lab = lambda: {k: v for k, v in s.D.items()}; pins = sit(s, say); mark = [s.D['p'][p[3]].mean(0) for p in pins]; sew(s, pins, say); laced(s, pins, say); pearls(s, say); rejoin(s, say); wind(s, say); lips = worked(s, n, say); P = s.D['p']; H = s.parts(HARD); S = [q for q in s.parts(('floss',)) if len(q) > 60 and np.ptp(P[q], 0).max() > .03 and np.ptp(P[q], 0).max() < .4 and P[q].mean(0)[1] < 2.34] + lips
     pins = [(c, ax, r, next(q for q in H if np.linalg.norm(P[q].mean(0) - o) < .004), e) for (c, ax, r, _, e), o in zip(pins, mark)]; one = []
     for p in sorted(pins, key=lambda x: -x[2]):   # a rivet may be made of a plate and a knob: they go in together
         j = next((i for i, y in enumerate(one) if np.linalg.norm(p[0] - y[0]) < .03), None)
