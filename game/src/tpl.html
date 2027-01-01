@@ -5023,7 +5023,7 @@ function frame(dtReal) { hudReads();
   chroma = Math.max(0, chroma - dtReal * 3); grade.uniforms.chroma.value = chroma + Math.min(1, fl / 400) * 0.4; grade.uniforms.hurt.value = REDNEW ? vignHit : vignHit * 0.5; grade.uniforms.hdir.value.copy(redDir); grade.uniforms.time.value = now % 10;
   bloom.strength = 0.55 + Math.min(0.35, fl / 600);
   updateCamera(PAUSED ? 0 : dtReal); if (stageOn()) { if (FILM.on) filmCam(); else if (titleOn) titleCamera(); } if (FILMON) moonTick(); cullActors(); cullScatter(); updHeat(); uiFrame(dtReal, PAUSED);
-  if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0; } if (LODON) { LODS.f++; lodTick(); }
+  if (!HQ) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frameN++ & 1) === 0 && dgShadow === 1; } if (LODON) { LODS.f++; lodTick(); }
   portWarm(); MANT.follow?.(); uiPreRender(); const tvOn = titleVid(); if (!FILM.vid && !tvOn) vistaTick(); if (!uiCover && !FILM.vid && !tvOn) { DRAWN++; composer.render(); }
 }
 // ---------------- resolution scaling and frame pacing
@@ -5045,9 +5045,10 @@ fitReady = true; fitView();
 // 12-28 (K147): a crowd costs the script, hardly the graphics chip (1 foe 2.4 ms, 16 foes 3.4), yet the picture was made softer first and the check came after. The script's own time is now known: when it fills most of the frame the
 // resolution is left alone, and one slow moment (less than three seconds on end) does not touch it either. ?leanold
 let cpuAvg = 0, longN = 0, failN = 0;   // each step down that brought nothing keeps the next try off twice as long (a phone that saves power draws 30 pictures a second whatever their size)
+const DIAGON = Q.has('diag'); let dgFrame = null, dgShadow = 1, dgTick = null;   /* see diag.js */
 let trPr = 0, trFt = 0, trT = 0, trB = 0, ftRaw = 16.7;
 function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
-  fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftAvg) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
+  fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftRaw) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
   if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; } else failN = 0; trPr = 0; } return; }
   if (drT < 1 || SETTINGS.maxres) return; drT = 0;
   longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < 3 || cpuAvg > ftRaw * 0.6)) return;
@@ -5055,7 +5056,7 @@ function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (
   else if (ftAvg > 36 && prMin > 0.76 && trB <= 0) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
-function loop(t) { const dt = (t - last) / 1000; last = t; const c0 = performance.now(); frame(dt); cpuAvg += (Math.min(60, performance.now() - c0) - cpuAvg) * 0.06; if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
+function loop(t) { const dt = (t - last) / 1000; last = t; if (DIAGON && __ready) { dgTick = dgTick || diagStart(); dgTick(t, () => (dgFrame || frame)(Math.min(dt, .1))); requestAnimationFrame(loop); return; } const c0 = performance.now(); frame(dt); cpuAvg += (Math.min(60, performance.now() - c0) - cpuAvg) * 0.06; if (dt < 0.25 && !uiPaused()) dynRes(dt); requestAnimationFrame(loop); }
 window.__res = { tick(ms, cpu, n) { for (let i = 0; i < n; i++) { cpuAvg += (cpu - cpuAvg) * 0.06; dynRes(ms / 1000); } return pr; } };
 window.__step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) frame(dt); };
 // Texture memory without touching the picture (2026-12-11: on the iPhone Safari kept killing the page). The models bring 192 textures of 512x512; 28 of
@@ -5166,7 +5167,7 @@ window.__dbg = { numL: () => DNL, slab: (...a) => slab(...a), rubble: (...a) => 
     let mesh = 0, cast = 0, lights = 0; scene.traverse(o => { if (o.isMesh && o.visible) { mesh++; if (o.castShadow) cast++; } if (o.isLight && o.visible) lights++; }); Object.assign(r, { mesh, cast, lights }); I.autoReset = true; return r; } };
 try { localStorage.setItem('av_boot', '0'); } catch (e) { }   // the load guard's mark (see BOOTFAIL)
 if (Q.has('latewarm')) { await lateWarm(); if (LOOT3D) { const st = started; started = false; while (!TH.done) thingWarm(); started = st; } }
-{{LOD}}// K213: a draw of no copies (what stands outside the picture and only throws its shadow, spikes, crows, wax that are not there now) draws nothing, but its program, pictures and lamps were set up for it all the same: every fifth call to the graphics driver. From here on it is left out (while loading it must go through: that readies the program). ?emptyold
+{{DIAG}}{{LOD}}// K213: a draw of no copies (what stands outside the picture and only throws its shadow, spikes, crows, wax that are not there now) draws nothing, but its program, pictures and lamps were set up for it all the same: every fifth call to the graphics driver. From here on it is left out (while loading it must go through: that readies the program). ?emptyold
 if (!Q.has('emptyold')) { const rb = renderer.renderBufferDirect; renderer.renderBufferDirect = function (c, s, g, m, o, gr) { if (o.count === 0 && o.isInstancedMesh) return; rb.call(renderer, c, s, g, m, o, gr); }; }
 if (LODON) { const rb = renderer.renderBufferDirect; renderer.renderBufferDirect = function (c, s, g, m, o, gr) { rb.call(renderer, c, s, lodPick(c, g, m, o), m, o, gr); }; }
 window.__ready = true;
