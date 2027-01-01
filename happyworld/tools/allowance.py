@@ -1,6 +1,6 @@
 """The seam of the armhole, looked at closely: the cut edge of the sleeve goes in under the body and stays there, the edge of the body lies on the sleeve all the way round,
 and the stripes of a striped body go on right up to it.
-python tools/allowance.py <names..|all> [folder]   run it after seen.mjs, before layers.py. Once for each puppet.
+python tools/allowance.py <names..|all> [folder]   run it after seen.mjs (and armhole.py), before layers.py. Once for each puppet.
 What used to be seen: scraps of the sleeve's colour on the shoulder, as if the cloth were torn there, and a strap of it beside a breast pocket."""
 import json, os, sys, numpy as np
 from scipy.sparse import coo_matrix, diags
@@ -32,8 +32,8 @@ def run(f, n):
                 h = hit(T, x, .05)
                 if h and K.query(h[0])[0] > .010 and (x - h[0]) @ h[1] > -.001: out += s / 3
         return out
-    was = showing()
-    for turn in range(5):
+    was = showing(); sewn = bool(d.get('setin'))   # armhole.py has laid both cloths where they belong
+    for turn in range(0 if sewn else 5):
         K = cKDTree(q[eB]); T = tree(tB); D = np.zeros((nw, 3))
         for k in vS:   # the allowance goes down under the body, the further in the deeper
             h = hit(T, q[k], .09)
@@ -55,7 +55,7 @@ def run(f, n):
         q += sm
     # the thread holds it down: the edge of the body lies right on the sleeve, it does not stand off it
     gB3 = near(tB, eB, .12); kB = np.flatnonzero(gB3 < .075); nB = np.zeros((nw, 3)); c_ = np.cross(q[tB[:, 1]] - q[tB[:, 0]], q[tB[:, 2]] - q[tB[:, 0]]); [np.add.at(nB, tB[:, j], c_) for j in range(3)]
-    for turn in range(4):
+    for turn in range(0 if sewn else 4):
         T = tree(tS); K = cKDTree(q[eB]); D = np.zeros((len(eB), 3))
         for i, k in enumerate(eB):
             h = hit(T, q[k], .05)
@@ -69,7 +69,8 @@ def run(f, n):
         q += sm
     now = showing(); say.append(f'{M[main]}: {len(eS)} + {len(eB)} points round the seam; of the sleeve {was:.4f} lay on top of the body, now {now:.4f}')
     # what is sewn to it goes with it
-    mv = np.linalg.norm(q - q0, axis=1) > .002; cloth = np.zeros(nw, bool); cloth[np.unique(np.r_[tS.ravel(), tB.ravel()])] = True; small = np.array([not x.get('uv') for x in d['mats']])[m]; w_ = np.unique(weld[small]); w_ = w_[~cloth[w_]]; kt = cKDTree(q0[cloth]); ci = np.flatnonzero(cloth); dd, ii = kt.query(q0[w_]); b = dd < .03; q[w_[b]] += (q - q0)[ci[ii[b]]]
+    mv = np.linalg.norm(q - q0, axis=1) > .002; cloth = np.zeros(nw, bool); cloth[np.unique(np.r_[tS.ravel(), tB.ravel()])] = True; small = np.array([not x.get('uv') for x in d['mats']])[m]; w_ = np.unique(weld[small]); w_ = w_[~cloth[w_]]; else_ = np.unique(weld[~small & (m != main) & ~A]); else_ = else_[~cloth[else_]]; w_ = w_[cKDTree(q0[cloth]).query(q0[w_])[0] < cKDTree(q0[else_]).query(q0[w_])[0]]   # the binding of a waistcoat is not sewn to the blouse under it
+    kt = cKDTree(q0[cloth]); ci = np.flatnonzero(cloth); dd, ii = kt.query(q0[w_]); b = dd < .03; q[w_[b]] += (q - q0)[ci[ii[b]]]
     # where two cloths are sewn together they hang on the same bones: they used to come apart there when the arm went up
     W = np.zeros((nw, 32)); [np.add.at(W, (weld[np.arange(len(a))], a['b'][:, k]), a['w'][:, k].astype(float)) for k in range(4)]; W /= W.sum(1, keepdims=True); W0 = W.copy(); TS, TB = tree(tS), tree(tB); hung = np.zeros(nw, bool)
     def on(T, t, X, x):   # the bones of a cloth at the place nearest to x
