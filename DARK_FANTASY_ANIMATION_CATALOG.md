@@ -296,3 +296,5 @@
 - 01-02 K294: 적 공격 보정(`limbs.js`): `backRange`, `rakeTick`, `armsOut`, `armRange`의 `ARMHI`. 새 동작 파일 없음.
 
 - 01-02 K295: 머리 방향 보정 `faceUp`(`limbs.js`). 새 동작 파일 없음.
+
+- 01-02 K296: 걸음 빠르기 = `walkSp / e.wsz`. 새 동작 파일 없음.
