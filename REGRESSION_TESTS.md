@@ -311,6 +311,7 @@
 | R278 | 전투 화면의 다른 글자도 읽힘(K280) | `node game/tools/qa/gwordread.js [query] [사진]` (`V=pc`·`land`·`port`, `S=3,4`) | 대비 평균 4.5 이상, 최저 3 이상, 글자 자리 변화 0.5 px 이하. `"&wordbare"`는 실패(7개) |
 | R279 | 전투 중에도 묘비·십자가·천사상이 잘리지 않음(K281) | `node game/tools/qa/ggravestand.js [pc\|phone\|port] [query] [사진폴더]` | 10종 모두 지워진 부분 3 % 이하(지금 0 %). `"&gravecut"`는 실패(최대 50 %) |
 | R280 | 적 무리가 검은 덩어리가 아님(K282) | `node game/tools/qa/gfoelump.js [query] [사진]` (`S=0,2,4`, `PH=1` 폰) | 적/땅 밝기 0.62 이상, 완전히 검은 부분 13 % 이하(폰 14 %). 지금 0.64~0.77, 9.5~12.4 %(폰 10.3~13.3 %). `"&foedark"`는 실패 |
+| R281 | 싸움 중 레벨 글을 읽을 수 있음(K283) | `node game/tools/qa/glvread.js [query] [사진]` (`V=pc,land,port,small`) | 화면 기준 글자 12 px 이상, 대비 4.5 이상(지금 13~18 px, 7.1 이상). `"&wordbare"`는 폰에서 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
