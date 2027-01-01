@@ -81,6 +81,9 @@ function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clea
   if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', BUFFS.length > 0); lvEl.style.top = lvEl.style.bottom = ''; lvY = null; lvDirty = true; void lvEl.offsetWidth; lvEl.classList.add('on');
   lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
 
+// K293: what Safari has to paint again. The whole of the screen's writing was one sheet (1290 x 2600 dots on the user's phone), and a bar or a number that changed had the sheet made again in every picture;
+// the red edge at low life was a blur as large as the screen, drawn anew in every picture. What changes lies on small sheets of its own, the red edge is drawn once and only its strength changes, and the closed windows are not there at all. ?hudflat: as before
+const HUDLAY = !Q.has('hudflat'); let vignWas = ''; if (HUDLAY) document.body.classList.add('hudlay');
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } lvDirty = true; vowMark(); }
 // quest tracker
@@ -264,7 +267,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
   { const bb = boss || mid || H.bb; if (bb) { H.bb = bb; const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6 && !(NOTALK && (Pl.st === 'atk' || Pl.st === 'hurt' || enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7))); H.prompt.classList.toggle('on', near); if (near) H.prompt.classList.toggle('fight', enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7)); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt); markTick();
-  vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${(REDNEW ? low : Math.max(vignHit * .6, low)).toFixed(2)})`;
+  vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; { const lo = (REDNEW ? low : Math.max(vignHit * .6, low)).toFixed(2); if (!HUDLAY) $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${lo})`; else if (lo !== vignWas) { vignWas = lo; $('#vign').style.opacity = lo; $('#vign').classList.toggle('on', lo > 0); } }
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }
 }

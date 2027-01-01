@@ -958,3 +958,9 @@ body.bigtx.touch #p-inv .foot .lbl,body.bigtx.touch #iauto span{font-size:15.5px
 @media (orientation:portrait){body.bigtx.touch #p-inv .foot .lbl,body.bigtx.touch #iauto span,body.bigtx.touch #p-inv .istat .lbl,body.bigtx.touch #p-inv #icount,body.bigtx.touch #p-inv .tab,body.bigtx.touch #p-inv .btn{font-size:13.5px}}
 body.bigtx #dopt .keycap,body.bigtx #p-pause .keycap,body.bigtx #p-dead .keycap{font-size:13px;min-width:20px;height:20px}body.bigtx.tnew:not(.mold) .hint kbd{font-size:1em}
 body.bigtx.lp #p-inv #icount{font-size:15px}
+/* K293: small sheets for what changes in every picture, none for what is closed (see HUDLAY in ui_hud.js). ?hudflat */
+body.hudlay #vign{right:auto;bottom:auto;width:33.34%;height:33.34%;transform:scale(3);transform-origin:0 0;box-shadow:inset 0 0 56.7px 16.7px rgb(140,0,0);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+body.hudlay #vign.on{visibility:visible;transition:opacity .15s}
+body.hudlay .panel:not(.open){visibility:hidden;transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
+body.hudlay:not(.modal) #dim{visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+body.hudlay.touch #vit,body.hudlay.touch #ab .sk,body.hudlay.touch #ab .pslot,body.hudlay.touch .sk .cd,body.hudlay.touch .pslot .cd,body.hudlay.touch #buffs,body.hudlay.touch .emk,body.hudlay.touch #fps{will-change:transform}

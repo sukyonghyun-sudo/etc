@@ -217,7 +217,7 @@ const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 /* 12-27 (K136, user DM 21:36 "the first loading is too long; is there no smart way?"): what the title and the first waves do not show is fetched behind them, one file at a time: the foes of the later waves (a wave
    waits for its own), and the finer ground pictures (the coarse ones stand in until then). ?loadall: everything before the title, as it was */
-const LATER = !Q.has('loadall') && !Q.has('fixed') && (!Q.has('auto') || Q.get('diag') === '2'), KINGON = !Q.has('kingold'), ABBL = !Q.has('abblinkold'), PALB = ABBL && !Q.has('palold'), PALK = { ghoul: 1, templar: 1, knight: 1, apostate: 1, flagellant: 1, eater: 1 }, SKINS = { ...(KINGON ? { ghoulking: 'ghoul' } : {}), ...(Q.has('gluttold') ? {} : { geater: 'eater' }), ...(Q.has('hangold') ? {} : { ghang: 'hanged' }), ...(Q.has('abbotold') ? {} : { abbot: 'apostate' }), ...(Q.has('flagold') ? {} : { gflag: 'flagellant' }), ...(Q.has('execold') ? {} : { exec: 'knight' }), ...(Q.has('digold') ? {} : { gdig: 'digger' }), ...(Q.has('bellold') ? {} : { gbell: 'bellringer' }), ...(Q.has('motherold') ? {} : { gbloat: 'bloat' }), ...(Q.has('gateold') ? {} : { gwarden: 'warden' }), ...(Q.has('choirold') ? {} : { gchoir: 'choir' }) }, LATE2 = ['apostate', 'knight', 'eater', 'digger', ...Object.keys(SKINS).filter(k => k !== 'ghang' && k !== 'gflag' && k !== 'gbell' && k !== 'gbloat' && k !== 'gwarden' && k !== 'gchoir')],   /* SKINS: bosses with a body of their own on the bones of another (K218-K228) */ LATE = LATER ? [...LATE2, 'bellringer', ...(SKINS.gbell ? ['gbell'] : []), 'bloat', ...(SKINS.gbloat ? ['gbloat'] : []), 'flagellant', ...(SKINS.gflag ? ['gflag'] : []), 'hanged', ...(SKINS.ghang ? ['ghang'] : []), 'warden', ...(SKINS.gwarden ? ['gwarden'] : []), 'choir', ...(SKINS.gchoir ? ['gchoir'] : []), 'boss', 'waxsaint', 'crowwidow'] : [], LATEQ = new Set(LATE), GSOFT = LATER && HQ;
+const LATER = !Q.has('loadall') && !Q.has('fixed') && (!Q.has('auto') || Q.has('lateauto') || Q.get('diag') === '2'), KINGON = !Q.has('kingold'), ABBL = !Q.has('abblinkold'), PALB = ABBL && !Q.has('palold'), PALK = { ghoul: 1, templar: 1, knight: 1, apostate: 1, flagellant: 1, eater: 1 }, SKINS = { ...(KINGON ? { ghoulking: 'ghoul' } : {}), ...(Q.has('gluttold') ? {} : { geater: 'eater' }), ...(Q.has('hangold') ? {} : { ghang: 'hanged' }), ...(Q.has('abbotold') ? {} : { abbot: 'apostate' }), ...(Q.has('flagold') ? {} : { gflag: 'flagellant' }), ...(Q.has('execold') ? {} : { exec: 'knight' }), ...(Q.has('digold') ? {} : { gdig: 'digger' }), ...(Q.has('bellold') ? {} : { gbell: 'bellringer' }), ...(Q.has('motherold') ? {} : { gbloat: 'bloat' }), ...(Q.has('gateold') ? {} : { gwarden: 'warden' }), ...(Q.has('choirold') ? {} : { gchoir: 'choir' }) }, LATE2 = ['apostate', 'knight', 'eater', 'digger', ...Object.keys(SKINS).filter(k => k !== 'ghang' && k !== 'gflag' && k !== 'gbell' && k !== 'gbloat' && k !== 'gwarden' && k !== 'gchoir')],   /* SKINS: bosses with a body of their own on the bones of another (K218-K228) */ LATE = LATER ? [...LATE2, 'bellringer', ...(SKINS.gbell ? ['gbell'] : []), 'bloat', ...(SKINS.gbloat ? ['gbloat'] : []), 'flagellant', ...(SKINS.gflag ? ['gflag'] : []), 'hanged', ...(SKINS.ghang ? ['ghang'] : []), 'warden', ...(SKINS.gwarden ? ['gwarden'] : []), 'choir', ...(SKINS.gchoir ? ['gchoir'] : []), 'boss', 'waxsaint', 'crowwidow'] : [], LATEQ = new Set(LATE), GSOFT = LATER && HQ;
 const breath = () => LATER ? new Promise(ok => setTimeout(ok, 0)) : 0;   // lets the page answer a press in the middle of the building
 let nDone = 0, nAll = 0; const lb = document.getElementById('lb'), prog = (k, s) => { lb.style.width = (k * 100).toFixed(0) + '%'; if (window.__prog) __prog(k, s); };   // __prog: the line under the title's menu (ui.html)
 const track = p => { nAll++; return p.then(v => { nDone++; prog(nDone / nAll * (LATER ? 0.62 : 1)); return v; }); };
@@ -303,6 +303,8 @@ const bloodMask = (() => { const d = new Uint8Array(MASK_N * MASK_N); for (let i
    like lacquer; the print of K258 took 40 % of the colour out of everything that is not fire. Now each foe's dark parts are lit in its own colour, the edge is thin and dull, and the print keeps the colour. ?murky: as before */
 const CLR = !Q.has('murky'), clrQ = (k, v) => (+(Q.get(k) || v)).toFixed(3), CLRK = { w: clrQ('c_w', .5), h: clrQ('c_h', .75), r: clrQ('c_r', .55), b: clrQ('c_b', .12), o: clrQ('c_o', 1.9), z: clrQ('c_z', 1.0), s: clrQ('c_s', .96), t: clrQ('c_t', .5), k: clrQ('c_k', 1.22), p: clrQ('c_p', .26), g: clrQ('c_g', .65), d: clrQ('c_d', .35), e: clrQ('c_e', .4), m: clrQ('c_m', 1.35), y: clrQ('c_y', .93), q: clrQ('c_q', .7) };
 const GRSAT = { value: new THREE.Vector2(+CLRK.s, +CLRK.y) };   // how much colour the print keeps: all but fire and blood, those two (less under the red moon, sky.js)
+// K293: every dot of the ground read all three of its stuffs (burnt earth, mud, flagstones; colour, height and bump of each) though most dots show only one. A stuff that cannot win there by its height is not read, nor the bump of one that did not win: the same picture, fewer than half the reads. ?groundall: as before
+const GRDSKIP = !Q.has('groundall');
 const groundMat = new THREE.MeshStandardMaterial({ map: L0c, normalMap: L0n, roughness: 1, envMapIntensity: 0.6 });
 // 12-26 (K100): from the game's camera the ground was a chessboard. Both samples lay on the same axes, and each picture has light and dark sides of its own that came back every 3.2 m.
 // Now a slow noise cuts the field into patches some 2 m across, each patch reads the picture turned and shifted its own way, and two neighbours run into one another where the higher grain wins (?tileold = before).
@@ -328,6 +330,16 @@ groundMat.onBeforeCompile = sh => {
       c = ca; n = nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA);
       #endif
       c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
+    vec4 layC(sampler2D C, vec2 t, vec2 gx, vec2 gy, float k, out float w) { vec4 c = textureGrad(C, RA * t + OA, RA * gx, RA * gy); w = 0.0;
+      #ifdef GHQ
+      vec4 cb = textureGrad(C, RB * t + OB, RB * gx, RB * gy); w = smoothstep(0.3, 0.7, k + (cb.a - c.a) * 0.5 * (1.0 - abs(k * 2.0 - 1.0))); c = mix(c, cb, w);
+      #endif
+      c.a = (c.a - 0.0627) / 0.937; return c; }
+    vec4 layN(sampler2D N, vec2 t, vec2 gx, vec2 gy, float w) { vec4 n = nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA);
+      #ifdef GHQ
+      n = mix(n, nturn(textureGrad(N, RB * t + OB, RB * gx, RB * gy), RB), w);
+      #endif
+      n.a = (n.a - 0.0627) / 0.937; return n; }
     #endif
     // sample one layer twice (offset + rescaled) and blend by noise -> kills visible tiling
     void layer(sampler2D C, sampler2D N, vec2 t, vec2 t2, float k, out vec4 c, out vec4 n) {
@@ -346,6 +358,7 @@ groundMat.onBeforeCompile = sh => {
     vec2 pv = vec2(V.x, -V.z) / max(V.y, 0.25);
     float k = smoothstep(0.35, 0.65, M.b + (texture2D(maskMap, muv * 7.0).b - 0.5) * 0.6);
     vec4 c0, n0, c1, n1, c2, n2;
+    ${GRDSKIP && TILEFIX ? `float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b, w2 = M.r * smoothstep(0.3, 0.62, brk + M.r * 0.15), w1 = max(M.g, (M.r - w2) * 0.9), w0 = max(0.0, 1.0 - w1 - w2) + 0.02; vec3 hs, bw;` : ''}
     #ifdef TFIX
     { float pn = (texture2D(maskMap, muv * 3.0).b + texture2D(maskMap, muv.yx * 3.0 * 1.7 + 0.37).b * 0.5) * 9.0, pi = floor(pn), pf = pn - pi;
       #ifndef GHQ
@@ -353,7 +366,11 @@ groundMat.onBeforeCompile = sh => {
       #endif
       turn(pi, RA, OA); turn(pi + 1.0, RB, OB); vec2 gx = dFdx(t), gy = dFdy(t), tt = t;
       for (int i = 0; i < ${HQ ? 2 : 1}; i++) { float h = pf < 0.5 ? textureGrad(L0c, RA * tt + OA, RA * gx, RA * gy).a : textureGrad(L0c, RB * tt + OB, RB * gx, RB * gy).a; h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
-      t = tt; layerT(L0c, L0n, t, gx, gy, pf, c0, n0); layerT(L1c, L1n, t * 1.15, gx * 1.15, gy * 1.15, pf, c1, n1); layerT(L2c, L2n, t * 1.45, gx * 1.45, gy * 1.45, pf, c2, n2); }
+      t = tt; ${GRDSKIP ? `float q0, q1 = 0.0, q2 = 0.0; c0 = layC(L0c, t, gx, gy, pf, q0); c1 = c2 = n0 = n1 = n2 = vec4(0.0); hs.x = c0.a + w0 * 1.6;
+      if (1.01 + w1 * 1.6 > hs.x - 0.25) c1 = layC(L1c, t * 1.15, gx * 1.15, gy * 1.15, pf, q1); hs.y = c1.a + w1 * 1.6;
+      if (0.26 + w2 * 1.9 > max(hs.x, hs.y) - 0.25) c2 = layC(L2c, t * 1.45, gx * 1.45, gy * 1.45, pf, q2); hs.z = c2.a * 0.55 + w2 * 1.9 - 0.3;
+      float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);
+      if (bw.x > 0.0) n0 = layN(L0n, t, gx, gy, q0); if (bw.y > 0.0) n1 = layN(L1n, t * 1.15, gx * 1.15, gy * 1.15, q1); if (bw.z > 0.0) n2 = layN(L2n, t * 1.45, gx * 1.45, gy * 1.45, q2); }` : `layerT(L0c, L0n, t, gx, gy, pf, c0, n0); layerT(L1c, L1n, t * 1.15, gx * 1.15, gy * 1.15, pf, c1, n1); layerT(L2c, L2n, t * 1.45, gx * 1.45, gy * 1.45, pf, c2, n2); }`}
     #else
     // parallax: two refinement steps against the base layer height
     vec2 tt = t; vec2 t2 = t * 0.73 + vec2(0.37, 0.71);
@@ -363,10 +380,10 @@ groundMat.onBeforeCompile = sh => {
     #endif
     // height-based blending
     // broken floor: mid-scale noise eats patches out of the flagstones and lets mud creep in where they are missing
-    float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b;
+    ${GRDSKIP && TILEFIX ? '' : `float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b;
     float w2 = M.r * smoothstep(0.3, 0.62, brk + M.r * 0.15), w1 = max(M.g, (M.r - w2) * 0.9); float w0 = max(0.0, 1.0 - w1 - w2) + 0.02;
     vec3 hs = vec3(c0.a + w0 * 1.6, c1.a + w1 * 1.6, c2.a * 0.55 + w2 * 1.9 - 0.3);
-    float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; vec3 bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);
+    float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; vec3 bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);`}
     vec3 alb = c0.rgb * bw.x + c1.rgb * bw.y + c2.rgb * bw.z;
     vec4 nra = n0 * bw.x + n1 * bw.y + n2 * bw.z;
     // macro variation: large-scale tone and saturation drift
@@ -4758,7 +4775,16 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
 const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45, 0.92); composer.addPass(bloom);
 // a pixel that is not a number (or is absurdly bright) must not get into the bloom chain: the blur would spread it over the whole picture
 { const hp = bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); { float q = texel.r + texel.g + texel.b; if (isnan(q) || !(q < 4000.0)) texel = vec4(0.0); }'); hp.needsUpdate = true; window.__bloomGuard = hp.fragmentShader.includes('isnan'); }
-composer.addPass(new OutputPass());
+const outP = new OutputPass(); composer.addPass(outP);
+// 01-02 (K293): on a phone the glow was laid on the big picture in a full-screen pass of its own (the whole picture and its depth were fetched from memory and written back for it), and the finished picture was kept in the wide
+// format made for light. Now the glow is added while the picture is toned, the depth is let go of as soon as the scene is drawn, and the toned picture is kept in half the memory (ten bits a colour). The same picture. ?postold
+if (!HQ && !Q.has('ao') && !Q.has('postold')) { const ob = outP.material, F0 = ob.fragmentShader, A = 'gl_FragColor = texture2D( tDiffuse, vUv );'; if (F0.split(A).length !== 2) console.error('post: the output shader has changed'); else {
+  outP.uniforms.tGlow = { value: null }; outP.uniforms.glowK = { value: 1 }; ob.uniforms = outP.uniforms; ob.fragmentShader = F0.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; uniform sampler2D tGlow; uniform float glowK;').replace(A, A + ' gl_FragColor.rgb += texture2D( tGlow, vUv ).rgb * glowK;');
+  const q = bloom._fsQuad, qr = q.render, NIL = () => {}; const sb = bloom.render; q.render = r => { if (q._mesh.material !== bloom.blendMaterial) qr.call(q, r); };
+  const srt = renderer.setRenderTarget; bloom.render = function (r, wb, rb) { r.setRenderTarget = function (t) { if (t !== rb) srt.apply(r, arguments); }; try { sb.apply(this, arguments); } finally { r.setRenderTarget = srt; } };
+  const ro = outP.render; outP.render = function () { this.uniforms.tGlow.value = bloom.renderTargetsHorizontal[0].texture; this.uniforms.glowK.value = bloom.enabled ? 1 : 0; return ro.apply(this, arguments); };
+  const t1 = composer.renderTarget1; t1.dispose(); t1.depthBuffer = false; t1.texture.type = 'UNSIGNED_INT_2_10_10_10_REV'; t1.texture.internalFormat = 'RGB10_A2';
+  const p0 = composer.passes[0], r0 = p0.render, gl = renderer.getContext(); p0.render = function () { r0.apply(this, arguments); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); }; } }
 // 12-26 (K108): the damage numbers were drawn under the blade's trail and the pillars of fire, and the bloom washed over what was left. They are now laid on the finished picture, before the grade
 if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { let w0 = null; if (warm) { warm = false; w0 = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('0', '#f4ecd8'), transparent: true, depthTest: false, opacity: 0.001 })); w0.position.copy(camera.position); w0.frustumCulled = false; numScene.add(w0); }
   if (!numScene.children.length || ENTRY_ON && cineT > 0) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
@@ -5047,12 +5073,17 @@ fitReady = true; fitView();
 let cpuAvg = 0, longN = 0, failN = 0;   // each step down that brought nothing keeps the next try off twice as long (a phone that saves power draws 30 pictures a second whatever their size)
 const DIAGON = Q.has('diag'); let dgFrame = null, dgShadow = 1, dgTick = null;   /* see diag.js */
 let trPr = 0, trFt = 0, trT = 0, trB = 0, ftRaw = 16.7;
+// 01-02 (K293): the scaler went down by one small step at a time, and a step that brought less than 5 % shut it off for one to four minutes: a phone that had slowed down to 13 pictures a second stayed there. Very long frames now take a
+// bigger step at once; a step that shows nothing is followed by the next one (a screen shows a frame only every 16.7 ms, so a small gain is not seen until it crosses that line), and only when the lowest size brings nothing is the
+// old size taken back; a shut-off ends when the frames get a third longer than they were; and what a fight has shown to be too much is not tried again in the next pause. ?resold
+const RESN = !Q.has('resold'); let trBad = 0, capN = 0;
 function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftRaw) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
-  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; } else failN = 0; trPr = 0; } return; }
+  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (RESN && ftRaw > trFt * 0.95 && pr > prMin + 0.01) { setPR(Math.max(prMin, pr - 0.25)); trT = 1.6; return; } if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; trBad = ftRaw; } else { failN = 0; if (RESN && IS_TOUCH) { prCap = pr; capT = 60 * Math.min(4, ++capN); } } trPr = 0; } return; }
+  if (RESN && trB > 0 && trBad && ftRaw > trBad * 1.35) trB = 0;
   if (drT < 1 || SETTINGS.maxres) return; drT = 0;
-  longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < 3 || cpuAvg > ftRaw * 0.6)) return;
-  if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
+  longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < (RESN && ftAvg > 30 ? 2 : 3) || cpuAvg > ftRaw * 0.6)) return;
+  if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - (RESN && ftAvg > 42 ? 0.375 : RESN && ftAvg > 28 ? 0.25 : 0.125))); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76 && trB <= 0) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
@@ -5095,16 +5126,19 @@ function ballsOf(w) { const A = [], B = []; w.model.traverse(o => { if (o.isSkin
 /* the later files: fetched, then made ready as the loading screen does it (programs built, pictures sent up one a frame, drawn once below the ground), and only then let into the waves and the gallery */
 const nextFrame = () => new Promise(ok => { const t = setTimeout(ok, 250); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });   // a page in the background gets no frames: it goes on all the same
 const lateGet = async f => { for (let k = 0; ; k++) try { return await f(); } catch (e) { console.warn('later file', e && e.message || e); await new Promise(ok => setTimeout(ok, Math.min(20000, 2000 * (k + 1)))); } };
+// K293: the forms a body's shadow is drawn with are made in the background too (only its colours' were: the first shadow of each new kind held the picture still). ?shadeold
+const shadeForms = async root => { const sm = renderer.shadowMap, rt = moon.shadow.map, L = renderer.info.programs, n = L.length; if (Q.has('shadeold') || !sm.depthOf || !rt || !sm.enabled) return; const cur = renderer.getRenderTarget(), fog = scene.fog, list = []; root.traverse(o => { if (o.isMesh && o.castShadow && o.material) list.push(o); });
+  renderer.setRenderTarget(rt); scene.fog = null; for (const o of list) for (const m of [].concat(o.material)) { const h = new THREE.Object3D(), c = Object.create(o); c.children = []; c.material = sm.depthOf(o, m, moon, sm.type); h.children = [c]; renderer.compile(h, moon.shadow.camera, scene); } scene.fog = fog; renderer.setRenderTarget(cur); for (let i = n; i < L.length; i++) while (L[i] && !L[i].isReady()) await nextFrame(); };
 const compileHdr = async o => { renderer.setRenderTarget(composer.renderTarget2); const p = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(null); await p; };
 // K213: 'drawn once' was not so while the title's film covers the picture: nothing is drawn under it then, and the first shadow of a new kind of body was compiled in the fight after all. If no frame was drawn, one is drawn here (the film hides it).
 let DRAWN = 0; const drawnOnce = async () => { const n = DRAWN; await nextFrame(); await nextFrame(); if (DRAWN - n < 2 && !Q.has('warmold')) { renderer.shadowMap.needsUpdate = true; composer.render(); await nextFrame(); } };
 async function lateFoe(n) { const g = await lateGet(() => loadG(GM + CHRDIR(n) + CHRF(n) + '.glb')); await nextFrame(); G[n] = g; template(n, TPL_H[n]); texSlim([g.scene]); await nextFrame();
-  const a = new Actor(n, player.pos.x, player.pos.z - 6); a.root.position.y = -30; a.root.visible = false; await compileHdr(a.root);
+  const a = new Actor(n, player.pos.x, player.pos.z - 6); a.root.position.y = -30; a.root.visible = false; await compileHdr(a.root); await shadeForms(a.root);
   const ghost = n === 'apostate' || n === 'abbot'; if (ghost) { a.mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await compileHdr(a.root); }
   const T = new Set(); a.root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); }); for (const t of T) { await nextFrame(); renderer.initTexture(t); }
   a.root.traverse(o => { o.frustumCulled = false; }); a.root.visible = true; await drawnOnce();
   if (ghost) { a.mats.forEach(m => { m.transparent = false; m.needsUpdate = true; }); await drawnOnce(); } ballsOf(a); a.remove(); LATEQ.delete(n); if (GAL.on) lateSeen(); }
-async function lateAll() { const t0 = performance.now(); for (const n of LATE) await lateFoe(n);
+async function lateAll() { const t0 = performance.now(); if (!Q.has('iconlate')) for (const k of Object.keys(BUFF_DEF)) { await nextFrame(); skillIcon(k); }   /* K293: each boon's little picture was painted in the frame it was first won (50 ms on a PC) */ for (const n of LATE) await lateFoe(n);
   if (GSOFT) for (const [t, f] of [[L0c, 'burned_ground_01_ch'], [L0n, 'burned_ground_01_nra'], [L1c, 'brown_mud_rocks_01_ch'], [L1n, 'brown_mud_rocks_01_nra'], [L2c, 'monastery_stone_floor_ch'], [L2n, 'monastery_stone_floor_nra']]) { const im = await lateGet(async () => { const r = await fetch(A + 'tex/' + f + '.webp'); if (!r.ok) throw new Error(f + ' ' + r.status); return createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }); await nextFrame(); t.dispose(); t.image = im; t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { im.close(); t.onUpdate = null; }; await nextFrame(); await nextFrame(); }
   window.__late = (performance.now() - t0) / 1000; }
 // K213: what comes into the picture for the first time in the middle of a fight had its programs made in that very frame (a phone stands still for a third of a second): the rain, snow and ash, the light on the hidden hero,
@@ -5115,7 +5149,7 @@ async function lateWarm() { if (Q.has('warmold')) return; const g = new THREE.Gr
   if (SIL) { const M = CROWD ? SILX ? [SIL.m2] : [SIL.m, SIL.m2] : [SIL.m], kinds = [null, null, null]; for (const r of [player.root, ...Object.values(WPN.m)]) if (r && r.traverse) r.traverse(o => { if (!o.isMesh || !o.geometry) return; const k = o.isSkinnedMesh ? 0 : o.morphTargetInfluences && o.morphTargetInfluences.length ? 2 : 1; if (!kinds[k]) kinds[k] = o; }); for (const m of M) for (const o of kinds) if (o) put(o, m); }
   if (LENS && !ropeMat.lens) { ropeMat.lens = 1; lensPatch(ropeMat); ropeMat.needsUpdate = true; }
   put(new THREE.Mesh(ropeGeo), ropeMat); put(new THREE.Mesh(clodGeo), clodMat);
-  g.position.y = -30; await compileHdr(g); await nextFrame(); scene.add(g); await drawnOnce(); scene.remove(g); g.traverse(o => { if (o.isPoints || o.isLineSegments) o.material = null; }); }
+  g.position.y = -30; await compileHdr(g); await shadeForms(g); await nextFrame(); scene.add(g); await drawnOnce(); scene.remove(g); g.traverse(o => { if (o.isPoints || o.isLineSegments) o.material = null; }); }
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged', 'waxsaint', 'crowwidow', ...Object.keys(SKINS)].filter(here).map((n, i) => new Actor(n, -3 + i * 2, -2)), wghost = (g => g.length ? { mats: g.flatMap(w => w.mats) } : null)(warm.filter(w => w.nm === 'apostate')); slamWarm(); brkWarm(); prcWarm(); xbWarm(); heftWarm(); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);

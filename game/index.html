@@ -970,6 +970,12 @@ body.bigtx.touch #p-inv .foot .lbl,body.bigtx.touch #iauto span{font-size:15.5px
 @media (orientation:portrait){body.bigtx.touch #p-inv .foot .lbl,body.bigtx.touch #iauto span,body.bigtx.touch #p-inv .istat .lbl,body.bigtx.touch #p-inv #icount,body.bigtx.touch #p-inv .tab,body.bigtx.touch #p-inv .btn{font-size:13.5px}}
 body.bigtx #dopt .keycap,body.bigtx #p-pause .keycap,body.bigtx #p-dead .keycap{font-size:13px;min-width:20px;height:20px}body.bigtx.tnew:not(.mold) .hint kbd{font-size:1em}
 body.bigtx.lp #p-inv #icount{font-size:15px}
+/* K293: small sheets for what changes in every picture, none for what is closed (see HUDLAY in ui_hud.js). ?hudflat */
+body.hudlay #vign{right:auto;bottom:auto;width:33.34%;height:33.34%;transform:scale(3);transform-origin:0 0;box-shadow:inset 0 0 56.7px 16.7px rgb(140,0,0);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+body.hudlay #vign.on{visibility:visible;transition:opacity .15s}
+body.hudlay .panel:not(.open){visibility:hidden;transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
+body.hudlay:not(.modal) #dim{visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+body.hudlay.touch #vit,body.hudlay.touch #ab .sk,body.hudlay.touch #ab .pslot,body.hudlay.touch .sk .cd,body.hudlay.touch .pslot .cd,body.hudlay.touch #buffs,body.hudlay.touch .emk,body.hudlay.touch #fps{will-change:transform}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -1208,6 +1214,8 @@ if (QMAT) { const O = THREE.Object3D.prototype, SK = THREE.Skeleton.prototype; l
   // a body whose bones have not moved keeps its bone texture (corpses, the bodies far off that move every other frame)
   const upd = SK.update; SK.update = function () { const B = this.bones, n = B.length; if (!this.boneMatrices || !this.boneInverses) return upd.call(this); let v = this._bv, same = v !== undefined && v.length === n && this._bi === this.boneInverses && this._bt === this.boneTexture; if (!same) { v = this._bv = new Float64Array(n); this._bi = this.boneInverses; this._bt = this.boneTexture; }
     for (let i = 0; i < n; i++) { const b = B[i], w = b ? b._wv === undefined ? -1 : b._wv : 0; if (w === -1 || v[i] !== w) { same = false; v[i] = w; } } if (same) return; const I = this.boneInverses, F = this.boneMatrices; for (let i = 0; i < n; i++) mul(B[i] ? B[i].matrixWorld.elements : ONE.elements, I[i].elements, F, i * 16); if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }; }
+// K293: the same for the figures handed to the style sheet (how far a skill's dark wedge has gone): most stand at nought most of the time
+if (!Q.has('textsame')) { const P = CSSStyleDeclaration.prototype, f = P.setProperty; P.setProperty = function (k, v, pr) { if (k.charCodeAt(0) === 45 && k.charCodeAt(1) === 45 && !pr && this.getPropertyValue(k) === String(v)) return; return f.apply(this, arguments); }; }
 
 const HQ = Q.has('hq') || (!Q.has('low') && (QPREF && !QDOWN ? QPREF === 'high' : !IS_TOUCH));
 // 12-12: shadow-map depth materials. three.js draws every shadow caster with one shared depth material whose program follows whichever mesh last forced a
@@ -1379,7 +1387,7 @@ const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const tl = new THREE.TextureLoader();
 /* 12-27 (K136, user DM 21:36 "the first loading is too long; is there no smart way?"): what the title and the first waves do not show is fetched behind them, one file at a time: the foes of the later waves (a wave
    waits for its own), and the finer ground pictures (the coarse ones stand in until then). ?loadall: everything before the title, as it was */
-const LATER = !Q.has('loadall') && !Q.has('fixed') && (!Q.has('auto') || Q.get('diag') === '2'), KINGON = !Q.has('kingold'), ABBL = !Q.has('abblinkold'), PALB = ABBL && !Q.has('palold'), PALK = { ghoul: 1, templar: 1, knight: 1, apostate: 1, flagellant: 1, eater: 1 }, SKINS = { ...(KINGON ? { ghoulking: 'ghoul' } : {}), ...(Q.has('gluttold') ? {} : { geater: 'eater' }), ...(Q.has('hangold') ? {} : { ghang: 'hanged' }), ...(Q.has('abbotold') ? {} : { abbot: 'apostate' }), ...(Q.has('flagold') ? {} : { gflag: 'flagellant' }), ...(Q.has('execold') ? {} : { exec: 'knight' }), ...(Q.has('digold') ? {} : { gdig: 'digger' }), ...(Q.has('bellold') ? {} : { gbell: 'bellringer' }), ...(Q.has('motherold') ? {} : { gbloat: 'bloat' }), ...(Q.has('gateold') ? {} : { gwarden: 'warden' }), ...(Q.has('choirold') ? {} : { gchoir: 'choir' }) }, LATE2 = ['apostate', 'knight', 'eater', 'digger', ...Object.keys(SKINS).filter(k => k !== 'ghang' && k !== 'gflag' && k !== 'gbell' && k !== 'gbloat' && k !== 'gwarden' && k !== 'gchoir')],   /* SKINS: bosses with a body of their own on the bones of another (K218-K228) */ LATE = LATER ? [...LATE2, 'bellringer', ...(SKINS.gbell ? ['gbell'] : []), 'bloat', ...(SKINS.gbloat ? ['gbloat'] : []), 'flagellant', ...(SKINS.gflag ? ['gflag'] : []), 'hanged', ...(SKINS.ghang ? ['ghang'] : []), 'warden', ...(SKINS.gwarden ? ['gwarden'] : []), 'choir', ...(SKINS.gchoir ? ['gchoir'] : []), 'boss', 'waxsaint', 'crowwidow'] : [], LATEQ = new Set(LATE), GSOFT = LATER && HQ;
+const LATER = !Q.has('loadall') && !Q.has('fixed') && (!Q.has('auto') || Q.has('lateauto') || Q.get('diag') === '2'), KINGON = !Q.has('kingold'), ABBL = !Q.has('abblinkold'), PALB = ABBL && !Q.has('palold'), PALK = { ghoul: 1, templar: 1, knight: 1, apostate: 1, flagellant: 1, eater: 1 }, SKINS = { ...(KINGON ? { ghoulking: 'ghoul' } : {}), ...(Q.has('gluttold') ? {} : { geater: 'eater' }), ...(Q.has('hangold') ? {} : { ghang: 'hanged' }), ...(Q.has('abbotold') ? {} : { abbot: 'apostate' }), ...(Q.has('flagold') ? {} : { gflag: 'flagellant' }), ...(Q.has('execold') ? {} : { exec: 'knight' }), ...(Q.has('digold') ? {} : { gdig: 'digger' }), ...(Q.has('bellold') ? {} : { gbell: 'bellringer' }), ...(Q.has('motherold') ? {} : { gbloat: 'bloat' }), ...(Q.has('gateold') ? {} : { gwarden: 'warden' }), ...(Q.has('choirold') ? {} : { gchoir: 'choir' }) }, LATE2 = ['apostate', 'knight', 'eater', 'digger', ...Object.keys(SKINS).filter(k => k !== 'ghang' && k !== 'gflag' && k !== 'gbell' && k !== 'gbloat' && k !== 'gwarden' && k !== 'gchoir')],   /* SKINS: bosses with a body of their own on the bones of another (K218-K228) */ LATE = LATER ? [...LATE2, 'bellringer', ...(SKINS.gbell ? ['gbell'] : []), 'bloat', ...(SKINS.gbloat ? ['gbloat'] : []), 'flagellant', ...(SKINS.gflag ? ['gflag'] : []), 'hanged', ...(SKINS.ghang ? ['ghang'] : []), 'warden', ...(SKINS.gwarden ? ['gwarden'] : []), 'choir', ...(SKINS.gchoir ? ['gchoir'] : []), 'boss', 'waxsaint', 'crowwidow'] : [], LATEQ = new Set(LATE), GSOFT = LATER && HQ;
 const breath = () => LATER ? new Promise(ok => setTimeout(ok, 0)) : 0;   // lets the page answer a press in the middle of the building
 let nDone = 0, nAll = 0; const lb = document.getElementById('lb'), prog = (k, s) => { lb.style.width = (k * 100).toFixed(0) + '%'; if (window.__prog) __prog(k, s); };   // __prog: the line under the title's menu (ui.html)
 const track = p => { nAll++; return p.then(v => { nDone++; prog(nDone / nAll * (LATER ? 0.62 : 1)); return v; }); };
@@ -1465,6 +1473,8 @@ const bloodMask = (() => { const d = new Uint8Array(MASK_N * MASK_N); for (let i
    like lacquer; the print of K258 took 40 % of the colour out of everything that is not fire. Now each foe's dark parts are lit in its own colour, the edge is thin and dull, and the print keeps the colour. ?murky: as before */
 const CLR = !Q.has('murky'), clrQ = (k, v) => (+(Q.get(k) || v)).toFixed(3), CLRK = { w: clrQ('c_w', .5), h: clrQ('c_h', .75), r: clrQ('c_r', .55), b: clrQ('c_b', .12), o: clrQ('c_o', 1.9), z: clrQ('c_z', 1.0), s: clrQ('c_s', .96), t: clrQ('c_t', .5), k: clrQ('c_k', 1.22), p: clrQ('c_p', .26), g: clrQ('c_g', .65), d: clrQ('c_d', .35), e: clrQ('c_e', .4), m: clrQ('c_m', 1.35), y: clrQ('c_y', .93), q: clrQ('c_q', .7) };
 const GRSAT = { value: new THREE.Vector2(+CLRK.s, +CLRK.y) };   // how much colour the print keeps: all but fire and blood, those two (less under the red moon, sky.js)
+// K293: every dot of the ground read all three of its stuffs (burnt earth, mud, flagstones; colour, height and bump of each) though most dots show only one. A stuff that cannot win there by its height is not read, nor the bump of one that did not win: the same picture, fewer than half the reads. ?groundall: as before
+const GRDSKIP = !Q.has('groundall');
 const groundMat = new THREE.MeshStandardMaterial({ map: L0c, normalMap: L0n, roughness: 1, envMapIntensity: 0.6 });
 // 12-26 (K100): from the game's camera the ground was a chessboard. Both samples lay on the same axes, and each picture has light and dark sides of its own that came back every 3.2 m.
 // Now a slow noise cuts the field into patches some 2 m across, each patch reads the picture turned and shifted its own way, and two neighbours run into one another where the higher grain wins (?tileold = before).
@@ -1490,6 +1500,16 @@ groundMat.onBeforeCompile = sh => {
       c = ca; n = nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA);
       #endif
       c.a = (c.a - 0.0627) / 0.937; n.a = (n.a - 0.0627) / 0.937; }
+    vec4 layC(sampler2D C, vec2 t, vec2 gx, vec2 gy, float k, out float w) { vec4 c = textureGrad(C, RA * t + OA, RA * gx, RA * gy); w = 0.0;
+      #ifdef GHQ
+      vec4 cb = textureGrad(C, RB * t + OB, RB * gx, RB * gy); w = smoothstep(0.3, 0.7, k + (cb.a - c.a) * 0.5 * (1.0 - abs(k * 2.0 - 1.0))); c = mix(c, cb, w);
+      #endif
+      c.a = (c.a - 0.0627) / 0.937; return c; }
+    vec4 layN(sampler2D N, vec2 t, vec2 gx, vec2 gy, float w) { vec4 n = nturn(textureGrad(N, RA * t + OA, RA * gx, RA * gy), RA);
+      #ifdef GHQ
+      n = mix(n, nturn(textureGrad(N, RB * t + OB, RB * gx, RB * gy), RB), w);
+      #endif
+      n.a = (n.a - 0.0627) / 0.937; return n; }
     #endif
     // sample one layer twice (offset + rescaled) and blend by noise -> kills visible tiling
     void layer(sampler2D C, sampler2D N, vec2 t, vec2 t2, float k, out vec4 c, out vec4 n) {
@@ -1508,6 +1528,7 @@ groundMat.onBeforeCompile = sh => {
     vec2 pv = vec2(V.x, -V.z) / max(V.y, 0.25);
     float k = smoothstep(0.35, 0.65, M.b + (texture2D(maskMap, muv * 7.0).b - 0.5) * 0.6);
     vec4 c0, n0, c1, n1, c2, n2;
+    ${GRDSKIP && TILEFIX ? `float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b, w2 = M.r * smoothstep(0.3, 0.62, brk + M.r * 0.15), w1 = max(M.g, (M.r - w2) * 0.9), w0 = max(0.0, 1.0 - w1 - w2) + 0.02; vec3 hs, bw;` : ''}
     #ifdef TFIX
     { float pn = (texture2D(maskMap, muv * 3.0).b + texture2D(maskMap, muv.yx * 3.0 * 1.7 + 0.37).b * 0.5) * 9.0, pi = floor(pn), pf = pn - pi;
       #ifndef GHQ
@@ -1515,7 +1536,11 @@ groundMat.onBeforeCompile = sh => {
       #endif
       turn(pi, RA, OA); turn(pi + 1.0, RB, OB); vec2 gx = dFdx(t), gy = dFdy(t), tt = t;
       for (int i = 0; i < ${HQ ? 2 : 1}; i++) { float h = pf < 0.5 ? textureGrad(L0c, RA * tt + OA, RA * gx, RA * gy).a : textureGrad(L0c, RB * tt + OB, RB * gx, RB * gy).a; h = (h - 0.0627) / 0.937; tt = t + pv * (h - 0.55) * 0.045; }
-      t = tt; layerT(L0c, L0n, t, gx, gy, pf, c0, n0); layerT(L1c, L1n, t * 1.15, gx * 1.15, gy * 1.15, pf, c1, n1); layerT(L2c, L2n, t * 1.45, gx * 1.45, gy * 1.45, pf, c2, n2); }
+      t = tt; ${GRDSKIP ? `float q0, q1 = 0.0, q2 = 0.0; c0 = layC(L0c, t, gx, gy, pf, q0); c1 = c2 = n0 = n1 = n2 = vec4(0.0); hs.x = c0.a + w0 * 1.6;
+      if (1.01 + w1 * 1.6 > hs.x - 0.25) c1 = layC(L1c, t * 1.15, gx * 1.15, gy * 1.15, pf, q1); hs.y = c1.a + w1 * 1.6;
+      if (0.26 + w2 * 1.9 > max(hs.x, hs.y) - 0.25) c2 = layC(L2c, t * 1.45, gx * 1.45, gy * 1.45, pf, q2); hs.z = c2.a * 0.55 + w2 * 1.9 - 0.3;
+      float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);
+      if (bw.x > 0.0) n0 = layN(L0n, t, gx, gy, q0); if (bw.y > 0.0) n1 = layN(L1n, t * 1.15, gx * 1.15, gy * 1.15, q1); if (bw.z > 0.0) n2 = layN(L2n, t * 1.45, gx * 1.45, gy * 1.45, q2); }` : `layerT(L0c, L0n, t, gx, gy, pf, c0, n0); layerT(L1c, L1n, t * 1.15, gx * 1.15, gy * 1.15, pf, c1, n1); layerT(L2c, L2n, t * 1.45, gx * 1.45, gy * 1.45, pf, c2, n2); }`}
     #else
     // parallax: two refinement steps against the base layer height
     vec2 tt = t; vec2 t2 = t * 0.73 + vec2(0.37, 0.71);
@@ -1525,10 +1550,10 @@ groundMat.onBeforeCompile = sh => {
     #endif
     // height-based blending
     // broken floor: mid-scale noise eats patches out of the flagstones and lets mud creep in where they are missing
-    float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b;
+    ${GRDSKIP && TILEFIX ? '' : `float brk = texture2D(maskMap, muv * 5.3 + vec2(0.21, 0.57)).b;
     float w2 = M.r * smoothstep(0.3, 0.62, brk + M.r * 0.15), w1 = max(M.g, (M.r - w2) * 0.9); float w0 = max(0.0, 1.0 - w1 - w2) + 0.02;
     vec3 hs = vec3(c0.a + w0 * 1.6, c1.a + w1 * 1.6, c2.a * 0.55 + w2 * 1.9 - 0.3);
-    float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; vec3 bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);
+    float ma = max(hs.x, max(hs.y, hs.z)) - 0.25; vec3 bw = max(hs - ma, 0.0); bw /= (bw.x + bw.y + bw.z);`}
     vec3 alb = c0.rgb * bw.x + c1.rgb * bw.y + c2.rgb * bw.z;
     vec4 nra = n0 * bw.x + n1 * bw.y + n2 * bw.z;
     // macro variation: large-scale tone and saturation drift
@@ -7652,7 +7677,7 @@ async function godLoad() { if (!GODON || GODB.ok || GODB.busy) return; GODB.busy
   // his ember is the bosses' own lamp in another colour: one more lamp in the scene makes every material of the world anew (2.5 s + 3.4 s of standing still, measured with K216's first build)
   GODB.L = bossLight;
   // everything of his is drawn once far below the floor, so that nothing is made ready in the fight
-  if (LATER || Q.has('latewarm')) { const all = [grp, GODB.earth, ...GODB.wm, ...GODB.sl.map(b => b.m), ...GODB.sh], cul = []; for (const o of all) { o.userData.y0 = o.position.y; o.position.y = -40; o.visible = true; o.traverse(q => { if (q.isMesh && q.frustumCulled) { q.frustumCulled = false; cul.push(q); } }); } for (const o of all) { await compileHdr(o); await nextFrame(); } await drawnOnce(); for (const q of cul) q.frustumCulled = true; for (const o of all) { o.visible = false; o.position.y = o.userData.y0; } }
+  if (LATER || Q.has('latewarm')) { const all = [grp, GODB.earth, ...GODB.wm, ...GODB.sl.map(b => b.m), ...GODB.sh], cul = []; const early = Q.has('godhurry'); for (const o of all) { o.userData.y0 = o.position.y; o.position.y = -40; o.visible = early; o.traverse(q => { if (q.isMesh && q.frustumCulled) { q.frustumCulled = false; cul.push(q); } }); } for (const o of all) { await compileHdr(o); await shadeForms(o); await nextFrame(); } for (const o of all) { o.visible = true; await drawnOnce(); }   /* K293: shown only when its programs are made, one thing a picture (they stood in the picture while the first was being made, and the game stood still for two seconds). ?godhurry */ for (const q of cul) q.frustumCulled = true; for (const o of all) { o.visible = false; o.position.y = o.userData.y0; } }
   GODB.ok = true; GODB.busy = false; if (GAL.on) lateSeen(); }
 // how much of the ember shows through a vertex: the split between his ribs
 function godEmber(m) { const G = m.geometry, P = G.attributes.position, J = G.attributes.skinIndex, sk = m.skeleton, A = new Float32Array(P.count), v = gV(), M = sk.bones.map((b, i) => { const p = gV(); for (let o = b; o && GJ[o.name]; o = o.parent) p.add(GJ[o.name]); return new THREE.Matrix4().makeTranslation(p.x, p.y, p.z).multiply(sk.boneInverses[i]); });
@@ -8862,7 +8887,16 @@ if (HQ || Q.has('ao')) { const ao = new GTAOPass(scene, camera, VW, VH); ao.upda
 const bloom = new UnrealBloomPass(new THREE.Vector2(VW / 2, VH / 2), 0.55, 0.45, 0.92); composer.addPass(bloom);
 // a pixel that is not a number (or is absurdly bright) must not get into the bloom chain: the blur would spread it over the whole picture
 { const hp = bloom.materialHighPassFilter; hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); { float q = texel.r + texel.g + texel.b; if (isnan(q) || !(q < 4000.0)) texel = vec4(0.0); }'); hp.needsUpdate = true; window.__bloomGuard = hp.fragmentShader.includes('isnan'); }
-composer.addPass(new OutputPass());
+const outP = new OutputPass(); composer.addPass(outP);
+// 01-02 (K293): on a phone the glow was laid on the big picture in a full-screen pass of its own (the whole picture and its depth were fetched from memory and written back for it), and the finished picture was kept in the wide
+// format made for light. Now the glow is added while the picture is toned, the depth is let go of as soon as the scene is drawn, and the toned picture is kept in half the memory (ten bits a colour). The same picture. ?postold
+if (!HQ && !Q.has('ao') && !Q.has('postold')) { const ob = outP.material, F0 = ob.fragmentShader, A = 'gl_FragColor = texture2D( tDiffuse, vUv );'; if (F0.split(A).length !== 2) console.error('post: the output shader has changed'); else {
+  outP.uniforms.tGlow = { value: null }; outP.uniforms.glowK = { value: 1 }; ob.uniforms = outP.uniforms; ob.fragmentShader = F0.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; uniform sampler2D tGlow; uniform float glowK;').replace(A, A + ' gl_FragColor.rgb += texture2D( tGlow, vUv ).rgb * glowK;');
+  const q = bloom._fsQuad, qr = q.render, NIL = () => {}; const sb = bloom.render; q.render = r => { if (q._mesh.material !== bloom.blendMaterial) qr.call(q, r); };
+  const srt = renderer.setRenderTarget; bloom.render = function (r, wb, rb) { r.setRenderTarget = function (t) { if (t !== rb) srt.apply(r, arguments); }; try { sb.apply(this, arguments); } finally { r.setRenderTarget = srt; } };
+  const ro = outP.render; outP.render = function () { this.uniforms.tGlow.value = bloom.renderTargetsHorizontal[0].texture; this.uniforms.glowK.value = bloom.enabled ? 1 : 0; return ro.apply(this, arguments); };
+  const t1 = composer.renderTarget1; t1.dispose(); t1.depthBuffer = false; t1.texture.type = 'UNSIGNED_INT_2_10_10_10_REV'; t1.texture.internalFormat = 'RGB10_A2';
+  const p0 = composer.passes[0], r0 = p0.render, gl = renderer.getContext(); p0.render = function () { r0.apply(this, arguments); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); }; } }
 // 12-26 (K108): the damage numbers were drawn under the blade's trail and the pillars of fire, and the bloom washed over what was left. They are now laid on the finished picture, before the grade
 if (NUMTOP) { let warm = true; composer.addPass({ enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, wb, rb) { let w0 = null; if (warm) { warm = false; w0 = new THREE.Sprite(new THREE.SpriteMaterial({ map: numTex('0', '#f4ecd8'), transparent: true, depthTest: false, opacity: 0.001 })); w0.position.copy(camera.position); w0.frustumCulled = false; numScene.add(w0); }
   if (!numScene.children.length || ENTRY_ON && cineT > 0) return; const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(rb); r.render(numScene, camera); r.autoClear = ac; r.shadowMap.autoUpdate = sh; if (w0) w0.removeFromParent(); } }); }
@@ -10614,6 +10648,9 @@ function lvMark() { const L = H.lvl.closest('.lvl') || H.lvl.parentElement; clea
   if (!lvEl) { lvEl = mkEl('div', 'lvup'); $('#vit').appendChild(lvEl); } lvEl.innerHTML = `<b>레벨 ${PS.level}</b> 스킬 포인트 ${PS.pts}`; lvEl.classList.remove('on'); lvEl.classList.toggle('hi', BUFFS.length > 0); lvEl.style.top = lvEl.style.bottom = ''; lvY = null; lvDirty = true; void lvEl.offsetWidth; lvEl.classList.add('on');
   lvTo = setTimeout(() => { L.classList.remove('up'); lvEl.classList.remove('on'); }, 4200); }
 
+// K293: what Safari has to paint again. The whole of the screen's writing was one sheet (1290 x 2600 dots on the user's phone), and a bar or a number that changed had the sheet made again in every picture;
+// the red edge at low life was a blur as large as the screen, drawn anew in every picture. What changes lies on small sheets of its own, the red edge is drawn once and only its strength changes, and the closed windows are not there at all. ?hudflat: as before
+const HUDLAY = !Q.has('hudflat'); let vignWas = ''; if (HUDLAY) document.body.classList.add('hudlay');
 // buffs
 function renderBuffs() { H.buffs.innerHTML = ''; for (const b of BUFFS) { const d = mkEl('div', 'bf' + (BUFF_DEF[b.k].debuff ? ' debuff' : ''), '<i></i><b></b>'); d.style.backgroundImage = `url(${skillIcon(b.k)})`; d.dataset.buff = b.k; b.el = d; H.buffs.appendChild(d); } lvDirty = true; vowMark(); }
 // quest tracker
@@ -10797,7 +10834,7 @@ function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.
   { const bb = boss || mid || H.bb; if (bb) { H.bb = bb; const f = Math.max(0, bb.hp / bb.maxHp); H.bf.style.width = (f * 100).toFixed(2) + '%'; H.bg.style.width = (f * 100).toFixed(2) + '%'; H.bv.textContent = `${fmt(Math.max(0, bb.hp))} / ${fmt(bb.maxHp)}`; } }
   const near = started && !paused && Pl.st !== 'dead' && Pl.pos.distanceTo(NPC_POS) < 3.6 && !(NOTALK && (Pl.st === 'atk' || Pl.st === 'hurt' || enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7))); H.prompt.classList.toggle('on', near); if (near) H.prompt.classList.toggle('fight', enemies.some(e => e.alive && Math.hypot(e.pos.x - Pl.pos.x, e.pos.z - Pl.pos.z) < 7)); if (near) H.ptx.textContent = '돌의 왕과 대화하기';
   updateWorldLabels(dt); markTick();
-  vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${(REDNEW ? low : Math.max(vignHit * .6, low)).toFixed(2)})`;
+  vignHit = Math.max(0, vignHit - dt * 2.5); const low = hf < 0.3 && Pl.st !== 'dead' ? 0.35 + 0.15 * Math.sin(now * 6) : 0; { const lo = (REDNEW ? low : Math.max(vignHit * .6, low)).toFixed(2); if (!HUDLAY) $('#vign').style.boxShadow = `inset 0 0 170px 50px rgba(140,0,0,${lo})`; else if (lo !== vignWas) { vignWas = lo; $('#vign').style.opacity = lo; $('#vign').classList.toggle('on', lo > 0); } }
   if (banT > 0) { banT -= dt; if (banT <= 0) banEl.style.opacity = 0; }
   if (started && !paused) { hudT += dt; if (hudT > 30) { hudT = 0; save(); } }
 }
@@ -11565,7 +11602,7 @@ function markTick() { if (!MARK) return; let n = 0; const show = started && play
     for (const [d, e, hot] of L.slice(0, 5)) { const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z, x = dx * _mkR.x + dz * _mkR.z, y = -(dx * _mkF.x + dz * _mkF.z), l = Math.hypot(x, y) || 1, ux = x / l, uy = y / l;
       let t = Math.min(ux > 0 ? (x1 - px) / ux : ux < 0 ? (x0 - px) / ux : 1e9, uy > 0 ? (y1 - py) / uy : uy < 0 ? (y0 - py) / uy : 1e9); for (let k = 0; k < 14 && hudBoxes.r.some(r => px + ux * t > r.left - 18 && px + ux * t < r.right + 18 && py + uy * t > r.top - 18 && py + uy * t < r.bottom + 18); k++) t -= 16;   // not on top of the bars and buttons
       let m = MARK[n]; if (!m) { m = MARK[n] = mkEl('div', 'emk', '<svg viewBox="0 0 28 28"><path d="M25 14 L7 4.5 L12 14 L7 23.5 Z"/></svg>'); markL.appendChild(m); } n++;
-      m.className = 'emk on' + (hot ? ' hot' : '') + (e.boss || e.mb ? ' big' : ''); m.style.opacity = hot ? 1 : clamp(1.15 - d / 40, 0.45, 0.85).toFixed(2); m.style.transform = `translate3d(${(px + ux * t).toFixed(1)}px,${(py + uy * t).toFixed(1)}px,0) rotate(${(Math.atan2(uy, ux) * 57.296).toFixed(1)}deg)`; } }
+      { const cn = 'emk on' + (hot ? ' hot' : '') + (e.boss || e.mb ? ' big' : ''); if (m.className !== cn) m.className = cn; } m.style.opacity = hot ? 1 : clamp(1.15 - d / 40, 0.45, 0.85).toFixed(2); m.style.transform = `translate3d(${(px + ux * t).toFixed(1)}px,${(py + uy * t).toFixed(1)}px,0) rotate(${(Math.atan2(uy, ux) * 57.296).toFixed(1)}deg)`; } }
   for (let i = n; i < MARK.length; i++) if (MARK[i].className !== 'emk') MARK[i].className = 'emk'; }
 
 // ---------------- first-play hints: one line at a time, gone for good once done (kept beside the save, not in it). Not shown to anyone past level 3
@@ -11796,12 +11833,17 @@ fitReady = true; fitView();
 let cpuAvg = 0, longN = 0, failN = 0;   // each step down that brought nothing keeps the next try off twice as long (a phone that saves power draws 30 pictures a second whatever their size)
 const DIAGON = Q.has('diag'); let dgFrame = null, dgShadow = 1, dgTick = null;   /* see diag.js */
 let trPr = 0, trFt = 0, trT = 0, trB = 0, ftRaw = 16.7;
+// 01-02 (K293): the scaler went down by one small step at a time, and a step that brought less than 5 % shut it off for one to four minutes: a phone that had slowed down to 13 pictures a second stayed there. Very long frames now take a
+// bigger step at once; a step that shows nothing is followed by the next one (a screen shows a frame only every 16.7 ms, so a small gain is not seen until it crosses that line), and only when the lowest size brings nothing is the
+// old size taken back; a shut-off ends when the frames get a third longer than they were; and what a fight has shown to be too much is not tried again in the next pause. ?resold
+const RESN = !Q.has('resold'); let trBad = 0, capN = 0;
 function dynRes(dt) { trB -= dt; ftRaw += (dt * 1000 - ftRaw) * 0.06; ftAvg += (Math.min(dt, 0.05) * 1000 - ftAvg) * 0.06; drT += dt; drHold -= dt; upT += dt; capT -= dt; if (capT <= 0) prCap = DPR;
   fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5; const on = SETTINGS.fps || Q.has('fps'); fpsEl.style.display = on ? 'block' : 'none'; if (on) fpsEl.textContent = Math.round(1000 / ftRaw) + ' FPS  ' + Math.round(VW * pr) + '×' + Math.round(VH * pr); }
-  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; } else failN = 0; trPr = 0; } return; }
+  if (trPr) { trT -= dt; if (SETTINGS.maxres) trPr = 0; else if (trT <= 0) { if (RESN && ftRaw > trFt * 0.95 && pr > prMin + 0.01) { setPR(Math.max(prMin, pr - 0.25)); trT = 1.6; return; } if (ftRaw > trFt * 0.95) { setPR(trPr); trB = LEAN ? 60 * 2 ** Math.min(2, failN++) : 60; trBad = ftRaw; } else { failN = 0; if (RESN && IS_TOUCH) { prCap = pr; capT = 60 * Math.min(4, ++capN); } } trPr = 0; } return; }
+  if (RESN && trB > 0 && trBad && ftRaw > trBad * 1.35) trB = 0;
   if (drT < 1 || SETTINGS.maxres) return; drT = 0;
-  longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < 3 || cpuAvg > ftRaw * 0.6)) return;
-  if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - 0.125)); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
+  longN = ftAvg > 21.5 ? longN + 1 : 0; if (LEAN && ftAvg > 21.5 && (longN < (RESN && ftAvg > 30 ? 2 : 3) || cpuAvg > ftRaw * 0.6)) return;
+  if (ftAvg > 21.5 && pr > prMin + 0.01 && trB <= 0) { if (PERF) { trPr = pr; trFt = ftRaw; trT = 2.5; } if (upT < 6) { prCap = Math.max(prMin, pr - 0.125); capT = 40; } setPR(Math.max(prMin, pr - (RESN && ftAvg > 42 ? 0.375 : RESN && ftAvg > 28 ? 0.25 : 0.125))); drHold = 4; slowN = 0; }   // a step up that did not hold is not tried again for a while
   else if (ftAvg > 36 && prMin > 0.76 && trB <= 0) { if (++slowN >= 4) { prMin = Math.max(0.75, prMin - 0.125); slowN = 0; } }   // cannot hold 30 fps at the native resolution: the floor itself gives way, slowly
   else if (ftAvg < 17.6 && pr < prCap - 0.01 && drHold <= 0) { setPR(Math.min(prCap, pr + 0.125)); drHold = 3; upT = 0; slowN = 0; }
   else slowN = 0; }
@@ -11844,16 +11886,19 @@ function ballsOf(w) { const A = [], B = []; w.model.traverse(o => { if (o.isSkin
 /* the later files: fetched, then made ready as the loading screen does it (programs built, pictures sent up one a frame, drawn once below the ground), and only then let into the waves and the gallery */
 const nextFrame = () => new Promise(ok => { const t = setTimeout(ok, 250); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });   // a page in the background gets no frames: it goes on all the same
 const lateGet = async f => { for (let k = 0; ; k++) try { return await f(); } catch (e) { console.warn('later file', e && e.message || e); await new Promise(ok => setTimeout(ok, Math.min(20000, 2000 * (k + 1)))); } };
+// K293: the forms a body's shadow is drawn with are made in the background too (only its colours' were: the first shadow of each new kind held the picture still). ?shadeold
+const shadeForms = async root => { const sm = renderer.shadowMap, rt = moon.shadow.map, L = renderer.info.programs, n = L.length; if (Q.has('shadeold') || !sm.depthOf || !rt || !sm.enabled) return; const cur = renderer.getRenderTarget(), fog = scene.fog, list = []; root.traverse(o => { if (o.isMesh && o.castShadow && o.material) list.push(o); });
+  renderer.setRenderTarget(rt); scene.fog = null; for (const o of list) for (const m of [].concat(o.material)) { const h = new THREE.Object3D(), c = Object.create(o); c.children = []; c.material = sm.depthOf(o, m, moon, sm.type); h.children = [c]; renderer.compile(h, moon.shadow.camera, scene); } scene.fog = fog; renderer.setRenderTarget(cur); for (let i = n; i < L.length; i++) while (L[i] && !L[i].isReady()) await nextFrame(); };
 const compileHdr = async o => { renderer.setRenderTarget(composer.renderTarget2); const p = renderer.compileAsync(o, camera, scene); renderer.setRenderTarget(null); await p; };
 // K213: 'drawn once' was not so while the title's film covers the picture: nothing is drawn under it then, and the first shadow of a new kind of body was compiled in the fight after all. If no frame was drawn, one is drawn here (the film hides it).
 let DRAWN = 0; const drawnOnce = async () => { const n = DRAWN; await nextFrame(); await nextFrame(); if (DRAWN - n < 2 && !Q.has('warmold')) { renderer.shadowMap.needsUpdate = true; composer.render(); await nextFrame(); } };
 async function lateFoe(n) { const g = await lateGet(() => loadG(GM + CHRDIR(n) + CHRF(n) + '.glb')); await nextFrame(); G[n] = g; template(n, TPL_H[n]); texSlim([g.scene]); await nextFrame();
-  const a = new Actor(n, player.pos.x, player.pos.z - 6); a.root.position.y = -30; a.root.visible = false; await compileHdr(a.root);
+  const a = new Actor(n, player.pos.x, player.pos.z - 6); a.root.position.y = -30; a.root.visible = false; await compileHdr(a.root); await shadeForms(a.root);
   const ghost = n === 'apostate' || n === 'abbot'; if (ghost) { a.mats.forEach(m => { m.transparent = true; m.needsUpdate = true; }); await compileHdr(a.root); }
   const T = new Set(); a.root.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); }); for (const t of T) { await nextFrame(); renderer.initTexture(t); }
   a.root.traverse(o => { o.frustumCulled = false; }); a.root.visible = true; await drawnOnce();
   if (ghost) { a.mats.forEach(m => { m.transparent = false; m.needsUpdate = true; }); await drawnOnce(); } ballsOf(a); a.remove(); LATEQ.delete(n); if (GAL.on) lateSeen(); }
-async function lateAll() { const t0 = performance.now(); for (const n of LATE) await lateFoe(n);
+async function lateAll() { const t0 = performance.now(); if (!Q.has('iconlate')) for (const k of Object.keys(BUFF_DEF)) { await nextFrame(); skillIcon(k); }   /* K293: each boon's little picture was painted in the frame it was first won (50 ms on a PC) */ for (const n of LATE) await lateFoe(n);
   if (GSOFT) for (const [t, f] of [[L0c, 'burned_ground_01_ch'], [L0n, 'burned_ground_01_nra'], [L1c, 'brown_mud_rocks_01_ch'], [L1n, 'brown_mud_rocks_01_nra'], [L2c, 'monastery_stone_floor_ch'], [L2n, 'monastery_stone_floor_nra']]) { const im = await lateGet(async () => { const r = await fetch(A + 'tex/' + f + '.webp'); if (!r.ok) throw new Error(f + ' ' + r.status); return createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }); await nextFrame(); t.dispose(); t.image = im; t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { im.close(); t.onUpdate = null; }; await nextFrame(); await nextFrame(); }
   window.__late = (performance.now() - t0) / 1000; }
 // K213: what comes into the picture for the first time in the middle of a fight had its programs made in that very frame (a phone stands still for a third of a second): the rain, snow and ash, the light on the hidden hero,
@@ -11864,7 +11909,7 @@ async function lateWarm() { if (Q.has('warmold')) return; const g = new THREE.Gr
   if (SIL) { const M = CROWD ? SILX ? [SIL.m2] : [SIL.m, SIL.m2] : [SIL.m], kinds = [null, null, null]; for (const r of [player.root, ...Object.values(WPN.m)]) if (r && r.traverse) r.traverse(o => { if (!o.isMesh || !o.geometry) return; const k = o.isSkinnedMesh ? 0 : o.morphTargetInfluences && o.morphTargetInfluences.length ? 2 : 1; if (!kinds[k]) kinds[k] = o; }); for (const m of M) for (const o of kinds) if (o) put(o, m); }
   if (LENS && !ropeMat.lens) { ropeMat.lens = 1; lensPatch(ropeMat); ropeMat.needsUpdate = true; }
   put(new THREE.Mesh(ropeGeo), ropeMat); put(new THREE.Mesh(clodGeo), clodMat);
-  g.position.y = -30; await compileHdr(g); await nextFrame(); scene.add(g); await drawnOnce(); scene.remove(g); g.traverse(o => { if (o.isPoints || o.isLineSegments) o.material = null; }); }
+  g.position.y = -30; await compileHdr(g); await shadeForms(g); await nextFrame(); scene.add(g); await drawnOnce(); scene.remove(g); g.traverse(o => { if (o.isPoints || o.isLineSegments) o.material = null; }); }
 // warm up shaders: one of each enemy + FX materials, rendered once off to the side
 { const warm = ['templar', 'ghoul', 'apostate', 'knight', 'boss', 'bellringer', 'warden', 'eater', 'bloat', 'flagellant', 'choir', 'digger', 'hanged', 'waxsaint', 'crowwidow', ...Object.keys(SKINS)].filter(here).map((n, i) => new Actor(n, -3 + i * 2, -2)), wghost = (g => g.length ? { mats: g.flatMap(w => w.mats) } : null)(warm.filter(w => w.nm === 'apostate')); slamWarm(); brkWarm(); prcWarm(); xbWarm(); heftWarm(); slashFX(V3(0, 1, 0), 0, new THREE.Color(1, 1, 1), 2, 1, 0); ringFX(V3(), new THREE.Color(1, 1, 1), 1, 2); discFX(V3(), new THREE.Color(1, 1, 1), 1); glowFX(V3(), new THREE.Color(1, 1, 1), 1, .1); dmgNum(V3(), 1); bloodDecal(V3(0, 0, -50), 1); smearFX(V3(0, 1, 0), 0, 2, 1.8, 0, 1, 0.2, 0); cutFX(V3(0, 1, 0), new THREE.Color(1, 1, 1), 1, 0.1, 0); starFX(V3(0, 1, 0), new THREE.Color(1, 1, 1)); pierceFX(V3(0, 1, 0), V3(0, 0, 1), 2); cracks(V3(0, -5, -50), 1); if (trail) { trail.target = 1; trail.update(0.016); trail.update(0.016); trail.mesh.visible = true; }
   const wf = fbMesh(); wf.position.set(0, 1.2, -3); emit(flames, 0, 1, -2, 0, 0, 0, 0.5, 1, 1); emit(cinders, 0, 1, -2, 0, 0, 0, 0.5, 0.1, 0.1); stepPool(flames, 0.01, 0); stepPool(cinders, 0.01, 0);
@@ -11937,14 +11982,14 @@ function diagTwo() { const mean = a => a.reduce((x, y) => x + y, 0) / (a.length 
   const D = window.__dbg, rb = renderer.renderBufferDirect, draw = composer.render.bind(composer), bloom = composer.passes.find(x => x.strength !== undefined), film = composer.passes[composer.passes.length - 1], rm = composer.passes[0], ui = [...document.body.children].filter(e => e !== box && !e.contains(renderer.domElement)); let skip = null, dj = 0, nd = 0, nt = 0;
   renderer.renderBufferDirect = function (c, s, g, m, o, gr) { if (skip && skip(s, m, o, g)) return; nd++; if (m.transparent) nt++; return rb.apply(renderer, arguments); }; composer.render = function () { const t = performance.now(); draw(); dj += performance.now() - t; };
   const big = g => { if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius > 25; }, plain = new THREE.MeshBasicMaterial({ color: 0x555555 }), hud = v => ui.forEach(e => { if (!v) { e.dataset.dg = e.style.display; e.style.display = 'none'; } else e.style.display = e.dataset.dg || ''; });
-  const C = [['size -33%', () => setPR(1.17), () => setPR(1.75)], ['HUD', () => hud(0), () => hud(1)], ['bloom', () => { bloom.enabled = false; }, () => { bloom.enabled = true; }], ['film look', () => { film.enabled = false; }, () => { film.enabled = true; }], ['shadow pass', () => { skip = s => !s; }], ['see-through', () => { skip = (s, m) => s && m.transparent; }], ['bodies', () => { skip = (s, m, o) => o.isSkinnedMesh; }], ['plants,rocks', () => { skip = (s, m, o) => s && o.isInstancedMesh && !m.transparent; }], ['big ground', () => { skip = (s, m, o, g) => s && !m.transparent && !o.isSkinnedMesh && !o.isInstancedMesh && big(g); }], ['other solid', () => { skip = (s, m, o, g) => s && !m.transparent && !o.isSkinnedMesh && !o.isInstancedMesh && !big(g); }], ['materials', () => { scene.overrideMaterial = plain; }, () => { scene.overrideMaterial = null; }], ['whole scene', () => { skip = () => true; }]];
+  const C = [['size -33%', () => setPR(1.17), () => setPR(1.75)], ['HUD', () => hud(0), () => hud(1)], ['new HUD*', () => document.body.classList.remove('hudlay'), () => document.body.classList.add('hudlay')], ['bloom', () => { bloom.enabled = false; }, () => { bloom.enabled = true; }], ['film look', () => { film.enabled = false; }, () => { film.enabled = true; }], ['shadow pass', () => { skip = s => !s; }], ['see-through', () => { skip = (s, m) => s && m.transparent; }], ['bodies', () => { skip = (s, m, o) => o.isSkinnedMesh; }], ['plants,rocks', () => { skip = (s, m, o) => s && o.isInstancedMesh && !m.transparent; }], ['big ground', () => { skip = (s, m, o, g) => s && !m.transparent && !o.isSkinnedMesh && !o.isInstancedMesh && big(g); }], ['other solid', () => { skip = (s, m, o, g) => s && !m.transparent && !o.isSkinnedMesh && !o.isInstancedMesh && !big(g); }], ['materials', () => { scene.overrideMaterial = plain; }, () => { scene.overrideMaterial = null; }], ['whole scene', () => { skip = () => true; }]];
   const head = 'vale diag 2  dpr ' + devicePixelRatio + ' ' + VW + 'x' + VH + ' ' + ((navigator.userAgent.match(/OS [\d_]+/) || [''])[0]) + ' ' + ((navigator.userAgent.match(/(Version|CriOS|Chrome)\/[\d.]+/) || [''])[0]) + '\n  s    ms  max   js draw  res late prog tex foe calls thru\n', rows = [], show = x => { box.textContent = head + rows.join('\n') + (x ? '\n' + x : ''); };
   setPR(1.75); D.ui.EQ.weapon = { base: 'weapon', v: 21, rar: 2, name: 'x', aff: [], ilvl: 5 }; D.ui.recalc(); D.setWave(24); setInterval(() => { player.hp = player.maxHp; }, 100);
   let t0 = 0, last = 0, fr = [], js = [], dr = [], tb = 0, i = -1, on = 1, ts = 0, half = []; const SEC = +(Q.get('diagt') || 104), sum = C.map(() => [[], [], []]); show('');
   return (now, go) => { if (!t0) { t0 = tb = last = now; } const sec = (now - t0) / 1000; if (i >= 4 * C.length) return go();
     if (i < 0) { dj = 0; const a = performance.now(); go(); js.push(performance.now() - a); dr.push(dj); fr.push(now - last); last = now; if (now - tb >= 4000) { const I = renderer.info; rows.push(String(Math.round(sec)).padStart(3) + mean(fr).toFixed(1).padStart(6) + Math.max(...fr).toFixed(0).padStart(5) + mean(js).toFixed(1).padStart(5) + mean(dr).toFixed(1).padStart(5) + pr.toFixed(2).padStart(5) + String(LATEQ.size).padStart(5) + String(I.programs.length).padStart(5) + String(I.memory.textures).padStart(4) + String(enemies.filter(e => e.alive).length).padStart(4) + (nd / fr.length).toFixed(0).padStart(6) + (nt / fr.length).toFixed(0).padStart(5)); nd = nt = 0; fr = []; js = []; dr = []; tb = now; show(''); if (sec >= SEC) { i = 0; on = 1; ts = now; } } return; }
     const k = i % C.length; go(); if (now - ts > 350) half.push(now - last); last = now;
-    if (now - ts > 1150) { sum[k][on ? 0 : 1].push(mean(half)); half = []; ts = now; if (on) { C[k][1](); on = 0; } else { skip = null; if (C[k][2]) C[k][2](); on = 1; i++; show('round ' + (1 + Math.floor(i / C.length)) + '/4 ...'); } if (i >= 4 * C.length) { rows.push('without:       all on -> off  (ms, 4 rounds)'); C.forEach((c, n) => rows.push(c[0].padEnd(14) + mean(sum[n][0]).toFixed(1).padStart(6) + mean(sum[n][1]).toFixed(1).padStart(7) + '   ' + sum[n][0].map((a, z) => (a - sum[n][1][z]).toFixed(0)).join(' '))); rows.push('DONE - please take a picture of this'); box.style.bottom = '0'; show(''); window.__dgrows = rows; } } }; }
+    if (now - ts > 1150) { sum[k][on ? 0 : 1].push(mean(half)); half = []; ts = now; if (on) { C[k][1](); on = 0; } else { skip = null; if (C[k][2]) C[k][2](); on = 1; i++; show('round ' + (1 + Math.floor(i / C.length)) + '/4 ...'); } if (i >= 4 * C.length) { rows.push('without:       all on -> off  (ms, 4 rounds)  * off = the old one'); C.forEach((c, n) => rows.push(c[0].padEnd(14) + mean(sum[n][0]).toFixed(1).padStart(6) + mean(sum[n][1]).toFixed(1).padStart(7) + '   ' + sum[n][0].map((a, z) => (a - sum[n][1][z]).toFixed(0)).join(' '))); rows.push('DONE - please take a picture of this'); box.style.bottom = '0'; show(''); window.__dgrows = rows; } } }; }
 /* K292 (user 01-01 20:21 "the last bit of optimisation without losing quality"): a foe a hundred and fifty pixels tall was drawn with twelve thousand triangles, most of them smaller than a pixel, and once more as many for its shadow.
    Every large shape is thinned out (meshoptimizer's simplifier, MIT, in a worker, after loading) to a few index lists over the same vertices, each with a known greatest error; a draw takes the thinnest one whose error stays under a third of a pixel
    where the thing stands now (shadows: half a texel of the shadow map). Near the lens, in the gallery and in the bag that is the full shape. ?lodold: always the full shape */

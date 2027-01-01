@@ -1802,3 +1802,11 @@
 - 그래픽 명령: 이미 들어 있는 값·뼈대 그림 설정은 다시 보내지 않음(three.module.js 'K292' 세 곳), 깃발과 울타리 기둥의 그림자는 한 번만(`?stillold`). 한 프레임 명령 약 2,470 → 1,740
 - 멀리 있는 물건·몬스터·그림자는 오차 0.35픽셀 안에서 얇은 모양으로(`lod.js`, meshoptimizer MIT, 작업자에서 계산, `?lodold`). 삼각형 15~24 % 감소, 주인공은 원본 그대로, 추가 메모리 5.5 MB
 - 확인: gthin(폰·PC), gnofirst, gliedead, glightblade, ggash, gstandstart, gmenu, gturnphone, gherofront, gbanner, gcorpse, gstumptop, gclear, grobedie, gfeedread(세로), gtextsize(세로) PASS. 웨이브 25 세로 실제 루프, 2배 느리게: 27~29 → 38~41 FPS(적 17~20마리). 크레딧 0. 실제 폰 미검증.
+
+## 01-02 폰 프레임 2차 (K293) — 끝 (05:33)
+- 지시: 01-02 00:29 "폰이야 처음부터 프레임이 너무 낮아 플레이가 부드럽지가 않아" / 사용자가 폰에서 잰 표 2장
+- 화면 크기 조절기: 한 칸(1/8) 내려 5 % 이득이 없으면 1~4분 동안 꺼지던 것을, 이득이 보일 때까지 더 내려 보고(폰 화면은 16.7 ms 단위로만 나와 작은 이득이 안 보임), 아주 느리면 한 번에 크게 내리고, 더 느려지면 꺼짐을 풀고, 싸움에서 벅찼던 크기는 1~4분 동안 다시 올리지 않음(`dynRes` `RESN`, `?resold`)
+- 실제 시작에서만 나던 멈춤: 적 그림자·깊이용 셰이더(`shadeForms`, `?shadeold`), 파묻힌 신의 것(`?godhurry`), 축복 그림(`?iconlate`)을 뒤에서 미리 만듦. 웨이브 25 시작의 가장 긴 프레임 2,083 → 223 ms(PC)
+- 화면 마무리: 빛 번짐을 따로 덧그리지 않고 색 보정 때 더함, 깊이는 그린 뒤 버림, 보정된 그림은 절반 메모리로(`?postold`). 땅은 보이지 않을 재질을 읽지 않음(7 → 3번, `?groundall`). HUD는 바뀌는 조각만 다시 칠함(`hudlay`, `?hudflat`)
+- 폰이 스스로 재는 화면 `?auto&nosave&diag`, `&diag=2`(`diag.js`)와 20에서 멈추던 FPS 숫자 고침
+- 확인: R292(폰 세로·가로·PC), R292b, R291, gnofirst, gmenu, gstandstart, gturnphone, gentry, gfeedread, ggod, gabbot, gtone, gclear 통과. 다섯 하늘에서 땅·마무리 전후 그림 차이 0.01 % 미만. gbagfit·gliedead은 이 PC에서 시간 안에 못 끝나 미검증. 크레딧 0. 실제 폰 미검증.

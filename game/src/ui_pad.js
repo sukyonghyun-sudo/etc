@@ -67,7 +67,7 @@ function markTick() { if (!MARK) return; let n = 0; const show = started && play
     for (const [d, e, hot] of L.slice(0, 5)) { const dx = e.pos.x - player.pos.x, dz = e.pos.z - player.pos.z, x = dx * _mkR.x + dz * _mkR.z, y = -(dx * _mkF.x + dz * _mkF.z), l = Math.hypot(x, y) || 1, ux = x / l, uy = y / l;
       let t = Math.min(ux > 0 ? (x1 - px) / ux : ux < 0 ? (x0 - px) / ux : 1e9, uy > 0 ? (y1 - py) / uy : uy < 0 ? (y0 - py) / uy : 1e9); for (let k = 0; k < 14 && hudBoxes.r.some(r => px + ux * t > r.left - 18 && px + ux * t < r.right + 18 && py + uy * t > r.top - 18 && py + uy * t < r.bottom + 18); k++) t -= 16;   // not on top of the bars and buttons
       let m = MARK[n]; if (!m) { m = MARK[n] = mkEl('div', 'emk', '<svg viewBox="0 0 28 28"><path d="M25 14 L7 4.5 L12 14 L7 23.5 Z"/></svg>'); markL.appendChild(m); } n++;
-      m.className = 'emk on' + (hot ? ' hot' : '') + (e.boss || e.mb ? ' big' : ''); m.style.opacity = hot ? 1 : clamp(1.15 - d / 40, 0.45, 0.85).toFixed(2); m.style.transform = `translate3d(${(px + ux * t).toFixed(1)}px,${(py + uy * t).toFixed(1)}px,0) rotate(${(Math.atan2(uy, ux) * 57.296).toFixed(1)}deg)`; } }
+      { const cn = 'emk on' + (hot ? ' hot' : '') + (e.boss || e.mb ? ' big' : ''); if (m.className !== cn) m.className = cn; } m.style.opacity = hot ? 1 : clamp(1.15 - d / 40, 0.45, 0.85).toFixed(2); m.style.transform = `translate3d(${(px + ux * t).toFixed(1)}px,${(py + uy * t).toFixed(1)}px,0) rotate(${(Math.atan2(uy, ux) * 57.296).toFixed(1)}deg)`; } }
   for (let i = n; i < MARK.length; i++) if (MARK[i].className !== 'emk') MARK[i].className = 'emk'; }
 
 // ---------------- first-play hints: one line at a time, gone for good once done (kept beside the save, not in it). Not shown to anyone past level 3

@@ -1,0 +1,8 @@
+// R292b: the picture's size against a made-up phone. A screen shows a frame only every 16.7 ms (every 33.3 when the phone saves power), so a small step down shows no gain; the scaler used to give up there and stay at the
+// largest size with 10-20 pictures a second (K293). node gscaler.js [query]
+const { open } = require('./lib'); const [,, Q = ''] = process.argv; (async () => { const { b, p } = await open({ query: '?fixed&nostart&nosave&touch' + Q, width: 430, height: 743, ctxOpts: { deviceScaleFactor: 3, isMobile: true, hasTouch: true } });
+  const r = await p.evaluate(() => { let pr = __dbg.renderer.getPixelRatio(); const seg = (sec, base, px, cap, cpu) => { let t = 0, acc = 0, ms = 0, n = 0; while (t < sec) { acc += base + px * (pr / 1.5) ** 2; let f = cap; while (acc > f + 0.01) f += 16.667; acc = Math.max(0, acc - f); pr = __res.tick(f, cpu, 1); t += f / 1000; if (t > 12) { ms += f; n++; } } return [+(ms / n).toFixed(1), +pr.toFixed(2)]; };
+    return { calm: seg(25, 5, 6, 16.667, 5), fight: seg(60, 4, 18, 16.667, 9), slow: seg(60, 30, 48, 33.333, 20), script: seg(40, 30, 3, 16.667, 30), rest: seg(300, 4, 4, 16.667, 4) }; });
+  const ok = (n, c, v) => { console.log((c ? 'PASS ' : 'FAIL ') + n + ' ' + v); if (!c) process.exitCode = 1; }, s = JSON.stringify(r); console.log(s);
+  ok('a calm vale keeps the finer picture', r.calm[1] >= 1.5, r.calm); ok('a fight that is a little too much is brought under one picture of the screen', r.fight[0] < 20, r.fight); ok('a slowed-down phone is helped within twelve seconds', r.slow[0] < 72 && r.slow[1] < 1.4, r.slow); ok('a full size comes back in a long rest', r.rest[1] >= 1.5, r.rest);
+  console.log(process.exitCode ? 'FAILED' : 'ALL PASS'); await b.close(); })();

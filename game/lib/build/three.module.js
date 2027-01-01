@@ -9294,6 +9294,8 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 
 	}
 
+	this.depthOf = getDepthMaterial; // K293: so that the shadow's form of a body can be made before it is drawn
+
 	function getDepthMaterial( object, material, light, type ) {
 
 		let result = null;
