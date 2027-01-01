@@ -787,7 +787,7 @@ const beamMat = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: f
 // a soft glow lying on the floor (loot, elite aura). These were upright cards at floor height: the ground cut them through the middle into hard-edged half ellipses (user 12-11)
 const AURAOLD = Q.has('auraold');
 function elEmber(e, dt) { if (AURAOLD || !e.elite || !e.alive || e.under || e.vis === false || e.st === 'spawn') return; e.emT = (e.emT ?? Math.random() * 0.2) - dt; if (e.emT > 0) return; e.emT = (HQ ? 0.09 : 0.18) * (0.6 + Math.random() * 0.8); if (e.elk) { elShed(e); return; } const a = Math.random() * 6.283, r = e.rad * (0.5 + Math.random() * 0.7);
-  emit(cinders, e.pos.x + Math.cos(a) * r, 0.2 + Math.random() * (e.hgt || 1.8) * 0.8, e.pos.z + Math.sin(a) * r, 0, 0.7 + Math.random() * 0.9, 0, 0.9 + Math.random() * 0.9, 0.1 + Math.random() * 0.06, 0.03, 1, 0.5, 0.6); }
+  if (DOTS) emit(cinders, e.pos.x + Math.cos(a) * r, 0.2 + Math.random() * (e.hgt || 1.8) * 0.8, e.pos.z + Math.sin(a) * r, 0, 0.7 + Math.random() * 0.9, 0, 0.9 + Math.random() * 0.9, 0.1 + Math.random() * 0.06, 0.03, 1, 0.5, 0.6); }
 const floorGlowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const floorGlow = (col, s) => { const m = new THREE.Mesh(floorGlowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.scale.set(s, 1, s); m.position.y = 0.035; m.renderOrder = 2; return m; };
 const beamGeo = (FXOLD ? new THREE.CylinderGeometry(0.07, 0.26, 1, 14, 1, true) : new THREE.CylinderGeometry(0.12, 0.36, 1, 28, 1, true)).translate(0, 0.5, 0);

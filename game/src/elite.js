@@ -56,7 +56,7 @@ function elTick(e, dt, h0) { if (!e.elk || dt <= 0) return; const U = e.elU, k =
 // what comes off his body, a little at a time
 function elShed(e) { const a = Math.random() * 6.283, r = e.rad * (0.5 + Math.random() * 0.6), y = 0.3 + Math.random() * (e.hgt || 1.8) * 0.75, x = e.pos.x + Math.cos(a) * r, z = e.pos.z + Math.sin(a) * r;
   switch (e.elk) {
-    case 'ember': emit(cinders, x, y, z, 0, 0.9 + Math.random() * 1.1, 0, 0.9 + Math.random() * 0.8, 0.1 + Math.random() * 0.07, 0.03, 1, 0.5, 0.6); break;
+    case 'ember': if (DOTS) emit(cinders, x, y, z, 0, 0.9 + Math.random() * 1.1, 0, 0.9 + Math.random() * 0.8, 0.1 + Math.random() * 0.07, 0.03, 1, 0.5, 0.6); break;
     case 'stone': if (e.shell && Math.random() < 0.3) debris(V3(x, y, z), 1, 0.12); break;
     case 'blood': if (Math.random() < 0.55) burst(V3(x, y, z), 1, new THREE.Color(0.5, 0.02, 0.012), 0.15, 0.05, 0.7, 7); break;
     case 'grave': if (Math.random() < 0.45) smokeDir(x, y * 0.5, z, 0, -0.15, 0, 0.22, 2.2, 1.1, 0.13, 0.3); if (Math.random() < 0.3) debris(V3(x, y * 0.6, z), 1, 0.1); break;

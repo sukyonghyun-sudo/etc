@@ -738,7 +738,10 @@ for (let i = 0; i < 0; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1
 const WISP = 90, wispSeed = Array.from({ length: WISP }, () => [R() * 40 - 20, R() * 2.5, R() * 40 - 20, R() * 6.28]);
 const ASH = 280; for (let i = WISP; i < ASH; i++) wispSeed.push([R2() * 40 - 20, R2() * 2.5, R2() * 40 - 20, R2() * 6.28]);
 const wispPos = new Float32Array(ASH * 3), wispCol = new Float32Array(ASH * 3);
-wispSeed.forEach((q, i) => wispCol.set(i % 9 === 0 ? [1.4, 0.42, 0.12] : [0.5, 0.5, 0.53].map(v => v * (0.55 + (i % 5) * 0.12)), i * 3));
+// K289 (user 01-01 16:12 "take away all the round particles that come with the blows, it is far too much"): the glowing round dots are gone - the cinders (a bright dot in a round halo), the sparks of burst() and the live embers in the ash. A blow shows its
+// light, its long thin sparks on iron, the blood, the dust and the broken stone. ?dotold: as before
+const DOTS = Q.has('dotold');
+wispSeed.forEach((q, i) => wispCol.set(DOTS && i % 9 === 0 ? [1.4, 0.42, 0.12] : [0.5, 0.5, 0.53].map(v => v * (0.55 + (i % 5) * 0.12)), i * 3));
 const wispG = new THREE.BufferGeometry(); wispG.setAttribute('position', new THREE.BufferAttribute(wispPos, 3)); wispG.setAttribute('color', new THREE.BufferAttribute(wispCol, 3));
 { const ashPts = new THREE.Points(wispG, new THREE.PointsMaterial({ size: 0.075, map: glowTex, vertexColors: true, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); ashPts.frustumCulled = false; scene.add(ashPts); }
 {{SKY}}
@@ -953,7 +956,7 @@ if (!Q.has('boltwhite')) { const g0 = glowFX, f0 = flash; let gT = -9, gS = 0, f
 const BLCALM = !Q.has('hitfull'); let blowK = 0;
 if (BLCALM) { let bT = -9, bS = 0; const h0 = hurtEnemy, b0 = burst, p0 = puff, g0 = glowFX, f0 = flash;
   hurtEnemy = (...a) => { const was = blowK; bS *= Math.exp(-Math.max(0, now - bT) / 0.14); bT = now; blowK = 1 / (1 + 0.55 * bS); bS += 1; try { return h0(...a); } finally { blowK = was; } };
-  burst = (p, n, ...a) => b0(p, blowK ? Math.max(2, Math.round(n * 0.5 * blowK)) : n, ...a); puff = (p, n, ...a) => p0(p, blowK ? Math.max(1, Math.round(n * 0.6 * blowK)) : n, ...a);
+  burst = (p, n, ...a) => DOTS && b0(p, blowK ? Math.max(2, Math.round(n * 0.5 * blowK)) : n, ...a); puff = (p, n, ...a) => p0(p, blowK ? Math.max(1, Math.round(n * 0.6 * blowK)) : n, ...a);
   glowFX = (p, c, ...a) => g0(p, blowK ? c.clone().multiplyScalar(0.45) : c, ...a); flash = (p, c, k, ...a) => f0(p, c, blowK ? k * 0.5 : k, ...a); }
 function sparks(pos, dir, k = 1, quiet = false, lit = 1) { const n = blowK ? Math.max(2, Math.round((3 + 6 * Math.min(k, 1.6)) * blowK)) : Math.round(22 * k), dl = blowK ? 0.6 : 1; for (let i = 0; i < n; i++) { const s = stk[stkHead]; stkHead = (stkHead + 1) % STK; s.t0 = now; s.life = 0.18 + RS() * 0.38; s.p.copy(pos);
     const a = RS() * 6.28, sp = dir ? 2 + RS() * 5 : 3 + RS() * 9, f = dir ? 3 + RS() * 9 : 0; s.v.set(Math.cos(a) * sp + (dir ? dir.x * f : 0), 0.6 + RS() * 6, Math.sin(a) * sp + (dir ? dir.z * f : 0)); s.c.setRGB(3.0 * dl, (1.35 + RS() * 0.8) * dl, 0.42 * dl); s.q = blowK ? 0.62 : 1; }   // thrown along the cut
@@ -983,7 +986,7 @@ function drkEmit(n, f) { for (let i = 0; i < n; i++) { const s = drk[drkHead]; d
 // white-hot bits of steel and stone: they arc, bounce and cool from yellow to dull red on the ground
 function shards(pos, dir, n = 8, spd = 1) { drkEmit(blowK ? Math.max(1, Math.round(n * 0.35 * blowK)) : n, s => { const a = RS() * 6.28, v = (1 + RS() * 3.5) * spd, f = dir ? (2 + RS() * 5) * spd : 0; s.life = 0.6 + RS() * 0.8; s.p.copy(pos);
   s.v.set(Math.cos(a) * v + (dir ? dir.x * f : 0), 1.5 + RS() * 4.5 * spd, Math.sin(a) * v + (dir ? dir.z * f : 0)); s.g = 15; s.drag = 0.5; s.hd = 0; s.hot = 1; s.c.setRGB(3.2, 1.5, 0.45); s.a = 1; s.sz = 0.045 + RS() * 0.04; }); }
-function ash(pos, n, dir) { drkEmit(n, s => { const ember = RS() < 0.2; s.life = 0.9 + RS() * 1.3; s.p.copy(pos).add(V3((RS() - .5) * .5, (RS() - .5) * .5, (RS() - .5) * .5));
+function ash(pos, n, dir) { drkEmit(n, s => { const ember = RS() < 0.2 && DOTS; s.life = 0.9 + RS() * 1.3; s.p.copy(pos).add(V3((RS() - .5) * .5, (RS() - .5) * .5, (RS() - .5) * .5));
   s.v.set((RS() - .5) * 1.8 + (dir ? dir.x * 1.6 : 0), 0.5 + RS() * 1.5, (RS() - .5) * 1.8 + (dir ? dir.z * 1.6 : 0)); s.g = -0.35; s.drag = 1.4; s.hd = 0;
   if (ember) { s.c.setRGB(2.4, 0.75, 0.2); s.a = 1; s.sz = 0.06 + RS() * 0.04; } else { s.c.setRGB(0.05, 0.045, 0.045); s.a = 0.8; s.sz = 0.14 + RS() * 0.14; } }); }
 function debris(pos, n, spd = 1) { drkEmit(blowK ? Math.max(1, Math.round(n * 0.55 * blowK)) : n, s => { const a = RS() * 6.28, v = (2.5 + RS() * 4.5) * spd; s.life = 0.7 + RS() * 0.6; s.p.copy(pos).add(V3(0, 0.1, 0)); s.v.set(Math.cos(a) * v, 3 + RS() * 5 * spd, Math.sin(a) * v); s.g = 16; s.drag = 0.3; s.hd = 1;
@@ -1143,7 +1146,7 @@ const _fv = V3(), _hp = V3(), _hpf = V3();
 function rndDir(out, r = 1) { const z = Math.random() * 2 - 1, a = Math.random() * 6.2832, s = Math.sqrt(1 - z * z); return out.set(Math.cos(a) * s * r, z * r, Math.sin(a) * s * r); }
 // licks of flame at a point (burning ground, hot impacts, pillars)
 function flameAt(p, n = 1, size = 0.5, rise = 1.6, spread = 0.25, heat = 0.95) { for (let i = 0; i < n; i++) emit(flames, p.x + (Math.random() - .5) * spread, p.y + Math.random() * 0.1, p.z + (Math.random() - .5) * spread, (Math.random() - .5) * 0.5, rise * (0.6 + Math.random() * 0.7), (Math.random() - .5) * 0.5, 0.45 + Math.random() * 0.45, size * (0.5 + Math.random() * 0.3), size * (1.0 + Math.random() * 0.6), heat, 1.4, 1.0); }
-function cinderAt(p, n = 6, speed = 2, up = 2, life = 1.4, spread = 0.2) { for (let i = 0; i < n; i++) { rndDir(_fv, speed * (0.3 + Math.random() * 0.7)); emit(cinders, p.x + (Math.random() - .5) * spread, p.y + (Math.random() - .5) * spread, p.z + (Math.random() - .5) * spread, _fv.x, Math.abs(_fv.y) * 0.6 + up * Math.random(), _fv.z, life * (0.5 + Math.random()), 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); } }
+function cinderAt(p, n = 6, speed = 2, up = 2, life = 1.4, spread = 0.2) { if (!DOTS) return; for (let i = 0; i < n; i++) { rndDir(_fv, speed * (0.3 + Math.random() * 0.7)); emit(cinders, p.x + (Math.random() - .5) * spread, p.y + (Math.random() - .5) * spread, p.z + (Math.random() - .5) * spread, _fv.x, Math.abs(_fv.y) * 0.6 + up * Math.random(), _fv.z, life * (0.5 + Math.random()), 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); } }
 // heat haze sources (screen-space shimmer in the grade pass): fireballs in flight, fresh blasts, the nearest brazier
 const heatSpots = [];
 function heatAdd(p, r, life, k = 1) { heatSpots.push({ p: p.clone(), r, t0: now, life, k }); if (heatSpots.length > 12) heatSpots.shift(); }
@@ -1217,7 +1220,7 @@ function updFireballs(dt) { if (dt <= 0) return; const cnt = r => { const x = r 
     const v = f.v, sp = L / dt;
     for (let q = cnt((HQ ? FBQ[0] : FBQ[1]) * s); q > 0; q--) { const u = Math.random(); rndDir(_fv, 0.32 * s); emit(flames, ox + (f.p.x - ox) * u + _fv.x - v.x * 0.5 * s, oy + (f.p.y - oy) * u + _fv.y - v.y * 0.5 * s, oz + (f.p.z - oz) * u + _fv.z - v.z * 0.5 * s,
         _fv.x * 2 - v.x * (0.5 + Math.random() * 2), _fv.y * 2 - v.y * (0.5 + Math.random() * 2) + 0.4, _fv.z * 2 - v.z * (0.5 + Math.random() * 2), 0.3 + Math.random() * 0.5, (0.36 + Math.random() * 0.2) * s, (0.8 + Math.random() * 0.5) * s * (FBNEW ? 0.85 : 1), FBNEW ? 0.5 + Math.random() * 0.24 : 1, 1.0, 1.1); }
-    for (let q = cnt((HQ ? 60 : 28) * s); q > 0; q--) { rndDir(_fv, 1.4); emit(cinders, f.p.x + _fv.x * 0.25 * s, f.p.y + _fv.y * 0.25 * s, f.p.z + _fv.z * 0.25 * s, _fv.x - v.x * sp * 0.12, _fv.y - v.y * sp * 0.12, _fv.z - v.z * sp * 0.12, 0.5 + Math.random() * 1.1, 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); }
+    for (let q = DOTS ? cnt((HQ ? 60 : 28) * s) : 0; q > 0; q--) { rndDir(_fv, 1.4); emit(cinders, f.p.x + _fv.x * 0.25 * s, f.p.y + _fv.y * 0.25 * s, f.p.z + _fv.z * 0.25 * s, _fv.x - v.x * sp * 0.12, _fv.y - v.y * sp * 0.12, _fv.z - v.z * sp * 0.12, 0.5 + Math.random() * 1.1, 0.08 + Math.random() * 0.07, 0.025, 1, 0.5, 0.7); }
     for (let q = cnt(18 * s); q > 0; q--) { const z = stk[stkHead]; stkHead = (stkHead + 1) % STK; rndDir(_fv, 3); z.t0 = now; z.life = 0.25 + Math.random() * 0.4; z.p.copy(f.p); z.v.set(_fv.x - v.x * 2, _fv.y - v.y * 2 + 1, _fv.z - v.z * 2); z.c.setRGB(3, 1.4, 0.45); }
     if (Math.random() < dt * (FBNEW ? 16 : 9) * s) smoke(_hpf.copy(f.p).addScaledVector(v, -1.5 * s), 1, { spread: 0.3, rise: 0.5, size: 0.5 * s, grow: 2.4, life: 1.5, col: [0.1, 0.085, 0.08], alpha: 0.42, y: 0 });
     f.lt -= dt; if (f.lt <= 0) { f.lt = 0.07; flash(f.p, 0xff8a3a, 2.2 * s * s, 0.14); }   // it lights the ground it passes over
@@ -4812,6 +4815,14 @@ const fitSoon = () => { fitView(); for (const ms of [120, 350, 800]) setTimeout(
 addEventListener('resize', fitSoon); addEventListener('orientationchange', fitSoon);
 if (window.ResizeObserver) new ResizeObserver(() => fitView()).observe(renderer.domElement);
 setInterval(fitView, 500);
+// K289 (user 01-01 16:08: turned from sideways to upright, the screen no longer answers to touch). An iPhone's home-screen page is moved below the status bar when it is turned upright, and the document is left
+// scrolled by that height: the picture is in its place, yet every touch lands 59 px beside it and the lowest buttons get none. The body's own place tells it (scrollY says 0). It is put back at once, a little later and twice a second.
+// The window's new size can also come after the last resize event; whoever lays itself out on resize is then told again. ?vpold: as before
+const VPFIX = !Q.has('vpold'); let vpW = innerWidth, vpH = innerHeight;
+function vpFix() { if (!VPFIX || !document.body) return; const el = document.activeElement; if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !/^(range|checkbox|button)$/.test(el.type)) return;
+  const r = document.body.getBoundingClientRect(); if (Math.abs(r.top) > 0.5 || Math.abs(r.left) > 0.5) { const d = document.documentElement; scrollTo(0, 0); d.scrollTop = d.scrollLeft = document.body.scrollTop = document.body.scrollLeft = 0; const q = document.body.getBoundingClientRect(); if (Math.abs(q.top) > 0.5) { scrollTo(0, 1); scrollTo(0, 0); } }
+  if (innerWidth !== vpW || innerHeight !== vpH) { vpW = innerWidth; vpH = innerHeight; dispatchEvent(new Event('resize')); } }
+if (VPFIX) { addEventListener('resize', () => { vpW = innerWidth; vpH = innerHeight; }, true); const soon = () => { vpFix(); for (const ms of [150, 400, 900]) setTimeout(vpFix, ms); }; for (const k of ['resize', 'orientationchange', 'scroll']) addEventListener(k, k === 'scroll' ? vpFix : soon); if (window.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, vpFix); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', soon); setInterval(vpFix, 500); }
 
 {{UI}}
 // ---------------- camera: high isometric follow
