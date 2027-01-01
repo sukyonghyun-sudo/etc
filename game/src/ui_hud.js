@@ -50,7 +50,10 @@ document.body.classList.toggle('feedl', !Q.has('feedmid'));   // K164
 const HUDCLR = !Q.has('hudlap'), hudQ = { t: -1e9, r: [] };
 function hudRead() { const tn = performance.now(); if (tn - hudQ.t < 400) return; hudQ.t = tn; hudQ.r = [...document.querySelectorAll('#vit, #buffs > *, #mm .zone, #qt > *, #mic .mb, #ab .sk, #ab .pslot')].map(e => e.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0); }
 const hudLap = (l, t, rr, b) => { let m = 0; for (const q of hudQ.r) { const d = Math.min(rr - q.left, q.right - l, b - q.top, q.bottom - t); if (d > m) m = d; } return m; };   // how deep a label lies in one of them
-function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = col; H.feed.appendChild(d); while (H.feed.children.length > (IS_TOUCH && innerHeight > innerWidth ? 3 : 4)) H.feed.firstChild.remove(); feedLife(d); return d; }
+/* 01-01 (K279): the lines that say what a foe does and what to do against it stood bare on the ground, and on blood, fire or a pale grave they could not be read (the red ones least of all). Each has a soft dark ground of its own now, and no colour of theirs is darker than can be read on it. ?feedbare: as before */
+const FEEDBK = !Q.has('feedbare'); document.body.classList.toggle('feedbk', FEEDBK);
+const feedCol = c => { if (!FEEDBK || !/^#[0-9a-f]{6}$/i.test(c)) return c; let v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); const b = [246, 234, 212], l = q => { const f = q.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; }; for (let i = 0; i < 12 && l(v) < .47; i++) v = v.map((x, k) => x + (b[k] - x) * .1); return `rgb(${v.map(Math.round).join()})`; };
+function feed(html, col = '#e6d6b3') { const d = mkEl('div', 'fl', html); d.style.color = feedCol(col); H.feed.appendChild(d); while (H.feed.children.length > (IS_TOUCH && innerHeight > innerWidth ? 3 : 4)) H.feed.firstChild.remove(); feedLife(d); return d; }
 const feedLife = d => { clearTimeout(d._t); d._t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 650); }, 4200); };
 // 12-13 (user 01:53): gold picked up in a row adds into one line instead of one line per pile
 let goldL = null;

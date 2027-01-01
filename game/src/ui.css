@@ -947,3 +947,5 @@ body.touch.tnew:not(.mold) .hint{display:none}
   body.tnew:not(.mold) .tm2{margin-top:0;padding:6px 0 0;justify-content:space-between}body.tnew:not(.mold) .tm2::before{background:linear-gradient(90deg,transparent,rgba(190,158,104,.55) 50%,transparent)}
   body.tnew:not(.mold) .tm2 .btn,body.tnew.touch:not(.mold) .tm2 .btn,body.tnew:not(.mold) .tm2 .btn:not(:disabled):hover,body.tnew:not(.mold) .tm2 .btn.want{flex:1 1 0;text-align:center;font-size:15.5px;padding:14px 2px}
 }
+/* K279: a soft dark ground under each line of news (see feedCol in ui_hud.js) */
+body.feedbk #feed .fl{position:relative}body.feedbk #feed .fl::before{content:'';position:absolute;z-index:-1;inset:3px 2px;border-radius:9px;background:rgba(7,8,11,.56);box-shadow:0 0 9px 8px rgba(7,8,11,.56)}body.feedbk.touch #feed .fl::before{background:rgba(7,8,11,.68);box-shadow:0 0 9px 8px rgba(7,8,11,.68)}body.feedbk #feed{gap:6px;isolation:isolate}
