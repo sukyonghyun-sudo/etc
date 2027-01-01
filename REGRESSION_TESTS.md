@@ -319,6 +319,8 @@
 | R286 | 가로→세로로 돌려도 터치가 됨(K289) | `node game/tools/qa/gturnphone.js [query]` | 타이틀·전투·창 안에서 버튼이 눌리고, 밀린 페이지가 제자리로 돌아옴. `"&vpold"`는 실패 |
 | R287 | 빛나는 동그란 점이 없음(K289) | `node game/tools/qa/gnodots.js [query]` (`PH=1`) | 무기 9종의 공격·기술, 몬스터·보스 10종의 공격 동안 0개. `"&dotold"`는 실패 |
 | R288 | 쓰러진 주인공이 땅 위에 눕는다(K289) | `node game/tools/qa/gliedead.js [query] [사진]` (`W=`, `V=pc,port,land`) | 어느 부위도 6 cm 넘게 묻히지 않고, 가슴이 땅에 닿고, 몸 위에 몬스터가 없고, 활이 눕는다. `"&lieold"`는 실패 |
+| R289 | 색이 탁하지 않음(K290) | `node game/tools/qa/gclear.js [query]` | 몬스터 3종이 제 색을 갖고, 바닥 돌의 색과 밝기가 서로 다름. `"&murky"`는 실패. 색을 바꾸면 R256·R273·R268·R285도 함께 돌린다 |
+| R290 | 사제·수도원장이 쓰러져 죽음(K291) | `node game/tools/qa/grobedie.js [query]` | 무릎 꿇고, 엎어지고, 3.4초까지 누워 있고, 땅에 묻히지 않음. `"&robegone"`은 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
 | R111(기준 보충) | `DICE=... node game/tools/qa/gnumlap.js` (12-27) | 글자 겹침은 싸움마다 크게 달라 주사위 셋으로는 판단하지 않는다. 의심되면 옛 빌드와 같은 주사위 여섯 개 이상으로 견준다 | 12-27 비교는 TASK_LOG에 |
