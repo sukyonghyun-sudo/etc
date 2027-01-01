@@ -1,8 +1,8 @@
-// R280 (K282): a crowd of foes is not one black lump under the clear moon, in rain and on snow. The autopilot fights the same seeded crowd in every sky; the picture with and without the foes
+// R280 (K282): a crowd of foes is not one black lump under any of the five skies (K285: ash and the red moon too). The autopilot fights the same seeded crowd in every sky; the picture with and without the foes
 // gives their own pixels: middle brightness against the ground they cover (at least .62) and the share of pure black (at most 13 %, on a phone 14: before the change 15-21).
-// node gfoelump.js [query] [out]   S=0,2,4  PH=1 phone   ("&foedark" must FAIL)
+// node gfoelump.js [query] [out]   S=0,1,2,3,4  PH=1 phone   ("&foedark" must FAIL)
 const { open } = require('./lib'); const [,,q='',out]=process.argv, PH=!!process.env.PH;
-(async()=>{ let bad=0; for(const sky of (process.env.S||'0,2,4').split(',')){ const {b,p,errs}=await open({query:`?fixed&auto&hq&nosave&sky=${sky}`+(PH?'&touch':'')+q,width:PH?844:1280,height:PH?390:720,...(PH?{ctxOpts:{deviceScaleFactor:1,isMobile:true,hasTouch:true}}:{})});
+(async()=>{ let bad=0; for(const sky of (process.env.S||'0,1,2,3,4').split(',')){ const {b,p,errs}=await open({query:`?fixed&auto&hq&nosave&sky=${sky}`+(PH?'&touch':'')+q,width:PH?844:1280,height:PH?390:720,...(PH?{ctxOpts:{deviceScaleFactor:1,isMobile:true,hasTouch:true}}:{})});
  await p.evaluate(()=>{ const D=__dbg; let s=7; Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647;}; D.ui.EQ.weapon={base:'weapon',v:13,rar:2,name:'x',aff:[],ilvl:5}; D.ui.recalc(); D.setWave(13); });
  const T=[]; for(let i=0;i<10;i++){ const r=await p.evaluate(i=>{ const D=__dbg; for(let k=0;k<(i?75:240);k++){D.player.hp=D.player.maxHp;__step(1,1/30);} const c=D.renderer.domElement,W=c.width,H=c.height,cv=window.__cv||=document.createElement('canvas'); cv.width=W;cv.height=H; const x=cv.getContext('2d',{willReadFrequently:true});
    D.composer.render(0); x.drawImage(c,0,0); const A=x.getImageData(0,0,W,H).data; const near=D.enemies.filter(e=>e.alive&&e.st!=='spawn'&&e.pos.distanceTo(D.player.pos)<9); const o=[]; const l=(a,i)=>a[i]*.299+a[i+1]*.587+a[i+2]*.114;
