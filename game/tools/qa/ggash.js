@@ -1,0 +1,20 @@
+// R285 (K288): a blade cuts flesh. node ggash.js [query] : "&gashold" must FAIL
+// a wound opens on the body and is seen; the blade goes on through the body while it is held; the stroke is no longer than before; blunt weapons and shields open none
+const { open } = require('./lib'); const Q = process.argv[2] || ''; let bad = 0; const ok = (c, t) => { console.log((c ? 'PASS ' : 'FAIL ') + t); if (!c) bad++; };
+async function run(q) { const { b, p, errs } = await open({ query: '?fixed&nostart&nohint&nosave' + q, width: 960, height: 540 });
+  const r = await p.evaluate(async () => { const D = __dbg, P = D.player, T = D.THREE, out = { cut: [], time: [], still: [], red: [] }; D.ui.begin(false); D.holdWaves(1e9); __step(150, 1 / 30);
+    const wpn = v => { D.ui.EQ.weapon = { base: 'weapon', v, rar: 2, name: 'x', aff: [], ilvl: 5 }; D.ui.recalc(); __step(20, 1 / 30); }, clear = () => { for (const e of D.enemies.splice(0)) { e.alive = false; e.remove(); } };
+    const foe = k => { clear(); P.pos.set(0, 0, 10); P.hp = P.maxHp; const e = D.spawnEnemy(k); __step(190, 1 / 30); e.hp = e.maxHp = 1e6; return e; };
+    const red = () => { const c = document.createElement('canvas'), s = D.renderer.domElement; c.width = s.width; c.height = s.height; const x = c.getContext('2d'); x.drawImage(s, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+    for (const [v, k] of [[0, 'ghoul'], [9, 'ghoul'], [12, 'ghoul'], [20, 'ghoul'], [23, 'ghoul'], [0, 'knight'], [5, 'ghoul'], [16, 'templar']]) { wpn(v); const e = foe(k); let held = 0, mv = 0, len = 0, f0 = 0, f1 = 0; const a = new T.Vector3(), c = new T.Vector3();
+      for (let j = 0; j < 3; j++) { e.pos.set(1.8, 0, 10); P.pos.set(0, 0, 10); P.hp = P.maxHp; P.root.rotation.y = P.aimYaw = Math.PI / 2; __step(1, 1 / 60); D.press('atk'); let n = 0, hn = 0; for (; n < 150; n++) { e.pos.set(1.8, 0, 10); const h = P.hold > 0; if (D.trail && D.trail.tip) a.copy(D.trail.tip); __step(1, 1 / 60); if (D.trail && D.trail.tip && h && P.hold > 0) { const d = a.distanceTo(D.trail.tip); hn++; if (hn === 2) f0 += d; if (hn > 2) { held++; mv = d; } } else { f1 += mv; mv = 0; } if (n > 6 && P.st === 'idle') break; } len += n; __step(50, 1 / 60); }
+      out.cut.push([v, k, e.gsN || 0]); out.time.push(len); out.still.push([held, +(f0 / 3 * 100).toFixed(1), +(f1 / 3 * 100).toFixed(1)]);
+      if (e.gsV && e.gsN) { const c = D.camera; c.position.set(e.pos.x - 1.4, 1.9, e.pos.z + 2.2); c.lookAt(e.pos.x, 1.1, e.pos.z); c.updateMatrixWorld(); D.composer.render(); const A = red(), K = e.gsV.map(q => q.w); for (let i = 0; i < 12; i += 3) e.gsV[i].w = 0; D.composer.render(); const B = red(); e.gsV.forEach((q, i) => q.w = K[i]); let m = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 24) m++; out.red.push([v, k, m]); } }
+    return out; });
+  await b.close(); return { r, e: errs.length }; }
+(async () => { const A = await run(Q), O = await run('&gashold'); const r = A.r; console.log(JSON.stringify(r)); console.log('old', JSON.stringify(O.r));
+  for (const [v, k, n] of r.cut) { const blunt = (v >= 5 && v <= 8) || (v >= 16 && v <= 19); ok(blunt ? n === 0 : n >= 1, `weapon ${v} on ${k}: ${n} wounds`); }
+  ok(r.red.length >= 6 && r.red.every(x => x[2] > 120), 'the wounds are seen: ' + r.red.map(x => x[0] + ':' + x[2]).join(' ') + ' px');
+  r.time.forEach((t, i) => ok(Math.abs(t - O.r.time[i]) <= Math.max(4, O.r.time[i] * 0.03), `weapon ${r.cut[i][0]}: three strokes take ${t} frames (before ${O.r.time[i]})`));
+  r.still.forEach((s, i) => { const v = r.cut[i][0], o = O.r.still[i]; if (r.cut[i][1] === 'ghoul' && v !== 5 && v !== 20) /* the axe goes through into the floor anyway (K111) */ ok(s[0] > o[0] && s[2] > s[1] * 2 && s[2] > o[2] * 1.5, `weapon ${v}: it bites (${s[1]} cm a frame) and goes through (${s[2]} cm) in ${s[0]} frames; before ${o[1]}, ${o[2]} cm in ${o[0]}`); });
+  ok(!A.e && !O.e, 'errors ' + A.e + ' ' + O.e); console.log(bad ? bad + ' FAIL' : 'ALL PASS'); process.exit(bad ? 1 : 0); })();

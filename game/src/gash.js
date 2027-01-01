@@ -1,0 +1,60 @@
+/* 01-01 (K288, user DM 14:36: "has the feel of a hit changed? it does not feel like slicing meat"). What had changed: K259 took a quarter to a half of the blood and of the cut's mark away together with the sparks. What had never been there:
+   a cut left nothing on the body, its sound was a thump (72 % of it under 150 Hz), and the blade stood still in the flesh instead of going through it.
+   Now the blade opens the flesh along the way it went: a gash in the body's own skin (kept in the rest pose, so it stays on him as he moves, falls and lies), gaping, wet, with a torn rim, that runs down him; the blade bites, then drags through
+   (what that takes is given back to him in the recovery); the blood is carried out along the cut; and the cut is heard as a cut. Sparks stay as few as K259 made them. ?gashold: as before */
+const GASH = !!ELITEB && !Q.has('gashold'), GSN = 4, GS0 = Array.from({ length: GSN * 3 }, () => new THREE.Vector4(0, 0, 0, 0));
+// gsU, three to a wound: centre + its age (0 none); N across the cut + half its length; D along the cut + which way is down in the plane of the skin (an angle from D towards N)
+const GSHH = !GASH ? '' : `uniform vec4 gsU[${GSN * 3}]; vec3 gsE = vec3(0.); float gsW = 0.;
+`, GSHG = !GASH ? '' : `
+#ifdef USE_FOG
+if (gsU[0].w > 0.) { float gH = 0., gw = 0., gh0 = 0., gr = 0., gs = 0., gf = 1., gn = 0., gq = elNoise(vElP * 46.);
+  for (int i = 0; i < ${GSN}; i++) { vec4 A = gsU[i * 3], B = gsU[i * 3 + 1], C = gsU[i * 3 + 2]; if (A.w <= 0.) continue; vec3 p = vElP - A.xyz, F = cross(B.xyz, C.xyz); float L = B.w, a = dot(p, C.xyz), h = dot(p, B.xyz), d = dot(p, F), sd = float(i) * 7.3 + A.x * 31.;
+    if (d < -L * .75 || d > L) continue; float on = smoothstep(0., .07, A.w), ef = smoothstep(-L * .75, -L * .35, d);
+    float e = a / L, n1 = elNoise(vec3(a * 17., sd, 0.)), n2 = elNoise(vec3(a * 52., sd, 4.)); h += (n1 - .5) * L * .13;
+    float r = sqrt(max(0., 1. - e * e)), w = L * .095 * r * (.55 + .8 * n1) * on * ef, s = abs(h) / max(w, .0005);
+    float hole = smoothstep(1.04, .84, s) * step(.002, w), rim = smoothstep(1.75, 1.12, s + (n2 - .5) * .5) * (1. - hole) * step(.002, w);
+    gH += -w * smoothstep(1.15, .15, s) + w * .35 * rim;
+    if (hole > gh0) { gh0 = hole; gw = smoothstep(.95, .12, s); gn = elNoise(vec3(a * 70., h * 16., sd)); gf = A.w; } gr = max(gr, rim);
+    // what it has thrown on the skin round it, and what runs out of it
+    gs = max(gs, smoothstep(L * .42, 0., abs(h) - w) * smoothstep(1.2, .7, abs(e)) * smoothstep(.50, .70, gq * .62 + n2 * .22 + .30 * smoothstep(L * .16, 0., abs(h) - w)) * on * ef);
+    float dx = cos(C.w), dy = sin(C.w); if (abs(dy) > .22) { float bk = h / dy, a0 = a - bk * dx, c = elNoise(vec3(a0 * 44., sd, 9.)), ln = (.06 + .55 * c * c) * (1. - exp(-A.w * 1.5)); gs = max(gs, step(0., bk) * step(abs(a0), L * .9) * smoothstep(.50, .62, c) * smoothstep(ln, ln * .82, bk) * ef); } }
+  float wt = max(max(gh0, gr * .75), gs * .94), mt = metalnessFactor;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.125, .0060, .0045) * (.5 + .8 * gq), gs * .90);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.085, .016, .011), vec3(.40, .38, .36), mt * .8) * (.6 + .7 * gq), gr * .8);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.40, .020, .014) * (.3 + 1.1 * gn), vec3(.060, .0026, .0020), gw * .9), gh0);
+  metalnessFactor *= 1. - max(gh0, max(gs, gr * (1. - mt))); roughnessFactor = mix(roughnessFactor, .30, wt * .8); gsW = wt;
+  vec3 gx = dFdx(-vViewPosition), gy = dFdy(-vViewPosition), g1 = cross(gy, normal), g2 = cross(normal, gx); float gd = dot(gx, g1), k = max(length(gx), length(gy)) / max(length(fwidth(vElP)), 1e-5); vec2 dH = clamp(vec2(dFdx(gH), dFdy(gH)) * k, -.06, .06);
+  normal = normalize(abs(gd) * normal - sign(gd) * (dH.x * g1 + dH.y * g2) * .45);
+  gsE = vec3(.16, .007, .004) * gh0 * (1. - .5 * gw) * (.14 + exp(-gf * 8.)); }
+#endif`;
+const _gsD = V3(), _gsU = V3(), _gsF = V3(), _gsN = V3(), _gsP = V3(), _gsQ = V3(), _gsB = V3(), _gsM = new THREE.Matrix4(), _gsI = new THREE.Matrix4(), _gsT = new THREE.Matrix4(), _gsV4 = new THREE.Vector4();
+// the body's skin: the biggest skinned mesh of him, and a few hundred of its points to look among
+function gsSkin(e) { if (e._gsk !== undefined) return e._gsk; let b = null; e.model.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.position && (!b || o.geometry.attributes.position.count > b.geometry.attributes.position.count)) b = o; }); if (b && !(Array.isArray(b.material) ? b.material : [b.material]).some(m => m.setGash)) b = null;
+  if (b && !b.geometry.userData.gsI) { const g = b.geometry.attributes, n = g.position.count, I = [], no = b.skeleton.bones.map(o => /head|neck|jaw|hand|finger|thumb|foot|toe|fore|lower|low_|calf|shin|scourge|elbow|wrist|middle|pink|ring\d|index|knee|ankle|bottom_arm|(left|right|l_|r_)leg$/i.test(o.name));   // trunk, shoulders, upper arms and thighs: not the face, hands or feet
+    for (let t = 0; t < 2 && I.length < 60; t++) { I.length = 0; for (let i = 0, k = Math.min(n, 900); i < k; i++) { const v = Math.floor((i + 0.5) * n / k); let m = 0, j = 0; for (let q = 0; q < 4; q++) { const w = g.skinWeight.getComponent(v, q); if (w > m) { m = w; j = g.skinIndex.getComponent(v, q); } } if (t || !no[j]) I.push(v); } } b.geometry.userData.gsI = I; } return e._gsk = b; }
+// which way the blade is going now (world), from its own track; what it cannot say is taken from the strike
+function gsWay(out, sdir, p) { let T = trail; if (trailL && trailL.going && trail && trailL.tip.distanceToSquared(p) < trail.tip.distanceToSquared(p)) T = trailL; if (T && T.going && T.going(out)) return true; if (sdir) { out.copy(sdir); out.y = (Math.random() - 0.5) * 0.9; out.normalize(); return true; } return false; }
+// opens a wound where the blade went in. Returns false where there is no flesh to open
+function gashHit(e, hp, sdir, from, big, wk) { if (!GASH || e.god || e.kind === 'apostate' || e.shell) return false; const sk = gsSkin(e); if (!sk) return false; const I = sk.geometry.userData.gsI, pt = wk === 'bow' || wk === 'xbow';
+  _gsF.copy(from).sub(e.pos).setY(0); if (_gsF.lengthSq() < 1e-4) return false; _gsF.normalize(); _gsU.copy(camera.position).sub(e.pos).setY(0).normalize(); _gsU.y = 0.45; _gsF.addScaledVector(_gsU, pt ? 0.3 : 0.9).normalize(); /* (on the side the eye sees, between him and the lens) */ let bi = -1, bs = 1e9; const hy = e.rig && e.rig.chest ? hp.y * 0.45 + 0.55 * _gsP.setFromMatrixPosition(e.rig.chest.matrixWorld).y : hp.y; const cl = Math.hypot(_gsF.x, _gsF.z) || 1, cx = -_gsF.z / cl, cz = _gsF.x / cl, off = (Math.random() - 0.5) * 0.14, oy = (Math.random() - 0.5) * 0.3;
+  for (const i of I) { sk.getVertexPosition(i, _gsP).applyMatrix4(sk.matrixWorld); const x = _gsP.x - hp.x, y = _gsP.y - hy - oy, z = _gsP.z - hp.z, l = x * cx + z * cz - off, f = x * _gsF.x + y * _gsF.y + z * _gsF.z, s = l * l * 0.8 + y * y * 1.6 - (f - y * _gsF.y) * 0.3; if (s < bs) { bs = s; bi = i; } }
+  if (bi < 0) return false; sk.getVertexPosition(bi, _gsP).applyMatrix4(sk.matrixWorld);
+  // rest pose -> world at that point, and back
+  const g = sk.geometry.attributes, S = sk.skeleton; _gsM.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); for (let k = 0; k < 4; k++) { const w = g.skinWeight.getComponent(bi, k); if (!w) continue; const j = g.skinIndex.getComponent(bi, k); _gsT.multiplyMatrices(S.bones[j].matrixWorld, S.boneInverses[j]); for (let q = 0; q < 16; q++) _gsM.elements[q] += _gsT.elements[q] * w; }
+  _gsM.multiply(sk.bindMatrix).premultiply(sk.bindMatrixInverse).premultiply(sk.matrixWorld); _gsI.copy(_gsM).invert(); if (!isFinite(_gsI.elements[0])) return false;
+  const st = pt || !gsWay(_gsD, sdir, hp); if (st) _gsD.set(cx, 0.2, cz); _gsD.addScaledVector(_gsF, -_gsD.dot(_gsF)); const thin = _gsD.length() < 0.3; if (thin) _gsD.set(cx * 0.5, 0.85, cz * 0.5); _gsD.normalize(); if (!st && !thin) { const a = (Math.random() - 0.5) * 0.5, c = Math.cos(a), n = Math.sin(a); _gsN.crossVectors(_gsF, _gsD); _gsD.multiplyScalar(c).addScaledVector(_gsN, n); }
+  const Lm = (pt ? 0.085 : st || thin ? 0.15 : 0.25 + 0.08 * Math.min(1.5, big)) * clamp((e.hgt || 2) / 2, 0.9, 1.35), els = (Array.isArray(sk.material) ? sk.material[0] : sk.material).elS_ || 1, V = e.gsV || (e.gsV = Array.from({ length: GSN * 3 }, () => new THREE.Vector4(0, 0, 0, 0))), n = (e.gsN || 0) % GSN; if (!e.gsN) for (const m of Array.isArray(sk.material) ? sk.material : [sk.material]) if (m.setGash) m.setGash(V); e.gsN = (e.gsN || 0) + 1;
+  const lin = (v, o) => { const q = _gsI.elements; return o.set(q[0] * v.x + q[4] * v.y + q[8] * v.z, q[1] * v.x + q[5] * v.y + q[9] * v.z, q[2] * v.x + q[6] * v.y + q[10] * v.z); };
+  const A = V[n * 3], B = V[n * 3 + 1], C = V[n * 3 + 2], D = lin(_gsD, _gsQ), sc = D.length() * els; D.normalize(); const F = lin(_gsF, _gsB); F.addScaledVector(D, -F.dot(D)).normalize(); _gsN.crossVectors(D, F).normalize(); const U = lin(_gsU.set(0, -1, 0), _gsU); g.position && _gsV4.fromBufferAttribute(g.position, bi);
+  A.set(_gsV4.x * els, _gsV4.y * els, _gsV4.z * els, 1e-3); B.set(_gsN.x, _gsN.y, _gsN.z, Math.min(0.36, Lm * sc)); C.set(D.x, D.y, D.z, Math.atan2(U.dot(_gsN), U.dot(D)));
+  e.gsT = now; e.gsI = bi; e.gsO = pt ? 0.3 : st ? 0.7 : 1; return true; }
+// the blood goes out along the cut: from the whole length of it, the way the blade goes, as a torn sheet. n: how many drops
+function gashBlood(e, n, speed) { const L = 0.26 * e.gsO; for (let i = 0; i < n; i++) { const s = bld[bldHead]; bldHead = (bldHead + 1) % BLD; const u = RS(), a = (u - 0.35) * 2 * L, v = speed * (0.45 + 1.25 * u * u + 0.35 * RS()), o = 0.3 + 1.5 * RS(); s.t0 = now - 0.012 * RS(); s.life = 0.45 + RS() * 0.5; s.dn = 0; s.w = RS() < 0.12 ? 0.035 + RS() * 0.02 : 0.010 + RS() * 0.018;
+    s.p.copy(_gsP).addScaledVector(_gsD, a).addScaledVector(_gsF, 0.05); s.v.copy(_gsD).multiplyScalar(v).addScaledVector(_gsF, o).add(_gsU.set((RS() - 0.5) * 1.1, 0.5 + RS() * 1.9, (RS() - 0.5) * 1.1)); } bldLive = Math.max(bldLive, now + 1); }
+// scraps of it
+function gashBits(n) { drkEmit(n, s => { s.life = 0.7 + Math.random() * 0.4; s.p.copy(_gsP).addScaledVector(_gsD, (Math.random() - 0.3) * 0.3).addScaledVector(_gsF, 0.06); const v = 1.5 + Math.random() * 3.2; s.v.copy(_gsD).multiplyScalar(v).addScaledVector(_gsF, 0.6 + Math.random()).add(_gsU.set((Math.random() - 0.5) * 1.4, 1.2 + Math.random() * 1.8, (Math.random() - 0.5) * 1.4)); s.g = 13; s.drag = 0.4; s.hd = 1; const c = 0.20 + Math.random() * 0.14; s.c.setRGB(c, c * 0.09, c * 0.07); s.a = 1; s.sz = 0.02 + Math.random() * 0.022; }); }
+// per frame: wounds grow old (they gape, then run), and a fresh one pumps for a third of a second
+function gashTick(dt) { if (!GASH || !(dt > 0)) return; for (const e of enemies) { const V = e.gsV; if (!V) continue; for (let i = 0; i < GSN; i++) if (V[i * 3].w > 0) V[i * 3].w += dt; const t = now - e.gsT; if (t > 0.36 || e.vis === false || e.gsO < 0.5) continue; e.gsE = (e.gsE || 0) + dt * (IS_TOUCH ? 16 : 26) * (1 - t / 0.4); while (e.gsE >= 1) { e.gsE--; const sk = e._gsk; sk.getVertexPosition(e.gsI, _gsB).applyMatrix4(sk.matrixWorld); const s = bld[bldHead]; bldHead = (bldHead + 1) % BLD; s.t0 = now; s.life = 0.6; s.dn = 0; s.w = 0.012 + Math.random() * 0.022; s.p.copy(_gsB); s.p.x += (Math.random() - 0.5) * 0.16; s.p.y += (Math.random() - 0.5) * 0.12; s.p.z += (Math.random() - 0.5) * 0.16; s.v.set((player.pos.x - e.pos.x) * 0.35 + (Math.random() - 0.5) * 0.9, 0.2 + Math.random() * 1.1, (player.pos.z - e.pos.z) * 0.35 + (Math.random() - 0.5) * 0.9); bldLive = Math.max(bldLive, now + 1); } } }
+// the blade in flesh: it bites, then it is pulled through. The share of its own speed it keeps
+function gsRate(Pl) { const T = Pl.drag; if (!(T > 0)) return 0.06; const u = 1 - Pl.hold / T; return u < 0.34 ? 0.05 : 0.05 + 0.52 * (u - 0.34) / 0.66; }
+function gsDrag(Pl, W) { Pl.drag = 0; if (!GASH || W.blunt || !Pl._flesh || !(Pl.hold > 0.02)) return; const h = Pl.hold; Pl.hold = Pl.drag = h * 1.18 + 0.045; Pl.owe = (Pl.owe || 0) + Math.max(0, Pl.hold * 0.778 - h * 0.94); }
