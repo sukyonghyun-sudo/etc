@@ -1992,3 +1992,10 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 안개빛이 밝혀 주던 주인공 다리(`HFILL`)와 횃대·현판(`leeFill`)에 그만큼 빛을 보충. 모두 `?murky`면 예전
 - 사제·수도원장은 동작이 느린 달리기 하나뿐이라 죽으면 선 채로 0.8초 만에 투명해졌음 → 맞고 젖혀지고, 떨어져 무릎 꿇고, 가슴을 움켜쥐고 피를 쏟다가(수도원장), 앞으로 엎어져 누웠다가 다른 적처럼 재로 타 없어짐(`fall.js` `robeFall`, `?robegone`)
 - 확인: 하늘 다섯과 몬스터 12종 전후 사진, 폰·PC 자동 전투 사진, 수도원장과 사제를 옆·앞·게임 시점으로 확인. R289·R290 통과(예전 모습은 실패), R256·R285·R271·R229·R273·R268·R258·R245·R279 등 이웃 검사 통과
+
+### 01-02 02:15 화질 그대로 최적화 (K292)
+- 한 프레임이 1/30초를 조금만 넘어도 계산을 두 번 하던 것을 1/24초까지 한 번으로(`STEPL`, `?stepthirty`), 주인공이 서 있거나 달릴 때는 화면에 나오는 단계에서만 관절을 풂(`HLITE`, `?heroeach`)
+- 같은 글자를 매 프레임 다시 쓰지 않음(`quick.js` textContent, `?textsame`). 12곳이 매 프레임 다시 쓰여 화면 배치와 칠하기가 매번 돌았음
+- 그래픽 명령: 이미 들어 있는 값·뼈대 그림 설정은 다시 보내지 않음(three.module.js 'K292' 세 곳), 깃발과 울타리 기둥의 그림자는 한 번만(`?stillold`). 한 프레임 명령 약 2,470 → 1,740
+- 멀리 있는 물건·몬스터·그림자는 오차 0.35픽셀 안에서 얇은 모양으로(`lod.js`, meshoptimizer MIT, 작업자에서 계산, `?lodold`). 삼각형 15~24 % 감소, 주인공은 원본 그대로, 추가 메모리 5.5 MB
+- 확인: gthin(폰·PC), gnofirst, gliedead, glightblade, ggash, gstandstart, gmenu, gturnphone, gherofront, gbanner, gcorpse, gstumptop, gclear, grobedie, gfeedread(세로), gtextsize(세로) PASS. 웨이브 25 세로 실제 루프, 2배 느리게: 27~29 → 38~41 FPS(적 17~20마리)

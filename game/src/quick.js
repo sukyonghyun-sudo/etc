@@ -1,3 +1,5 @@
+// K292: a dozen of the screen's words and figures were written anew every frame though they said the same; each time the browser laid out and painted the whole screen again. The same text is not written twice. ?textsame: as before
+if (!Q.has('textsame')) { const D = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent'); Object.defineProperty(HTMLElement.prototype, 'textContent', { configurable: true, enumerable: true, get() { return D.get.call(this); }, set(v) { const t = v === null || v === undefined ? '' : String(v), f = this.firstChild; if (f === null ? t === '' : f.nodeType === 3 && f.nextSibling === null && f.data === t) return; D.set.call(this, t); } }); }
 // K213: the same numbers for less work. three.js composes every matrix of every object anew whenever anybody asks for one, and the pose code asks some hundred times a frame: on a phone this was half of the frame.
 // Here an object remembers what its matrix was made of and which state of its parent its world matrix came from; only what has changed is computed again. The results are the same to the last bit (tools/qa/gsamemat.js). ?qmatold: as before
 const QMAT = !Q.has('qmatold');

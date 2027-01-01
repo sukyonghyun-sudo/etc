@@ -339,3 +339,5 @@ No asset file was added in the 2026-12-10 screen-quality pass. Fire, smoke, spar
 - 12-31 07:37 `assets/chr3/gchoir.glb`(+ `m/`, `k/` KTX2): 큰 보스 '울부짖는 성가대'의 몸. 출처: Magnific 그림 1장(75 크레딧) → 3D(Meshy, 1,160) → 자동 뼈대(120). 동작 5개는 `chr3/choir.glb`의 것을 새 몸에 맞춤 → 그 항목의 출처 표시도 따른다. 색 보정은 우리 스크립트(`_qa/k228/`). 라이선스: Magnific/Freepik 유료 플랜 약관 — **상용 출시 전 법무 확인 필요**.
 
 - (01-01 K288) 소리 `assets/sfx/slice_0~3.mp3`: Magnific 효과음 생성(유료 플랜 약관, 상용 출시 전 법무 확인), 크레딧 20. 잘라서 음높이 0.9배, 가운데 소리를 올리고 크기를 맞춤.
+
+- meshoptimizer 1.2.0 `game/lib/jsm/libs/meshopt_simplifier.module.js` (Arseny Kapoulkine, MIT, https://github.com/zeux/meshoptimizer): 먼 모양을 얇게 만드는 계산(K292).

@@ -5456,7 +5456,19 @@ function getSingularSetter( type ) {
 
 // Array of scalars
 
+// Ashen Vale (K292): a list that already stands in the program is not sent to it again
+function listKept( u, v ) {
+
+	const n = v.length, k = u.keptList; if ( n > 200 ) return false;
+	if ( k === undefined || k.length !== n ) { u.keptList = Float64Array.from( v ); return false; }
+	let same = true; for ( let i = 0; i < n; i ++ ) if ( k[ i ] !== v[ i ] ) { k[ i ] = v[ i ]; same = false; }
+	return same;
+
+}
+
 function setValueV1fArray( gl, v ) {
+
+	if ( listKept( this, v ) ) return;
 
 	gl.uniform1fv( this.addr, v );
 
@@ -5476,6 +5488,7 @@ function setValueV3fArray( gl, v ) {
 
 	const data = flatten( v, this.size, 3 );
 
+	if ( listKept( this, data ) ) return;
 	gl.uniform3fv( this.addr, data );
 
 }
@@ -5484,6 +5497,7 @@ function setValueV4fArray( gl, v ) {
 
 	const data = flatten( v, this.size, 4 );
 
+	if ( listKept( this, data ) ) return;
 	gl.uniform4fv( this.addr, data );
 
 }
@@ -5510,6 +5524,7 @@ function setValueM4Array( gl, v ) {
 
 	const data = flatten( v, this.size, 16 );
 
+	if ( listKept( this, data ) ) return;
 	gl.uniformMatrix4fv( this.addr, false, data );
 
 }
@@ -11825,7 +11840,9 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 			const glType = utils.convert( texture.type );
 			let glInternalFormat = getInternalFormat( texture.internalFormat, glFormat, glType, texture.normalized, texture.colorSpace, texture.isVideoTexture );
 
-			setTextureParameters( textureType, texture );
+			// Ashen Vale (K292): the bones' pictures are filled anew every frame, their settings stay
+			const setUp = texture.compareFunction || 0;   // (a change of any other setting makes a new picture: forceUpload)
+			if ( forceUpload || textureProperties.__setUp !== setUp ) { setTextureParameters( textureType, texture ); textureProperties.__setUp = setUp; }
 
 			let mipmap;
 			const mipmaps = texture.mipmaps;
@@ -18704,6 +18721,9 @@ class WebGLRenderer {
 			uniforms.spotLightShadows.needsUpdate = value;
 			uniforms.rectAreaLights.needsUpdate = value;
 			uniforms.hemisphereLights.needsUpdate = value;
+
+			// Ashen Vale (K292): the two blocks of lamps go over once for a program, not again for every material that shares it
+			if ( uniforms.lampP !== undefined ) uniforms.lampP.needsUpdate = uniforms.lampC.needsUpdate = value;
 
 		}
 
