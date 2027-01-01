@@ -323,6 +323,7 @@
 | R290 | 사제·수도원장이 쓰러져 죽음(K291) | `node game/tools/qa/grobedie.js [query]` | 무릎 꿇고, 엎어지고, 3.4초까지 누워 있고, 땅에 묻히지 않음. `"&robegone"`은 실패 |
 | R291 | 화질 그대로 최적화(K292) | `node game/tools/qa/gthin.js [query]` (PC=1) | 다섯 하늘: 삼각형 13 % 이상 감소, 전후 그림 평균 차이 0.5 미만·크게 다른 점 0.15 % 미만, 같은 값 다시 보내기 4번 미만, 35 ms 프레임은 계산 한 번, 같은 글자 다시 쓰기 0. `"&lodold&stillold"`는 실패 |
 | R292 | 폰 HUD를 조각으로(K293) | `node game/tools/qa/ghudlay.js [query]` (V=port,land,pc) | 예전과 같은 그림, 바뀌지 않은 값 다시 쓰기 없음, 맞았을 때 가장자리 빨강 |
+| R293 | 적 공격의 허리·손·칼(K294) | `node game/tools/qa/gfoeback.js [query]` | 허리 뒤로 32도 이내, 타격 순간 손이 앞, 기사는 두 손과 칼날을 어깨 위로 들고 칼이 손에서 떨어지지 않음. `"&bendfree&rakeold&armsin"`은 실패 |
 | R292b | 화면 크기 조절기(K293) | `node game/tools/qa/gscaler.js [query]` | 쉴 때 1.5 이상, 조금 벅찬 싸움 20 ms 미만, 느려진 폰 12초 안에 1.4 미만, 오래 쉬면 1.5 이상. `"&resold"`는 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |

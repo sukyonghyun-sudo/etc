@@ -292,3 +292,5 @@
 - (01-01 K289) 쓰러짐: 모든 무기가 같은 엎드린 자세로 끝남. 활 전용 쓰러짐·일어남 추가(`fall.js` `dieBow`).
 
 - (01-01 K291) 사제·피의 수도원장: 코드로 만든 쓰러짐(젖혀짐 → 무릎 → 엎어짐 → 재). `fall.js` `robeFall`, 자세표 `ROBK`.
+
+- 01-02 K294: 적 공격 보정(`limbs.js`): `backRange`, `rakeTick`, `armsOut`, `armRange`의 `ARMHI`. 새 동작 파일 없음.
