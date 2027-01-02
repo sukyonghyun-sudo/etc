@@ -2047,3 +2047,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 종탑의 심판관·새장의 과부(`entry.js` `up`, `cineFrame`): 치켜든 종과 손이 위쪽 검은 띠에 잘리지 않게 시선을 올림
 - 파묻힌 신(`giant.js` `godPan`, `godWay`): 세로에서는 카메라가 먼저 나오는 오른손, 다음 왼손, 그다음 몸을 따라감(전에는 첫 손이 화면 밖 0.11). 가로·PC에서는 몸이 이름 오른쪽에 섬. 세로에서 묘석·깃발이 앞을 덜 가리는 길을 고름
 - 확인: R299 통과(세로·가로·PC, &cineflat은 세로 3·가로 6개 실패), R199 gcinename·gentry·ggod 통과
+
+### 01-02 11:46 일반 적 밝기·가까이 본 매달린 자 (K301)
+- 매달린 자(`tpl.html` `lensPatch` `lensA`, `?lensheld`가 예전): 가까이 보기(V)에서 땅에 내려온 뒤에도 카메라 앞에서 점점이 뚫려 보이던 것을, 공중에 매달려 있을 때만 사라지게 함. 죽어 누운 몸도 온전함
+- 일반 적 밝기: 11종 51~88(기준 50~105), 매달린 자 71~101(잰 점이 적은 비 오는 하늘 포함). 색은 바꾸지 않음. 구울은 맨살이라 가장 밝지만 사진으로 어색하지 않아 그대로 둠
+- 확인: R300 통과(&lensheld는 실패), R298 22종·ghang·ghangway·ghangface·gnofirst 통과
