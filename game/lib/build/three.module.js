@@ -5994,6 +5994,23 @@ class WebGLUniforms {
 
 }
 
+// Ashen Vale (K303): bones that carry nothing that can be drawn are not walked through in search of things to draw (Object3D.add forgets the mark, see quick.js)
+function bareBone( o ) {
+
+	let v = o._bare;
+	if ( v === undefined ) {
+
+		v = true;
+		const c = o.children;
+		for ( let i = 0, l = c.length; i < l; i ++ ) if ( c[ i ].isBone !== true || bareBone( c[ i ] ) === false ) v = false;
+		o._bare = v;
+
+	}
+
+	return v;
+
+}
+
 function WebGLShader( gl, type, string ) {
 
 	const shader = gl.createShader( type );
@@ -9443,6 +9460,7 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 
 		for ( let i = 0, l = children.length; i < l; i ++ ) {
 
+			if ( children[ i ].isBone === true && bareBone( children[ i ] ) ) continue;
 			renderObject( children[ i ], camera, shadowCamera, light, layers, type );
 
 		}
@@ -17830,6 +17848,7 @@ class WebGLRenderer {
 
 			for ( let i = 0, l = children.length; i < l; i ++ ) {
 
+				if ( children[ i ].isBone === true && bareBone( children[ i ] ) ) continue;
 				projectObject( children[ i ], camera, groupOrder, sortObjects );
 
 			}
@@ -18717,6 +18736,7 @@ class WebGLRenderer {
 			uniforms.sunLightShadows.needsUpdate = value;
 			uniforms.directionalLights.needsUpdate = value;
 			uniforms.directionalLightShadows.needsUpdate = value;
+			if ( uniforms.directionalShadowMatrix !== undefined ) uniforms.directionalShadowMatrix.needsUpdate = value;	// (K303)
 			uniforms.pointLights.needsUpdate = value;
 			uniforms.pointLightShadows.needsUpdate = value;
 			uniforms.spotLights.needsUpdate = value;

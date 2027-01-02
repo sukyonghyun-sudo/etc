@@ -3,6 +3,10 @@ if (!Q.has('textsame')) { const D = Object.getOwnPropertyDescriptor(Node.prototy
 // K213: the same numbers for less work. three.js composes every matrix of every object anew whenever anybody asks for one, and the pose code asks some hundred times a frame: on a phone this was half of the frame.
 // Here an object remembers what its matrix was made of and which state of its parent its world matrix came from; only what has changed is computed again. The results are the same to the last bit (tools/qa/gsamemat.js). ?qmatold: as before
 const QMAT = !Q.has('qmatold');
+// K303: while a hand is being laid on a handle everything above it stands still, and yet every look at a finger climbed the whole body to the scene: twenty steps, a hundred times a frame. Whoever works on a limb
+// brings its root up to date once and names it here; the climb ends there. And what is hidden and has nothing under it is not placed until it is seen. The same bits again. ?walkold: as before
+const WTOP = { o: null, on: !Q.has('walkold') }, under = (o, f) => function (a, b, c, d, e, g, h) { const top = WTOP.on ? o(a) : null; if (!top) return f.call(this, a, b, c, d, e, g, h); const was = WTOP.o; top.updateWorldMatrix(true, false); WTOP.o = top; try { return f.call(this, a, b, c, d, e, g, h); } finally { WTOP.o = was; } };
+{ const O = THREE.Object3D.prototype; for (const k of ['add', 'attach']) { const f = O[k]; O[k] = function (...a) { const r = f.apply(this, a); for (let p = this; p && p.isBone; p = p.parent) p._bare = undefined; return r; }; } }
 if (QMAT) { const O = THREE.Object3D.prototype, SK = THREE.Skeleton.prototype; let ver = 0;
   // true if the local matrix had to be composed again
   const local = o => { const p = o.position, q = o.quaternion, s = o.scale; let c = o._mc; if (c === undefined) c = o._mc = new Float64Array(16); else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.pivot === null && !o._md) { const e = o.matrix.elements; if (e[12] === p.x && e[13] === p.y && e[14] === p.z) return false; }
@@ -20,8 +24,8 @@ if (QMAT) { const O = THREE.Object3D.prototype, SK = THREE.Skeleton.prototype; l
       const e = o.matrixWorld.elements, c = o._mc;   /* c 10-15: what the world matrix was left with; somebody else may have written into it since */
       if (!auto || o.matrixWorldNeedsUpdate || o._pv !== pv || o._wv === undefined || c[10] !== e[12] || c[11] !== e[13] || c[12] !== e[14] || c[13] !== e[0] || c[14] !== e[5] || c[15] !== e[10]) { if (p === null) o.matrixWorld.copy(o.matrix); else mul(p.matrixWorld.elements, o.matrix.elements, e, 0); o._pv = pv; o._wv = ++ver; if (auto) { c[10] = e[12]; c[11] = e[13]; c[12] = e[14]; c[13] = e[0]; c[14] = e[5]; c[15] = e[10]; } } } else o._wv = ++ver;
     o.matrixWorldNeedsUpdate = false; return true; };
-  O.updateMatrixWorld = function (force) { if (own(this, force)) force = true; const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateMatrixWorld(force); };
-  O.updateWorldMatrix = function (up, down, force = false) { const p = this.parent; if (up === true && p !== null) p.updateWorldMatrix(true, false); if (own(this, force)) force = true; if (down === true) { const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateWorldMatrix(false, true, force); } };
+  O.updateMatrixWorld = function (force) { if (own(this, force)) force = true; const C = this.children, sc = WTOP.on && this.isScene === true; for (let i = 0, l = C.length; i < l; i++) { const c = C[i]; if (sc && c.visible === false && c.children.length === 0 && c._wv !== undefined) continue; c.updateMatrixWorld(force); } };
+  O.updateWorldMatrix = function (up, down, force = false) { const p = this.parent; if (up === true && p !== null && p !== WTOP.o) p.updateWorldMatrix(true, false); if (own(this, force)) force = true; if (down === true) { const C = this.children; for (let i = 0, l = C.length; i < l; i++) C[i].updateWorldMatrix(false, true, force); } };
   const forget = o => { o._md = true; o._wv = undefined; };
   const copy = O.copy; O.copy = function (...a) { const r = copy.apply(this, a); forget(this); return r; };
   const pose = SK.pose; SK.pose = function () { pose.call(this); for (const b of this.bones) if (b) forget(b); };

@@ -332,6 +332,7 @@
 | R299 | 보스 등장 장면이 폰에서도 읽히고 잘리지 않는가(K300) | `V=port,land,pc node game/tools/qa/gcineread.js [query] [사진 폴더]` | 이름·별명 줄 대비 4.5 이상, 치켜든 것이 검은 띠(0.11) 아래, 파묻힌 신의 두 손이 화면 안. `"&cineflat"`은 실패 |
 | R300 | 땅에 내려온 매달린 자가 카메라 앞에서 온전한가(K301) | `node game/tools/qa/ghangheld.js [query] [사진 폴더]` | 공중에서는 구멍 10 % 이상(일부러 사라짐), 땅에서는 4.5 % 미만. `"&lensheld"`는 실패. R298 `gbosslum.js`에 일반 적 11종 추가(50~105) |
 | R301 | 가까이 보기에서 주인공이 화면 안에 있는가(K302) | `node game/tools/qa/gnearhero.js [query]` | 세로 웨이브 9, PC 파묻힌 신, 가로 웨이브 20: 머리·골반이 밖에 있는 시간 1.5 % 미만. `"&nearloose"`는 실패 |
+| R302 | 뼈 훑기 줄이기가 같은 결과인가(K303) | `node game/tools/qa/gwalk.js [query]` | 건너뛴 뼈에 그릴 것이 없음, 같은 씨앗 싸움에서 모든 뼈의 자리가 비트까지 같음, 화면 밖 적은 쉬고 공격 중이면 쉬지 않음. `"&offold"`는 실패. (R291 `gthin.js`는 보스를 `gbell`로 고정: 파묻힌 신이 뽑히면 넓은 살결 때문에 0.18 %가 나옴) |
 | R292b | 화면 크기 조절기(K293) | `node game/tools/qa/gscaler.js [query]` | 쉴 때 1.5 이상, 조금 벅찬 싸움 20 ms 미만, 느려진 폰 12초 안에 1.4 미만, 오래 쉬면 1.5 이상. `"&resold"`는 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |

@@ -2057,3 +2057,8 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 - 가까이 보기(V) 카메라(`tpl.html` `NEARKEEP`, `nearFar`, `?nearloose`가 예전): 앞으로 내다보는 폭을 화면 너비로 제한, 뛰어오를 때 카메라가 함께 오름, 파묻힌 신과 싸울 때는 멀리 보기로 바뀜(V를 누르면 까닭을 알려 줌)
 - 주인공이 화면 밖에 있던 시간: 파묻힌 신 78 → 0 %, 폰 세로 보스전 19~53 → 0.4 %
 - 확인: R301 통과(&nearloose는 실패), gherolift·gcinename 통과
+
+### 01-02 14:05 최적화 (K303)
+- 화질 그대로인 최적화(`quick.js` `WTOP`/`under`, `three.module.js` `bareBone`, `tpl.html` `OFFS`; `?walkold`, `?offold`가 예전): 팔·손가락을 계산할 때마다 몸 전체를 타고 오르던 것을 어깨·손에서 멈춤, 그릴 것이 달리지 않은 뼈는 그리기 훑기에서 건너뜀, 숨은 효과는 자리 계산을 쉼, 그림자 행렬은 바뀐 때만 보냄, 화면 밖 적은 공격 중이 아니면 관절을 네 프레임에 한 번 계산
+- 한 프레임 스크립트 시간(2배 느리게, 한 페이지에서 번갈아): 폰 웨이브 8 24.7 → 24.0, 9 24.0 → 23.0, 12 24.5 → 23.3, 25 22.9 → 22.0 ms; PC 25 29.4 → 28.5 ms (3~5 %)
+- 확인: gwalk·gnofirst·ggash·gfoestep·gherogrip·gtwoarms·gthin PASS, 같은 씨앗 싸움의 그림 비교에서 옛 빌드끼리의 흔들림과 같은 수준
