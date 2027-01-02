@@ -58,7 +58,7 @@ for n in WHO if __name__ == '__main__' else []:
     for S, sd in zip(SS, (-1, 1)): g, k, h = net(a, S, sd); L['net'].append(g); say.append((int(S.sum()), g['nx'], g['ny'], k, h))
     A = SS[0] | SS[1]; e = np.flatnonzero(np.diff(np.r_[0, A.astype(int), 0])); L['run'] = np.diff(np.r_[0, e]).tolist(); mt = (a['m'][A] & 15); j = J['mats'][np.bincount(mt).argmax()]
     if j.get('bands'):   # stripes are dyed into the yarn: where the yarn goes, they go
-        q = np.c_[a['r'][A][:, :2] * (4 / 32767), SS[1][A], np.ones(A.sum())]; s = np.linalg.lstsq(q, a['st'][A] / 32767 * 8, rcond=None)[0]; L['dye'] = [round(float(v), 4) for v in s[:2]] if n not in ('band', 'nubi') else None   # broad stripes stay where they are on the arm
+        q = np.c_[a['r'][A][:, :2] * (4 / 32767), SS[1][A], np.ones(A.sum())]; s = np.linalg.lstsq(q, a['st'][A] / 32767 * 8, rcond=None)[0]; L['dye'] = [round(float(v), 4) for v in s[:2]] if n not in ('band', 'nubi') else None   # the rows of these two are not even enough yet; armhole.py straightens them and writes it then
     # the body of the coat: where the arms draw on it, front and back
     main = np.bincount(mt).argmax(); arm = (a['w'] * np.isin(a['b'], (4, 5, 7, 8))).sum(1) / 255.; P = a['p'] * (4 / 32767); R = a['r'][:, :2] * (4 / 32767); B = ((a['m'] & 15) == main) & ~A; k = np.unique(np.c_[a['p'], a['r'][:, :2]], axis=0, return_inverse=True)[1].ravel(); T = k[I[B[I].all(1)]]; e = np.r_[T[:, :2], T[:, 1:]]; c = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (k.max() + 1,) * 2), False)[1][k]; sel = [np.zeros(len(a), bool), np.zeros(len(a), bool)]; h2 = .08
     for x in np.unique(c[B & (arm > .02)]):

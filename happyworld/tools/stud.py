@@ -17,6 +17,7 @@ from pack import tight
 sys.argv = _a
 HARD, SMALL = ('metal', 'brass', 'horn', 'pearl', 'pb', 'vb'), ('thread', 'floss', 'mouth'); HOLE = {'nugu': ('denim', 8, None), 'bang': ('cord', 9, None), 'dani': ('melton', 9, None), 'chuk': ('ribs', 'floss', (.105, .0085, .0150)), 'oks': ('ribs', 'floss', (.23, .125, .38))};   # the cloth, and the thread: one that is on it already, or yarn and its colour
 REACH, FINE, SOFT = .056, .0110, .0150
+STOUT = {'nubi': ('denim', 1.45)}   # jeans are sewn with a thicker thread than anything else, or it is not seen beside the seams of the same cloth
 AZ, EL, LAMP = np.radians([-76, -38, 0, 38, 76]), np.radians(26), (.27, .18)   # where the big lamp can stand, seen from the chest, and half its size seen from there
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
@@ -116,7 +117,7 @@ def sew(s, pins, say):
         if np.median(z) > .030 or np.ptp(z) > .030: continue   # it lies under another cloth, or over an edge
         m = unit(np.mean([h[1] * np.sign(h[1] @ nn) for h in H if h is not None], 0))
         if m @ nn < .5: continue
-        t = unit(t); t1 = unit(t - m * (t @ m)); b, b1 = np.cross(nn, t), np.cross(m, t1); A, B = np.stack([t, b, nn]), np.stack([t1, b1, m]); O = (X - K[:, None]) @ A.T @ B; a = np.linspace(0, 1, len(K)); new = K + nn * z[:, None] + m * (w * (.06 + .16 * np.sin(np.pi * a)))[:, None]; far = max(far, np.abs(z).max()); P[q] = (new[:, None] + O).reshape(-1, 3); N[q] = unit(N[q] @ A.T @ B); c = np.repeat([h[2] if h is not None else -1 for h in H], 3); c[c < 0] = c[c >= 0][0]; n_ += 1
+        t = unit(t); t1 = unit(t - m * (t @ m)); b, b1 = np.cross(nn, t), np.cross(m, t1); A, B = np.stack([t, b, nn]), np.stack([t1, b1, m]); O = (X - K[:, None]) @ A.T @ B; stout = STOUT.get(os.path.basename(s.f)[:-5]); a = np.linspace(0, 1, len(K)); f_ = stout[1] if stout and s.names[D['m'][next(h[2] for h in H if h is not None)]] == stout[0] else 1.; O, w = O * f_, w * f_; new = K + nn * z[:, None] + m * (w * (.06 + .16 * np.sin(np.pi * a)))[:, None]; far = max(far, np.abs(z).max()); P[q] = (new[:, None] + O).reshape(-1, 3); N[q] = unit(N[q] @ A.T @ B); c = np.repeat([h[2] if h is not None else -1 for h in H], 3); c[c < 0] = c[c >= 0][0]; n_ += 1
         for k in ('b', 'w', 'coat'): D[k][q] = D[k][c]
     for c, ax, r, q, _ in pins:   # a button is stiff: all of it hangs on the cloth under its middle
         h = under(s, TC, tri, c, ax)
