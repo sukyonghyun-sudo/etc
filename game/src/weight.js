@@ -3,7 +3,7 @@
    (34.1), and the last cut of the whirl moved the camera by nothing. (3) Judgement held the world still while nothing had burst yet; the fire came after. (4) When the pause was over everything ran at full speed again in one frame.
    Now a skill's blow is one thing, weigh(): the light goes down while he winds up, the blow and its fire land together, the pause is longer and lets go slowly, the camera drops and heaves back, loose grit jumps off the floor as the
    shock runs out, nearby foes are shaken, the music ducks, and the sound has a body that a small speaker plays. The time the pause takes is given back to him in the recovery. Damage and reach are as they were. ?wtold: as before */
-const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0 }, WTK = { gs: 1.05, mace: 1.12, flail: 1.14, axe: 1.06, spear: 1.0, scythe: 0.97, dual: 0.9, bow: 0.7, xbow: 0.95 };
+const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0, cam: 0 }, WTK = { gs: 1.05, mace: 1.12, flail: 1.14, axe: 1.06, spear: 1.0, scythe: 0.97, dual: 0.9, bow: 0.7, xbow: 0.95 };
 // the share of real time the world runs at after the pause: from a fifth back to all of it
 function wtRate(dR) { if (WTS.slow <= 0) return 1; WTS.slow -= dR; const u = 1 - Math.max(0, WTS.slow) / WTS.len; return 0.2 + 0.8 * u * u; }
 // what the pause took is given back while he straightens up
@@ -29,6 +29,11 @@ function weighStrike(p, f, hits) { const Pl = player, k = hits ? 0.72 : 0.55; Pl
 // the wind-up: the light goes down, all of it back in the frame of the blow
 function wtWind(on) { WTS.want = WT && on ? 1 : 0; }
 // real time: the camera's heave (drops with the blow, rises, settles), the light
-function wtTick(dt) { if (!WT) return; WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
+function wtTick(dt) { if (!WT) return; eyeTick(dt); WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
   grade.uniforms.dim.value = WTS.dim; grade.uniforms.fl.value = WTS.fl; }
+// K305 (user DM 01-02 12:10: staging like a film's): the eye stood where it always stands while he gathered a great blow. Now it is drawn down and in toward him while the light goes, stays there through the blow and its pause, and is thrown
+// back out as everything flies apart. The whirl, and the view itself, are as they were. ?eyestill: as before
+const EYEIN = WT && !Q.has('eyestill'), _eyA = new THREE.Vector3(), _eyB = new THREE.Vector3();
+function eyeTick(dt) { if (!EYEIN) return; const st = player.st, k = st === 's3' ? 1 : st === 's1' ? 0.75 : 0, hold = hitstop > 0 || WTS.slow > 0; if (WTS.want && k) WTS.cam += (k - WTS.cam) * (1 - Math.exp(-dt * 6)); else if (!hold) { WTS.cam *= Math.exp(-dt * 4.2); if (WTS.cam < 0.003) WTS.cam = 0; } }
+function eyeIn(cam, look, nk) { const c = EYEIN ? WTS.cam * (1 - 0.8 * nk) * SETTINGS.shake : 0; if (!c) return look; const P = player.pos, l = _eyA.copy(look); l.x += (P.x - l.x) * 0.55 * c; l.z += (P.z - l.z) * 0.55 * c; l.y += 0.12 * c; _eyB.subVectors(cam.position, look); _eyB.y *= 1 - 0.15 * c; cam.position.copy(l).addScaledVector(_eyB, 1 - 0.28 * c); return l; }
 const wtHeave = () => !WT || WTS.ht > 1.1 ? 0 : -0.34 * WTS.hk * Math.exp(-WTS.ht * 5.2) * Math.sin(WTS.ht * 21);

@@ -986,6 +986,13 @@ body.hudlay.touch #vit,body.hudlay.touch #ab .sk,body.hudlay.touch #ab .pslot,bo
   body.fin .loot,body.fin #toast{opacity:0!important}
   body.fin.cine2 #cine{left:0;right:0;bottom:15%;text-align:center}body.fin.cine2 #cine .b{width:auto;font-size:clamp(26px,4.2vw,50px)}body.fin.cine2 #cine .b::after{margin:.22em auto 0;transform-origin:50% 50%;background:linear-gradient(90deg,transparent,#7d1a12 30%,#7d1a12 70%,transparent)}
   body.fin.cine3 #cine::before{left:20%;width:60%}
+  #wvc{position:absolute;top:21%;left:0;right:0;text-align:center;font-family:var(--ft);color:var(--bone);pointer-events:none;opacity:0;text-shadow:0 2px 3px #000,0 0 10px #000,0 0 26px #000}
+  #wvc b{display:block;font-size:clamp(25px,3.7vw,46px);font-weight:700;letter-spacing:.16em;text-indent:.16em;line-height:1.1}#wvc b::after{content:'';display:block;height:2px;width:min(46vw,6.4em);margin:.34em auto 0;background:linear-gradient(90deg,transparent,#7d1a12 28%,#7d1a12 72%,transparent)}
+  #wvc i{display:block;margin-top:.5em;font-style:normal;font-weight:700;font-size:clamp(14px,1.6vw,20px);letter-spacing:.1em;text-indent:.1em;color:#d9c49a}
+  #wvc.on{animation:wvA 2.9s both}#wvc.on b{animation:wvB 2.9s both cubic-bezier(.2,.7,.2,1)}#wvc.on b::after{animation:cnL 1s .25s both cubic-bezier(.2,.7,.2,1)}
+  @keyframes wvA{0%{opacity:0}14%{opacity:1}74%{opacity:1}100%{opacity:0}}@keyframes wvB{0%{letter-spacing:.34em;text-indent:.34em}45%,100%{letter-spacing:.16em;text-indent:.16em}}
+  body.wvon #hint,body.wvon #toast{opacity:0!important;transition:opacity .25s}
+  body.cine #wvc,body.title #wvc,body.film #wvc,body.dying #wvc{visibility:hidden}
 
 </style>
 <script type="importmap">{"imports":{"three":"./lib/build/three.module.js","three/addons/":"./lib/jsm/"}}</script>
@@ -6150,7 +6157,7 @@ function tipBlast(p, f, k) { const th = Math.atan2(f.x, f.z); cracks(p, (WT ? 3.
    (34.1), and the last cut of the whirl moved the camera by nothing. (3) Judgement held the world still while nothing had burst yet; the fire came after. (4) When the pause was over everything ran at full speed again in one frame.
    Now a skill's blow is one thing, weigh(): the light goes down while he winds up, the blow and its fire land together, the pause is longer and lets go slowly, the camera drops and heaves back, loose grit jumps off the floor as the
    shock runs out, nearby foes are shaken, the music ducks, and the sound has a body that a small speaker plays. The time the pause takes is given back to him in the recovery. Damage and reach are as they were. ?wtold: as before */
-const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0 }, WTK = { gs: 1.05, mace: 1.12, flail: 1.14, axe: 1.06, spear: 1.0, scythe: 0.97, dual: 0.9, bow: 0.7, xbow: 0.95 };
+const WT = SLAM && !Q.has('wtold'), WTS = { slow: 0, len: 1, owe: 0, ht: 9, hk: 0, dim: 0, want: 0, fl: 0, cam: 0 }, WTK = { gs: 1.05, mace: 1.12, flail: 1.14, axe: 1.06, spear: 1.0, scythe: 0.97, dual: 0.9, bow: 0.7, xbow: 0.95 };
 // the share of real time the world runs at after the pause: from a fifth back to all of it
 function wtRate(dR) { if (WTS.slow <= 0) return 1; WTS.slow -= dR; const u = 1 - Math.max(0, WTS.slow) / WTS.len; return 0.2 + 0.8 * u * u; }
 // what the pause took is given back while he straightens up
@@ -6176,8 +6183,13 @@ function weighStrike(p, f, hits) { const Pl = player, k = hits ? 0.72 : 0.55; Pl
 // the wind-up: the light goes down, all of it back in the frame of the blow
 function wtWind(on) { WTS.want = WT && on ? 1 : 0; }
 // real time: the camera's heave (drops with the blow, rises, settles), the light
-function wtTick(dt) { if (!WT) return; WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
+function wtTick(dt) { if (!WT) return; eyeTick(dt); WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
   grade.uniforms.dim.value = WTS.dim; grade.uniforms.fl.value = WTS.fl; }
+// K305 (user DM 01-02 12:10: staging like a film's): the eye stood where it always stands while he gathered a great blow. Now it is drawn down and in toward him while the light goes, stays there through the blow and its pause, and is thrown
+// back out as everything flies apart. The whirl, and the view itself, are as they were. ?eyestill: as before
+const EYEIN = WT && !Q.has('eyestill'), _eyA = new THREE.Vector3(), _eyB = new THREE.Vector3();
+function eyeTick(dt) { if (!EYEIN) return; const st = player.st, k = st === 's3' ? 1 : st === 's1' ? 0.75 : 0, hold = hitstop > 0 || WTS.slow > 0; if (WTS.want && k) WTS.cam += (k - WTS.cam) * (1 - Math.exp(-dt * 6)); else if (!hold) { WTS.cam *= Math.exp(-dt * 4.2); if (WTS.cam < 0.003) WTS.cam = 0; } }
+function eyeIn(cam, look, nk) { const c = EYEIN ? WTS.cam * (1 - 0.8 * nk) * SETTINGS.shake : 0; if (!c) return look; const P = player.pos, l = _eyA.copy(look); l.x += (P.x - l.x) * 0.55 * c; l.z += (P.z - l.z) * 0.55 * c; l.y += 0.12 * c; _eyB.subVectors(cam.position, look); _eyB.y *= 1 - 0.15 * c; cam.position.copy(l).addScaledVector(_eyB, 1 - 0.28 * c); return l; }
 const wtHeave = () => !WT || WTS.ht > 1.1 ? 0 : -0.34 * WTS.hk * Math.exp(-WTS.ht * 5.2) * Math.sin(WTS.ht * 21);
 /* The axe and the spear strike hard (12-27 23:43, user DM: "the axe is held with its edge turned towards his own body; the axe's blows have no impact, they must feel powerful; the spear's too: make the attacks showy and strong").
    Seen frame by frame in the game's own picture (_qa/k138/ax0.jpg, sp0.jpg): the axe came down from no higher than his helmet and stopped in the air, the floor under it did not answer, the thrown axe flew over the stones without
@@ -8150,6 +8162,13 @@ function fnCam(dt, look, pos) { const F = FNL, B = F.b, u = sm(0, 1, F.t / F.T),
 const fnDark = dt => { const F = FNL; F.k += ((fnOn() && F.t < F.T - 0.4 ? 1 : 0) - F.k) * (1 - Math.exp(-dt * 4)); if (F.k < 0.004) F.k = 0; return 0.5 * F.k; };
 // the way back goes round the fight, not straight through the air above it (there it looked down on their heads)
 function fnBack(k, look, pos) { const a = _fnC.subVectors(CB.p, CB.l), a0 = Math.atan2(a.x, a.z), r0 = Math.hypot(a.x, a.z), y0 = a.y, b = _fnC.subVectors(CB.gp, CB.gl), da = Math.atan2(b.x, b.z) - a0, r = r0 + (Math.hypot(b.x, b.z) - r0) * k, w = a0 + Math.atan2(Math.sin(da), Math.cos(da)) * k; pos.set(look.x + Math.sin(w) * r, look.y + y0 + (b.y - y0) * k, look.z + Math.cos(w) * r); }
+// ---------------- the lull between two waves (K305). For four seconds nothing stood in the picture but the floor, and the next wave was a small line at its upper edge. Now, when the last of them lies, the eye sinks slowly until the
+// ruins and the sky behind him come into the picture; when the next wave opens, its name stands there large for two seconds and the eye goes back up as they rise. He can walk, trade and pick up all the while. ?nolull: as before
+const LULLON = !Q.has('nolull'), LULL = { k: 0, t: 0, el: null, n: 0 }, _luA = V3();
+function lullTick(dt) { if (!LULLON) return; const on = started && wave > 0 && waveLeft <= 0 && !midPend && !boss && !mid && !cineE && !fnOn() && CB.t < 0 && !GAL.on && player.alive && player.st !== 'dead' && !enemies.some(e => e.alive); LULL.t = on ? LULL.t + dt : 0;
+  const w = LULL.t > 0.4 ? 1 : 0; LULL.k += (w - LULL.k) * (1 - Math.exp(-dt * (w ? 1.7 : 2.1))); if (LULL.k < 0.002) LULL.k = 0; }
+function lullEye(cam, look, nk) { const k = LULL.k * (1 - nk); if (!k) return look; const l = _luA.copy(look), v = _fnC.subVectors(cam.position, look); l.y += 1.15 * k; v.y *= 1 - 0.47 * k; cam.position.copy(l).addScaledVector(v, 1 - 0.06 * k); cam.position.y = Math.max(cam.position.y, 1.2); return l; }
+function waveCard(t) { if (!LULLON) { banner(t); return; } let e = LULL.el; if (!e) { e = LULL.el = document.createElement('div'); e.id = 'wvc'; e.innerHTML = '<b></b><i></i>'; banEl.parentNode.insertBefore(e, banEl); } const [a, b] = t.split(' — '); e.children[0].textContent = a; e.children[1].textContent = b || ''; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); document.body.classList.add('wvon'); clearTimeout(LULL.n); LULL.n = setTimeout(() => { e.classList.remove('on'); document.body.classList.remove('wvon'); }, 2900); }   /* (the line about a new level, which comes with the last one's death, has been read by then) */
 
 const STEPSZ = !Q.has('stepsold');
 function spawnEnemy(kind, mbId) {
@@ -8968,7 +8987,7 @@ let restSaid = true; const LOOTN = !Q.has('loot131');   // K132: after a boss wa
 function updateWaves(dt) {
   if (!(GODON && GODB.e)) { if (boss) bossLight.position.set(boss.pos.x, 2.4, boss.pos.z); bossLight.intensity += ((boss && boss.alive ? 6 : 0) - bossLight.intensity) * Math.min(1, dt * (boss ? 6 : 2.5)); }   // follows him; fades out after he falls
   const aliveN = enemies.filter(e => e.alive).length;
-  if (waveLeft <= 0 && aliveN === 0 && !midPend) { if (firstWait(dt)) return; if (!restSaid) { restSaid = true; feed('골짜기가 잠시 고요하다. 돌의 왕에게 물건을 팔 시간이다', '#cbb78a'); } waveTimer -= dt; if (waveTimer <= 0 && lateHold(wave + 1)) { waveTimer = 0.1; return; } if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossDraw(true) : '', mid0 = bw && bid !== 'fknight' ? bid : mw ? bossDraw(false) : ''; waveLeft = bid === 'ggod' ? Math.round(WAVE_N(wave) * 0.2) : bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = bw && LOOTN ? 8 : 2.4; restSaid = !(bw && LOOTN); camPull = 0.8; uiOnWave(); banner(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
+  if (waveLeft <= 0 && aliveN === 0 && !midPend) { if (firstWait(dt)) return; if (!restSaid) { restSaid = true; feed('골짜기가 잠시 고요하다. 돌의 왕에게 물건을 팔 시간이다', '#cbb78a'); } waveTimer -= dt; if (waveTimer <= 0 && lateHold(wave + 1)) { waveTimer = 0.1; return; } if (waveTimer <= 0) { wave++; const bw = wave % 3 === 0, mw = wave % 3 === 2, bid = bw ? bossDraw(true) : '', mid0 = bw && bid !== 'fknight' ? bid : mw ? bossDraw(false) : ''; waveLeft = bid === 'ggod' ? Math.round(WAVE_N(wave) * 0.2) : bw ? Math.round(WAVE_N(wave) * 0.55) : mw ? Math.round(WAVE_N(wave) * 0.75) : WAVE_N(wave); waveTimer = bw && LOOTN ? 8 : 2.4; restSaid = !(bw && LOOTN); camPull = 0.8; uiOnWave(); waveCard(bw && bid === 'fknight' ? '웨이브 ' + wave + ' — 잊혀진 기사' : bw || mw ? '웨이브 ' + wave + ' — ' + MB[mid0].n : '웨이브 ' + wave); if (bw && bid === 'fknight') setTimeoutGame(1.5, () => spawnEnemy('boss'));
     if (mw || bw && bid !== 'fknight') { const tok = midPend = wave; setTimeoutGame(2.5, () => { if (midPend !== tok || !started) return; midPend = 0; spawnEnemy(MB[mid0].kind, mid0); }); } } return; }
   const cap = IS_TOUCH ? 16 : 26; spawnT -= dt;
   if (waveLeft > 0 && spawnT <= 0 && aliveN < cap) { spawnT = 0.7 + RS() * 0.9; const n = Math.min(waveLeft, cap - aliveN, 2 + Math.floor(RS() * 3)); PACK = { a: RS() * 6.283, d: 10 + RS() * 6 };   // a pack closes in from one side
@@ -11812,7 +11831,7 @@ function introCam(dt, look, pos) { const P = player, I = INTRO, busy = P.st !== 
 const CBACK = Q.has('cineback') ? 0 : 1.05, CBT = 1.5, CB = { t: -1, p: V3(), l: V3(), gp: V3(), gl: V3() };
 function cineBack(dt, look, pos) { if (CB.t < 0) { if (!cineE || cineT > CBACK) return false; CB.t = 0; CB.arc = false; CB.p.copy(camPos); CB.l.copy(camLook); } CB.t += dt; if (CB.t >= CBT || GAL.on || deadKT > 0 || INTRO.t >= 0) { CB.t = -1; return false; }
   const u = CB.t / CBT, k = u * u * u * (u * (u * 6 - 15) + 10); look.lerpVectors(CB.l, CB.gl, k); if (CB.arc) fnBack(k, look, pos); else pos.lerpVectors(CB.p, CB.gp, k); return true; }
-function updateCamera(dt) { const Pp = player.pos;
+function updateCamera(dt) { const Pp = player.pos; lullTick(dt);
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss
   const near = enemies.filter(e => e.alive && e.pos.distanceTo(Pp) < 10); const ctr = V3(); near.forEach(e => ctr.add(e.pos)); if (near.length) ctr.multiplyScalar(1 / near.length).sub(Pp).clampLength(0, 2.2).multiplyScalar(0.35);
   const lead = player.vel.clone().multiplyScalar(0.16).add(ctr);
@@ -11836,7 +11855,7 @@ function updateCamera(dt) { const Pp = player.pos;
   // damped spring for directional impacts + light noise shake
   camVel.addScaledVector(camImp, -160 * dt).multiplyScalar(Math.exp(-dt * 11)); camImp.addScaledVector(camVel, dt);
   shkT += dt; const s = shake * shake * 0.22, tt = (SLAM ? shkT : now) * 31;   /* the shake runs on through a hit stop (it froze with the game clock) */  const n = V3(Math.sin(tt * 1.3) + Math.sin(tt * 2.9) * .5, Math.sin(tt * 1.7 + 2) + Math.sin(tt * 3.3) * .5, Math.sin(tt * 1.1 + 4)).multiplyScalar(s);
-  camera.position.copy(camPos).add(camImp).add(n); camera.position.y += wtHeave(); camera.lookAt(camLook.clone().add(camImp.clone().multiplyScalar(0.5)));
+  camera.position.copy(camPos).add(camImp).add(n); const eyL = cineE || fnOn() || GAL.on || deadKT > 0 ? camLook : lullEye(camera, eyeIn(camera, camLook, nk), nk); camera.position.y += wtHeave(); camera.lookAt(eyL.clone().add(camImp.clone().multiplyScalar(0.5)));
   camRollV += -camRoll * 220 * dt; camRollV *= Math.exp(-dt * 13); camRoll += camRollV * dt; camera.rotateZ(camRoll);   // heavy blows knock the horizon a degree off, and it springs back
   fovKick = Math.max(0, fovKick - dt * 3); const bf = BASE_FOV(), fv = bf * (cineE || fnOn() ? 40 / 36 : 1) + (clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0) - fovKick * 2.2) * (LANDZ ? Math.min(1, bf / 36) : 1); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 3.2); rays.position.set(Pp.x * 0.6, 0, Pp.z * 0.6);
