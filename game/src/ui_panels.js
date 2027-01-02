@@ -57,7 +57,7 @@ if (LATER) { const L = [...$$('[data-icon]')], bar = e => e.closest('#hud,#ab,#m
 $('#boss').insertAdjacentHTML('afterbegin', `<div class="em" style="background-image:url(${skillIcon('boss-em')})"></div>`);
 $('#boss .bar').prepend($('#boss .em'));
 // the camera button switches between the close view and the high view (same as V and the Settings row); it stays lit while the close view is on
-function toggleView() { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); }
+function toggleView() { SETTINGS.nearcam = !SETTINGS.nearcam; saveSettings(); renderSettings(); uiSnd.click(); if (SETTINGS.nearcam && nearFar()) feed('거대한 적과 싸울 때는 멀리서 봅니다', '#cbb78a'); }
 $('.mb.view').classList.toggle('act', !!SETTINGS.nearcam);
 $$('.mb').forEach(b => b.addEventListener('click', () => b.dataset.act === 'view' ? toggleView() : togglePanel(b.dataset.p)));
 
