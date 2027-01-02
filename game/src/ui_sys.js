@@ -594,7 +594,9 @@ const RIM_MODE = (Q.get('rim') || 'd').toLowerCase(), RIM_ON = /^[abcd]$/.test(R
 // black in the engraving, reflecting what stands round it. Legendary pieces are gold right through; rare ones are steel with the raised work gilded. Cloth and leather keep their colour (told apart by the saturation of
 // the painted colour, and by the metal map where there is one). One uniform per material, no new program when a piece is changed. ?goldold: as before
 const GOLD_ON = !Q.has('goldold') && RIM_ON, GOLD_K = [0, 0, 0.5, 1], GOLD_MOTE = GOLD_ON ? (WSTEEL ? [] : ['weapon']) : ['helm', 'chest', 'gloves', 'boots', 'weapon'];
-const GOLD_FS = `
+/* K306b (user DM 01-02 17:42, a picture: the hero patched with flat orange): the gilding's own colour was copper (red twice the green) and so light that a fire's light filled it to one flat orange; on a rare piece it also flickered between gold and steel from one
+   grain of the texture to the next. Now it is a dark yellow metal that lives off what it mirrors, and the gilding of a rare piece follows the larger forms. ?goldflat: as before */
+const GOLDOLD = Q.has('goldflat'), GOLD_FS = `
   float gGild = 0.0;
   #ifdef USE_MAP
   if (goldK > 0.0) { vec3 gc = texture2D(map, vMapUv).rgb, gb = texture2D(map, vMapUv, 3.5).rgb; float hi = max(gc.r, max(gc.g, gc.b)), lo = min(gc.r, min(gc.g, gc.b)), hb = max(gb.r, max(gb.g, gb.b)), lb = min(gb.r, min(gb.g, gb.b));
@@ -606,9 +608,9 @@ const GOLD_FS = `
     #ifdef SUITGILD
     msk = texture2D(metalnessMap, vMetalnessMapUv).r;   // a suit says itself what may be gilded (red channel): cloth, fur and leather stay
     #endif
-    float det = dot(gc, vec3(0.3, 0.6, 0.1)) / (dot(gb, vec3(0.3, 0.6, 0.1)) + 0.012), full = step(0.75, goldK);
-    gGild = msk * mix(smoothstep(0.98, 1.3, det), 1.0, full);
-    vec3 au = mix(vec3(0.1, 0.05, 0.016), goldCol, smoothstep(0.3, 0.95, det)) * mix(0.9, 1.12, smoothstep(0.95, 1.5, det));
+    float det = dot(gc, vec3(0.3, 0.6, 0.1)) / (dot(gb, vec3(0.3, 0.6, 0.1)) + 0.012), full = step(0.75, goldK);${GOLDOLD ? '' : ' vec3 gs = texture2D(map, vMapUv, 1.6).rgb, gw = texture2D(map, vMapUv, 5.5).rgb; float dw = dot(gs, vec3(0.3, 0.6, 0.1)) / (dot(gw, vec3(0.3, 0.6, 0.1)) + 0.012);'}
+    gGild = msk * mix(${GOLDOLD ? 'smoothstep(0.98, 1.3, det)' : '0.9 * smoothstep(0.9, 1.5, dw)'}, 1.0, full);
+    vec3 au = mix(${GOLDOLD ? 'vec3(0.1, 0.05, 0.016)' : 'goldCol * vec3(0.3, 0.3, 0.3)'}, goldCol, smoothstep(0.3, 0.95, det)) * mix(0.9, 1.12, smoothstep(0.95, 1.5, det))${GOLDOLD ? '' : ' * mix(1.0, 1.6, full)'};
     diffuseColor.rgb = mix(diffuseColor.rgb, au, gGild); metalnessFactor = mix(metalnessFactor, 1.0, gGild); roughnessFactor = mix(roughnessFactor, mix(0.5, goldR, smoothstep(0.5, 1.15, det)), gGild); }
   #endif
 `, GOLD_ENV = `
@@ -617,7 +619,7 @@ const GOLD_FS = `
   #endif
   if (gGild > 0.0) { vec3 gr = reflect(-normalize(vViewPosition), normal); float up = gr.y * 0.5 + 0.5; radiance += gGild * goldF * (vec3(0.5, 0.52, 0.56) * smoothstep(0.62, 0.95, up) + vec3(0.95, 0.6, 0.32) * smoothstep(0.34, 0.5, up) * smoothstep(0.7, 0.52, up)); }
 `, GOLDQ = (Q.get('goldq') || '').split(',');
-const GOLD_U = { goldCol: { value: new THREE.Color(...(Q.get('goldc') || '0.54,0.268,0.064').split(',').map(Number)) }, goldR: { value: +(GOLDQ[0] || 0.36) }, goldE: { value: +(GOLDQ[1] || 0.6) }, goldF: { value: +(GOLDQ[2] || 0.13) } };
+const GOLD_U = { goldCol: { value: new THREE.Color(...(Q.get('goldc') || (GOLDOLD ? '0.54,0.268,0.064' : '0.16,0.122,0.044')).split(',').map(Number)) }, goldR: { value: +(GOLDQ[0] || (GOLDOLD ? 0.36 : 0.28)) }, goldE: { value: +(GOLDQ[1] || (GOLDOLD ? 0.6 : 1.6)) }, goldF: { value: +(GOLDQ[2] || (GOLDOLD ? 0.13 : 0.35)) } };
 function rimPatch(m) { if (!RIM_ON || !m || !m.isMeshStandardMaterial) return null; let u = RIM_U.get(m); if (u) return u; u = { rimCol: { value: new THREE.Color(0, 0, 0) }, rimPow: { value: +(Q.get('rimp') || 2.4) } }; if (GOLD_ON) { u.goldK = { value: 0 }; Object.assign(u, GOLD_U); } RIM_U.set(m, u);
   const prev = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); Object.assign(sh.uniforms, u); if (HLK !== 1) { sh.uniforms.hLift = HLIFT; sh.uniforms.hFill = HFILL; sh.fragmentShader = 'uniform float hLift, hFill;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ vec3 hL = max(outgoingLight - totalEmissiveRadiance, vec3(0.)); outgoingLight += hL * (hLift - 1.) * ' + (GOLD_ON ? '(1. - .85 * min(goldK, 1.)) * ' : '') + '(1. - smoothstep(.05, .32, dot(hL, vec3(.3, .59, .11))))' + (CLR ? '; outgoingLight += (diffuseColor.rgb * .3 + vec3(.030, .032, .034)) * hFill * (.45 + .55 * dot(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz + vec3(0., 0., .6)))) * (1. - smoothstep(.04, .26, dot(hL, vec3(.3, .59, .11))))' : '') + '; }\n#include <opaque_fragment>'); } sh.fragmentShader = 'uniform vec3 rimCol;\nuniform float rimPow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += rimCol * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), rimPow);'); if (GOLD_ON) sh.fragmentShader = 'uniform float goldK, goldR, goldE, goldF;\nuniform vec3 goldCol;\n' + sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + GOLD_FS).replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + GOLD_ENV); };
   const pk = prev ? prev.toString() : ''; m.customProgramCacheKey = () => 'rim' + pk; m.needsUpdate = true; return u; }
