@@ -981,3 +981,5 @@ body.hudlay.touch #vit,body.hudlay.touch #ab .sk,body.hudlay.touch #ab .pslot,bo
   @keyframes wvA{0%{opacity:0}14%{opacity:1}74%{opacity:1}100%{opacity:0}}@keyframes wvB{0%{letter-spacing:.34em;text-indent:.34em}45%,100%{letter-spacing:.16em;text-indent:.16em}}
   body.wvon #hint,body.wvon #toast{opacity:0!important;transition:opacity .25s}
   body.cine #wvc,body.title #wvc,body.film #wvc,body.dying #wvc{visibility:hidden}
+  /* K310: with a boss's bar up, a line of words on a phone held sideways lay on his name -> under the bar */
+  @media (orientation:landscape){body.touch #banner.bob{top:calc(max(10px,env(safe-area-inset-top)) + 46px)}}

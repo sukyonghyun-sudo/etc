@@ -29,7 +29,7 @@ function weighStrike(p, f, hits) { const Pl = player, k = hits ? 0.72 : 0.55; Pl
 // the wind-up: the light goes down, all of it back in the frame of the blow
 function wtWind(on) { WTS.want = WT && on ? 1 : 0; }
 // real time: the camera's heave (drops with the blow, rises, settles), the light
-function wtTick(dt) { if (!WT) return; eyeTick(dt); WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
+function wtTick(dt) { if (!WT) return; eyeTick(dt); rageTick(dt); WTS.ht += dt; if (player.st !== 's1' && player.st !== 's3' && player.st !== 's2') WTS.want = 0; WTS.dim += (WTS.want - WTS.dim) * (1 - Math.exp(-dt * (WTS.want ? 7 : 30))); WTS.fl = Math.max(0, WTS.fl - dt * 14);
   grade.uniforms.dim.value = WTS.dim; grade.uniforms.fl.value = WTS.fl; }
 // K305 (user DM 01-02 12:10: staging like a film's): the eye stood where it always stands while he gathered a great blow. Now it is drawn down and in toward him while the light goes, stays there through the blow and its pause, and is thrown
 // back out as everything flies apart. The whirl, and the view itself, are as they were. ?eyestill: as before

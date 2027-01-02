@@ -891,7 +891,7 @@ function lootOld(e, w, ilvl, gm, DR) {
 function uiOnWave() { PS.bestWave = Math.max(PS.bestWave, wave); questEvent('wave', wave, true); vowWave(); uiSnd.bell(); uiDirty.hud = true; save(); }
 let bossPhase = 0;
 function bossPhases() { const b = boss; if (!b || !b.alive) { bossPhase = 0; return; } const f = b.hp / b.maxHp;
-  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; sfx.roar(); kick(0.8); banner('그의 맹세가 불타오른다', 1.8); shock(b.pos, 8, 0.9, 0.8); ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('잊혀진 기사가 격노했습니다 — 공격이 빨라집니다', '#ff8a6a'); }
+  if (bossPhase < 1 && f < 0.5) { bossPhase = 1; b.spd *= 1.3; b.enraged = true; banner('그의 맹세가 불타오른다', 1.8); if (RGON) b.rgW = true; /* K310: as soon as the blow he is in is done */ else { sfx.roar(); kick(0.8); shock(b.pos, 8, 0.9, 0.8); } ash(b.pos.clone().add(V3(0, 1.5, 0)), 40); b.mats.forEach(m => m.userData.c0.lerp(new THREE.Color(1, 0.35, 0.25), 0.5)); feed('잊혀진 기사가 격노했습니다 — 공격이 빨라집니다', '#ff8a6a'); }
   if (bossPhase < 2 && f < 0.25) { bossPhase = 2; banner('망자들이 그의 부름에 응한다', 1.8); sfx.roar(); for (let i = 0; i < 4; i++) setTimeoutGame(0.3 * i, () => spawnEnemy(i === 3 ? 'ghoul' : 'templar')); } }
 
 // ---------------- death / revive
