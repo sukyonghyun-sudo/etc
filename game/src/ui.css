@@ -983,3 +983,4 @@ body.hudlay.touch #vit,body.hudlay.touch #ab .sk,body.hudlay.touch #ab .pslot,bo
   body.cine #wvc,body.title #wvc,body.film #wvc,body.dying #wvc{visibility:hidden}
   /* K310: with a boss's bar up, a line of words on a phone held sideways lay on his name -> under the bar */
   @media (orientation:landscape){body.touch #banner.bob{top:calc(max(10px,env(safe-area-inset-top)) + 46px)}}
+  #dtx .sln{font-weight:700;color:#e2cfae}   /* K311 */

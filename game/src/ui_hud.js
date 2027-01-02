@@ -237,7 +237,7 @@ let hudT = 0, lastMana = 100;
 let hbT = 0;   // play heartbeat for the reload notice (see playState): a page Safari drops gets no event, so the last state is written every 3 s
 function uiFrame(dt, paused) { rimTick(); padTick(DTR || Math.min(0.05, dt || 0.016)); hintTick(paused ? 0 : dt); if (started && performance.now() - hbT > 3000) { hbT = performance.now(); try { sessionStorage.setItem('av_hb', playState()); } catch (er) { } }
   if (titleOn && !GAL.on && !FILMON) titleCamera();   // the gallery's own camera (updateCamera) while it is open
-  { const on = deadOn(); if (on !== document.body.classList.contains('dying')) document.body.classList.toggle('dying', on); deadG = on ? Math.min(1, deadG + dt / 3.2) : 0; grade.uniforms.dead.value = Math.max(sm(0, 1, deadG), fnDark(dt)); }
+  { const on = deadOn(); if (on !== document.body.classList.contains('dying')) document.body.classList.toggle('dying', on); deadG = on ? Math.min(1, deadG + dt / 3.2) : 0; grade.uniforms.dead.value = Math.max(sm(0, 1, deadG), SLAIN && on ? 0.4 * sm(0, 0.07, deadG) : 0, fnDark(dt)); }
   grade.uniforms.pause.value += ((paused && !openP.has('dead') ? 1 : 0) - grade.uniforms.pause.value) * Math.min(1, dt * 8);
   if (uiDirty.all) { uiDirty.all = false; uiDirty.hud = uiDirty.buffs = uiDirty.quests = uiDirty.inv = uiDirty.stats = uiDirty.skills = true; }
   if (!paused && started) { updateLoot(dt); bossPhases(); }

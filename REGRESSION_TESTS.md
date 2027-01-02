@@ -341,6 +341,7 @@
 | R308 | 적이 때리는 순간 몸과 얼굴이 상대를 보고, 칼이 손에 붙어 있는가(K308) | `node game/tools/qa/gsquare.js [query] [kind[:id],..]` | ALL PASS(칼 0.0 cm). `"&askew"`는 실패. 배교자는 이 검사에서 공격이 잡히지 않아 빠져 있음 |
 | R309 | 영화 필름 인화: 밤은 청록, 불빛은 호박색, 피·강철은 그대로, 어두워지거나 탁해지지 않음, 불꽃 번짐, 입자(K309) | `node game/tools/qa/gprint.js [query] [skies]` (`PC=1`) | ALL PASS. `"&printold"`는 실패 |
 | R310 | 보스 분노 장면: 반피에서 한 번만, 그동안 주인공 피해 0, 시점·빛이 그대로 돌아옴, 끝나면 다시 싸움(K310) | `node game/tools/qa/grage.js [query]` (`V=port,land,pc` `IDS=`) | PASS. `"&ragecold"`는 실패 |
+| R311 | 쓰러지는 장면: 0.8초 안에 시점이 다가감, 쓰러뜨린 적의 이름, 그 적이 시체 너머 화면 안, 몸 앞을 가리는 적 없음, 부활 뒤 시점 그대로(K311) | `node game/tools/qa/gslain.js [query]` (`V=port,land,pc` `IDS=`) | PASS. `"&slainold"`는 실패 |
 | R292b | 화면 크기 조절기(K293) | `node game/tools/qa/gscaler.js [query]` | 쉴 때 1.5 이상, 조금 벅찬 싸움 20 ms 미만, 느려진 폰 12초 안에 1.4 미만, 오래 쉬면 1.5 이상. `"&resold"`는 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |
