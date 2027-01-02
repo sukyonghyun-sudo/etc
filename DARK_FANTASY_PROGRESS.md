@@ -2081,3 +2081,7 @@ Textures are the largest share: 192 model textures of 512×512 plus ground and e
 ### 01-02 19:29 불빛·맵·몬스터 색 (K307)
 - 화로 불빛의 색이 빨강:초록 = 5:1로 너무 붉어 푸른 밤빛과 섞이면 돌바닥·눈·갑옷이 분홍이 됐음 → 나무 불에 가까운 5:2로(`tpl.html` `fireCol`). 색 보정도 피만 붉은 쪽으로 밀고 불빛을 받은 것은 밀지 않음. `?redfire`가 예전
 - 확인: R307 다섯 하늘 통과(색상각 18~25, 전 10~17; 기준 20은 재고 나서 18로 낮춤), R306b·R256·gpaleskin·gherolift·gherofront·gsoil·gnofirst 통과, 맵 네 곳과 적 열두 종 전후 사진
+
+### 01-02 20:33 몬스터 몸·얼굴·공격·이동 재검수 (K308)
+- 때리는 순간 가슴·허리·골반이 주인공 쪽을 보고 지나치게 접히거나 기울지 않게(`limbs.js` `squareUp`), 걸을 때 무덤 파는 자는 허리를 펴고 배교자는 누워 날지 않고 서서 다가옴, 얼굴이 맞는 방향을 봄(걸신은 머리 뼈의 앞뒤 기준이 달라 얼굴이 반대로 돌던 것도 고침: `headWay`), 기사·처형인·잊혀진 기사의 칼은 몸을 고친 뒤에도 손에 붙음(`swordKeep`). `?askew`가 예전
+- 확인: R308 전체 통과(기사·처형인·잊혀진 기사 칼 0.0 cm), gfoearms·gfoeweight·gfoeback·gfoeface·gfoestep·gwalk·gdigspade·gknightgrip·genemygrip·gnofirst 통과, 막타 R303 폰 세로(처형인·종의 왕) 통과, 공격·걷기·맞는 동작 연속 사진, 폰 계산 시간 차이 없음(21.2→21.0~21.7 ms). gtmgrip은 예전 모델용이라 돌지 않음
