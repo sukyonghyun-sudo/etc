@@ -329,6 +329,7 @@
 | R296 | 둔기 자국과 쓰러진 주인공의 밝기(K297) | `node game/tools/qa/gbruise.js [query]` | 살 넷의 검은 금 < 6 %, 십자군·밀랍 성인 > 3 %, 쓰러진 주인공 밝기가 땅의 0.64배 넘음. `"&clayold&deadark"`는 실패 |
 | R297 | 포효가 유리 공으로 보이지 않는가(K298) | `node game/tools/qa/groar.js [query]` (`PH=1` 폰) | 파묻힌 신의 등장·비명, 심판관·성가대의 등장에서 3 m 넘는 껍질 0, 입에서 숨이 나옴. `"&domeold"`는 실패. R109 `gnumlap.js`에 `W=`(무기) `WV=`(웨이브) 추가 |
 | R298 | 보스 밝기가 서로 어울리는가(K299) | `node game/tools/qa/gbosslum.js [query] [종류,]` | 보스 11종 평균 밝기 50~95, 아주 밝은 부분 20 % 미만. `"&motherpale"`은 실패. R297 `groar.js`에 '정면에서 숨이 얼굴을 가리지 않음' 추가 |
+| R299 | 보스 등장 장면이 폰에서도 읽히고 잘리지 않는가(K300) | `V=port,land,pc node game/tools/qa/gcineread.js [query] [사진 폴더]` | 이름·별명 줄 대비 4.5 이상, 치켜든 것이 검은 띠(0.11) 아래, 파묻힌 신의 두 손이 화면 안. `"&cineflat"`은 실패 |
 | R292b | 화면 크기 조절기(K293) | `node game/tools/qa/gscaler.js [query]` | 쉴 때 1.5 이상, 조금 벅찬 싸움 20 ms 미만, 느려진 폰 12초 안에 1.4 미만, 오래 쉬면 1.5 이상. `"&resold"`는 실패 |
 | - | R211 추가(12-30 K210): `V=0,9,12,23 SK=s2 node game/tools/qa/ghoopring.js` = 대검·낫·쌍검·창의 회전. 보이는 각도 80~215도. 하한을 120에서 80으로 낮춤(창끝은 가늘어 95도). `V=12 … "&wireold"`는 290도로 실패. R124(gwhirlown)의 창끝 높이 기준은 1.5 → 1.45 m(실제 1.499 m가 1 mm 차이로 걸리던 것, 동작은 멀쩡) | - | 통과 |
 | - | R128(`gbow.js`)은 긴 전투 뒤 새 화면을 열 때 가끔 "Target crashed"로 끝난다(12-29, 옛 꼬리로도 같음, 원인 미확인). 뒷부분(쏘다가 죽기)은 `node game/tools/qa/gbowdie.js`로 따로 돌린다 | 전부 ok | 12개씩 두 번 통과 |

@@ -4724,8 +4724,10 @@ function cineWay(e) { cineYaw = 0; if (!CINEWAY || !TALL.length) return; let b =
 // 12-30 (K196): the name lay across the boss's legs, who always stood in the very middle of the picture. In a wide window he stands on the right third and his name to the left of him; in a tall one he stands
 // higher and the name has the ground below him. ?cinemid: as before
 const CINESIDE = !Q.has('cinemid'); if (CINESIDE) document.body.classList.add('cine2');
-function cineFrame(look, pos, B, k) { if (!CINESIDE) return; const x = pos.x - B.x, z = pos.z - B.z, L = Math.hypot(x, z) || 1, a = camera.aspect; if (a > 1.2) { const d = L * Math.tan(camera.fov * 0.00873) * a * CSIDE; look.x -= z / L * d; look.z += x / L * d; } else look.y -= CLOW * k; }
+function cineFrame(look, pos, B, k) { if (!CINESIDE) return; if (CINEUP && cineE) { const S = entryOf(cineE); if (S && S.up) look.y += S.up * k; } const x = pos.x - B.x, z = pos.z - B.z, L = Math.hypot(x, z) || 1, a = camera.aspect; if (a > 1.2) { const d = L * Math.tan(camera.fov * 0.00873) * a * CSIDE; look.x -= z / L * d; look.z += x / L * d; } else look.y -= CLOW * k; }
 const CSIDE = 0.36, CLOW = 1.1;
+/* K300: on a phone the line above the name drowned in the gravel, the widow's hand and the judge's bell went into the black bar, and the buried god's first hand came up outside the picture. ?cineflat: as before */
+const CINEUP = !Q.has('cineflat'); if (CINEUP) document.body.classList.add('cine3');
 function startCine(e) { cineWay(e);  cineEl.children[0].textContent = e.mb ? e.mb.t : '십자군의 맹세를 깬 자'; cineEl.children[1].textContent = e.mb ? e.mb.n : '잊혀진 기사'; cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
