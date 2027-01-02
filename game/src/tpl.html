@@ -37,6 +37,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 
 const Q = new URLSearchParams(location.search); const EPOP_OLD = Q.has('epopold');   // 12-13 K9: ?epopold = the enemy pop fixes off (see the note by atkWarp)
+/* K307 (user DM 01-02 18:33 "are the colours of the foes and the map right?"): the braziers' light was five parts red to one of green; met by the blue of the night it turned stone, snow and steel pink. A wood fire's light is nearer five to two. ?redfire: as before */
+function fireCol(L) { if (!Q.has('redfire')) L.color.setRGB(0.82, 0.33, 0.085); }
 const AUTO = Q.has('auto'), FIXED = Q.has('fixed');
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || Q.has('touch');
 const QPREF = (() => { try { return localStorage.getItem('ashenvale.q'); } catch (e) { return null; } })();
@@ -522,7 +524,7 @@ for (let i = 0; i < 7; i++) place(P.fence, 1.6, -6 + i * 1.9, 21, 0, 0); DRY = f
 // braziers with live fire
 const fires = [], extraCandles = [];
 for (const [x, z] of [[MON.x - 2.2, MON.z + 1.6], [MON.x + 2.2, MON.z + 1.6], ...(PLAN ? [[-3.2, 5.2], [3.2, 5.2], [-10.7, -5.5], [10.2, -5.4], [-3.25, 19.75], [3.25, 19.75]] : [[-9, 7], [9, 7], [-6, -14], [11, -3], [-2.3, 16], [2.3, 16]])]) {
-  place(P.brazier, 1.35, x, z, R() * 6, 0.45); const L = new THREE.PointLight(0xff7a2e, HQ ? 24 : 20, 11, 2); L.position.set(x, 1.7, z); scene.add(L); fires.push({ x, z, L, ph: R() * 10 }); }
+  place(P.brazier, 1.35, x, z, R() * 6, 0.45); const L = new THREE.PointLight(0xff7a2e, HQ ? 24 : 20, 11, 2); fireCol(L); L.position.set(x, 1.7, z); scene.add(L); fires.push({ x, z, L, ph: R() * 10 }); }
 
 // ---------------------------------------------------------------- battlefield set-dressing (crusade aftermath): chapel ruin, gate ruin, cliffs, dead wood,
 // crusader banners, torches, swords in the earth, fallen shields, broken coffins, chains, candles. Every prop is graded into the palette.
@@ -601,8 +603,8 @@ const BRDGO = !Q.has('boardcut'); if (BRDGO) scene.traverse(o => { if (o.isMesh 
 function torchPost(x, z, ry, L) { const p = new THREE.Mesh(postGeo, postMat); p.position.set(x, 0, z); p.castShadow = true; scene.add(p); solids.push({ x, z, r: 0.3 });
   const t = deco(P.walltorch, 0.62, x + Math.sin(ry) * 0.12, z + Math.cos(ry) * 0.12, ry + Math.PI, { sat: 0.6, mul: 0.8 }); t.position.y = 1.75;
   fires.push({ x: x + Math.sin(ry) * 0.2, z: z + Math.cos(ry) * 0.2, L, y: 2.38, I: 14, fs: 0.42, ph: R2() * 10 }); }
-{ const L1 = new THREE.PointLight(0xff8a3a, 14, 10, 2); L1.position.set(CHAPEL.x, 2.6, CHAPEL.z + 4.6); scene.add(L1); torchPost(CHAPEL.x - 2.9, CHAPEL.z + 4.9, 0, L1); torchPost(CHAPEL.x + 2.9, CHAPEL.z + 4.9, 0, null);
-  const gd = V3(-GATE.x, 0, -GATE.z).normalize(), gs = V3(gd.z, 0, -gd.x); const L2 = new THREE.PointLight(0xff8a3a, 14, 10, 2); L2.position.set(GATE.x + gd.x * 3.6, 2.6, GATE.z + gd.z * 3.6); scene.add(L2);
+{ const L1 = new THREE.PointLight(0xff8a3a, 14, 10, 2); fireCol(L1); L1.position.set(CHAPEL.x, 2.6, CHAPEL.z + 4.6); scene.add(L1); torchPost(CHAPEL.x - 2.9, CHAPEL.z + 4.9, 0, L1); torchPost(CHAPEL.x + 2.9, CHAPEL.z + 4.9, 0, null);
+  const gd = V3(-GATE.x, 0, -GATE.z).normalize(), gs = V3(gd.z, 0, -gd.x); const L2 = new THREE.PointLight(0xff8a3a, 14, 10, 2); fireCol(L2); L2.position.set(GATE.x + gd.x * 3.6, 2.6, GATE.z + gd.z * 3.6); scene.add(L2);
   const ga = Math.atan2(gd.x, gd.z); torchPost(GATE.x + gd.x * 3.4 + gs.x * 2.6, GATE.z + gd.z * 3.4 + gs.z * 2.6, ga, L2); torchPost(GATE.x + gd.x * 3.4 - gs.x * 2.6, GATE.z + gd.z * 3.4 - gs.z * 2.6, ga, null); }
 // crusader banners: torn dark-red cloth with a bone-white cross, gold-thread hem; procedural, sways in the wind (vertex shader)
 const bannerTex = (() => { const W = 256, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); const r = rng(77);
@@ -4838,7 +4840,7 @@ const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, chroma: { 
       c *= (y < P ? P * pow(y / P, 1.40) : P + (1.0 - exp(-(y - P) * 1.95)) * 0.84) / max(l, 1e-4);
       float rd = smoothstep(0.04, 0.26, c.r - max(c.g, c.b));                                                         // blood and fire keep their colour, everything else gives some of it up
       c = mix(vec3(dot(c, vec3(.2126,.7152,.0722))), c, mix(mix(${CLR ? 'satk.x' : '0.60'}, ${CLR ? '1.0' : '0.88'}, smoothstep(0.25, 0.80, l)), ${CLR ? 'mix(satk.y, 1.0, smoothstep(0.35, 0.70, l))' : '1.0'}, rd));
-      c *= mix(mix(${CLR ? `mix(vec3(1.0), vec3(0.78, 1.0, 1.08), ${CLRK.t})` : 'vec3(0.78, 1.0, 1.08)'}, vec3(1.10, 1.0, 0.80), smoothstep(0.10, 0.62, l)), vec3(1.08, 0.92, 0.84), rd * 0.7);                             // cold green-blue darks, ivory lights
+      c *= mix(mix(${CLR ? `mix(vec3(1.0), vec3(0.78, 1.0, 1.08), ${CLRK.t})` : 'vec3(0.78, 1.0, 1.08)'}, vec3(1.10, 1.0, 0.80), smoothstep(0.10, 0.62, l)), ${Q.has('redfire') ? 'vec3(1.08, 0.92, 0.84)' : 'mix(vec3(1.08, 0.92, 0.84), vec3(1.04, 0.995, 0.86), smoothstep(0.05, 0.3, (c.g - c.b) / max(c.r - c.b, 0.02)))'}, rd * 0.7);   /* (K307: blood is pushed to red, what a fire lights is not) */ //                             // cold green-blue darks, ivory lights
       c += vec3(0.004, 0.010, 0.014) * ${CLR ? '1.25 * ' : ''}(1.0 - smoothstep(0.0, 0.22, l));
       ${CLR ? `c.rb -= max(0.0, min(c.r, c.b) - c.g) * 1.05;   /* no violet: blue moon and red fire meet in grey */
       { float q = max(dot(c, vec3(.2126,.7152,.0722)), 1e-4); c *= q < ${CLRK.p} ? pow(q / ${CLRK.p}, (${CLRK.k} - 1.0) * (1.0 - 0.6 * rd)) : mix(1.0, ${CLRK.k}, 0.42 * (q - ${CLRK.p}) / q); }   /* light stands off from dark, and nothing falls to black */` : ''} c = clamp(c, 0.0, 1.0);` : `c.g -= max(0.0, c.g - max(c.r, c.b)) * 0.45;                      // tame greens
