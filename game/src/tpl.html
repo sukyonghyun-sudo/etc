@@ -1607,7 +1607,7 @@ let shake = 0, hitstop = 0, slowmoT = 0, chroma = 0;
 // Portrait phones: a 36-degree vertical view would leave about 17 degrees across, so the view widens with the narrowing screen (square root of the aspect drop) to keep enemies at the sides in sight.
 // 12-28 (K144, user DM 11:46: on a phone held sideways the hero should be as large as when it is held upright): the same rule runs on past 1.3 on touch screens - his size on the screen no longer depends on how the phone is held. ?landold
 const LANDZ = IS_TOUCH && !Q.has('landold');
-const BASE_FOV = () => { const a = camera.aspect; return a < 1.3 || LANDZ && !cineE && !GAL.on ? 2 * Math.atan(Math.tan(0.31416) * Math.sqrt(1.3 / a)) * 57.2958 : 36; };
+const BASE_FOV = () => { const a = camera.aspect; return a < 1.3 || LANDZ && !cineE && !fnOn() && !GAL.on ? 2 * Math.atan(Math.tan(0.31416) * Math.sqrt(1.3 / a)) * 57.2958 : 36; };
 const camImp = V3(), camVel = V3(); let fovKick = 0, zoomKick = 0, camRollV = 0, camPull = 0, punch = 0, DTR = 0, ATKN = 0;
 const kick = (s, hs = 0, dir = null) => { s *= SETTINGS.shake; shake = Math.min(1.2, shake + s * 0.6); hitstop = Math.max(hitstop, hs); if (dir) camVel.addScaledVector(dir, s * 2.2); else camVel.y -= s * 2.0; if (s > 0.45) { fovKick = Math.max(fovKick, Math.min(1, s)); camRollV += (Math.random() < 0.5 ? -1 : 1) * Math.min(1.2, s) * 0.6; } };
 
@@ -4050,8 +4050,9 @@ function killEnemy(e, d, wound = null) { const lying = e.st === 'down' && (KDDEA
   e.kb.multiplyScalar(1.6); e.dd = lying && KDDEAD ? null : d.clone(); e.thud = 0;
   if (e.kind !== 'apostate' || RBDIE) { blood(wound || e.pos.clone().add(V3(0, 1, 0)), 40, d, 5.5); bloodDecal(e.pos.clone().addScaledVector(d, 0.9), e.boss ? 4 : 1.4 + RS(), d); }
   else { ash(e.pos.clone().add(V3(0, 1.4, 0)), 60, d); burst(e.pos.clone().add(V3(0, 1.4, 0)), 30, new THREE.Color(1.8, 0.22, 0.12), 3, 3, 1.0, 1); flash(e.pos.clone().add(V3(0, 1.5, 0)), 0xff3020, 24, 0.4); }
-  if (e.boss) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); }
-  if (e.mb) { slowmoT = Math.max(slowmoT, 0.8); kick(0.9, 0.1); banner(iga(e.mb.n) + ' 쓰러졌다', 2.0); burst(e.pos.clone().add(V3(0, 1.6, 0)), 90, new THREE.Color(3, 1.2, 0.45), 6, 6, 1.2); flash(e.pos.clone().add(V3(0, 1.6, 0)), 0xff7040, 90, 0.5); sfx.boom();
+  const fin = (e.boss || e.mb) && fnStart(e); if (fin) { kick(1.1, 0.02); sfx.boom(); blood(wound || e.pos.clone().add(V3(0, 1.4, 0)), 50, d, 7); }
+  if (e.boss) { if (!fin) { slowmoT = 1.2; kick(1.4, 0.15); banner('잊혀진 기사가 쓰러졌다', 2.4); burst(e.pos.clone().add(V3(0, 2, 0)), 160, new THREE.Color(3, 1.4, 0.5), 8, 7, 1.3); flash(e.pos.clone().add(V3(0, 2, 0)), 0xff8040, 200, 0.7); sfx.boom(); } boss = null; setTimeout(() => bossEl.style.display = 'none', 1500); }
+  if (e.mb) { if (!fin) { slowmoT = Math.max(slowmoT, 0.8); kick(0.9, 0.1); banner(iga(e.mb.n) + ' 쓰러졌다', 2.0); burst(e.pos.clone().add(V3(0, 1.6, 0)), 90, new THREE.Color(3, 1.2, 0.45), 6, 6, 1.2); flash(e.pos.clone().add(V3(0, 1.6, 0)), 0xff7040, 90, 0.5); sfx.boom(); }
     if (mid === e) { mid = null; setTimeout(() => { if (!boss && !mid) bossEl.style.display = 'none'; }, 1500); } } }
 
 {{INPUT}}
@@ -4082,6 +4083,7 @@ function updatePlayer(dt) {
   if (AUTO) { const a = autopilot(); mx = a.mx; mz = a.mz; acts = a.acts; }
   else { if (keys.has('w') || keys.has('arrowup')) mz -= 1; if (keys.has('s') || keys.has('arrowdown')) mz += 1; if (keys.has('a') || keys.has('arrowleft')) mx -= 1; if (keys.has('d') || keys.has('arrowright')) mx += 1;
     mx += stick.x; mz += stick.y; acts = new Set(['atk', 'dodge', 's1', 's2', 's3'].filter(want)); if (walkTo && acts.size && !THUMBOLD) walkTo = null; }   // K149: a blow or a roll ends the walk to a thing on the ground
+  if (fnOn()) { mx = mz = 0; acts.clear(); walkTo = null; }
   if (!AUTO) [mx, mz] = walkSteer(mx, mz);
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const moving = ml > 0.15, moveDir = V3(mx, 0, mz);
@@ -4736,7 +4738,7 @@ function cineFrame(look, pos, B, k) { if (!CINESIDE) return; if (CINEUP && cineE
 const CSIDE = 0.36, CLOW = 1.1;
 /* K300: on a phone the line above the name drowned in the gravel, the widow's hand and the judge's bell went into the black bar, and the buried god's first hand came up outside the picture. ?cineflat: as before */
 const CINEUP = !Q.has('cineflat'); if (CINEUP) document.body.classList.add('cine3');
-function startCine(e) { cineWay(e);  cineEl.children[0].textContent = e.mb ? e.mb.t : '십자군의 맹세를 깬 자'; cineEl.children[1].textContent = e.mb ? e.mb.n : '잊혀진 기사'; cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
+function startCine(e) { fnEnd(true); cineWay(e);  cineEl.children[0].textContent = e.mb ? e.mb.t : '십자군의 맹세를 깬 자'; cineEl.children[1].textContent = e.mb ? e.mb.n : '잊혀진 기사'; cineT = 3.8; cineE = e; player.iframe = 4; document.body.classList.add('cine'); lbt.style.height = lbb.style.height = '11vh'; cineEl.style.opacity = 1; banEl.style.opacity = 0; }
 function endCine() { document.body.classList.remove('cine'); lbt.style.height = lbb.style.height = '0'; cineEl.style.opacity = 0; bossEl.style.display = 'block'; cineE = null; }
 function banner(t, d = 1.3) { banEl.textContent = t; banEl.style.opacity = 1; banT = d; }
 let restSaid = true; const LOOTN = !Q.has('loot131');   // K132: after a boss wave eight seconds of quiet, long enough to reach the king and sell
@@ -4937,8 +4939,8 @@ function introCam(dt, look, pos) { const P = player, I = INTRO, busy = P.st !== 
 // K208: from a boss's entrance the camera was back over the hero in four tenths of a second, a jerk across the whole field. It leaves before the picture is over (the name goes first) and comes down over him in one movement, slow at
 // both ends; when the fight goes on he is in the picture already. The entrance takes as long as it did. ?cineback: as before
 const CBACK = Q.has('cineback') ? 0 : 1.05, CBT = 1.5, CB = { t: -1, p: V3(), l: V3(), gp: V3(), gl: V3() };
-function cineBack(dt, look, pos) { if (CB.t < 0) { if (!cineE || cineT > CBACK) return false; CB.t = 0; CB.p.copy(camPos); CB.l.copy(camLook); } CB.t += dt; if (CB.t >= CBT || GAL.on || deadKT > 0 || INTRO.t >= 0) { CB.t = -1; return false; }
-  const u = CB.t / CBT, k = u * u * u * (u * (u * 6 - 15) + 10); look.lerpVectors(CB.l, CB.gl, k); pos.lerpVectors(CB.p, CB.gp, k); return true; }
+function cineBack(dt, look, pos) { if (CB.t < 0) { if (!cineE || cineT > CBACK) return false; CB.t = 0; CB.arc = false; CB.p.copy(camPos); CB.l.copy(camLook); } CB.t += dt; if (CB.t >= CBT || GAL.on || deadKT > 0 || INTRO.t >= 0) { CB.t = -1; return false; }
+  const u = CB.t / CBT, k = u * u * u * (u * (u * 6 - 15) + 10); look.lerpVectors(CB.l, CB.gl, k); if (CB.arc) fnBack(k, look, pos); else pos.lerpVectors(CB.p, CB.gp, k); return true; }
 function updateCamera(dt) { const Pp = player.pos;
   // frame the fight: lead toward movement and toward the centre of nearby enemies; pull back slightly in big fights / boss
   const near = enemies.filter(e => e.alive && e.pos.distanceTo(Pp) < 10); const ctr = V3(); near.forEach(e => ctr.add(e.pos)); if (near.length) ctr.multiplyScalar(1 / near.length).sub(Pp).clampLength(0, 2.2).multiplyScalar(0.35);
@@ -4952,22 +4954,23 @@ function updateCamera(dt) { const Pp = player.pos;
   if (GAL.on) { tgtLook = GAL.look.clone(); tgtPos = GAL.pos.clone(); rate = 9; }
   if (cineE) { const B = cineE.pos, toP = Pp.clone().sub(B).setY(0).normalize().applyAxisAngle(UPV, cineYaw); const side = V3(-toP.z, 0, toP.x); const k = sm(0, 1, 3.8 - cineT);
     const up = cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0; tgtLook = B.clone().add(V3(0, 2.3 + up * 0.75, 0)); tgtPos = B.clone().addScaledVector(toP, 7.5 - k * 1.5).addScaledVector(side, 2.5 - k * 3.5).add(V3(0, 2.4 + k * 0.6 + up * 0.35 - (HFACE && cineE.T.hang ? 1.3 * k : 0), 0)); rate = 2.2; if (HFACE && cineE.T.hang && !cineE.god) { const n = 1 - sm(1.5, 2.6, cineT); tgtPos.addScaledVector(toP, -1.5 * n); tgtLook.y += 0.55 * n; } if (cineE.god) { godCine(tgtLook, tgtPos, cineE); rate = 3.4; } else cineFrame(tgtLook, tgtPos, B, k); }
+  if (fnOn()) { fnCam(dt, tgtLook, tgtPos); rate = 3.4 + 5 * (1 - sm(0.3, 0.8, FNL.t)); }
   if (deadOn()) { deadCam(dt, tgtLook, tgtPos); rate = 3.2; } else if (deadKT) { deadKT = 0; dPool.position.y = -9; dPool.material.uniforms.r.value = 0; }
   if (CBACK && cineBack(dt, tgtLook, tgtPos)) { camPos.copy(tgtPos); camLook.copy(tgtLook); camFree = 1.2; }
   if (INTRO.t >= 0) { introCam(dt, tgtLook, tgtPos); if (INTRO.t >= 0) { camPos.copy(tgtPos); camLook.copy(tgtLook); camFree = 1.2; } }
   if (!camInit) { camPos.copy(tgtPos); camLook.copy(tgtLook); camInit = true; }
   camPos.lerp(tgtPos, 1 - Math.exp(-dt * rate)); camLook.lerp(tgtLook, 1 - Math.exp(-dt * (rate + 2)));
   if (NEARKEEP && nk > 0 && player.airY && !cineE && !GAL.on) { const dy = tgtLook.y - camLook.y, q = (dy - clamp(dy, -0.45, 0.45)) * nk; camLook.y += q; camPos.y += q; }   /* in a leap it stays with him */
-  if (cineE || GAL.on || deadKT > 0) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos, clag); camHold(camLook, tgtLook, clag); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hd + 0.25) - oz, sx = clamp(ox, -hx - Math.min(0.5, 0.2 * nw), hx + Math.min(0.5, 0.2 * nw)) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
+  if (cineE || fnOn() || GAL.on || deadKT > 0) camFree = 1.2; else if (camFree > 0) camFree -= dt; else if (CAMHOLD && started) { camHold(camPos, tgtPos, clag); camHold(camLook, tgtLook, clag); const oz = camLook.z - Pp.z, ox = camLook.x - Pp.x, sz = clamp(oz, -hz - 0.25, hd + 0.25) - oz, sx = clamp(ox, -hx - Math.min(0.5, 0.2 * nw), hx + Math.min(0.5, 0.2 * nw)) - ox; if (sz || sx) { camLook.z += sz; camPos.z += sz; camLook.x += sx; camPos.x += sx; } }   // (on its way back from a boss's entrance it takes its time)
   // damped spring for directional impacts + light noise shake
   camVel.addScaledVector(camImp, -160 * dt).multiplyScalar(Math.exp(-dt * 11)); camImp.addScaledVector(camVel, dt);
   shkT += dt; const s = shake * shake * 0.22, tt = (SLAM ? shkT : now) * 31;   /* the shake runs on through a hit stop (it froze with the game clock) */  const n = V3(Math.sin(tt * 1.3) + Math.sin(tt * 2.9) * .5, Math.sin(tt * 1.7 + 2) + Math.sin(tt * 3.3) * .5, Math.sin(tt * 1.1 + 4)).multiplyScalar(s);
   camera.position.copy(camPos).add(camImp).add(n); camera.position.y += wtHeave(); camera.lookAt(camLook.clone().add(camImp.clone().multiplyScalar(0.5)));
   camRollV += -camRoll * 220 * dt; camRollV *= Math.exp(-dt * 13); camRoll += camRollV * dt; camera.rotateZ(camRoll);   // heavy blows knock the horizon a degree off, and it springs back
-  fovKick = Math.max(0, fovKick - dt * 3); const bf = BASE_FOV(), fv = bf * (cineE ? 40 / 36 : 1) + (clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0) - fovKick * 2.2) * (LANDZ ? Math.min(1, bf / 36) : 1); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
+  fovKick = Math.max(0, fovKick - dt * 3); const bf = BASE_FOV(), fv = bf * (cineE || fnOn() ? 40 / 36 : 1) + (clamp(player.vel.length() / RUN_SPD, 0, 1) * 1.1 + (player.st === 'dodge' ? 1.4 : 0) - fovKick * 2.2) * (LANDZ ? Math.min(1, bf / 36) : 1); if (Math.abs(camera.fov - fv) > 0.01) { camera.fov += (fv - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
   shake = Math.max(0, shake - dt * 3.2); rays.position.set(Pp.x * 0.6, 0, Pp.z * 0.6);
   moon.position.copy(Pp).addScaledVector(MOON_DIR, 60); moon.target.position.copy(Pp); heroLight.position.copy(Pp).add(V3(0, (GAL.on && GAL.mon && !GAL.mon.god ? Math.max(3.2, GAL.h + 1) : 3.2) + (player.airY || 0) * 1.7, 0.8))   /* K226: in the gallery the lamp stood inside the shoulders of the tall ones */;
-  cineLit += ((cineE && CINELT ? 1 : 0) - cineLit) * (1 - Math.exp(-dt * 3.2)); if (cineLit > 0.004) { if (cineE) _cl.copy(cineE.pos).add(V3(camera.position.x - cineE.pos.x, 0, camera.position.z - cineE.pos.z).normalize().multiplyScalar(cineE.god ? 6.5 : 3.1)).add(V3(0, (cineE.god ? 4.6 : 3.5) + (cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0), 0)); heroLight.position.lerp(_cl, cineLit); } heroLight.intensity = 7 + 17 * cineLit;
+  cineLit += (((cineE || fnOn()) && CINELT ? 1 : 0) - cineLit) * (1 - Math.exp(-dt * 3.2)); if (cineLit > 0.004) { if (cineE) _cl.copy(cineE.pos).add(V3(camera.position.x - cineE.pos.x, 0, camera.position.z - cineE.pos.z).normalize().multiplyScalar(cineE.god ? 6.5 : 3.1)).add(V3(0, (cineE.god ? 4.6 : 3.5) + (cineE.T.hang ? Math.min(3, cineE.lift.position.y) : 0), 0)); else if (fnOn()) _cl.copy(FNL.b).add(V3(camera.position.x - FNL.b.x, 0, camera.position.z - FNL.b.z).normalize().applyAxisAngle(UPV, 0.75 * FNL.sg).multiplyScalar(FNL.e.god ? 6.5 : 3)).add(V3(0, FNL.e.god ? 5 : FNL.h + 0.9, 0)); heroLight.position.lerp(_cl, cineLit); } heroLight.intensity = 7 + 17 * cineLit;
   if (EMBER) { EMBER.w += ((SKS.to === 4 && started && !(player.st === 'dead') ? 1 : 0) - EMBER.w) * (1 - Math.exp(-dt * 0.9)); const w = EMBER.w * (1 - cineLit); WARMU.value = w * 0.5;   /* his own steel takes the light too; more than this and it looks like the gold armour */ heroLight.color.lerpColors(EMBER.c0, EMBER.c1, w); if (w > 0.004) { const f = 1 + 0.05 * Math.sin(now * 7.3) + 0.04 * Math.sin(now * 12.7 + 1);
     heroLight.position.lerp(EMBER.p.set(Pp.x + 0.25, EMBER.h + (player.airY || 0), Pp.z + EMBER.z), w); heroLight.intensity += (EMBER.I * f - 7) * w; } } }   // a big boss's entrance: the hero's own lamp goes over to it, so it isn't a black shape on a black sky (12-25)
 
@@ -5035,11 +5038,12 @@ function frame(dtReal) { hudReads();
   const PAUSED = uiPaused(), span = Math.min(dtReal, 0.1), nSub = PAUSED ? 1 : Math.max(1, Math.ceil(span / STEPL - 1e-6)); let dt = 0;
   for (let si = 0; si < nSub; si++) { let d = PAUSED ? 0 : span / nSub; const dR = span / nSub; DTR = PAUSED ? 0 : dR; SUBL = SUBLITE && started && si < nSub - 1;
     if (hitstop > 0) { hitstop -= d; d *= 0.05; } else if (WT && !PAUSED) d *= wtRate(dR);
+    if (fnOn() && !PAUSED) { slowmoT = hitstop = 0; d = dR * fnRate(dR); }
     if (slowmoT > 0 && !PAUSED) { slowmoT -= dR; d *= 0.3; } if (deadG > 0 && openP.has('dead')) d *= 1 - 0.5 * deadG;
     now += d;
     for (let i = timers.length - 1; i >= 0; i--) if (now >= timers[i].t) { const f = timers[i].f; timers.splice(i, 1); f(); }
     if (cineT > 0 && !PAUSED) { cineT -= dR; d *= 0.6; if (cineT < (CBACK ? 1.25 : 0.6) && !CINELATE) cineEl.style.opacity = 0; if (cineT <= 0) endCine(); }   // 12-26 (K91): the name is gone by the time the camera leaves for the hero (it hung over him for half a second). ?cinelate: as before
-    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { const h0 = player.hp; updateEnemy(e, d); if (e.elite) { elTick(e, d, h0); elEmber(e, d); } } if (HFACE && cineE && cineE.T.hang && !cineE.god) hangFace(cineE); crowdApart(d); if (!(DEADSC && openP.has('dead'))) updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); if (GODON) godFrame(d); }
+    if (started && !PAUSED) { ATKN = 0; for (const e of enemies) if (e.alive && e.st === 'atk' && !e.boss) ATKN++; updatePlayer(d); for (const e of [...enemies]) { const h0 = player.hp; if (fnOn() && fnWait(e, d)) continue; updateEnemy(e, d); if (e.elite) { elTick(e, d, h0); elEmber(e, d); } } if (HFACE && cineE && cineE.T.hang && !cineE.god) hangFace(cineE); crowdApart(d); if (!(DEADSC && openP.has('dead'))) updateWaves(d); updateOrbs(d); updFireballs(d); updBombard(d); entryRoom(d); updBile(d); updShells(d); updClods(d); bxUpd(d); if (GODON) godFrame(d); }
     else if (!started) { if (GAL.on) { if (FILM.dead.length && FILM.set !== 'none') { deadPut('none'); FILM.kneel = false; } galTick(d); } else if (stageOn()) stageTick(d); else player.tickBase(d); }
     if (player && AX_ON) axeTick(d);
     if (player && BOW_ON) { bowDress(player, d); bowTick(d); }
